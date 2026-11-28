@@ -40,6 +40,13 @@ class CoverageSummaryTaskTest {
         + "</sourcefile>";
   }
 
+  // A source file whose instructions are all covered but some of its branches aren't.
+  private static String branchesMissed(String name, int missed, int covered) {
+    return ("<sourcefile name=\"%s\"><counter type=\"INSTRUCTION\" missed=\"0\" covered=\"9\"/>"
+            + "<counter type=\"BRANCH\" missed=\"%d\" covered=\"%d\"/></sourcefile>")
+        .formatted(name, missed, covered);
+  }
+
   @Test
   void printsBothMeasurementsThenTheMostMissedFiles() throws IOException {
     Element report =
@@ -59,6 +66,51 @@ class CoverageSummaryTaskTest {
             "  branch: 75.0% (meets minimum 70%)",
             "com/example/Big.java [JaCoCo:INSTRUCTION] 30 of 40 missed",
             "com/example/Small.java [JaCoCo:INSTRUCTION] 2 of 10 missed");
+  }
+
+  @Test
+  void listsTheFilesWithMissedBranchesWhenOnlyBranchCoverageIsShort() throws IOException {
+    Element report =
+        report(
+            "<package name=\"com/example\">"
+                + branchesMissed("Gate.java", 1, 1)
+                + branchesMissed("Router.java", 3, 1)
+                + sourceFile("Plain.java", 0, 9)
+                + "</package>",
+            "<counter type=\"INSTRUCTION\" missed=\"0\" covered=\"27\"/>"
+                + "<counter type=\"BRANCH\" missed=\"4\" covered=\"2\"/>");
+
+    assertThat(CoverageSummaryTask.render(report, 80, 70, UNCHANGED))
+        .containsExactly(
+            "Coverage is below the thresholds:",
+            "  instruction: 100.0% (meets minimum 80%)",
+            "  branch: 33.3% (below minimum 70%)",
+            "com/example/Router.java [JaCoCo:BRANCH] 3 of 4 missed",
+            "com/example/Gate.java [JaCoCo:BRANCH] 1 of 2 missed");
+  }
+
+  @Test
+  void listsMissedInstructionsThenMissedBranchesWhenBothAreShort() throws IOException {
+    Element report =
+        report(
+            "<package name=\"app\">"
+                + sourceFile("Cold.java", 5, 5)
+                + branchesMissed("Gate.java", 2, 0)
+                + "</package>",
+            "<counter type=\"INSTRUCTION\" missed=\"5\" covered=\"14\"/>"
+                + "<counter type=\"BRANCH\" missed=\"2\" covered=\"0\"/>");
+
+    assertThat(CoverageSummaryTask.render(report, 80, 70, UNCHANGED))
+        .endsWith(
+            "app/Cold.java [JaCoCo:INSTRUCTION] 5 of 10 missed",
+            "app/Gate.java [JaCoCo:BRANCH] 2 of 2 missed");
+    assertThat(CoverageSummaryTask.findings(report, 80, 70, UNCHANGED, dir.toFile()))
+        .extracting(Finding::name)
+        .containsExactly(
+            "coverage-instruction",
+            "coverage-branch",
+            "coverage-missed-instructions",
+            "coverage-missed-branches");
   }
 
   @Test
