@@ -180,7 +180,7 @@ After each, `git status` is clean.
 7. **`build: baseline the existing SpotBugs findings`**, only when `stlSec` is
    the one task that fails at `STANDARD` (run `scripts/outcomes.sh stlCheck
    -Psterling.profile=standard --continue` and read the outcomes) and the user
-   agrees: run `scripts/outcomes.sh spotbugsMain
+   agrees: run `scripts/outcomes.sh stlSec
    -Psterling.profile=standard --continue`, copy each failing module's
    `build/reports/spotbugs/main.xml` to `config/spotbugs/baseline.xml` in that
    module, and set `sterling { spotbugs { baselineFile =
