@@ -264,6 +264,44 @@ class FixTest {
   }
 
   @Test
+  void stlFixPatchesBesideErrorsItCantFixAndLeavesThemForStlLint() {
+    // On STANDARD, DeadException and NullAway fail compilation; stlFix runs only the checks it
+    // patches.
+    String broken =
+        """
+        package app;
+
+        import org.jspecify.annotations.Nullable;
+
+        public class Broken {
+          void dead() {
+            new IllegalStateException("dead");
+          }
+
+          int length(@Nullable String s) {
+            return s.length();
+          }
+        }
+        """;
+    Fixture fixture =
+        fixture("")
+            .file(
+                "src/main/java/app/package-info.java",
+                "@NullMarked\npackage app;\n\nimport org.jspecify.annotations.NullMarked;\n")
+            .file("src/main/java/app/Broken.java", broken);
+
+    BuildResult result = fixture.build("stlFix");
+
+    assertThat(outcome(result, ":compileJava")).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(outcome(result, ":stlFix")).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(fixture.read("src/main/java/app/App.java")).contains("@Override");
+
+    BuildResult lint = fixture.buildAndFail("stlLint");
+    assertThat(outcome(lint, ":compileJava")).isEqualTo(TaskOutcome.FAILED);
+    assertThat(lint.getOutput()).contains("[DeadException]").contains("[NullAway]");
+  }
+
+  @Test
   void aDisabledCheckIsLeftOutOfTheRunAndAnAddedOneJoinsIt() {
     Fixture fixture =
         fixture("sterling { errorProne { disable(\"MissingOverride\") } }\n")
