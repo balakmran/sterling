@@ -8,7 +8,7 @@ import org.gradle.process.CommandLineArgumentProvider;
 
 /**
  * Raises javac's warning cap while {@code sterling.errorProne.errorsAsWarnings} is on, and rejects
- * it beside {@code warningsAsErrors}.
+ * it beside {@code warningsAsErrors} while Error Prone runs.
  *
  * <p>javac stops printing after 100 warnings by default, which would hide most of a brownfield
  * codebase's findings once Error Prone's errors are demoted. An argument provider rather than a
@@ -43,17 +43,20 @@ public final class ErrorsAsWarnings implements CommandLineArgumentProvider {
    *
    * @return true while {@code errorsAsWarnings} and Error Prone are both on
    * @throws InvalidUserDataException if {@code errorsAsWarnings} and {@code warningsAsErrors} are
-   *     both true
+   *     both true while Error Prone is on; with it off there are no errors to demote
    */
   @Input
   public boolean isEnabled() {
+    if (!errorProneEnabled.get()) {
+      return false;
+    }
     if (errorsAsWarnings.get() && warningsAsErrors.get()) {
       throw new InvalidUserDataException(
           "sterling.errorProne.errorsAsWarnings and sterling.errorProne.warningsAsErrors are both"
               + " true: -Werror would turn the demoted errors back into failures. Turn one off;"
               + " the LENIENT profile sets errorsAsWarnings, and STRICT sets warningsAsErrors.");
     }
-    return errorsAsWarnings.get() && errorProneEnabled.get();
+    return errorsAsWarnings.get();
   }
 
   @Override

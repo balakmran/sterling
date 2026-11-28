@@ -47,9 +47,11 @@ public abstract class ErrorProneSettings {
    * them back into errors. While it's on, Sterling also raises javac's cap of 100 printed warnings,
    * so the findings aren't hidden.
    *
-   * <p>Setting it together with {@link #getWarningsAsErrors()} fails compilation with a message
-   * naming both: {@code -Werror} would turn the demoted errors back into failures. A project's own
-   * {@code options.errorprone.allErrorsAsWarnings} wins.
+   * <p>Setting it together with {@link #getWarningsAsErrors()} while Error Prone is on fails
+   * compilation with a message naming both: {@code -Werror} would turn the demoted errors back into
+   * failures. With Error Prone off it does nothing, so {@code LENIENT} with {@code
+   * warningsAsErrors} is allowed then. A project's own {@code
+   * options.errorprone.allErrorsAsWarnings} wins.
    *
    * @return the errors-as-warnings property
    */
