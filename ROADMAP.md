@@ -54,12 +54,15 @@ beside SonarQube, as the local gate that runs before the pull request.
 8. **Every release passes the full matrix.** CI runs one cell on every pull
    request, to save Actions time; the other three run locally with
    `functionalTestLocal` before a change is done and before a release PR
-   merges, so no release merges itself. A bump that lands on consumers'
-   buildscript classpath waits out a cooldown before it merges.
+   merges, so no release merges itself. A bump of a tool that reaches
+   consumers, on their buildscript classpath or in their compilations, waits
+   out a cooldown before it merges.
 
 ## Milestones
 
 ### v0.1.0 — First stable release
+
+Released 2026-11-14.
 
 Ship the five tools behind one profile, resolvable from the Plugin Portal.
 Scope and acceptance criteria: [`docs/plans/v0.1.0.md`](docs/plans/v0.1.0.md).
@@ -80,6 +83,8 @@ Changes agreed before GA:
 - **Release policy** for tool bumps (rule 7), stated in the docs.
 
 ### v0.2.0 — Adopt it on a real Spring Boot 4 service
+
+Released 2026-11-15.
 
 Remove the reasons a Spring team backs out in the first hour.
 
@@ -119,8 +124,7 @@ Remove the reasons a Spring team backs out in the first hour.
 integration test suite adopts Sterling with nothing in its build but the
 plugin, a profile and a coverage exclude or two.
 
-Planned alongside 0.2.0 and not built then; each is now in a milestone's
-"done when":
+Planned alongside 0.2.0 and not built then; each is now in its milestone:
 
 - 0.3.0: `SECURITY.md`, the "what Sterling does in plain Gradle" page (so
   leaving looks cheap), a compatibility table per release, a local run on the
@@ -129,6 +133,8 @@ Planned alongside 0.2.0 and not built then; each is now in a milestone's
 - 0.5.0: the documentation site (Zensical on GitHub Pages).
 
 ### v0.3.0 — A green build on day one, and one-command fixes
+
+Released 2026-11-27.
 
 Scope and acceptance criteria: [`docs/plans/v0.3.0.md`](docs/plans/v0.3.0.md).
 
@@ -172,6 +178,7 @@ checklist includes a local run on the latest JDK and the next Gradle.
   The plan names the existing plugins evaluated for it, and the tests cover a
   shallow clone, a missing ref, renamed files and a change with no executable
   lines.
+- A Windows cell in CI, and the OpenSSF Scorecard badge.
 
 ### v0.5.0 — Multi-module builds
 
@@ -180,6 +187,7 @@ checklist includes a local run on the latest JDK and the next Gradle.
   version and settings through a convention plugin in `build-logic`. Whatever
   ships must work with Isolated Projects.
 - A build-cache relocation test and published overhead numbers.
+- The documentation site (Zensical on GitHub Pages).
 
 ### v1.0.0 — Stable
 
@@ -243,9 +251,10 @@ across a minor using only the upgrade notes.
 | 2026-11-26 | PMD 7, Picnic's Error Prone Support and the `kotlinGradle` format dropped | Each adds a pin to bump every month for a small gap (rule 1); revisit when a user asks |
 | 2026-11-26 | 1.0 defines what is stable and drops "five public projects" | Adopters are mostly closed-source, and findings can't be part of the promise under rule 7 |
 | 2026-11-26 | Android and Kotlin source modules named as not supported | Sterling activates on Kotlin JVM modules and does nothing on Android without saying so |
-| 2026-11-27 | The release workflow runs by hand, not on every push to `main` | release-please rebuilt its PR after every merge, and each rebuild started the PR's full CI; it also overwrote the hand-written "Can change findings" note. A release now takes two runs: one to open the PR when the changes are ready, one after it merges |
 | 2026-11-26 | NullAway's severity follows `errorProne.errorsAsWarnings` | Sterling sets `NullAway:ERROR` explicitly, and an explicit severity is applied after `-XepAllErrorsAsWarnings`, so the blanket demotion alone left NullAway failing compilation on `LENIENT` (found in step 3) |
 | 2026-11-26 | `stlFix` patches `AnnotationPosition`, `EmptyBlockTag`, `MissingOverride`, `OperatorPrecedence`, `PatternMatchingInstanceof` and `UnnecessaryParentheses` | Each was shown to patch in a functional test on Error Prone 2.52.0 and again on 2.53.0, and keeps behaviour. Checks that remove or reshape code (`UnusedVariable`, `UnnecessaryLambda`, `ClassCanBeStatic`) are out. `stlFix` adds `-nowarn`, because `-Werror` stops Error Prone writing patches |
 | 2026-11-26 | Printed paths are relative to the root project, not the module | A CI matcher, an IDE or an agent opens a file from the repository root; in a single project nothing changes |
 | 2026-11-26 | The Problems API reporter is built from a separate class, in a `try` that catches `LinkageError` and `ObjectInstantiationException` | Gradle 9.9 deprecated `ProblemGroup.create`, `ProblemId.create` and `severity`, and from 9.7 every reported problem shows as a warning, so the details carry SpotBugs's rank. A task class naming a missing API type fails at decoration, which can't be caught |
 | 2026-11-26 | IntelliJ's google-java-format plugin 2.0.0.x is the one to install | It bundles the formatter Sterling pins, and it can't be pointed at another version, so an older plugin disagrees with `stlFmtCheck` |
+| 2026-11-27 | The release workflow runs by hand, not on every push to `main` | release-please rebuilt its PR after every merge, and each rebuild started the PR's full CI; it also overwrote the hand-written "Can change findings" note. A release now takes two runs: one to open the PR when the changes are ready, one after it merges |
+| 2026-11-28 | The fixes from reviewing 0.3.0 ship as 0.3.1; 0.4.0 stays new-code gates | All of them are fixes, which release-please releases as a patch, and renumbering the later milestones for them would move work already planned |

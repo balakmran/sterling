@@ -3,8 +3,9 @@
 One code-quality gate for Java 21+ Gradle builds: google-java-format, Error Prone, NullAway with JSpecify, SpotBugs and JaCoCo, at versions tested together, run by stlCheck and tuned by one profile.
 Published as a Gradle plugin under `dev.balakmran.sterling`.
 
-Current milestone: **v0.3.0**. The plan, scope, configuration model and
-acceptance criteria are in `docs/plans/v0.3.0.md`, and the agent plugin has
+Current milestone: **v0.3.1**, a patch release of fixes found reviewing
+0.3.0, with no plan of its own; the latest plan, `docs/plans/v0.3.0.md`, holds
+the scope, configuration model and acceptance criteria, and the agent plugin has
 its own plan, `docs/plans/agent-plugin.md`. Read them before starting work
 and do not build anything listed under "Out" there. Later milestones are in
 `ROADMAP.md`; earlier plans are `docs/plans/v0.1.0.md` and
