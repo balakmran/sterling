@@ -24,9 +24,9 @@ agent".
 
 | Skill | Use it to |
 |---|---|
-| `adopt-sterling` | Add Sterling to a new or existing Gradle project as a short series of reviewable commits: the plugin, one reformat commit hidden from `git blame`, the old tool config removed, coverage thresholds set from the measured value, and a pre-commit hook. Stops when Gradle is below 9.0 or the JDK is below 21. |
-| `fix-sterling-findings` | Fix what `stlCheck` reports, in rounds: Error Prone and NullAway errors, SpotBugs findings, coverage below the threshold, then formatting. Suppresses only as a last resort, with a reason. |
-| `upgrade-sterling` | Move a project to the Sterling version this plugin was released with, following the upgrade notes, with a separate reformat commit only when google-java-format changed. |
+| `adopt-sterling` | Add Sterling to a new or existing Gradle project as a short series of reviewable commits: the plugin, one reformat commit hidden from `git blame`, the old tool config removed, Error Prone's fixes applied with `stlFix`, coverage thresholds set from the measured value, existing SpotBugs findings baselined when you agree, and a pre-commit hook. Stops when Gradle is below 9.0 or the JDK is below 21. |
+| `fix-sterling-findings` | Fix what `stlCheck` reports, in rounds: Error Prone's automatic fixes with `stlFix` first, then Error Prone and NullAway errors, SpotBugs findings, coverage below the threshold, then formatting. Suppresses only as a last resort, with a reason. |
+| `upgrade-sterling` | Move a project to the Sterling version this plugin was released with, following the upgrade notes, with a separate reformat commit only when `stlFmtCheck` fails after the bump. |
 | `sterling-conventions` | Write Java that passes the gate the first time. The agent uses it whenever it edits Java in a project that applies Sterling. |
 
 Each skill carries the Sterling version it was released with, in

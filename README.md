@@ -133,8 +133,8 @@ under **User**. The Codex IDE extension doesn't support plugins.
 
 | Skill | What it does |
 |---|---|
-| `adopt-sterling` | Adds Sterling to a new or existing Gradle project as reviewable commits: the plugin, one reformat commit hidden from `git blame`, the old tool config removed, coverage thresholds set from the measured value, and a pre-commit hook. Stops when Gradle is below 9.0 or the JDK below 21 |
-| `fix-sterling-findings` | Fixes what `stlCheck` reports, in rounds, one commit per tool. Suppresses only as a last resort, with a reason |
+| `adopt-sterling` | Adds Sterling to a new or existing Gradle project as reviewable commits: the plugin, one reformat commit hidden from `git blame`, the old tool config removed, Error Prone's fixes applied with `stlFix`, coverage thresholds set from the measured value, existing SpotBugs findings baselined when you agree, and a pre-commit hook. Stops when Gradle is below 9.0 or the JDK below 21 |
+| `fix-sterling-findings` | Fixes what `stlCheck` reports, in rounds, one commit per tool, starting with `stlFix`. Suppresses only as a last resort, with a reason |
 | `upgrade-sterling` | Moves a project to the Sterling version the plugin shipped with, following [the upgrade notes](docs/guide/upgrading.md) |
 | `sterling-conventions` | Loads automatically while the agent writes Java in a project that applies Sterling, so the code passes the gate the first time |
 
