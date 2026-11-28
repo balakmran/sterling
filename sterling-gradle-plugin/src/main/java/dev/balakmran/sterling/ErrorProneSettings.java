@@ -51,7 +51,9 @@ public abstract class ErrorProneSettings {
    * compilation with a message naming both: {@code -Werror} would turn the demoted errors back into
    * failures. With Error Prone off it does nothing, so {@code LENIENT} with {@code
    * warningsAsErrors} is allowed then. A project's own {@code
-   * options.errorprone.allErrorsAsWarnings} wins.
+   * options.errorprone.allErrorsAsWarnings} wins for Error Prone's own checks, but NullAway's
+   * severity follows this setting: Sterling sets it explicitly, and an explicit severity outranks
+   * the blanket demotion.
    *
    * @return the errors-as-warnings property
    */
