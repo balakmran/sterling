@@ -53,7 +53,7 @@ import org.gradle.testing.jacoco.tasks.rules.JacocoLimit;
  * read from the file Spring Boot's {@code resolveMainClassName} writes.
  *
  * <p>When the verification fails, {@code stlCovSummary} prints the measured coverage and the source
- * files with the most missed instructions.
+ * files with the most missed instructions or branches, for each measurement below its threshold.
  */
 final class Coverage {
   private static final String REPORT = "jacocoTestReport";

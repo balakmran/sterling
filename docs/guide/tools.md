@@ -365,9 +365,11 @@ to be opened first:
   `src/main/java/com/example/Foo.java:42 [SpotBugs:NP_NULL_ON_SOME_PATH] message`,
   at most 50, then `... and N more:` with the HTML report's path.
 - **JaCoCo** (`stlCovSummary`, after a failed verification): the measured
-  instruction and branch coverage against the thresholds, then the ten source
-  files with the most missed instructions, such as
-  `src/main/java/com/example/Foo.java [JaCoCo:INSTRUCTION] 12 of 40 missed`
+  instruction and branch coverage against the thresholds, then, for each one
+  below its threshold, the ten source files with the most missed instructions
+  or branches, such as
+  `src/main/java/com/example/Foo.java [JaCoCo:INSTRUCTION] 12 of 40 missed` or
+  `src/main/java/com/example/Foo.java [JaCoCo:BRANCH] 3 of 8 missed`
   (a class whose source isn't found keeps its package path). It prints
   nothing when the verification passes.
 
