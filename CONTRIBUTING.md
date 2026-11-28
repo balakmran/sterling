@@ -53,8 +53,9 @@ rebuild its PR, and CI doesn't run on it, after every change that lands on
    release PR's branch and run `./gradlew build functionalTestLocal`, which runs
    the other three cells.
 3. Run the latest JDK and the next Gradle once: `./gradlew functionalTest
-   -Psterling.test.java=27`, then `-Psterling.test.gradle=<newest release
-   candidate or nightly>`. A failure is reported in the release PR, and blocks
+   -Psterling.test.java=27` (with JDK 27 installed where Gradle detects it,
+   such as SDKMAN!), then `-Psterling.test.gradle=<newest release candidate or
+   nightly>`. A failure is reported in the release PR, and blocks
    the release only if it's a regression in a supported cell.
 4. Dogfood `../blade-svc-java-webmvc` as `CLAUDE.md` describes, and run the
    agent plugin's evals if the release changes a skill.

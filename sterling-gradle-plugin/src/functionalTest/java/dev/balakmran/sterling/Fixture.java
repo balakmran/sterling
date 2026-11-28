@@ -6,6 +6,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.gradle.testkit.runner.BuildResult;
 import org.gradle.testkit.runner.BuildTask;
 import org.gradle.testkit.runner.GradleRunner;
@@ -89,6 +91,14 @@ final class Fixture {
   }
 
   /** A JDK home from the functionalTest task, with {@code /} separators for gradle.properties. */
+  // JDK 17 for the below-21 failures, the consumer toolchains 21 and 25, and the cell's own.
+  private static String installationPaths() {
+    return Stream.of(17, 21, 25, javaVersion())
+        .distinct()
+        .map(Fixture::jdk)
+        .collect(Collectors.joining(","));
+  }
+
   static String jdk(int version) {
     String home = System.getProperty("sterling.jdk" + version);
     if (home == null) {
@@ -140,7 +150,7 @@ final class Fixture {
             // reuse a stale configuration cache entry.
             "--no-watch-fs",
             "--init-script=" + INIT_SCRIPT,
-            "-Dorg.gradle.java.installations.paths=" + String.join(",", jdk(17), jdk(21), jdk(25)),
+            "-Dorg.gradle.java.installations.paths=" + installationPaths(),
             "-Dorg.gradle.java.installations.auto-detect=false",
             "-Dorg.gradle.java.installations.auto-download=false"));
     GradleRunner runner =

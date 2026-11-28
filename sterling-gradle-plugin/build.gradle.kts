@@ -147,8 +147,8 @@ fun Test.functionalTestCell(gradle: String, java: String) {
         .withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("sterling.agentPlugins", agentPlugins.asFile.absolutePath)
     systemProperty("sterling.wrapper", layout.settingsDirectory.asFile.absolutePath)
-    // JDK 17 checks the below-21 failures; 21 and 25 are consumer toolchains.
-    val jdks = listOf(17, 21, 25).associateWith { jdkPath(it) }
+    // JDK 17 checks the below-21 failures; 21 and 25 are consumer toolchains, plus the cell's own.
+    val jdks = (listOf(17, 21, 25) + java.toInt()).distinct().associateWith { jdkPath(it) }
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             jdks.map { (version, path) -> "-Dsterling.jdk$version=${path.get()}" }
