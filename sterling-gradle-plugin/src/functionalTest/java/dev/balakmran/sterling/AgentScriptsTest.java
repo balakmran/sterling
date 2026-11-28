@@ -11,6 +11,9 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -63,6 +66,27 @@ class AgentScriptsTest {
       assertThat(run.output()).describedAs(arg).contains("is not allowed");
     }
     assertThat(dir.resolve("build/sterling-agent/outcomes.json")).doesNotExist();
+  }
+
+  @Test
+  void outcomesAcceptsEveryCallTheSkillsMake() throws IOException {
+    // No ./gradlew here, so a call that passes the allowlist stops at that check instead.
+    Pattern call = Pattern.compile("`scripts/outcomes\\.sh(\\s[^`]*)`");
+    List<String> calls = new ArrayList<>();
+    try (Stream<Path> files = Files.walk(SKILLS)) {
+      for (Path file : files.filter(path -> path.toString().endsWith(".md")).toList()) {
+        Matcher matcher = call.matcher(Files.readString(file));
+        while (matcher.find()) {
+          calls.add(matcher.group(1).trim());
+        }
+      }
+    }
+
+    assertThat(calls).isNotEmpty();
+    for (String args : calls) {
+      Run run = run("outcomes.sh", args.split("\\s+"));
+      assertThat(run.output()).describedAs(args).contains("no ./gradlew here");
+    }
   }
 
   @Test
