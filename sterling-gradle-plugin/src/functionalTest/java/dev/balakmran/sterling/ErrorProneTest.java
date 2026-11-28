@@ -233,4 +233,14 @@ class ErrorProneTest {
     assertThat(outcome(result, COMPILE)).isEqualTo(TaskOutcome.SUCCESS);
     assertThat(result.getOutput()).doesNotContain("DeadException");
   }
+
+  @Test
+  void lenientAcceptsWarningsAsErrorsWhileErrorProneIsOff() {
+    BuildResult result =
+        fixture(LENIENT + "sterling { errorProne { enabled = false; warningsAsErrors = true } }\n")
+            .file("src/main/java/app/App.java", DEAD_EXCEPTION)
+            .build("compileJava");
+
+    assertThat(outcome(result, COMPILE)).isEqualTo(TaskOutcome.SUCCESS);
+  }
 }

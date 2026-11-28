@@ -32,6 +32,11 @@ class ErrorsAsWarningsTest {
   }
 
   @Test
+  void allowsWarningsAsErrorsBesideErrorsAsWarningsWhileErrorProneIsOff() {
+    assertThat(provider(true, true, false).asArguments()).isEqualTo(List.of());
+  }
+
+  @Test
   void rejectsErrorsAsWarningsWithWarningsAsErrors() {
     assertThatThrownBy(() -> provider(true, true, true).asArguments())
         .isInstanceOf(InvalidUserDataException.class)
