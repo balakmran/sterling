@@ -24,6 +24,10 @@ updates:
         - "org.jacoco:*"
         - "org.jspecify:*"
     groups:
+      # The Spotless plugin and the spotless-lib it depends on move together, never one alone.
+      spotless:
+        patterns:
+          - "com.diffplug.spotless*"
       # Only Sterling's own build uses these; one PR for all of them.
       build-tools:
         patterns:
