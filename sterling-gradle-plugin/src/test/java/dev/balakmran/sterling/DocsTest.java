@@ -23,6 +23,7 @@ import java.util.stream.Stream;
 import org.gradle.api.Project;
 import org.gradle.testfixtures.ProjectBuilder;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /** The docs must document every setting, and their versions must match what Sterling pins. */
 class DocsTest {
@@ -42,6 +43,8 @@ class DocsTest {
   private final String readme = read(Path.of(System.getProperty("sterling.readme")));
   private final String configuration = guide("configuration.md");
   private final String tools = guide("tools.md");
+
+  @TempDir Path dir;
 
   @Test
   void everySettingIsInTheSettingsReference() {
@@ -94,7 +97,9 @@ class DocsTest {
         .contains("nullaway:" + ToolVersions.get("nullaway"))
         .contains("org.jspecify:jspecify:" + ToolVersions.get("jspecify"))
         .contains("toolVersion = \"" + ToolVersions.get("spotbugs") + "\"")
-        .contains("toolVersion = \"" + ToolVersions.get("jacoco") + "\"");
+        .contains("toolVersion = \"" + ToolVersions.get("jacoco") + "\"")
+        .contains("net.ltgt.errorprone\") version \"" + catalogVersion("errorprone-gradle") + "\"")
+        .contains("com.github.spotbugs\") version \"" + catalogVersion("spotbugs-gradle") + "\"");
   }
 
   @Test
@@ -163,17 +168,15 @@ class DocsTest {
   }
 
   @Test
-  void stlInfoSampleMatchesWhatStlInfoPrints() {
+  void stlInfoSampleMatchesWhatStlInfoPrints() throws IOException {
     Project project = ProjectBuilder.builder().build();
     project.getPluginManager().apply(SterlingPlugin.class);
     SterlingExtension sterling = project.getExtensions().getByType(SterlingExtension.class);
     // The sample is a Spring Boot service with an integration test suite, one disabled check, one
-    // exclude and a Java 25 toolchain.
+    // exclude, a Java 25 toolchain and 3 of its 7 packages @NullMarked.
     sterling.getErrorProne().disable("UnusedVariable");
     sterling.getCoverage().getExcludes().add("com/example/Legacy*");
-    SterlingInfoTask task =
-        project.getTasks().named(SterlingPlugin.INFO, SterlingInfoTask.class).get();
-    task.getJavaToolchain().set("25");
+    SterlingInfoTask task = sampleTask(project);
     task.getCoverageTestTasks().set(List.of("test", "integrationTest"));
     task.getExcludesMainClass().set(true);
 
@@ -183,6 +186,58 @@ class DocsTest {
 
     // The first line is Sterling's own release version.
     assertThat(block.group(1)).isEqualTo(rendered.substring(rendered.indexOf('\n') + 1));
+  }
+
+  @Test
+  void jsonSampleMatchesWhatStlInfoJsonPrints() throws IOException {
+    Project project = ProjectBuilder.builder().build();
+    project.getPluginManager().apply("java");
+    project.getPluginManager().apply(SterlingPlugin.class);
+    SterlingExtension sterling = project.getExtensions().getByType(SterlingExtension.class);
+    // The sample: sterling.profile=standard, one disabled check, a Java 25 toolchain, 3 of 7
+    // packages @NullMarked.
+    sterling.getErrorProne().disable("UnusedVariable");
+    SterlingInfoTask task = sampleTask(project);
+    task.getProfileProperty().set("standard");
+
+    Matcher sample =
+        Pattern.compile("(?s)```json\\n(\\{\"schemaVersion\".*?)\\n```").matcher(configuration);
+    assertThat(sample.find()).describedAs("stlInfo --json sample").isTrue();
+    // Sterling's own release version isn't checked: release-please can't bump it in one line of
+    // tool versions.
+    Pattern sterlingVersion = Pattern.compile("\"sterling\":\"[^\"]*\"");
+    assertThat(sterlingVersion.matcher(sample.group(1)).replaceFirst("\"sterling\":\"\""))
+        .isEqualTo(
+            sterlingVersion.matcher(task.renderJson("25")).replaceFirst("\"sterling\":\"\""));
+  }
+
+  // stlInfo for the samples' project: a Java 25 toolchain, and 3 of 7 main packages @NullMarked.
+  private SterlingInfoTask sampleTask(Project project) throws IOException {
+    Path source = dir.resolve("src/main/java");
+    for (int i = 1; i <= 7; i++) {
+      Path pkg = Files.createDirectories(source.resolve("app/p" + i));
+      Files.writeString(pkg.resolve("A.java"), "package app.p" + i + ";\nclass A {}\n");
+      if (i <= 3) {
+        Files.writeString(
+            pkg.resolve("package-info.java"),
+            "@org.jspecify.annotations.NullMarked\npackage app.p" + i + ";\n");
+      }
+    }
+    SterlingInfoTask task =
+        project.getTasks().named(SterlingPlugin.INFO, SterlingInfoTask.class).get();
+    task.getJavaToolchain().set("25");
+    task.getPackagesCounted().set(true);
+    task.getMainSourceDirectories().from(source.toFile());
+    return task;
+  }
+
+  // A version from gradle/libs.versions.toml, by its key.
+  private static String catalogVersion(String key) {
+    Matcher version =
+        Pattern.compile("(?m)^" + Pattern.quote(key) + " = \"([^\"]+)\"")
+            .matcher(read(Path.of(System.getProperty("sterling.catalog"))));
+    assertThat(version.find()).describedAs(key).isTrue();
+    return version.group(1);
   }
 
   @Test
