@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.1](https://github.com/balakmran/sterling/compare/v0.3.0...v0.3.1) (2026-11-28)
+
+
+### Bug Fixes
+
+* allow warningsAsErrors on LENIENT while Error Prone is off ([b272058](https://github.com/balakmran/sterling/commit/b2720588d24c0663a3d8ed06e3cf08fa0d551ddf))
+* count a modular project's @NullMarked packages correctly in stlInfo ([9c2cb0d](https://github.com/balakmran/sterling/commit/9c2cb0d6800c9c8324ec7dfa5ce87df8b115bcab))
+* **deps:** bump com.autonomousapps.dependency-analysis ([51d9123](https://github.com/balakmran/sterling/commit/51d9123b45252045db1407a877fbd75c433411b8))
+* **deps:** bump gradle-wrapper from 9.9.2 to 9.9.3 ([3016ac6](https://github.com/balakmran/sterling/commit/3016ac67cfd4acb7b908b3cc7496a3872966fe58))
+* leave a source directory named exactly build/generated out of stlInfo's count ([919875b](https://github.com/balakmran/sterling/commit/919875bd7322e0f62b9b96304b2b0fffa9822481))
+* name the files with missed branches when branch coverage is short ([a142ddf](https://github.com/balakmran/sterling/commit/a142ddff92d18fe216d5cc6dda5f9a04868f9221))
+* point Problems entries at sources outside the root project ([5fe1d30](https://github.com/balakmran/sterling/commit/5fe1d306ab035cf9c8c432eb8ecd91d06b4ef565))
+* **skills:** baseline SpotBugs findings through stlSec in adopt-sterling ([bd5d265](https://github.com/balakmran/sterling/commit/bd5d265fd207d428e2b1498de099e02ad1ca43a1))
+* **skills:** look for the java plugin only in detect.sh's plugin list ([f4266a7](https://github.com/balakmran/sterling/commit/f4266a70e6430683c4b36679bc6b01c32937cc12))
+* **skills:** say that LENIENT reports Error Prone's errors as warnings ([d80fa12](https://github.com/balakmran/sterling/commit/d80fa12bd19203773532c70c02d59053adcdd2db))
+
 ## [0.3.0](https://github.com/balakmran/sterling/compare/v0.2.0...v0.3.0) (2026-11-27)
 
 
