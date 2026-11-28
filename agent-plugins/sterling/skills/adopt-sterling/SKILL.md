@@ -152,10 +152,10 @@ After each, `git status` is clean.
    `reference/duplicate-config.md` lists. Move each setting to its Sterling
    equivalent in the same commit. After this,
    `scripts/outcomes.sh stlInfo stlFmtCheck compileJava` must succeed and
-   `scripts/outcomes.sh -q stlInfo --json` must show what you moved. If
-   compilation now fails because the project's own `disableAllChecks` is gone,
-   that is Error Prone finding real problems: stop and hand over to
-   `fix-sterling-findings`.
+   `scripts/outcomes.sh -q stlInfo --json` must show what you moved. With the
+   project's own `disableAllChecks` gone, Error Prone runs, but `LENIENT`
+   reports its errors as warnings; if compilation fails anyway, stop and hand
+   over to `fix-sterling-findings`.
 5. **`fix: apply Error Prone's fixes with stlFix`** (with the go-ahead; skip
    when `scripts/outcomes.sh stlFix` changes nothing). Run `scripts/outcomes.sh
    stlFix` on its own: it changes sources, so it never shares a Gradle run with
