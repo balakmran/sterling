@@ -120,7 +120,7 @@ public abstract class SpotbugsSummaryTask extends DefaultTask {
               ? path.apply(line.getAttribute("sourcepath"))
               : null;
       // A path the lookup couldn't place is still package-relative: no file to point at.
-      File file = shown == null ? null : new File(root, shown);
+      File file = shown == null ? null : SourcePaths.file(root, shown);
       boolean placed = file != null && file.isFile();
       int start =
           line != null && line.hasAttribute("start") ? parseLine(line.getAttribute("start")) : 0;

@@ -275,7 +275,7 @@ public abstract class CoverageSummaryTask extends DefaultTask {
     for (String type : shortfalls(instructionLine, branchLine)) {
       String units = type.equals("BRANCH") ? "branches" : "instructions";
       for (Missed file : topMissed(report, type)) {
-        File source = new File(root, path.apply(file.file()));
+        File source = SourcePaths.file(root, path.apply(file.file()));
         findings.add(
             new Finding(
                 "coverage-missed-" + units,
