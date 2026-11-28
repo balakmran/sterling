@@ -38,7 +38,7 @@ if [[ -f "$log" ]]; then
       severity = (line ~ /: error: /) ? "error" : "warning"
       check = line; sub(/^.*: (error|warning): \[/, "", check); sub(/\].*/, "", check)
       message = line; sub(/^.*: (error|warning): \[[A-Za-z0-9_.]+\] /, "", message)
-      tool = (check == "NullAway") ? "NullAway" : (check ~ /^(removal|deprecation|unchecked|rawtypes|serial|cast|static|fallthrough|dep-ann|overrides|varargs|try|text-blocks|this-escape|preview|lossy-conversions|synchronization|exports|opens|requires-automatic|requires-transitive-automatic|module|options|processing|path|classfile|auxiliaryclass|divzero|empty|finally|missing-explicit-ctor|output-file-clash|strictfp|serial)$/) ? "javac" : "ErrorProne"
+      tool = (check == "NullAway") ? "NullAway" : (check ~ /^(removal|deprecation|unchecked|rawtypes|serial|cast|static|fallthrough|dep-ann|overrides|varargs|try|text-blocks|this-escape|preview|lossy-conversions|synchronization|exports|opens|requires-automatic|requires-transitive-automatic|module|options|processing|path|classfile|auxiliaryclass|divzero|empty|finally|missing-explicit-ctor|output-file-clash|strictfp)$/) ? "javac" : "ErrorProne"
       printf "{\"tool\":\"%s\",\"check\":\"%s\",\"severity\":\"%s\",\"file\":\"%s\",\"line\":%s,\"message\":\"%s\"}\n", tool, esc(check), severity, esc(file), num, esc(message)
     }' "$log" | sort -u
 fi
