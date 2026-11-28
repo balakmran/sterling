@@ -109,8 +109,9 @@ projects="$(grep '^STERLING_DETECT ' <<<"$gradle_output" | sed 's/^STERLING_DETE
 
 # A Java project without a toolchain compiles with the daemon's JDK.
 below=""
+applies_java='"plugins":\[[^]]*"java"'
 while read -r line; do
-  [[ "$line" == *'"java"'* ]] || continue
+  [[ "$line" =~ $applies_java ]] || continue
   path="$(sed -nE 's/^\{"path":"([^"]*)".*/\1/p' <<<"$line")"
   toolchain="$(sed -nE 's/.*"toolchain":([0-9]+|null).*/\1/p' <<<"$line")"
   [[ "$toolchain" == "null" || -z "$toolchain" ]] && toolchain=$daemon_jvm
