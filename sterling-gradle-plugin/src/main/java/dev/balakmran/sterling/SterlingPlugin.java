@@ -235,7 +235,7 @@ public class SterlingPlugin implements Plugin<Project> {
   private static final class NotGenerated implements Spec<File> {
     @Override
     public boolean isSatisfiedBy(File directory) {
-      return !directory.getPath().replace(File.separatorChar, '/').contains("/build/generated/");
+      return !GeneratedClasses.isGenerated(directory);
     }
   }
 
