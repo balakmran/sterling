@@ -18,7 +18,7 @@ Every release since 0.1.0:
 |---|---|---|
 | Gradle | 9.0 or later | 9.0.0 and the latest stable at release time |
 | Project toolchain | Java 21 or later | 21 and 25 |
-| Gradle daemon JVM | Java 21 or later | 21 and 25 |
+| Gradle daemon JVM | Java 21 or later | 21 |
 
 Java 17 isn't supported: Error Prone runs inside javac, and google-java-format
 runs inside the Gradle daemon. A project can still ship older bytecode with

@@ -154,6 +154,7 @@ in step. To update the plugin, run `claude plugin update sterling@balakmran`
 | `check` runs the gate | no | yes | yes |
 | SpotBugs and coverage | off | on | on |
 | Coverage: instructions, branches | off | 80%, 70% | 95%, 85% |
+| Error Prone's and NullAway's errors | warnings | fail the build | fail the build |
 | Compiler warnings fail the build | no | no | yes |
 | NullAway's JSpecify mode | off | off | on |
 | SpotBugs effort, lowest confidence reported | default, high | default, medium | max, medium |
@@ -191,14 +192,14 @@ isn't shown, except a tool version the project chose, which is marked
 `(project override)`:
 
 ```
-Sterling 0.2.0
+Sterling 0.3.0
 Profile:              STANDARD
 Gate wired to check:  yes
 Daemon JVM:           25
 Java toolchain:       25
 Formatting:           on   (google-java-format 2.0.0 via Spotless 8.12.0)
 Error Prone:          on   (2.53.0; warnings are not errors; 1 check disabled)
-NullAway:             on   (0.14.4; JSpecify 1.0.1; @NullMarked code only)
+NullAway:             on   (0.14.4; JSpecify 1.0.1; @NullMarked code only; 3 of 7 main packages @NullMarked)
 SpotBugs:             on   (4.10.5; effort default; medium confidence and up)
 Coverage:             on   (JaCoCo 0.8.16; instruction >= 80%, branch >= 70%; test, integrationTest; Spring Boot main class excluded; 1 exclude)
 ```

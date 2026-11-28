@@ -47,3 +47,22 @@ which keeps findings in the Security tab. `spotbugsMain` writes it to
 
 `if: always()` uploads the report when the check fails, which is when it matters.
 Pin the action to a commit, as for any third-party action.
+
+In a multi-module build each module writes its own report. Run the check with
+`--continue`, so every module's SpotBugs runs even after one fails, and upload
+each report with its own `category`, which keeps one module's findings from
+replacing another's:
+
+```yaml
+- name: Check
+  run: ./gradlew stlCheck --continue
+
+- name: Upload SpotBugs findings (billing)
+  if: always()
+  uses: github/codeql-action/upload-sarif@v3
+  with:
+    sarif_file: billing/build/reports/spotbugs/main.sarif
+    category: spotbugs-billing
+```
+
+Repeat the upload step for each module.

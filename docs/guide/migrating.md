@@ -61,7 +61,7 @@ beside what the snippet and the plugin do:
 
 | | Spring's snippet or plugin | Sterling |
 |---|---|---|
-| NullAway at error level, `OnlyNullMarked` | yes | yes, every profile |
+| NullAway at error level, `OnlyNullMarked` | yes | yes, except `LENIENT`, where it's a warning |
 | `CustomContractAnnotations` | `org.springframework.lang.Contract` | Not needed: NullAway honours any annotation named `Contract` |
 | `CheckContracts` | plugin only | yes |
 | `HandleTestAssertionLibraries` | plugin only, for tests | yes, on every compilation |

@@ -37,9 +37,11 @@ plugins { id("net.ltgt.errorprone") version "5.2.0" }
 dependencies {
     errorprone("com.google.errorprone:error_prone_core:2.53.0")
     errorprone("com.uber.nullaway:nullaway:0.14.4")
-    // Every source set, so @NullMarked code in a test suite compiles too.
-    compileOnly("org.jspecify:jspecify:1.0.1")
-    testCompileOnly("org.jspecify:jspecify:1.0.1")
+}
+
+// Every source set, so @NullMarked code in a test suite or test fixtures compiles too.
+sourceSets.configureEach {
+    dependencies.add(compileOnlyConfigurationName, "org.jspecify:jspecify:1.0.1")
 }
 
 tasks.withType<JavaCompile>().configureEach {
