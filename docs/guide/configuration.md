@@ -222,7 +222,7 @@ given as an absolute path.
 | `nullAway.jspecifyMode` | Boolean |
 | `nullAway.packages` | `{"total": 7, "nullMarked": 3}`: main's packages and those marked `@NullMarked`; left out without the `java` plugin or while NullAway is inactive |
 | `nullAway.packages.total` | Main's packages: directories under main's source directories, outside `build/generated`, that hold a `.java` file |
-| `nullAway.packages.nullMarked` | Those whose `package-info.java` has `@NullMarked` |
+| `nullAway.packages.nullMarked` | Those whose `package-info.java` has `@NullMarked`; all of them when `module-info.java` has it |
 | `spotbugs.enabled` | Boolean |
 | `spotbugs.version` | Version |
 | `spotbugs.versionSource` | `"sterling"` or `"project"` |

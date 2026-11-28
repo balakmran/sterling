@@ -64,6 +64,35 @@ class NullMarkedPackagesTest {
   }
 
   @Test
+  void moduleInfoIsNotAPackage() throws IOException {
+    java("src/a/module-info.java", "module app {\n  requires static org.jspecify;\n}\n");
+    java("src/a/one/A.java", "package one;\nclass A {}\n");
+    java("src/a/one/package-info.java", "@NullMarked\npackage one;\n");
+
+    assertThat(count("src/a")).isEqualTo(new NullMarkedPackages(1, 1));
+  }
+
+  @Test
+  void aNullMarkedModuleMarksEveryPackage() throws IOException {
+    java(
+        "src/a/module-info.java",
+        "import org.jspecify.annotations.NullMarked;\n\n"
+            + "@NullMarked\nopen module app {\n  requires static org.jspecify;\n}\n");
+    java("src/a/one/A.java", "package one;\nclass A {}\n");
+    java("src/a/two/B.java", "package two;\nclass B {}\n");
+
+    assertThat(count("src/a")).isEqualTo(new NullMarkedPackages(2, 2));
+  }
+
+  @Test
+  void aNullMarkedInsideTheModuleDeclarationDoesntCount() throws IOException {
+    java("src/a/module-info.java", "module app {\n  // @NullMarked\n}\n");
+    java("src/a/one/A.java", "package one;\nclass A {}\n");
+
+    assertThat(count("src/a")).isEqualTo(new NullMarkedPackages(1, 0));
+  }
+
+  @Test
   void aMissingSourceDirectoryCountsForNothing() {
     assertThat(NullMarkedPackages.of(List.of(new File(dir.toFile(), "nope"))))
         .isEqualTo(new NullMarkedPackages(0, 0));
