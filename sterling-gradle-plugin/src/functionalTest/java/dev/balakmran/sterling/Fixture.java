@@ -107,6 +107,39 @@ final class Fixture {
     return home.replace('\\', '/');
   }
 
+  /**
+   * Whether this cell's Gradle runs Isolated Projects the way Sterling tests it: from 9.7.0, where
+   * Gradle calls the feature incubating and fails on the first violation.
+   *
+   * @return true for a blank (latest) Gradle version and for 9.7 and later
+   */
+  static boolean supportsIsolatedProjects() {
+    String version = gradleVersion();
+    if (version.isBlank()) {
+      return true;
+    }
+    String[] parts = version.split("\\.");
+    int major = Integer.parseInt(parts[0]);
+    int minor = Integer.parseInt(parts[1]);
+    return major > 9 || (major == 9 && minor >= 7);
+  }
+
+  /** A build with Isolated Projects on, which also turns on the configuration cache. */
+  BuildResult buildIsolated(String... args) {
+    return build(withIsolatedProjects(args));
+  }
+
+  /** A failing build with Isolated Projects on. */
+  BuildResult buildIsolatedAndFail(String... args) {
+    return buildAndFail(withIsolatedProjects(args));
+  }
+
+  private static String[] withIsolatedProjects(String... args) {
+    List<String> arguments = new ArrayList<>(List.of(args));
+    arguments.add("--isolated-projects");
+    return arguments.toArray(String[]::new);
+  }
+
   BuildResult build(String... args) {
     return checkDeprecations(runner(args).build());
   }

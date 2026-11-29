@@ -7,6 +7,7 @@ import dev.balakmran.sterling.internal.GeneratedClassesTask;
 import dev.balakmran.sterling.internal.SterlingInfoTask;
 import java.io.File;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.SortedSet;
@@ -86,14 +87,21 @@ final class Coverage {
     TaskContainer tasks = project.getTasks();
 
     Provider<RegularFile> generatedList = generated.flatMap(GeneratedClassesTask::getClassList);
-    // Every build script has run by now. The result is stored in the configuration cache.
+    // Every build script has run by now. The result is stored in the configuration cache. Only
+    // this project's own tasks are asked about: walking the graph reads other projects' tasks.
     project
         .getGradle()
         .getTaskGraph()
-        .whenReady(graph ->
-            graph.getAllTasks().stream()
-                .filter(task -> task.getProject() == project)
-                .forEach(task -> applySettings(project, task, coverage, generatedList)));
+        .whenReady(graph -> {
+          List<String> names = new ArrayList<>(tasks.withType(Test.class).getNames());
+          names.add(REPORT);
+          names.add(VERIFICATION);
+          for (String name : names) {
+            if (graph.hasTask(project.absoluteProjectPath(name))) {
+              applySettings(project, tasks.named(name).get(), coverage, generatedList);
+            }
+          }
+        });
     ProviderFactory providers = project.getProviders();
     TaskProvider<JacocoReport> report = tasks.named(REPORT, JacocoReport.class);
     // Each counted test task is followed by the report, including suites registered later.
@@ -159,7 +167,7 @@ final class Coverage {
                           .getJava()
                           .getSourceDirectories());
               task.getRootDirectory()
-                  .set(project.getRootProject().getLayout().getProjectDirectory());
+                  .set(project.getIsolated().getRootProject().getProjectDirectory());
               task.getInstruction()
                   .set(Validation.percent(coverage.getInstruction(), "coverage.instruction"));
               task.getBranch().set(Validation.percent(coverage.getBranch(), "coverage.branch"));
