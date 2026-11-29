@@ -199,8 +199,9 @@ If a version in the plan doesn't exist, use the latest available and update the 
 - Trunk-based: never commit to `main`. Branch from it as `feat/`, `fix/`,
   `ci/`, `docs/`, `build/` or `test/` plus a short name, open a PR, and
   rebase-merge once CI passes, so commit messages reach `main` unchanged. CI
-  runs on PRs only. release-please opens its PRs with a GitHub App token, so
-  their CI runs like any other.
+  runs on PRs only; the one exception is `scorecard.yml`, which scores `main`
+  on pushes to it and weekly. release-please opens its PRs with a GitHub App
+  token, so their CI runs like any other.
 - Dependency bumps: Dependabot commits Gradle bumps as `fix(deps):` and
   auto-merges them once CI passes, except Error Prone, NullAway, SpotBugs and
   google-java-format, which it labels `changes-findings`. Reword those to
