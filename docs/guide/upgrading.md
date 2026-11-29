@@ -8,6 +8,15 @@ in [What an upgrade can change](tools.md#what-an-upgrade-can-change).
 Move one minor release at a time, in its own pull request: bump the version,
 run `./gradlew build`, and fix or disable what newly fails.
 
+## 0.3.0 to 0.4.0
+
+**Can add findings.** Run the build before merging the upgrade.
+
+- **`stlLint` compiles every source set,** not only `main` and `test`, so Error
+  Prone and NullAway findings in an `integrationTest` suite or in test fixtures
+  now fail `stlLint`. `build` already compiled them with the same checks, so
+  this only moves where the failure first shows.
+
 ## 0.2.0 to 0.3.0
 
 **Run `stlFmt` once.** `format.formatAnnotations` is off, so Sterling formats

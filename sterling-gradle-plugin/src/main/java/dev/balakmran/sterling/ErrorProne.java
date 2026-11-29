@@ -1,7 +1,5 @@
 package dev.balakmran.sterling;
 
-import static dev.balakmran.sterling.Flags.whenOn;
-
 import dev.balakmran.sterling.internal.ErrorsAsWarnings;
 import dev.balakmran.sterling.internal.WarningsAsErrors;
 import java.util.List;
@@ -14,10 +12,13 @@ import net.ltgt.gradle.errorprone.ErrorProneOptions;
 import org.gradle.api.Project;
 import org.gradle.api.plugins.ExtensionAware;
 import org.gradle.api.provider.Provider;
+import org.gradle.api.tasks.SourceSetContainer;
+import org.gradle.api.tasks.TaskProvider;
 import org.gradle.api.tasks.compile.JavaCompile;
 
 /**
- * Configures Error Prone on every {@code JavaCompile} task, and {@code stlLint} to run them.
+ * Configures Error Prone on every {@code JavaCompile} task, and {@code stlLint} to run the
+ * compilation of every source set.
  *
  * <p>Sterling applies {@code net.ltgt.errorprone}, which runs Error Prone inside javac and adds the
  * javac flags it needs. {@code errorProne.enabled} turns it on or off per compilation and decides
@@ -101,15 +102,18 @@ final class ErrorProne {
         });
 
     var tasks = project.getTasks();
-    tasks
-        .named(SterlingPlugin.LINT)
-        .configure(task ->
-            task.dependsOn(
-                whenOn(
-                    project.getProviders(),
-                    enabled,
-                    tasks.named("compileJava"),
-                    tasks.named("compileTestJava"))));
+    var sourceSets = project.getExtensions().getByType(SourceSetContainer.class);
+    // Read when the task graph is built, so source sets a build script adds later still count.
+    Provider<List<TaskProvider<?>>> compilations =
+        project
+            .getProviders()
+            .provider(() ->
+                enabled.get()
+                    ? sourceSets.stream()
+                        .<TaskProvider<?>>map(set -> tasks.named(set.getCompileJavaTaskName()))
+                        .toList()
+                    : List.of());
+    tasks.named(SterlingPlugin.LINT).configure(task -> task.dependsOn(compilations));
   }
 
   /**
