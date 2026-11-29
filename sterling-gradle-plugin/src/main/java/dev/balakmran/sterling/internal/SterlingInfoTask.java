@@ -337,6 +337,15 @@ public abstract class SterlingInfoTask extends DefaultTask {
   public abstract Property<Boolean> getExcludesMainClass();
 
   /**
+   * The git reference new-code coverage is measured from, if any.
+   *
+   * @return the reference
+   */
+  @Input
+  @Optional
+  public abstract Property<String> getNewCodeFrom();
+
+  /**
    * The IDs of the plugins applied to this project that Sterling doesn't fully support: the Kotlin
    * JVM plugin and the Android plugins.
    *
@@ -479,6 +488,7 @@ public abstract class SterlingInfoTask extends DefaultTask {
         + "%, branch >= "
         + getBranch().get()
         + "%"
+        + (getNewCodeFrom().isPresent() ? "; new code since " + getNewCodeFrom().get() : "")
         + (getCoverageTestTasks().get().isEmpty()
             ? ""
             : "; " + String.join(", ", getCoverageTestTasks().get()))
@@ -573,6 +583,7 @@ public abstract class SterlingInfoTask extends DefaultTask {
     putVersion(coverage, "version", versions, "jacoco");
     coverage.put("instruction", getInstruction().get());
     coverage.put("branch", getBranch().get());
+    coverage.put("newCodeFrom", getNewCodeFrom().getOrNull());
     coverage.put("excludes", getCoverageExcludes().get());
     coverage.put("testTasks", getCoverageTestTasks().get());
     coverage.put("excludesMainClass", getExcludesMainClass().get());

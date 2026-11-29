@@ -116,6 +116,7 @@ testing {
             dependencies {
                 implementation(gradleTestKit())
                 implementation(libs.assertj)
+                implementation(libs.jgit)
                 implementation(libs.junit.jupiter.api)
             }
             targets.configureEach {

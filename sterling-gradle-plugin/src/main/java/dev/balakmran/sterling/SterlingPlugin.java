@@ -69,6 +69,8 @@ public class SterlingPlugin implements Plugin<Project> {
   static final String CHECK = "stlCheck";
   static final String INFO = "stlInfo";
   static final String TOOLCHAIN_CHECK = "stlToolchainCheck";
+  // Read by coverage.newCodeFrom before format.ratchetFrom, so CI can pass the pull request's base.
+  static final String NEW_CODE_PROPERTY = "sterling.coverage.newCodeFrom";
   static final String JAVA_NOT_APPLIED = "not active (java plugin not applied)";
 
   /** Creates the plugin. Gradle instantiates it when a build applies the plugin ID. */
@@ -145,6 +147,13 @@ public class SterlingPlugin implements Plugin<Project> {
     sterling.getCoverage().getEnabled().convention(profile.map(p -> p.coverage));
     sterling.getCoverage().getInstruction().convention(profile.map(p -> p.instruction));
     sterling.getCoverage().getBranch().convention(profile.map(p -> p.branch));
+    sterling
+        .getCoverage()
+        .getNewCodeFrom()
+        .convention(
+            providers
+                .gradleProperty(NEW_CODE_PROPERTY)
+                .orElse(sterling.getFormat().getRatchetFrom()));
   }
 
   // Tool configuration adds each task's dependencies; these only define the gate's shape.
@@ -226,6 +235,8 @@ public class SterlingPlugin implements Plugin<Project> {
                   .set(Validation.percent(coverage.getInstruction(), "coverage.instruction"));
               task.getBranch().set(Validation.percent(coverage.getBranch(), "coverage.branch"));
               task.getCoverageExcludes().set(coverage.getExcludes());
+              task.getNewCodeFrom()
+                  .set(Validation.notEmpty(coverage.getNewCodeFrom(), "coverage.newCodeFrom"));
               task.getCoverageTestTasks().convention(List.of());
               task.getPackagesCounted().convention(false);
               task.getExcludesMainClass().convention(false);

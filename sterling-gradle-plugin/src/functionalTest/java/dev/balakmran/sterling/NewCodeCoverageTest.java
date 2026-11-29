@@ -1,0 +1,524 @@
+package dev.balakmran.sterling;
+
+import static dev.balakmran.sterling.Fixture.outcome;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+import java.nio.file.Path;
+import org.gradle.testkit.runner.BuildResult;
+import org.gradle.testkit.runner.TaskOutcome;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** stlCov measuring only the lines changed since a git reference. */
+class NewCodeCoverageTest {
+  private static final String COV = ":stlCov";
+  private static final String NEW_CODE = ":stlCovNewCode";
+  private static final String VERIFY = ":jacocoTestCoverageVerification";
+  private static final String CALC_PATH = "src/main/java/app/Calc.java";
+  private static final String TEST_PATH = "src/test/java/app/CalcTest.java";
+
+  // Fully covered by CALC_TEST.
+  private static final String CALC =
+      """
+      package app;
+
+      public class Calc {
+        public int abs(int x) {
+          if (x < 0) {
+            return -x;
+          }
+          return x;
+        }
+      }
+      """;
+
+  // Nothing tests Legacy, so the project as a whole is far below 80%.
+  private static final String LEGACY =
+      """
+      package app;
+
+      public class Legacy {
+        public int a() {
+          return 1;
+        }
+
+        public int b() {
+          return 2;
+        }
+
+        public int c() {
+          return 3;
+        }
+
+        public int d() {
+          return 4;
+        }
+      }
+      """;
+
+  private static final String CALC_TEST =
+      """
+      package app;
+
+      import static org.junit.jupiter.api.Assertions.assertEquals;
+
+      import org.junit.jupiter.api.Test;
+
+      class CalcTest {
+        @Test
+        void abs() {
+          assertEquals(1, new Calc().abs(-1));
+          assertEquals(1, new Calc().abs(1));
+        }
+      }
+      """;
+
+  private static final String CALC_WITH_TWICE =
+      CALC.replace(
+          "    return x;\n  }\n",
+          """
+              return x;
+            }
+
+            public int twice(int x) {
+              return 2 * x;
+            }
+          """);
+
+  private static final String CALC_WITH_UNTESTED =
+      CALC.replace(
+          "    return x;\n  }\n",
+          """
+              return x;
+            }
+
+            public int triple(int x) {
+              return 3 * x;
+            }
+          """);
+
+  private static final String TEST_COVERING_TWICE =
+      CALC_TEST.replace(
+          "    assertEquals(1, new Calc().abs(1));\n",
+          "    assertEquals(1, new Calc().abs(1));\n    assertEquals(4, new Calc().twice(2));\n");
+
+  // A branch taken one way only: the if line misses half its branches.
+  private static final String CALC_WITH_HALF_BRANCH =
+      CALC.replace(
+          "    return x;\n  }\n",
+          """
+              return x;
+            }
+
+            public int sign(int x) {
+              if (x > 0) {
+                return 1;
+              }
+              return 0;
+            }
+          """);
+
+  private static final String TEST_COVERING_POSITIVE_SIGN =
+      CALC_TEST.replace(
+          "    assertEquals(1, new Calc().abs(1));\n",
+          "    assertEquals(1, new Calc().abs(1));\n    assertEquals(1, new Calc().sign(5));\n");
+
+  @TempDir Path dir;
+
+  // A project with covered Calc and untested Legacy on main, and a feature branch from it. The
+  // repository is the test directory; the project is in subdirectory, or in the repository's root.
+  private Fixture project(String subdirectory, String sterling, GitRepo repo) {
+    String prefix = subdirectory.isEmpty() ? "" : subdirectory + "/";
+    Fixture fixture =
+        new Fixture(dir.resolve(subdirectory))
+            .file(
+                "build.gradle.kts",
+                """
+                plugins {
+                    java
+                    id("dev.balakmran.sterling")
+                }
+
+                repositories { mavenCentral() }
+
+                testing { suites { named<JvmTestSuite>("test") { useJUnitJupiter() } } }
+
+                """
+                    + sterling);
+    repo.write(prefix + ".gitignore", "build/\n.gradle/\n.sterling-toolchain.init.gradle\n")
+        .write(prefix + "settings.gradle.kts", fixture.read("settings.gradle.kts"))
+        .write(prefix + "build.gradle.kts", fixture.read("build.gradle.kts"))
+        .write(prefix + CALC_PATH, CALC)
+        .write(prefix + "src/main/java/app/Legacy.java", LEGACY)
+        .write(prefix + TEST_PATH, CALC_TEST)
+        .commitAll("base")
+        .branch("feature");
+    return fixture
+        .file(CALC_PATH, CALC)
+        .file("src/main/java/app/Legacy.java", LEGACY)
+        .file(TEST_PATH, CALC_TEST);
+  }
+
+  private Fixture project(String sterling, GitRepo repo) {
+    return project("", sterling, repo);
+  }
+
+  private static int lineOf(String source, String text) {
+    int index = source.indexOf(text);
+    assertThat(index).describedAs(text).isGreaterThanOrEqualTo(0);
+    return (int) source.substring(0, index).chars().filter(c -> c == '\n').count() + 1;
+  }
+
+  private static final String FROM_MAIN = "sterling { coverage { newCodeFrom = \"main\" } }\n";
+
+  @Test
+  void coveredNewCodePassesThoughTheProjectIsBelowTheThreshold() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture = project(FROM_MAIN, repo);
+      repo.write(CALC_PATH, CALC_WITH_TWICE)
+          .write(TEST_PATH, TEST_COVERING_TWICE)
+          .commitAll("add twice");
+      fixture.file(CALC_PATH, CALC_WITH_TWICE).file(TEST_PATH, TEST_COVERING_TWICE);
+
+      BuildResult result = fixture.build("stlCov");
+
+      assertThat(outcome(result, COV)).isEqualTo(TaskOutcome.SUCCESS);
+      assertThat(outcome(result, NEW_CODE)).isEqualTo(TaskOutcome.SUCCESS);
+      assertThat(outcome(result, VERIFY)).isNull();
+      assertThat(result.getOutput())
+          .containsPattern(
+              "New code since main \\(merge base [0-9a-f]{7}\\): instruction 100\\.0%");
+    }
+  }
+
+  @Test
+  void withoutAReferenceTheWholeProjectIsMeasuredAndFails() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture = project("", repo);
+
+      BuildResult result = fixture.buildAndFail("stlCov");
+
+      assertThat(outcome(result, VERIFY)).isEqualTo(TaskOutcome.FAILED);
+      assertThat(outcome(result, NEW_CODE)).isNull();
+    }
+  }
+
+  @Test
+  void anUncoveredNewMethodFailsAndNamesItsLines() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture = project(FROM_MAIN, repo);
+      repo.write(CALC_PATH, CALC_WITH_UNTESTED).commitAll("add triple");
+      fixture.file(CALC_PATH, CALC_WITH_UNTESTED);
+
+      BuildResult result = fixture.buildAndFail("stlCov");
+
+      assertThat(outcome(result, NEW_CODE)).isEqualTo(TaskOutcome.FAILED);
+      assertThat(outcome(result, VERIFY)).isNull();
+      assertThat(result.getOutput())
+          .contains("New code since main")
+          .contains("is below the thresholds:")
+          .contains(
+              CALC_PATH
+                  + ":"
+                  + lineOf(CALC_WITH_UNTESTED, "return 3 * x")
+                  + " [JaCoCo:INSTRUCTION] new line not covered");
+    }
+  }
+
+  @Test
+  void aBranchTakenOneWayFailsOnBranchesAlone() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture =
+          project("sterling { coverage { instruction = 0; newCodeFrom = \"main\" } }\n", repo);
+      repo.write(CALC_PATH, CALC_WITH_HALF_BRANCH)
+          .write(TEST_PATH, TEST_COVERING_POSITIVE_SIGN)
+          .commitAll("add sign");
+      fixture.file(CALC_PATH, CALC_WITH_HALF_BRANCH).file(TEST_PATH, TEST_COVERING_POSITIVE_SIGN);
+
+      BuildResult result = fixture.buildAndFail("stlCov");
+
+      assertThat(result.getOutput())
+          .contains(
+              CALC_PATH
+                  + ":"
+                  + lineOf(CALC_WITH_HALF_BRANCH, "if (x > 0)")
+                  + " [JaCoCo:BRANCH] new line: 1 of 2 branches missed")
+          .doesNotContain("[JaCoCo:INSTRUCTION]");
+    }
+  }
+
+  @Test
+  void anUncommittedEditAndAnUntrackedFileCount() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture = project(FROM_MAIN, repo);
+      fixture.file(CALC_PATH, CALC_WITH_UNTESTED);
+
+      BuildResult edited = fixture.buildAndFail("stlCov");
+
+      assertThat(edited.getOutput()).contains(CALC_PATH + ":");
+
+      fixture.file(CALC_PATH, CALC);
+      fixture.file(
+          "src/main/java/app/Extra.java",
+          "package app;\n\npublic class Extra {\n  public int one() {\n    return 1;\n  }\n}\n");
+
+      BuildResult untracked = fixture.buildAndFail("stlCov");
+
+      assertThat(untracked.getOutput()).contains("src/main/java/app/Extra.java:");
+    }
+  }
+
+  @Test
+  void aChangeWithNoLineOfCodePasses() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture = project(FROM_MAIN, repo);
+      String commented =
+          CALC.replace("public class Calc", "// Absolute values.\npublic class Calc");
+      repo.write(CALC_PATH, commented).commitAll("comment");
+      fixture.file(CALC_PATH, commented);
+
+      BuildResult result = fixture.build("stlCov");
+
+      assertThat(outcome(result, NEW_CODE)).isEqualTo(TaskOutcome.SUCCESS);
+      assertThat(result.getOutput()).contains("no changed lines with code");
+    }
+  }
+
+  @Test
+  void aChangeToAnExcludedClassIsNotMeasured() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture =
+          project(
+              "sterling { coverage { newCodeFrom = \"main\"; excludes.add(\"app/Legacy*\") } }\n",
+              repo);
+      String more =
+          LEGACY.replace(
+              "  public int d()", "  public int e() {\n    return 5;\n  }\n\n  public int d()");
+      repo.write("src/main/java/app/Legacy.java", more).commitAll("more legacy");
+      fixture.file("src/main/java/app/Legacy.java", more);
+
+      BuildResult result = fixture.build("stlCov");
+
+      assertThat(outcome(result, NEW_CODE)).isEqualTo(TaskOutcome.SUCCESS);
+      assertThat(result.getOutput()).contains("no changed lines with code");
+    }
+  }
+
+  @Test
+  void aReferenceGitCantFindFailsNamingTheSetting() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture = project("sterling { coverage { newCodeFrom = \"origin/mian\" } }\n", repo);
+
+      BuildResult result = fixture.buildAndFail("stlCov");
+
+      assertThat(outcome(result, NEW_CODE)).isEqualTo(TaskOutcome.FAILED);
+      assertThat(result.getOutput())
+          .contains("sterling.coverage.newCodeFrom is origin/mian, which git can't find");
+    }
+  }
+
+  @Test
+  void aProjectOutsideAGitWorkTreeFails() {
+    Fixture fixture =
+        new Fixture(dir)
+            .file(
+                "build.gradle.kts",
+                """
+                plugins {
+                    java
+                    id("dev.balakmran.sterling")
+                }
+
+                repositories { mavenCentral() }
+
+                testing { suites { named<JvmTestSuite>("test") { useJUnitJupiter() } } }
+
+                sterling { coverage { newCodeFrom = "main" } }
+                """)
+            .file(CALC_PATH, CALC)
+            .file(TEST_PATH, CALC_TEST);
+
+    BuildResult result = fixture.buildAndFail("stlCov");
+
+    assertThat(result.getOutput()).contains("needs a git work tree");
+  }
+
+  @Test
+  void aProjectBelowTheWorkTreeRootPrintsPathsRelativeToItself() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture = project("service", FROM_MAIN, repo);
+      repo.write("service/" + CALC_PATH, CALC_WITH_UNTESTED).commitAll("add triple");
+      fixture.file(CALC_PATH, CALC_WITH_UNTESTED);
+
+      BuildResult result = fixture.buildAndFail("stlCov");
+
+      assertThat(result.getOutput()).contains("\n" + CALC_PATH + ":");
+    }
+  }
+
+  @Test
+  void theReferenceComesFromTheScriptThenThePropertyThenTheRatchet() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      String ratchet = "sterling { format { ratchetFrom = \"ratchet-ref\" } }\n";
+      Fixture fixture = project(ratchet, repo);
+
+      assertThat(fixture.build("-q", "stlInfo", "--json").getOutput())
+          .contains("\"newCodeFrom\":\"ratchet-ref\"");
+      assertThat(
+              fixture
+                  .build("-q", "stlInfo", "--json", "-Psterling.coverage.newCodeFrom=from-property")
+                  .getOutput())
+          .contains("\"newCodeFrom\":\"from-property\"");
+
+      fixture.file(
+          "build.gradle.kts",
+          fixture.read("build.gradle.kts")
+              + "sterling { coverage { newCodeFrom = \"from-script\" } }\n");
+
+      assertThat(
+              fixture
+                  .build("-q", "stlInfo", "--json", "-Psterling.coverage.newCodeFrom=from-property")
+                  .getOutput())
+          .contains("\"newCodeFrom\":\"from-script\"");
+    }
+  }
+
+  @Test
+  void settingNoValueTurnsNewCodeCoverageOffWhileTheFormatRatchetStays() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture =
+          project(
+              "sterling { format { ratchetFrom = \"main\" }; "
+                  + "coverage { newCodeFrom.convention(null as String?) } }\n",
+              repo);
+
+      assertThat(fixture.build("-q", "stlInfo", "--json").getOutput())
+          .contains("\"ratchetFrom\":\"main\"")
+          .contains("\"newCodeFrom\":null");
+      BuildResult result = fixture.buildAndFail("stlCov");
+
+      assertThat(outcome(result, VERIFY)).isEqualTo(TaskOutcome.FAILED);
+      assertThat(outcome(result, NEW_CODE)).isNull();
+    }
+  }
+
+  @Test
+  void anEmptyReferenceFailsNamingTheSetting() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture = project("sterling { coverage { newCodeFrom = \"\" } }\n", repo);
+
+      BuildResult result = fixture.buildAndFail("stlInfo");
+
+      assertThat(result.getOutput()).contains("sterling.coverage.newCodeFrom must not be empty");
+    }
+  }
+
+  @Test
+  void coverageOffSkipsTheNewCodeCheck() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture =
+          project("sterling { coverage { enabled = false; newCodeFrom = \"main\" } }\n", repo);
+
+      BuildResult result = fixture.build("stlCov");
+
+      assertThat(outcome(result, NEW_CODE)).isNull();
+      assertThat(dir.resolve("build/jacoco/test.exec")).doesNotExist();
+    }
+  }
+
+  @Test
+  void aNewCommitReusesTheConfigurationCacheAndFailsOnItsLines() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture = project(FROM_MAIN, repo);
+      repo.write(CALC_PATH, CALC_WITH_TWICE)
+          .write(TEST_PATH, TEST_COVERING_TWICE)
+          .commitAll("add twice");
+      fixture.file(CALC_PATH, CALC_WITH_TWICE).file(TEST_PATH, TEST_COVERING_TWICE);
+      assertThat(outcome(fixture.build("stlCov"), NEW_CODE)).isEqualTo(TaskOutcome.SUCCESS);
+
+      repo.write(CALC_PATH, CALC_WITH_UNTESTED).commitAll("swap for triple");
+      fixture.file(CALC_PATH, CALC_WITH_UNTESTED).file(TEST_PATH, CALC_TEST);
+      BuildResult second = fixture.buildAndFail("stlCov");
+
+      assertThat(second.getOutput()).contains("Reusing configuration cache.");
+      assertThat(outcome(second, NEW_CODE)).isEqualTo(TaskOutcome.FAILED);
+    }
+  }
+
+  @Test
+  void stlInfoShowsTheReferenceInTextAndJson() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture = project(FROM_MAIN, repo);
+
+      assertThat(fixture.build("-q", "stlInfo").getOutput()).contains("; new code since main");
+      assertThat(fixture.build("-q", "stlInfo", "--json").getOutput())
+          .contains("\"newCodeFrom\":\"main\"");
+    }
+  }
+
+  // Modules a and b, each with covered Calc code on main; a feature branch adds an untested
+  // method to a only.
+  private Fixture twoModulesWithAChangeInA(GitRepo repo) {
+    String module =
+        """
+        plugins {
+            java
+            id("dev.balakmran.sterling")
+        }
+
+        repositories { mavenCentral() }
+
+        testing { suites { named<JvmTestSuite>("test") { useJUnitJupiter() } } }
+
+        sterling { coverage { newCodeFrom = "main" } }
+        """;
+    Fixture fixture =
+        new Fixture(dir)
+            .file("settings.gradle.kts", "rootProject.name = \"consumer\"\ninclude(\"a\", \"b\")\n")
+            .file("a/build.gradle.kts", module)
+            .file("b/build.gradle.kts", module);
+    for (String name : new String[] {"a", "b"}) {
+      fixture.file(name + "/" + CALC_PATH, CALC).file(name + "/" + TEST_PATH, CALC_TEST);
+      repo.write(name + "/build.gradle.kts", module)
+          .write(name + "/" + CALC_PATH, CALC)
+          .write(name + "/" + TEST_PATH, CALC_TEST);
+    }
+    repo.write(".gitignore", "build/\n.gradle/\n.sterling-toolchain.init.gradle\n")
+        .write("settings.gradle.kts", fixture.read("settings.gradle.kts"))
+        .commitAll("base")
+        .branch("feature")
+        .write("a/" + CALC_PATH, CALC_WITH_UNTESTED)
+        .commitAll("add triple to a");
+    return fixture.file("a/" + CALC_PATH, CALC_WITH_UNTESTED);
+  }
+
+  @Test
+  void eachModuleMeasuresItsOwnChangedLines() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      BuildResult result = twoModulesWithAChangeInA(repo).buildAndFail("stlCov", "--continue");
+
+      assertThat(outcome(result, ":a:stlCovNewCode")).isEqualTo(TaskOutcome.FAILED);
+      assertThat(outcome(result, ":b:stlCovNewCode")).isEqualTo(TaskOutcome.SUCCESS);
+      assertThat(result.getOutput())
+          .contains("a/" + CALC_PATH + ":")
+          .contains("no changed lines with code");
+    }
+  }
+
+  @Test
+  void newCodeCoverageWorksWithIsolatedProjects() {
+    assumeTrue(Fixture.supportsIsolatedProjects(), "Isolated Projects is experimental before 9.7");
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture = twoModulesWithAChangeInA(repo);
+
+      BuildResult result = fixture.buildIsolatedAndFail("stlCov", "--continue");
+
+      assertThat(outcome(result, ":a:stlCovNewCode")).isEqualTo(TaskOutcome.FAILED);
+      assertThat(outcome(result, ":b:stlCovNewCode")).isEqualTo(TaskOutcome.SUCCESS);
+      assertThat(result.getOutput())
+          .contains("a/" + CALC_PATH + ":")
+          .doesNotContain("Configuration cache problems found");
+    }
+  }
+}
