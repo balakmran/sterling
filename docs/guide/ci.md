@@ -40,7 +40,7 @@ which keeps findings in the Security tab. `spotbugsMain` writes it to
 
 - name: Upload SpotBugs findings
   if: always()
-  uses: github/codeql-action/upload-sarif@v3
+  uses: github/codeql-action/upload-sarif@v4
   with:
     sarif_file: build/reports/spotbugs/main.sarif
 ```
@@ -59,7 +59,7 @@ replacing another's:
 
 - name: Upload SpotBugs findings (billing)
   if: always()
-  uses: github/codeql-action/upload-sarif@v3
+  uses: github/codeql-action/upload-sarif@v4
   with:
     sarif_file: billing/build/reports/spotbugs/main.sarif
     category: spotbugs-billing
@@ -75,19 +75,23 @@ back to where the branch left it, which `actions/checkout`'s default depth of on
 commit doesn't have:
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
   with:
     fetch-depth: 0
 
 - name: Check
-  run: ./gradlew stlCheck -Psterling.coverage.newCodeFrom=origin/${{ github.base_ref }}
+  run: >-
+    ./gradlew stlCheck
+    ${{ github.base_ref && format('-Psterling.coverage.newCodeFrom=origin/{0}', github.base_ref) || '' }}
 ```
 
 `actions/checkout` builds a pull request on a merge commit of the pull request into
 its base, with `origin/<base>` still at the base's tip. The merge base of the two is
 that tip, so exactly what the pull request adds counts, and what the base gained
-since the pull request branched doesn't. On a push to the default branch there's no
-`github.base_ref`: leave the property out, and the whole project is measured.
+since the pull request branched doesn't. On a push there's no `github.base_ref`, so
+the expression leaves the property out and the whole project is measured; a workflow
+that runs only on pull requests can pass
+`-Psterling.coverage.newCodeFrom=origin/${{ github.base_ref }}` directly.
 
 A failure lists the uncovered lines in the format the
 [problem matcher](#annotations-from-the-console-output) already reads, so each

@@ -184,7 +184,8 @@ Scope and acceptance criteria: [`docs/plans/v0.4.0.md`](docs/plans/v0.4.0.md).
 - Isolated Projects: Sterling's own violations fixed (it read the root
   project's `layout` and other projects' tasks from the task graph), and a
   multi-module functional test with `--isolated-projects` on Gradle 9.7 and
-  later. Tested, not yet promised (see 1.0.0).
+  later, and declared on the Plugin Portal. Tested, not yet promised (see
+  1.0.0).
 - From reviewing 0.3.0: `stlLint` compiles every source set, and Sterling
   warns when applied to a Kotlin or Android module.
 
@@ -211,9 +212,10 @@ it is removed. Findings are not part of the promise: a minor release may
 raise a tool and fail a build that changed nothing (rule 7). Fixes go to the
 latest minor only.
 
-- Declare Isolated Projects support once Gradle stabilises it. It has been
-  incubating since Gradle 9.7.0, may gain constraints in a minor release, and
-  has no date for stable; Sterling is tested with it from 0.4.0. If Gradle
+- Promise Isolated Projects support (the README and this stability list) once
+  Gradle stabilises it. It has been incubating since Gradle 9.7.0, may gain
+  constraints in a minor release, and has no date for stable; Sterling is
+  tested with it, and declares it on the Plugin Portal, from 0.4.0. If Gradle
   hasn't stabilised it by 1.0, the promise waits and 1.0 doesn't.
 - More examples beside the 0.2.0 one: a multi-module service and a brownfield
   before-and-after.
