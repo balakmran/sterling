@@ -6,6 +6,7 @@ the ones Sterling pins (see [the tools](tools.md#pinned-tool-versions)), and
 
 | Sterling | Error Prone | NullAway | JSpecify | SpotBugs | JaCoCo | google-java-format | Spotless |
 |---|---|---|---|---|---|---|---|
+| 0.4.0 | 2.53.0 | 0.14.4 | 1.0.1 | 4.10.5 | 0.8.16 | 2.0.0 | 8.12.0 |
 | 0.3.0 | 2.53.0 | 0.14.4 | 1.0.1 | 4.10.5 | 0.8.16 | 2.0.0 | 8.12.0 |
 | 0.2.0 | 2.52.0 | 0.14.3 | 1.0.1 | 4.10.5 | 0.8.16 | 2.0.0 | 8.11.0 |
 | 0.1.0 | 2.52.0 | 0.14.3 | 1.0.1 | 4.10.5 | 0.8.16 | 2.0.0 | 8.11.0 |
@@ -19,6 +20,15 @@ Every release since 0.1.0:
 | Gradle | 9.0 or later | 9.0.0 and the latest stable at release time |
 | Project toolchain | Java 21 or later | 21 and 25 |
 | Gradle daemon JVM | Java 21 or later | 21 |
+
+The Linux build runs one cell of this matrix on every pull request; the Windows
+build runs the same cell, and the other three run locally before each release.
+
+**Isolated Projects.** From 0.4.0, Sterling is tested in a multi-module build with
+`org.gradle.isolated-projects=true` on Gradle 9.7 and later. Gradle calls the
+feature incubating, so Sterling doesn't promise support yet: a release of
+Spotless, SpotBugs, Error Prone or a plugin of yours can still report a violation
+that Sterling can't fix.
 
 Java 17 isn't supported: Error Prone runs inside javac, and google-java-format
 runs inside the Gradle daemon. A project can still ship older bytecode with

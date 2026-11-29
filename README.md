@@ -99,6 +99,13 @@ class Spring Boot finds (or `springBoot { mainClass }` names) out of coverage,
 along with classes compiled from generated sources. Integration test suites
 count towards coverage too.
 
+### Brownfield coverage
+
+A service below its coverage threshold can hold new code to it without lowering
+the bar: set `coverage.newCodeFrom = "origin/main"` and `stlCov` measures only the
+lines changed since the merge base, naming the ones no test runs. See
+[New-code coverage](docs/guide/tools.md#new-code-coverage).
+
 ### Multi-module builds
 
 Apply Sterling in every module that has Java code, best from a convention
@@ -177,7 +184,7 @@ All in the `sterling` group:
 | `stlFmtCheck` | Fails if any source isn't formatted. |
 | `stlLint` | Compiles every source set (main, test, and any others such as `integrationTest`) with Error Prone and NullAway. |
 | `stlSec` | Runs SpotBugs on the main classes. |
-| `stlCov` | Runs the tests and fails if coverage is below the thresholds. |
+| `stlCov` | Runs the tests and fails if coverage is below the thresholds, of the whole project or, with `coverage.newCodeFrom` set, of the lines changed since a git reference. |
 | `stlCheck` | Runs `stlFmtCheck`, `stlLint`, `stlSec` and `stlCov`. `check` depends on it unless `attachToCheck` is off. |
 | `stlInfo` | Prints Sterling's resolved settings; `--json` prints them as one line of JSON per project. |
 

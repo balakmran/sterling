@@ -10,12 +10,40 @@ run `./gradlew build`, and fix or disable what newly fails.
 
 ## 0.3.0 to 0.4.0
 
+**`format.ratchetFrom` now also sets the coverage base.** A project that sets it gets
+[new-code coverage](tools.md#new-code-coverage): `stlCov` applies `coverage.instruction`
+and `coverage.branch` to the lines changed since the merge base with that reference,
+not to the whole project, and names each uncovered line. Where the reference is
+missing, or a shallow clone doesn't reach the merge base, `stlCov` fails where it
+passed (in GitHub Actions, check out with `fetch-depth: 0`). To keep whole-project
+coverage, remove the default in the upgrade commit:
+
+```kotlin
+sterling {
+    coverage { newCodeFrom.convention(null) } // the same in Groovy
+}
+```
+
+`newCodeFrom = null` isn't enough: Gradle falls back to `format.ratchetFrom`.
+
 **Can add findings.** Run the build before merging the upgrade.
 
 - **`stlLint` compiles every source set,** not only `main` and `test`, so Error
   Prone and NullAway findings in an `integrationTest` suite or in test fixtures
   now fail `stlLint`. `build` already compiled them with the same checks, so
   this only moves where the failure first shows.
+
+**New, and optional:**
+
+- `coverage.newCodeFrom` holds new code to the thresholds without tuning them to
+  the codebase as it is (see [New-code coverage](tools.md#new-code-coverage) and
+  [the pull request recipe](ci.md#new-code-coverage-on-pull-requests)).
+- Sterling warns when it finds the Kotlin JVM plugin or an Android plugin, and
+  `stlInfo` lists it under `Not supported` (`unsupportedPlugins` in the JSON).
+- Sterling works in a multi-module build with Isolated Projects on (Gradle 9.7 and
+  later, where Gradle calls the feature incubating). Two cross-project reads,
+  which Isolated Projects forbids, are gone; no setting changes.
+- The Windows build and the OpenSSF Scorecard run in Sterling's own CI.
 
 ## 0.2.0 to 0.3.0
 

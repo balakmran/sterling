@@ -136,6 +136,13 @@ generated classes above and, with the Spring Boot plugin, the application's main
 class, and attaches the JaCoCo agent only while coverage is on. Thresholds are
 80% and 70% in `STANDARD`, 95% and 85% in `STRICT`.
 
+`coverage.newCodeFrom` has no counterpart in plain Gradle: JaCoCo's rules apply to
+the whole project, a package or a class, not to the lines a branch changed. The
+nearest plugin is [Delta Coverage](https://github.com/gw-kit/delta-coverage-plugin),
+which reads the same git diff and applies rules to it; it has to be applied to the
+root project and adds its own dependencies to the build's classpath, which is why
+Sterling reads git itself.
+
 ## The gate
 
 ```kotlin
