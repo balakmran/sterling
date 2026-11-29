@@ -1,6 +1,6 @@
 name: Scorecard
 
-# The one workflow that isn't PR-only: Scorecard scores main, so it runs on pushes to it and weekly.
+# Scorecard scores main, so it runs on pushes to it and weekly.
 on:
   push:
     branches: [main]
