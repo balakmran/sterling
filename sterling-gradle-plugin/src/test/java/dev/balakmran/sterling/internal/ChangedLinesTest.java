@@ -27,8 +27,12 @@ class ChangedLinesTest {
   private Git git;
 
   @BeforeEach
-  void init() throws GitAPIException {
+  void init() throws Exception {
     git = Git.init().setDirectory(dir.toFile()).setInitialBranch("main").call();
+    // Pinned, so a Git for Windows system autocrlf can't change the committed blobs.
+    var config = git.getRepository().getConfig();
+    config.setString("core", null, "autocrlf", "false");
+    config.save();
   }
 
   @AfterEach
@@ -151,6 +155,87 @@ class ChangedLinesTest {
     write("A.java", "a\r\nb\r\nc\r\n");
 
     assertThat(since("main").lines()).isEmpty();
+  }
+
+  // A seven-line file committed with LF endings, then a feature branch.
+  private void sevenLinesOnABranch() throws Exception {
+    write("A.java", "1\n2\n3\n4\n5\n6\n7\n");
+    commit("base");
+    branch("feature");
+  }
+
+  @Test
+  void aCrlfWorkingTreeWithAttributesAndNoAutoCrlfChangesNothing() throws Exception {
+    write(".gitattributes", "* text=auto eol=crlf\n");
+    write("A.java", "1\n2\n3\n4\n5\n6\n7\n");
+    commit("base");
+    branch("feature");
+    write("A.java", "1\r\n2\r\n3\r\n4\r\n5\r\n6\r\n7\r\n");
+
+    assertThat(since("main").lines()).isEmpty();
+  }
+
+  @Test
+  void aCrlfWorkingTreeThatGitConfigCantExplainChangesNothing() throws Exception {
+    sevenLinesOnABranch();
+    write("A.java", "1\r\n2\r\n3\r\n4\r\n5\r\n6\r\n7\r\n");
+
+    assertThat(since("main").lines()).isEmpty();
+  }
+
+  @Test
+  void onlyTheEditedLineCountsInACrlfWorkingTree() throws Exception {
+    sevenLinesOnABranch();
+    write("A.java", "1\r\n2\r\n3\r\n4\r\nfive\r\n6\r\n7\r\n");
+
+    assertThat(since("main").lines()).containsExactly(Map.entry("A.java", lines(5)));
+  }
+
+  @Test
+  void trailingBlanksAndAMissingFinalNewlineAreNotChanges() throws Exception {
+    sevenLinesOnABranch();
+    write("A.java", "1\n2\n3  \n4\n5\n6\n7");
+
+    assertThat(since("main").lines()).isEmpty();
+  }
+
+  @Test
+  void aTrackedFileThatGitignoreNamesIsNotCounted() throws Exception {
+    write("keep.log", "a\n");
+    commit("tracked before it was ignored");
+    branch("feature");
+    write(".gitignore", "*.log\n");
+    write("keep.log", "a\nb\n");
+
+    assertThat(since("main").lines()).doesNotContainKey("keep.log");
+  }
+
+  @Test
+  void aRenameWithAnUncommittedEditCountsOnlyTheEditedLine() throws Exception {
+    StringBuilder text = new StringBuilder();
+    for (int line = 1; line <= 30; line++) {
+      text.append("line ").append(line).append('\n');
+    }
+    write("Big.java", text.toString());
+    commit("base");
+    branch("feature");
+    Files.move(dir.resolve("Big.java"), dir.resolve("Moved.java"));
+    write("Moved.java", text.toString().replace("line 19\n", "nineteen\n"));
+
+    assertThat(since("main").lines()).containsExactly(Map.entry("Moved.java", lines(19)));
+  }
+
+  @Test
+  void aBranchWithNoCommonHistoryWithTheReferenceSaysSo() throws Exception {
+    write("A.java", "a\n");
+    commit("one");
+    git.checkout().setOrphan(true).setName("unrelated").call();
+    write("B.java", "b\n");
+    commit("unrelated");
+
+    assertThatThrownBy(() -> since("main"))
+        .isInstanceOf(GradleException.class)
+        .hasMessageContaining("no common history");
   }
 
   @Test
