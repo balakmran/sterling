@@ -10,10 +10,11 @@ the Spring Boot main class.
 - With `coverage.newCodeFrom` set (`stlInfo --json` shows `coverage.newCodeFrom`
   as a reference rather than `null`), the thresholds apply only to the lines
   changed since the merge base with it, and `findings.sh` prints each uncovered
-  one as `{"kind":"newLine","file":..,"line":..,"counter":"INSTRUCTION"|"BRANCH"}`
-  instead of the per-class list. Write tests that run exactly those lines: a
-  `BRANCH` line needs a test for each side of the condition. Don't touch the
-  code around them, and ignore the rest of the project's coverage.
+  one as `{"kind":"newLine","file":..,"line":..,"counter":"INSTRUCTION"|"BRANCH"}`.
+  It still prints the `total` and `class` lines, which measure the whole
+  project: ignore them and work only from the `newLine` ones. Write tests that
+  run exactly those lines: a `BRANCH` line needs a test for each side of the
+  condition. Don't touch the code around them.
 - Write tests for the listed classes, most missed first. Test behaviour:
   public methods, both sides of each branch, the error paths. A test that runs
   code without asserting anything is not a fix.
