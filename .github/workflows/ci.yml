@@ -73,6 +73,33 @@ jobs:
           -Psterling.test.gradle=${{ matrix.gradle }}
           -Psterling.test.java=${{ matrix.java }}
 
+  isolated-projects:
+    name: Isolated Projects (latest Gradle, Java 25)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            25
+            21
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      # The 9.0.0 cell skips this test (Isolated Projects is experimental before 9.7), and the
+      # Plugin Portal declares support, so CI runs it on the wrapper's Gradle.
+      - name: Isolated Projects test
+        run: >-
+          ./gradlew functionalTest --warning-mode=fail
+          --tests dev.balakmran.sterling.IsolatedProjectsTest
+          -Psterling.test.java=25
+
   functional-test-windows:
     name: Build and functional tests (Windows, Gradle 9.0.0, Java 25)
     runs-on: windows-latest

@@ -25,8 +25,8 @@ The Linux build runs one cell of this matrix on every pull request; the Windows
 build runs the same cell, and the other three run locally before each release.
 
 **Isolated Projects.** From 0.4.0, Sterling is tested in a multi-module build with
-`org.gradle.isolated-projects=true` on Gradle 9.7 and later, and declares it on
-the Plugin Portal. Gradle calls the feature incubating, so a release of Spotless,
+`org.gradle.isolated-projects=true` on Gradle 9.7 and later, on every pull
+request, and declares it on the Plugin Portal. Gradle calls the feature incubating, so a release of Spotless,
 SpotBugs, Error Prone or a plugin of yours can still report a violation that
 Sterling can't fix.
 
