@@ -165,6 +165,32 @@ class AgentScriptsTest {
   }
 
   @Test
+  void findingsListsTheUncoveredNewCodeLinesFromTheConsole() throws IOException {
+    write(
+        "build/sterling-agent/gradle.log",
+        String.join(
+            "\n",
+            "> Task :stlCovNewCode FAILED",
+            "New code since origin/main (merge base 1a2b3c4) is below the thresholds:",
+            "  instruction: 40.0% (4 of 10; below minimum 80%)",
+            "src/main/java/app/App.java:42 [JaCoCo:INSTRUCTION] new line not covered",
+            "src/main/java/app/App.java:57 [JaCoCo:BRANCH] new line: 1 of 2 branches missed",
+            "src/main/java/app/App.java:42 [JaCoCo:INSTRUCTION] new line not covered",
+            "... and 3 more"));
+
+    Run run = run(FINDINGS, "findings.sh");
+
+    assertThat(run.exitCode()).isZero();
+    assertThat(run.output().trim().lines().toList())
+        .containsExactly(
+            "{\"tool\":\"JaCoCo\",\"kind\":\"newLine\",\"file\":\"src/main/java/app/App.java\","
+                + "\"line\":42,\"counter\":\"INSTRUCTION\",\"message\":\"new line not covered\"}",
+            "{\"tool\":\"JaCoCo\",\"kind\":\"newLine\",\"file\":\"src/main/java/app/App.java\","
+                + "\"line\":57,\"counter\":\"BRANCH\","
+                + "\"message\":\"new line: 1 of 2 branches missed\"}");
+  }
+
+  @Test
   void findingsListsSpotbugsAtTheBugsOwnLine() {
     write(
         "build/reports/spotbugs/main.xml",

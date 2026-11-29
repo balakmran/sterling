@@ -130,6 +130,8 @@ fi
   git config user.name "Eval" && git config user.email "eval@example.com"
   git add -A
   git commit -q -m "chore: initial project"
+  # A fixture may need more history than one commit, such as a feature branch to measure.
+  if [[ -f .eval/setup.sh ]]; then bash .eval/setup.sh; fi
 )
 
 # --- The prompt pre-approves the plan, as the skills' guardrail 7 allows.
@@ -141,6 +143,7 @@ case "$skill" in
     ;;
   fix-sterling-findings)
     prompt="Use the fix-sterling-findings skill to make stlCheck pass. $approval"
+    [[ "$fixture" == findings-new-code ]] && prompt="Use the fix-sterling-findings skill to make stlCheck pass on this branch. $approval"
     ;;
   upgrade-sterling)
     prompt="Use the upgrade-sterling skill to upgrade Sterling in this project. $approval"

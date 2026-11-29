@@ -93,6 +93,10 @@ show it, and wait for confirmation (guardrail 7). It names:
   it and say so in the report
 - the SpotBugs baseline (commit 7), when SpotBugs reports findings at
   `STANDARD`: offer it; the user decides
+- new-code coverage (commit 6), when a module's measured coverage is below
+  `STANDARD`'s thresholds (80% instructions, 70% branches): offer
+  `coverage.newCodeFrom` set to the default branch, as an alternative to
+  thresholds set from today's measurement. The user decides
 - the reformat commit, or `format.ratchetFrom` instead, which formats only
   changed files and skips the reformat and blame commits (needs the base
   branch fetched in CI)
@@ -177,6 +181,16 @@ After each, `git status` is clean.
    gets `branch = 0`; say so in the report. Never set a value above the
    measurement. A minimum the project set before that was higher than the
    measurement was not being enforced: report it, don't keep it.
+   **New-code alternative**, only when the user chose it in the plan and the
+   project is a git repository whose default branch exists locally (check with
+   `git rev-parse --verify origin/main` or `main`): instead of thresholds from
+   the measurement, put `sterling { coverage { newCodeFrom = "<ref>" } }` in the
+   module's own build script (or once in the convention plugin) and leave
+   `coverage.instruction` and `coverage.branch` at the profile's values, which
+   then apply to the lines a branch changes. Verify with `scripts/outcomes.sh
+   stlCov`: it must succeed on a branch with no change, and say in the report
+   that CI needs `fetch-depth: 0` (see Sterling's CI guide). A project
+   without a git repository gets thresholds from the measurement as before.
 7. **`build: baseline the existing SpotBugs findings`**, only when `stlSec` is
    the one task that fails at `STANDARD` (run `scripts/outcomes.sh stlCheck
    -Psterling.profile=standard --continue` and read the outcomes) and the user

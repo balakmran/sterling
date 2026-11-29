@@ -166,7 +166,9 @@ Sterling's filter already skips `EI_EXPOSE_REP`, `EI_EXPOSE_REP2` and
 `CT_CONSTRUCTOR_THROW`, so Spring constructor injection and records need
 nothing here. New code ships with tests that keep the module above its
 coverage thresholds; read them from `stlInfo --json`. A new class with no
-test is the usual way to fall below.
+test is the usual way to fall below. With `coverage.newCodeFrom` set in
+`stlInfo --json`, the thresholds apply to the lines you change, so every line
+with code in a change needs a test, both sides of each branch included.
 
 ## Suppressing a finding
 

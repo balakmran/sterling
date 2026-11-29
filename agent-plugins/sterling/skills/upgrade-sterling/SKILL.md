@@ -78,7 +78,11 @@ the bump (a changed google-java-format version, or a changed default such as
    `format.formatAnnotations` (it would keep the old layout, which is the
    user's call: name it in the report), and don't touch a project's own
    `formatAnnotations()` step. Keep `format.style` and `format.ratchetFrom` as
-   they are. A tool version override (Error Prone, NullAway, JSpecify,
+   they are. From 0.4.0, `format.ratchetFrom` also sets `coverage.newCodeFrom`,
+   so a project that sets it is measured on new code only: leave that as it
+   is, and say in the report what changed and that CI needs `fetch-depth: 0`;
+   `newCodeFrom.convention(null)` in `sterling { coverage { } }` keeps
+   whole-project coverage, which is the user's call (`= null` doesn't do it). A tool version override (Error Prone, NullAway, JSpecify,
    SpotBugs, JaCoCo) that the new Sterling's version meets or exceeds is
    removed; a newer override stays, reported. When notes name an option or an
    exclude the new version makes redundant, remove exactly those, and what the
