@@ -128,7 +128,10 @@ These are non-negotiable. Most Gradle plugin bugs come from breaking one of them
    `Flags.whenOn` (never `flag.map`, whose tasks Gradle can drop), `onlyIf` on a
    `Provider<Boolean>`, `errorprone.isEnabled` bound to a provider, plain (non-`Property`)
    tool values such as the JaCoCo agent's `enabled` set in a `taskGraph.whenReady`
-   listener (a configuration action can run before `sterling { }`), and
+   listener (a configuration action can run before `sterling { }`) that asks
+   `graph.hasTask(...)` about this project's own tasks and never walks
+   `graph.getAllTasks()`, which reads other projects' tasks under Isolated
+   Projects, and
    tool dependencies added inside `withDependencies { }` so nothing resolves
    when a tool is off.
 5. **React, don't apply.** The plugin reacts with

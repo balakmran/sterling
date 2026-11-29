@@ -130,7 +130,7 @@ final class Spotbugs {
               task.mustRunAfter(spotbugsMain);
               task.getSourceDirectories().from(main.getJava().getSourceDirectories());
               task.getRootDirectory()
-                  .set(project.getRootProject().getLayout().getProjectDirectory());
+                  .set(project.getIsolated().getRootProject().getProjectDirectory());
             });
     spotbugsMain.configure(task ->
         task.finalizedBy(
