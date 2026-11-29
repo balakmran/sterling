@@ -20,6 +20,10 @@ opening a pull request. To run one combination, CI's for example:
 ./gradlew functionalTest -Psterling.test.gradle=9.0.0 -Psterling.test.java=25
 ```
 
+TestKit's builds use their own Gradle home, `~/.gradle/testkit`, which CI
+caches; it holds a dependency cache per Gradle version, so delete it to
+reclaim space.
+
 ## Pull requests
 
 `main` takes changes only through pull requests. Branch from it, commit with
