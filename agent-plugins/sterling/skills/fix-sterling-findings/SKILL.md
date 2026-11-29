@@ -81,7 +81,8 @@ Commit subjects: `fix:` for code, `test:` for new tests, `style:` for `stlFmt`.
    `compileJava` and `compileTestJava` succeed.
 2. **SpotBugs** (`stlSec`): `reference/spotbugs.md`.
 3. **Coverage** (`stlCov`): `reference/coverage.md`. Write tests for the
-   classes `findings.sh` lists.
+   classes `findings.sh` lists; with `coverage.newCodeFrom` set, for the
+   changed lines it lists as `newLine`.
 4. **Formatting** (`stlFmtCheck`): `scripts/outcomes.sh stlFmt`, commit alone;
    no commit when it changed nothing.
 

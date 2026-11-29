@@ -13,6 +13,7 @@ Formatting   format.style <GOOGLE | AOSP>   (4-space share: <n>%)
              <reformat commit + .git-blame-ignore-revs | format.ratchetFrom "<ref>">
 Remove       <each duplicate: file, what, and what replaces it>
 Coverage     measured per module, set to the floor: <module list>
+             (or, if you choose it: new code only, coverage.newCodeFrom "<ref>")
 Hook         <.pre-commit-config.yaml (new | existing) | .husky/pre-commit | lefthook.yml>
 Auto-fix     <stlFix: Error Prone's fixes in their own commit | skipped>
 Baseline     <SpotBugs baseline per module, if STANDARD reports findings | none>

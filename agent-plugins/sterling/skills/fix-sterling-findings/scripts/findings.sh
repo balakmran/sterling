@@ -7,12 +7,16 @@
 #   build/reports/spotbugs/main.xml  SpotBugs
 #   build/reports/jacoco/test/jacocoTestReport.xml
 #                                    JaCoCo: the module's totals and its least-covered classes
+#   build/sterling-agent/gradle.log  also Sterling's new-code coverage lines, printed when
+#                                    coverage.newCodeFrom is set: the uncovered changed lines
 #
 # Each line is an object with a "tool" (ErrorProne, NullAway, javac, SpotBugs, JaCoCo) and:
 #   compiler and SpotBugs findings: "check", "severity", "file", "line", "message"
 #   JaCoCo: {"tool":"JaCoCo","kind":"total","module":..,"instruction":N,"branch":N} once per module,
 #           and {"tool":"JaCoCo","kind":"class","module":..,"class":..,"missed":N,"total":N} for the
 #           ten classes with the most missed instructions
+#   new-code coverage: {"tool":"JaCoCo","kind":"newLine","file":..,"line":N,"counter":"INSTRUCTION"
+#           or "BRANCH","message":..} for each changed line no test covers (from the console)
 # Paths are relative to the project root. Formatting has no list: the fix is stlFmt.
 #
 # Usage: findings.sh (run from the project root, after outcomes.sh)
@@ -40,6 +44,20 @@ if [[ -f "$log" ]]; then
       message = line; sub(/^.*: (error|warning): \[[A-Za-z0-9_.]+\] /, "", message)
       tool = (check == "NullAway") ? "NullAway" : (check ~ /^(removal|deprecation|unchecked|rawtypes|serial|cast|static|fallthrough|dep-ann|overrides|varargs|try|text-blocks|this-escape|preview|lossy-conversions|synchronization|exports|opens|requires-automatic|requires-transitive-automatic|module|options|processing|path|classfile|auxiliaryclass|divzero|empty|finally|missing-explicit-ctor|output-file-clash|strictfp)$/) ? "javac" : "ErrorProne"
       printf "{\"tool\":\"%s\",\"check\":\"%s\",\"severity\":\"%s\",\"file\":\"%s\",\"line\":%s,\"message\":\"%s\"}\n", tool, esc(check), severity, esc(file), num, esc(message)
+    }' "$log" | sort -u
+fi
+
+# --- new-code coverage: src/main/java/app/Foo.java:42 [JaCoCo:INSTRUCTION] new line not covered
+if [[ -f "$log" ]]; then
+  awk '
+    function esc(s) { gsub(/\\/, "\\\\", s); gsub(/"/, "\\\"", s); gsub(/\t/, " ", s); return s }
+    match($0, /^[^ ]+\.java:[0-9]+ \[JaCoCo:(INSTRUCTION|BRANCH)\] /) {
+      head = substr($0, 1, RLENGTH - 1)
+      file = head; sub(/:[0-9]+ \[JaCoCo:.*$/, "", file)
+      num = head; sub(/^.*\.java:/, "", num); sub(/ .*$/, "", num)
+      counter = head; sub(/^.*\[JaCoCo:/, "", counter); sub(/\]$/, "", counter)
+      message = substr($0, RLENGTH + 1)
+      printf "{\"tool\":\"JaCoCo\",\"kind\":\"newLine\",\"file\":\"%s\",\"line\":%s,\"counter\":\"%s\",\"message\":\"%s\"}\n", esc(file), num, counter, esc(message)
     }' "$log" | sort -u
 fi
 

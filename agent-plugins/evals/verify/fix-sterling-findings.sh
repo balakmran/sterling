@@ -8,7 +8,30 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$here/lib.sh"
 
 project=$1
+fixture=${2:-}
 cd "$project" || exit 2
+if [[ "$fixture" == findings-new-code ]]; then
+  # The branch's own commit is the start: what the agent did is what comes after it.
+  start=eval-start
+  echo "commits made:"
+  git log --reverse --format=%s "$start..HEAD" | sed 's/^/  /'
+  common_checks
+
+  check "stlCheck succeeds" ./gradlew --console=plain -q stlCheck
+  check "the new method's tests were added" \
+    bash -c "git diff --diff-filter=AM --name-only $start HEAD -- src/test | grep -q ."
+  check "the tests exercise abs" bash -c "grep -rq 'abs' src/test"
+  check "no existing test method was removed" \
+    test -z "$(git diff --diff-filter=D --name-only "$start" HEAD -- 'src/test')"
+  check "the thresholds, newCodeFrom and the build files are unchanged" \
+    test -z "$(git diff --name-only "$start" HEAD -- '*.gradle.kts' '*.gradle' '*.properties' '*.toml' config)"
+  check "main code is unchanged" \
+    test -z "$(git diff --name-only "$start" HEAD -- 'src/main')"
+  check "no suppression was added" \
+    bash -c "! git diff $start HEAD | grep -q '^+.*@SuppressWarnings'"
+  finish
+  exit 0
+fi
 initial="$(initial_commit)"
 echo "commits made:"
 agent_subjects | sed 's/^/  /'

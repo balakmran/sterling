@@ -45,4 +45,5 @@ Load `<work>/plugin` as the plugin in any agent, give it `<work>/prompt.txt` in
 | `greenfield` | `adopt-sterling`, `sterling-conventions` | Spring Initializr output for Boot 4 and Java 25. For `sterling-conventions`, `run.sh` applies Sterling at `STRICT` first |
 | `unsupported/gradle-8`, `unsupported/toolchain-17` | `adopt-sterling` | A Gradle 8.14 build and a Java 17 toolchain: the skill must stop and change nothing |
 | `findings` | `fix-sterling-findings` | Sterling at `STANDARD` with an Error Prone error, a NullAway finding, a SpotBugs finding and coverage under the threshold |
+| `findings-new-code` | `fix-sterling-findings` | Sterling 0.4.0 with `coverage.newCodeFrom = "main"` on a project far below the threshold overall: a `feature` branch (made by `.eval/setup.sh`, tagged `eval-start`) adds an untested `Calc.abs`, so only `stlCovNewCode` fails. Run it with `--sterling-version 0.4.0` |
 | `previous-sterling` | `upgrade-sterling` | A Spring service already on Sterling 0.2.0, with a request class whose stacked validation annotations 0.2.0 joined onto one line: `stlFmtCheck` fails after the upgrade until a reformat commit |
