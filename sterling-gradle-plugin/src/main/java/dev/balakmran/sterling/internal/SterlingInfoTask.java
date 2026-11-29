@@ -337,6 +337,15 @@ public abstract class SterlingInfoTask extends DefaultTask {
   public abstract Property<Boolean> getExcludesMainClass();
 
   /**
+   * The IDs of the plugins applied to this project that Sterling doesn't fully support: the Kotlin
+   * JVM plugin and the Android plugins.
+   *
+   * @return the plugin IDs
+   */
+  @Input
+  public abstract ListProperty<String> getUnsupportedPlugins();
+
+  /**
    * The class-file patterns left out of coverage.
    *
    * @return the exclude patterns
@@ -376,7 +385,11 @@ public abstract class SterlingInfoTask extends DefaultTask {
             List.of("Coverage", onOff(getCoverageEnabled().get(), coverageDetail(versions))));
 
     StringBuilder report = new StringBuilder("Sterling ").append(versions.get("sterling"));
-    for (List<String> row : rows) {
+    List<List<String>> shown = new ArrayList<>(rows);
+    if (!getUnsupportedPlugins().get().isEmpty()) {
+      shown.add(List.of("Not supported", String.join(", ", getUnsupportedPlugins().get())));
+    }
+    for (List<String> row : shown) {
       report.append('\n').append(String.format("%-22s%s", row.get(0) + ":", row.get(1)));
     }
     return report.toString();
@@ -504,6 +517,7 @@ public abstract class SterlingInfoTask extends DefaultTask {
     root.put("attachToCheck", getAttachToCheck().get());
     root.put("daemonJvm", Integer.parseInt(daemonJvm));
     root.put("javaToolchain", toolchainJson());
+    root.put("unsupportedPlugins", getUnsupportedPlugins().get());
 
     Map<String, Object> format = new LinkedHashMap<>();
     format.put("enabled", getFormatEnabled().get());
