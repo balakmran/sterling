@@ -69,6 +69,41 @@ public abstract class CoverageSettings {
   public abstract ListProperty<String> getExcludes();
 
   /**
+   * A git reference: with it set, {@link #getInstruction()} and {@link #getBranch()} apply to the
+   * lines changed since the merge base of this reference and {@code HEAD}, not to the whole
+   * project. Unset by default.
+   *
+   * <p>The reference is a branch, tag, remote-tracking branch or commit, such as {@code
+   * origin/main}. A line is new when it's on the new side of a diff from the merge base to the
+   * working tree: commits on this branch, uncommitted edits and files git doesn't track yet count;
+   * files {@code .gitignore} names and what the base branch gained since the branch point don't. A
+   * renamed file counts only the lines edited in it. Only lines with instructions or branches are
+   * measured, so a change to comments, imports or tests passes.
+   *
+   * <p>{@code stlCov} then runs {@code stlCovNewCode} instead of {@code
+   * jacocoTestCoverageVerification}, and fails with the uncovered lines named. A reference git
+   * can't find, a shallow clone without history back to the merge base (in GitHub Actions, check
+   * out with {@code fetch-depth: 0}) and a project outside a git work tree fail the build with a
+   * message that says so.
+   *
+   * <p>Defaults to the {@code sterling.coverage.newCodeFrom} Gradle property, so CI can pass {@code
+   * -Psterling.coverage.newCodeFrom=origin/main}, and otherwise to {@code format.ratchetFrom}. A
+   * value set here wins over both. An empty value fails the build with a message naming this
+   * setting.
+   *
+   * <pre>{@code
+   * sterling {
+   *     coverage {
+   *         newCodeFrom = "origin/main"
+   *     }
+   * }
+   * }</pre>
+   *
+   * @return the reference property
+   */
+  public abstract Property<String> getNewCodeFrom();
+
+  /**
    * The names of the test tasks whose runs count towards coverage. Empty by default, meaning every
    * {@code Test} task in the project, including JVM test suites such as {@code integrationTest}.
    *

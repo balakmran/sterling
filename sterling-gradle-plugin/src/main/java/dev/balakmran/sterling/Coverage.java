@@ -2,6 +2,7 @@ package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.Flags.whenOn;
 
+import dev.balakmran.sterling.internal.CoverageNewCodeTask;
 import dev.balakmran.sterling.internal.CoverageSummaryTask;
 import dev.balakmran.sterling.internal.GeneratedClassesTask;
 import dev.balakmran.sterling.internal.SterlingInfoTask;
@@ -60,6 +61,7 @@ final class Coverage {
   private static final String REPORT = "jacocoTestReport";
   private static final String VERIFICATION = "jacocoTestCoverageVerification";
   private static final String SUMMARY = "stlCovSummary";
+  private static final String NEW_CODE = "stlCovNewCode";
   private static final String SPRING_BOOT = "org.springframework.boot";
   // Spring Boot's task, which writes the main class's name to its one output file.
   private static final String RESOLVE_MAIN_CLASS = "resolveMainClassName";
@@ -180,6 +182,38 @@ final class Coverage {
           verification.finalizedBy(whenOn(providers, enabled, summary));
         });
 
+    Provider<String> newCodeFrom =
+        Validation.notEmpty(coverage.getNewCodeFrom(), "coverage.newCodeFrom");
+    var newCode =
+        tasks.register(
+            NEW_CODE,
+            CoverageNewCodeTask.class,
+            task -> {
+              // Internal: no group, so tasks lists only the stl* tasks people run.
+              task.setDescription(
+                  "Verifies coverage of the lines changed since coverage.newCodeFrom.");
+              task.getXmlReport()
+                  .set(
+                      project.provider(
+                          () -> report.get().getReports().getXml().getOutputLocation().get()));
+              task.dependsOn(counted, report);
+              task.getSourceDirectories()
+                  .from(
+                      project
+                          .getExtensions()
+                          .getByType(SourceSetContainer.class)
+                          .getByName("main")
+                          .getJava()
+                          .getSourceDirectories());
+              task.getProjectDirectory().set(project.getLayout().getProjectDirectory());
+              task.getRootDirectory()
+                  .set(project.getIsolated().getRootProject().getProjectDirectory());
+              task.getNewCodeFrom().set(newCodeFrom);
+              task.getInstruction()
+                  .set(Validation.percent(coverage.getInstruction(), "coverage.instruction"));
+              task.getBranch().set(Validation.percent(coverage.getBranch(), "coverage.branch"));
+            });
+
     // Only with Spring Boot: without it, nothing about the main class is registered.
     project
         .getPluginManager()
@@ -200,9 +234,18 @@ final class Coverage {
                   .configure(info -> info.getExcludesMainClass().set(true));
             });
 
+    // With a base reference the thresholds apply to new code only, so the whole-project
+    // verification doesn't run behind stlCov.
+    Provider<Boolean> wholeProject =
+        providers.provider(() -> enabled.get() && !newCodeFrom.isPresent());
+    Provider<Boolean> newCodeOnly =
+        providers.provider(() -> enabled.get() && newCodeFrom.isPresent());
     tasks
         .named(SterlingPlugin.COV)
-        .configure(task -> task.dependsOn(whenOn(providers, enabled, tasks.named(VERIFICATION))));
+        .configure(task ->
+            task.dependsOn(
+                whenOn(providers, wholeProject, tasks.named(VERIFICATION)),
+                whenOn(providers, newCodeOnly, newCode)));
   }
 
   /**

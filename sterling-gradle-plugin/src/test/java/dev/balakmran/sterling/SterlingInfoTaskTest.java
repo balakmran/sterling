@@ -256,7 +256,7 @@ class SterlingInfoTaskTest {
         .contains("\"project\":\":\",\"profile\":\"STANDARD\",\"profileProperty\":null")
         .contains("\"daemonJvm\":25")
         .contains("\"disabledChecks\":[\"MissingSummary\",\"UnusedVariable\"]")
-        .contains("\"instruction\":90,\"branch\":70,\"excludes\":[]")
+        .contains("\"instruction\":90,\"branch\":70,\"newCodeFrom\":null,\"excludes\":[]")
         .contains("\"excludeFilter\":null");
   }
 

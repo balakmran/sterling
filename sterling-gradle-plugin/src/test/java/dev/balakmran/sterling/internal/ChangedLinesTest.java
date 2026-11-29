@@ -154,6 +154,30 @@ class ChangedLinesTest {
   }
 
   @Test
+  void aPullRequestMergeCommitCountsOnlyWhatThePullRequestAdds() throws Exception {
+    write("A.java", "a\nb\nc\nd\n");
+    commit("base");
+    branch("feature");
+    write("A.java", "a\nB\nc\nd\n");
+    commit("the pull request's change");
+    git.checkout().setName("main").call();
+    write("Later.java", "x\ny\n");
+    commit("main moves on");
+    // What actions/checkout builds: main's tip plus the pull request, on a commit of its own,
+    // while main itself stays where it is.
+    branch("merge");
+    git.merge()
+        .include(git.getRepository().resolve("feature"))
+        .setFastForward(org.eclipse.jgit.api.MergeCommand.FastForwardMode.NO_FF)
+        .setCommit(true)
+        .call();
+
+    var changed = since("main").lines();
+
+    assertThat(changed).containsExactly(Map.entry("A.java", lines(2)));
+  }
+
+  @Test
   void theWorkTreeMayBeAboveTheProjectDirectory() throws Exception {
     write("sub/A.java", "a\n");
     commit("base");

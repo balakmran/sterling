@@ -1,0 +1,387 @@
+package dev.balakmran.sterling.internal;
+
+import java.io.File;
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Function;
+import javax.inject.Inject;
+import org.gradle.api.DefaultTask;
+import org.gradle.api.GradleException;
+import org.gradle.api.file.ConfigurableFileCollection;
+import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.file.RegularFileProperty;
+import org.gradle.api.model.ObjectFactory;
+import org.gradle.api.provider.Property;
+import org.gradle.api.tasks.Input;
+import org.gradle.api.tasks.Internal;
+import org.gradle.api.tasks.TaskAction;
+import org.gradle.api.tasks.UntrackedTask;
+import org.w3c.dom.Element;
+
+/**
+ * The {@code stlCovNewCode} task: verifies the coverage of the lines changed since a git reference.
+ *
+ * <p>It reads the lines changed since the merge base of {@code coverage.newCodeFrom} and {@code
+ * HEAD} ({@link ChangedLines}) and sums the instructions and branches JaCoCo's XML report has for
+ * them ({@link NewCodeCoverage}). The result must meet {@code coverage.instruction} and {@code
+ * coverage.branch}. Lines without code, such as comments and imports, count for nothing, and a
+ * change with no line of code passes.
+ *
+ * <p>On failure it prints the measurements, then up to {@value #TOP} changed lines that aren't
+ * covered, each as {@code src/main/java/com/example/Foo.java:42 [JaCoCo:INSTRUCTION] new line not
+ * covered} or {@code [JaCoCo:BRANCH] new line: 1 of 2 branches missed}, at error level.
+ *
+ * <p>The task reads git, which isn't a task input, so it never counts as up to date. A reference
+ * git can't find, a clone without history back to the merge base and a directory outside a work
+ * tree fail it with a message that says how to fix it.
+ */
+@UntrackedTask(because = "It reads git state, which isn't a task input.")
+public abstract class CoverageNewCodeTask extends DefaultTask {
+  /** The most uncovered lines printed. */
+  public static final int TOP = 50;
+
+  /** Creates the task. Sterling registers it as {@code stlCovNewCode}; Gradle instantiates it. */
+  public CoverageNewCodeTask() {}
+
+  /**
+   * {@code jacocoTestReport}'s XML report. It's missing when no test ran with coverage.
+   *
+   * @return the XML report
+   */
+  @Internal
+  public abstract RegularFileProperty getXmlReport();
+
+  /**
+   * Main's source directories, to find the file a report's source path names.
+   *
+   * @return the source directories
+   */
+  @Internal
+  public abstract ConfigurableFileCollection getSourceDirectories();
+
+  /**
+   * The project's directory, from which the git work tree is found.
+   *
+   * @return the project directory
+   */
+  @Internal
+  public abstract DirectoryProperty getProjectDirectory();
+
+  /**
+   * The root project's directory, which printed paths are relative to.
+   *
+   * @return the root project directory
+   */
+  @Internal
+  public abstract DirectoryProperty getRootDirectory();
+
+  /**
+   * The git reference the new code is measured from.
+   *
+   * @return the reference
+   */
+  @Input
+  public abstract Property<String> getNewCodeFrom();
+
+  /**
+   * The minimum instruction coverage of new code, in percent.
+   *
+   * @return the instruction threshold
+   */
+  @Input
+  public abstract Property<Integer> getInstruction();
+
+  /**
+   * The minimum branch coverage of new code, in percent.
+   *
+   * @return the branch threshold
+   */
+  @Input
+  public abstract Property<Integer> getBranch();
+
+  /**
+   * Gradle's object factory, which instantiates the Problems API reporter.
+   *
+   * @return the object factory
+   */
+  @Inject
+  protected abstract ObjectFactory getObjects();
+
+  /** Verifies the coverage of the changed lines. */
+  @TaskAction
+  public void verify() {
+    String ref = getNewCodeFrom().get();
+    ChangedLines.Result changed = ChangedLines.since(getProjectDirectory().get().getAsFile(), ref);
+    String title =
+        "New code since " + ref + " (merge base " + changed.mergeBase().substring(0, 7) + ")";
+    Function<String, String> repositoryPath =
+        repositoryPaths(changed.workTree(), List.copyOf(getSourceDirectories().getFiles()));
+
+    File xml = getXmlReport().isPresent() ? getXmlReport().get().getAsFile() : null;
+    if (xml == null || !xml.isFile()) {
+      if (changesSources(changed)) {
+        throw new GradleException(
+            "There is no coverage report, so the lines changed since "
+                + ref
+                + " can't be measured: no test ran with coverage. Run the tests, or check that"
+                + " coverage.enabled and coverage.testTasks match the tests that run.");
+      }
+      getLogger().lifecycle(title + ": no changed lines with code");
+      return;
+    }
+    Element report = Xml.parseReport(xml, "JaCoCo").getDocumentElement();
+    NewCodeCoverage.Result result =
+        NewCodeCoverage.measure(report, changed.lines(), repositoryPath);
+    int instruction = getInstruction().get();
+    int branch = getBranch().get();
+
+    if (result.nothingToMeasure()) {
+      getLogger().lifecycle(title + ": no changed lines with code");
+      return;
+    }
+    boolean instructionBelow = result.instructionBelow(instruction);
+    boolean branchBelow = result.branchBelow(branch);
+    if (!instructionBelow && !branchBelow) {
+      getLogger().lifecycle(title + ": " + summary(result));
+      return;
+    }
+    File root = getRootDirectory().get().getAsFile();
+    Function<NewCodeCoverage.Uncovered, String> shown =
+        line -> SourcePaths.relative(root.toPath(), new File(changed.workTree(), line.path()));
+    List<String> lines =
+        failureLines(title, result, instruction, branch, instructionBelow, branchBelow, shown);
+    lines.forEach(getLogger()::error);
+    ProblemReports.report(
+        getObjects(),
+        getLogger(),
+        findings(title, result, instruction, branch, instructionBelow, branchBelow, changed, root));
+    throw new GradleException(
+        "Coverage of the lines changed since "
+            + ref
+            + " is below the thresholds. The lines are listed above.");
+  }
+
+  // True when a changed file is under one of main's source directories, so a missing report
+  // matters.
+  private boolean changesSources(ChangedLines.Result changed) {
+    Path tree = real(changed.workTree().toPath());
+    for (File directory : getSourceDirectories().getFiles()) {
+      Path base = real(directory.toPath());
+      if (!base.startsWith(tree)) {
+        continue;
+      }
+      String prefix = tree.relativize(base).toString().replace(File.separatorChar, '/');
+      for (String path : changed.lines().keySet()) {
+        if (prefix.isEmpty() || path.startsWith(prefix + "/")) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /**
+   * The lines printed when new code is below a threshold.
+   *
+   * @param title the first words of the report, naming the reference and the merge base
+   * @param result what the changed lines cover
+   * @param instruction the instruction threshold, in percent
+   * @param branch the branch threshold, in percent
+   * @param instructionBelow whether instruction coverage is below its threshold
+   * @param branchBelow whether branch coverage is below its threshold
+   * @param shown the path to print for an uncovered line
+   * @return the measurements, then at most {@value #TOP} uncovered lines, then how many more
+   */
+  static List<String> failureLines(
+      String title,
+      NewCodeCoverage.Result result,
+      int instruction,
+      int branch,
+      boolean instructionBelow,
+      boolean branchBelow,
+      Function<NewCodeCoverage.Uncovered, String> shown) {
+    List<String> lines = new ArrayList<>();
+    lines.add(title + " is below the thresholds:");
+    lines.add(
+        measurement(
+            "instruction",
+            result.instructionPercent(),
+            result.coveredInstructions(),
+            result.totalInstructions(),
+            instruction,
+            instructionBelow));
+    lines.add(
+        measurement(
+            "branch",
+            result.branchPercent(),
+            result.coveredBranches(),
+            result.totalBranches(),
+            branch,
+            branchBelow));
+    List<Listed> uncovered = listed(result, instructionBelow, branchBelow);
+    for (Listed entry : uncovered.subList(0, Math.min(TOP, uncovered.size()))) {
+      lines.add(entry.text(shown.apply(entry.line())));
+    }
+    if (uncovered.size() > TOP) {
+      lines.add("... and " + (uncovered.size() - TOP) + " more");
+    }
+    return lines;
+  }
+
+  // An uncovered line to print, for one counter type below its threshold.
+  private record Listed(NewCodeCoverage.Uncovered line, boolean branches) {
+    String text(String path) {
+      return path
+          + ":"
+          + line.line()
+          + (branches
+              ? " [JaCoCo:BRANCH] new line: "
+                  + line.missedBranches()
+                  + " of "
+                  + line.branches()
+                  + " branches missed"
+              : " [JaCoCo:INSTRUCTION] new line not covered");
+    }
+  }
+
+  // The uncovered lines for each counter type below its threshold, by line, instructions first.
+  private static List<Listed> listed(
+      NewCodeCoverage.Result result, boolean instructionBelow, boolean branchBelow) {
+    List<Listed> listed = new ArrayList<>();
+    for (NewCodeCoverage.Uncovered line : result.uncovered()) {
+      if (instructionBelow && line.missedInstructions() > 0) {
+        listed.add(new Listed(line, false));
+      }
+      if (branchBelow && line.missedBranches() > 0) {
+        listed.add(new Listed(line, true));
+      }
+    }
+    return listed;
+  }
+
+  private static String measurement(
+      String name, BigDecimal percent, long covered, long total, int minimum, boolean below) {
+    if (percent == null) {
+      return "  " + name + ": nothing to cover (minimum " + minimum + "%)";
+    }
+    return "  "
+        + name
+        + ": "
+        + percent
+        + "% ("
+        + covered
+        + " of "
+        + total
+        + "; "
+        + (below ? "below" : "meets")
+        + " minimum "
+        + minimum
+        + "%)";
+  }
+
+  private static String summary(NewCodeCoverage.Result result) {
+    return part(
+            "instruction",
+            result.instructionPercent(),
+            result.coveredInstructions(),
+            result.totalInstructions())
+        + ", "
+        + part("branch", result.branchPercent(), result.coveredBranches(), result.totalBranches());
+  }
+
+  private static String part(String name, BigDecimal percent, long covered, long total) {
+    return percent == null
+        ? "no " + name + "s"
+        : name + " " + percent + "% (" + covered + " of " + total + ")";
+  }
+
+  private static List<Finding> findings(
+      String title,
+      NewCodeCoverage.Result result,
+      int instruction,
+      int branch,
+      boolean instructionBelow,
+      boolean branchBelow,
+      ChangedLines.Result changed,
+      File root) {
+    List<Finding> findings = new ArrayList<>();
+    if (instructionBelow) {
+      findings.add(
+          new Finding(
+              "coverage-new-code-instruction",
+              "JaCoCo new-code instruction coverage",
+              title
+                  + ": instruction "
+                  + result.instructionPercent()
+                  + "% (below minimum "
+                  + instruction
+                  + "%)",
+              null,
+              0,
+              null,
+              true));
+    }
+    if (branchBelow) {
+      findings.add(
+          new Finding(
+              "coverage-new-code-branch",
+              "JaCoCo new-code branch coverage",
+              title + ": branch " + result.branchPercent() + "% (below minimum " + branch + "%)",
+              null,
+              0,
+              null,
+              true));
+    }
+    List<Listed> uncovered = listed(result, instructionBelow, branchBelow);
+    for (Listed entry : uncovered.subList(0, Math.min(TOP, uncovered.size()))) {
+      NewCodeCoverage.Uncovered line = entry.line();
+      File source = new File(changed.workTree(), line.path());
+      findings.add(
+          new Finding(
+              entry.branches()
+                  ? "coverage-new-code-missed-branches"
+                  : "coverage-new-code-missed-line",
+              entry.branches()
+                  ? "JaCoCo missed branches on a new line"
+                  : "JaCoCo uncovered new line",
+              entry.branches()
+                  ? line.missedBranches() + " of " + line.branches() + " branches missed"
+                  : "new line not covered",
+              source.isFile() ? source.getAbsolutePath() : null,
+              line.line(),
+              null,
+              false));
+    }
+    return findings;
+  }
+
+  // The repository path of a package-relative source path, or null when no source directory has
+  // the file or the file isn't in the work tree.
+  private static Function<String, String> repositoryPaths(File workTree, List<File> directories) {
+    Path tree = real(workTree.toPath());
+    return sourcePath -> {
+      for (File directory : directories) {
+        File source = new File(directory, sourcePath);
+        if (source.isFile()) {
+          Path file = real(source.toPath());
+          return file.startsWith(tree)
+              ? tree.relativize(file).toString().replace(File.separatorChar, '/')
+              : null;
+        }
+      }
+      return null;
+    };
+  }
+
+  // Symbolic links resolved, so a work tree reached through one still contains its files.
+  private static Path real(Path path) {
+    try {
+      return path.toRealPath();
+    } catch (IOException e) {
+      return path.toAbsolutePath().normalize();
+    }
+  }
+}
