@@ -20,6 +20,11 @@ claude plugin install sterling@balakmran --scope user
 Other agents are in Sterling's README, under "Using Sterling with a coding
 agent".
 
+## Requirements
+
+The skills' helper scripts are Bash. On Windows, run the agent from Git Bash or
+WSL; Sterling's own tests of the scripts run on Linux and macOS only.
+
 ## Skills
 
 | Skill | Use it to |
