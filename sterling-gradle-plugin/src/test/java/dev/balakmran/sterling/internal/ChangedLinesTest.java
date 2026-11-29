@@ -109,14 +109,14 @@ class ChangedLinesTest {
   @Test
   void anUntrackedFileCountsInFullAndAnIgnoredOneDoesnt() throws Exception {
     fourLinesOnABranch();
-    write(".gitignore", "*.log\n");
+    write(".gitignore", "build/\n");
     write("New.java", "x\ny\nz\n");
-    write("debug.log", "noise\n");
+    write("build/Generated.java", "noise\n");
 
     var changed = since("main").lines();
 
     assertThat(changed).containsEntry("New.java", lines(1, 2, 3));
-    assertThat(changed).doesNotContainKey("debug.log");
+    assertThat(changed).doesNotContainKey("build/Generated.java");
   }
 
   @Test
@@ -201,13 +201,42 @@ class ChangedLinesTest {
 
   @Test
   void aTrackedFileThatGitignoreNamesIsNotCounted() throws Exception {
-    write("keep.log", "a\n");
+    write("Keep.java", "a\n");
     commit("tracked before it was ignored");
     branch("feature");
-    write(".gitignore", "*.log\n");
-    write("keep.log", "a\nb\n");
+    write(".gitignore", "Keep.java\n");
+    write("Keep.java", "a\nb\n");
 
-    assertThat(since("main").lines()).doesNotContainKey("keep.log");
+    assertThat(since("main").lines()).doesNotContainKey("Keep.java");
+  }
+
+  @Test
+  void onlyJavaFilesAreCounted() throws Exception {
+    fourLinesOnABranch();
+    write("README.md", "docs\n");
+    write("src/main/resources/app.yaml", "a: 1\n");
+    write("A.java", "a\nb\nc\nd\ne\n");
+
+    assertThat(since("main").lines()).containsExactly(Map.entry("A.java", lines(5)));
+  }
+
+  @Test
+  void aLinkedWorktreeIsItsOwnWorkTree(@TempDir Path linked) throws Exception {
+    fourLinesOnABranch();
+    git.checkout().setName("main").call();
+    // What `git worktree add` leaves: a .git file pointing at a per-worktree directory.
+    Path admin = dir.resolve(".git/worktrees/linked");
+    Files.createDirectories(admin);
+    Files.writeString(admin.resolve("HEAD"), "ref: refs/heads/feature\n");
+    Files.writeString(admin.resolve("commondir"), "../..\n");
+    Files.writeString(admin.resolve("gitdir"), linked.resolve(".git").toAbsolutePath() + "\n");
+    Files.writeString(linked.resolve(".git"), "gitdir: " + admin.toAbsolutePath() + "\n");
+    Files.writeString(linked.resolve("A.java"), "a\nb\nc\nd\ne\n");
+
+    var result = ChangedLines.since(linked.toFile(), "main");
+
+    assertThat(result.workTree().toPath().toRealPath()).isEqualTo(linked.toRealPath());
+    assertThat(result.lines()).containsExactly(Map.entry("A.java", lines(5)));
   }
 
   @Test

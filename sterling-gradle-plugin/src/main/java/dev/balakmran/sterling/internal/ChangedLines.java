@@ -27,17 +27,19 @@ import org.eclipse.jgit.revwalk.filter.RevFilter;
 import org.eclipse.jgit.storage.file.FileRepositoryBuilder;
 import org.eclipse.jgit.treewalk.CanonicalTreeParser;
 import org.eclipse.jgit.treewalk.FileTreeIterator;
+import org.eclipse.jgit.treewalk.filter.PathSuffixFilter;
 import org.eclipse.jgit.util.io.DisabledOutputStream;
 import org.gradle.api.GradleException;
 
 /**
  * The lines changed since a git reference, for new-code coverage.
  *
- * <p>A line is changed when it's on the new side of a diff from the merge base of the reference and
- * {@code HEAD} to the working tree. That counts commits on this branch, uncommitted edits and files
- * git doesn't know yet, and leaves out files {@code .gitignore} names (even tracked ones) and
- * anything the reference's branch gained after the merge base. A renamed file counts only the lines
- * edited in it, and a line that differs only in its line ending or trailing blanks isn't changed.
+ * <p>A line is changed when it's in a {@code .java} file, on the new side of a diff from the merge
+ * base of the reference and {@code HEAD} to the working tree. That counts commits on this branch,
+ * uncommitted edits and files git doesn't know yet, and leaves out files {@code .gitignore} names
+ * (even tracked ones) and anything the reference's branch gained after the merge base. A renamed
+ * file counts only the lines edited in it, and a line that differs only in its line ending or
+ * trailing blanks isn't changed.
  */
 final class ChangedLines {
   /**
@@ -154,6 +156,8 @@ final class ChangedLines {
       formatter.setDiffComparator(RawTextComparator.WS_IGNORE_TRAILING);
       // The formatter's own detector reads blobs only, and an uncommitted file has none.
       formatter.setDetectRenames(false);
+      // Coverage maps only Java sources, so other files are never hashed or diffed.
+      formatter.setPathFilter(PathSuffixFilter.create(".java"));
       var before = new CanonicalTreeParser(null, reader, base.getTree());
       List<DiffEntry> entries = formatter.scan(before, new FileTreeIterator(repository));
       for (DiffEntry entry : detectRenames(repository, reader, entries)) {
