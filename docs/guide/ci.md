@@ -66,3 +66,29 @@ replacing another's:
 ```
 
 Repeat the upload step for each module.
+
+## New-code coverage on pull requests
+
+With a service below its coverage threshold overall, hold the pull request's own
+lines to the threshold by naming the base branch. The checkout needs the history
+back to where the branch left it, which `actions/checkout`'s default depth of one
+commit doesn't have:
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0
+
+- name: Check
+  run: ./gradlew stlCheck -Psterling.coverage.newCodeFrom=origin/${{ github.base_ref }}
+```
+
+`actions/checkout` builds a pull request on a merge commit of the pull request into
+its base, with `origin/<base>` still at the base's tip. The merge base of the two is
+that tip, so exactly what the pull request adds counts, and what the base gained
+since the pull request branched doesn't. On a push to the default branch there's no
+`github.base_ref`: leave the property out, and the whole project is measured.
+
+A failure lists the uncovered lines in the format the
+[problem matcher](#annotations-from-the-console-output) already reads, so each
+appears as an annotation on the changed line.

@@ -317,6 +317,72 @@ such as `com/example/Legacy*`. End them with `*`: nested and anonymous
 classes compile to their own files, like `Legacy$1.class`, which
 `com/example/Legacy.class` alone would miss.
 
+### New-code coverage
+
+A service at 35% coverage can't pass an 80% threshold, and lowering the
+threshold to 35% lets new code in untested. Set `coverage.newCodeFrom` to a git
+reference and `stlCov` measures only the lines changed since it, against the same
+`coverage.instruction` and `coverage.branch` thresholds:
+
+```kotlin
+sterling {
+    coverage {
+        newCodeFrom = "origin/main"
+    }
+}
+```
+
+CI can pass the pull request's base without a script change:
+`-Psterling.coverage.newCodeFrom=origin/main` (see [Sterling in CI](ci.md#new-code-coverage-on-pull-requests)).
+The setting defaults to that property, and then to
+[`format.ratchetFrom`](configuration.md#settings), so a project that ratchets
+formatting from a branch measures new code from the same one. A value in the
+build script wins over both.
+
+- **Which lines are new.** The lines on the new side of a diff from the merge base
+  of the reference and `HEAD` to the working tree. That counts commits on this
+  branch, uncommitted edits and files git doesn't track yet, and leaves out files
+  `.gitignore` names (even ones already tracked) and whatever the reference's branch
+  gained after the branch point. A renamed file counts only the lines edited in it,
+  committed or not. A line that differs only in its line ending or trailing blanks
+  isn't changed, so a Windows checkout that writes CRLF isn't all new.
+- **Beside `format.ratchetFrom`.** Both start from the merge base of the reference
+  and `HEAD` and look at the working tree, but Spotless's ratchet judges whole files
+  (a renamed file is all new), counts tracked files `.gitignore` names, and quietly
+  uses the reference's own tree when a shallow clone has no merge base. New-code
+  coverage counts lines, follows renames, and fails there, as below.
+- **What is measured.** The instructions and branches JaCoCo reports on those
+  lines, in the same classes as the overall check: generated classes, the Spring
+  Boot main class and `coverage.excludes` stay out. Comments, imports, blank
+  lines and test sources have no instructions, so a change to them passes.
+- **No code, no check.** A change with no changed line that has an instruction or
+  a branch passes, and says so: `New code since origin/main (merge base 1a2b3c4):
+  no changed lines with code`.
+- **The task.** `stlCov` runs `stlCovNewCode` instead of
+  `jacocoTestCoverageVerification`, so the overall figure no longer fails the
+  build. Run `jacocoTestCoverageVerification` yourself to check both.
+- **Failures** name the lines, at most 50, then how many more:
+
+  ```text
+  New code since origin/main (merge base 1a2b3c4) is below the thresholds:
+    instruction: 40.0% (4 of 10; below minimum 80%)
+    branch: 50.0% (1 of 2; below minimum 70%)
+  src/main/java/com/example/Foo.java:42 [JaCoCo:INSTRUCTION] new line not covered
+  src/main/java/com/example/Foo.java:57 [JaCoCo:BRANCH] new line: 1 of 2 branches missed
+  ```
+
+  Only a counter below its threshold lists lines. They're also reported through
+  Gradle's Problems API with their file and line.
+- **A reference git can't read fails the build,** never passes it: one that
+  isn't found (fetch it, or fix the setting), a shallow clone without history
+  back to the merge base (check out with `fetch-depth: 0` in GitHub Actions,
+  or fetch the base branch), and a project that isn't in a git work tree. A
+  project in a subdirectory of the repository works; paths print relative to
+  the root project.
+- **No report, no pass.** When no test ran with coverage and a changed file is one
+  of main's sources, `stlCovNewCode` fails saying so, rather than passing for want of
+  data.
+
 ## Where the reports are
 
 | Tool | Output |
@@ -373,6 +439,11 @@ to be opened first:
   `src/main/java/com/example/Foo.java [JaCoCo:BRANCH] 3 of 8 missed`
   (a class whose source isn't found keeps its package path). It prints
   nothing when the verification passes.
+- **New-code coverage** (`stlCovNewCode`, with `coverage.newCodeFrom` set): the
+  measurements, then up to 50 uncovered lines, each
+  `src/main/java/com/example/Foo.java:42 [JaCoCo:INSTRUCTION] new line not covered`
+  or `[JaCoCo:BRANCH] new line: 1 of 2 branches missed`, then `... and N more`.
+  The path and line match javac's format, so the problem matcher annotates them.
 
 Neither changes the outcome: `spotbugsMain` and the verification fail as
 they always did.

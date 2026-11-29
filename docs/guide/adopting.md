@@ -12,8 +12,12 @@ Each step is one pull request, and `main` stays green throughout:
 3. **Clear Error Prone's findings.** Fix them, or disable a check by name
    while you work through it.
 4. **Switch to `STANDARD`.** Remove the property. SpotBugs and coverage join
-   the gate; set `coverage.instruction` and `coverage.branch` to where the
-   codebase is today, and raise them as tests are added. If SpotBugs reports
+   the gate. If coverage is below the thresholds, set `coverage.newCodeFrom` to
+   your default branch (`origin/main`) so the thresholds apply to new code only
+   (see [New-code coverage](tools.md#new-code-coverage)); that holds new lines to
+   80% without a number tuned to today's codebase. A project that would rather
+   measure everything sets `coverage.instruction` and `coverage.branch` to where
+   the codebase is today, and raises them as tests are added. If SpotBugs reports
    more than you can fix first, take a
    [baseline](tools.md#spotbugs-baseline) so only new findings fail.
 5. **Mark packages `@NullMarked`, one at a time.** NullAway checks only
