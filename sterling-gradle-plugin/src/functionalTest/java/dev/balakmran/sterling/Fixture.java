@@ -191,6 +191,10 @@ final class Fixture {
             .withProjectDir(dir.toFile())
             .withPluginClasspath()
             .withArguments(arguments);
+    String testKitDir = System.getProperty("sterling.testKitDir", "");
+    if (!testKitDir.isBlank()) {
+      runner = runner.withTestKitDir(Path.of(testKitDir).toFile());
+    }
     return gradleVersion().isBlank() ? runner : runner.withGradleVersion(gradleVersion());
   }
 }

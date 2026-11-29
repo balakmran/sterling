@@ -126,6 +126,7 @@ testing {
                     functionalTestCell(
                         providers.gradleProperty("sterling.test.gradle").getOrElse(""),
                         providers.gradleProperty("sterling.test.java").getOrElse("21"),
+                        testKitDir,
                     )
                 }
             }
@@ -133,10 +134,15 @@ testing {
     }
 }
 
+// Put TestKit's Gradle home under Gradle User Home so CI's setup-gradle cache covers it.
+val testKitDir = gradle.gradleUserHomeDir.resolve("testkit").absolutePath
+
 // Sets up a functional-test task for one cell: the Gradle version ("" for the wrapper's) and the
 // consumer toolchain.
-fun Test.functionalTestCell(gradle: String, java: String) {
+fun Test.functionalTestCell(gradle: String, java: String, testKitDirPath: String) {
     shouldRunAfter(tasks.test)
+    // Run test classes across parallel forks; capped so TestKit daemons fit in CI runner memory.
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)
     // CI logs show the assertion, not just the exception type.
     testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     systemProperty("sterling.gradleVersion", gradle)
@@ -156,7 +162,8 @@ fun Test.functionalTestCell(gradle: String, java: String) {
     val jdks = (listOf(17, 21, 25) + java.toInt()).distinct().associateWith { jdkPath(it) }
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
-            jdks.map { (version, path) -> "-Dsterling.jdk$version=${path.get()}" }
+            jdks.map { (version, path) -> "-Dsterling.jdk$version=${path.get()}" } +
+                "-Dsterling.testKitDir=$testKitDirPath"
         }
     )
     // Lets tests assert pinned versions without repeating them.
@@ -194,7 +201,7 @@ localCells.forEach { (name, cell) ->
         testClassesDirs = sourceSets["functionalTest"].output.classesDirs
         classpath = sourceSets["functionalTest"].runtimeClasspath
         useJUnitPlatform()
-        functionalTestCell(gradle, java)
+        functionalTestCell(gradle, java, testKitDir)
     }
 }
 
