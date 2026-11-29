@@ -168,7 +168,8 @@ These are non-negotiable. Most Gradle plugin bugs come from breaking one of them
   Kotlin DSL. No Kotlin source code.
 - Functional tests run against Gradle 9.0.0 and the latest stable Gradle, with
   consumer toolchains 21 and 25. CI runs one cell, 9.0.0 × 25, to keep PRs
-  fast (`ci.yml` says how to restore all four); `functionalTestLocal` runs the
+  fast (`ci.yml` says how to restore all four), plus `IsolatedProjectsTest` on
+  the latest Gradle, which the 9.0.0 cell skips; `functionalTestLocal` runs the
   other three locally, and must pass before a change is done. For a single
   cell, `functionalTest` takes `-Psterling.test.gradle=9.0.0` and
   `-Psterling.test.java=25` (default: latest × 21).
