@@ -65,7 +65,7 @@ all five.
 ```kotlin
 plugins {
     java
-    id("dev.balakmran.sterling") version "0.3.1"
+    id("dev.balakmran.sterling") version "0.4.0"
 }
 
 repositories { mavenCentral() }
