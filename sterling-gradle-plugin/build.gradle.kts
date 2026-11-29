@@ -137,6 +137,8 @@ testing {
 // consumer toolchain.
 fun Test.functionalTestCell(gradle: String, java: String) {
     shouldRunAfter(tasks.test)
+    // CI logs show the assertion, not just the exception type.
+    testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     systemProperty("sterling.gradleVersion", gradle)
     systemProperty("sterling.javaVersion", java)
     // The agent plugin's scripts, and this build's wrapper for the projects they run against.

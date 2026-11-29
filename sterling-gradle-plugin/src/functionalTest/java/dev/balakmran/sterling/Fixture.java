@@ -84,7 +84,7 @@ final class Fixture {
 
   String read(String path) {
     try {
-      return Files.readString(dir.resolve(path));
+      return Files.readString(dir.resolve(path)).replace("\r\n", "\n");
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }
@@ -141,11 +141,11 @@ final class Fixture {
   }
 
   BuildResult build(String... args) {
-    return checkDeprecations(runner(args).build());
+    return checkDeprecations(LfResult.of(runner(args).build()));
   }
 
   BuildResult buildAndFail(String... args) {
-    return checkDeprecations(runner(args).buildAndFail());
+    return checkDeprecations(LfResult.of(runner(args).buildAndFail()));
   }
 
   /** A task's outcome, or null when the task wasn't in the build. */

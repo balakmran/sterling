@@ -53,7 +53,7 @@ class ProblemsTest {
     assertThat(outcome(result, ":stlSecSummary")).isEqualTo(TaskOutcome.SUCCESS);
     assertThat(result.getOutput())
         .containsPattern("(?m)^src/main/java/app/Bad\\.java:6 \\[SpotBugs:NP_ALWAYS_NULL\\] ");
-    String report = fixture.read(PROBLEMS_REPORT);
+    String report = fixture.read(PROBLEMS_REPORT).replace("\\\\", "/");
     assertThat(report)
         .contains("\"name\":\"sterling\",\"displayName\":\"Sterling\"")
         .contains("\"name\":\"np-always-null\",\"displayName\":\"NP_ALWAYS_NULL\"")
@@ -70,7 +70,7 @@ class ProblemsTest {
     BuildResult second = fixture.buildAndFail("stlSec", "--rerun-tasks");
 
     assertThat(second.getOutput()).contains("Reusing configuration cache.");
-    assertThat(fixture.read(PROBLEMS_REPORT)).contains("np-always-null");
+    assertThat(fixture.read(PROBLEMS_REPORT).replace("\\\\", "/")).contains("np-always-null");
   }
 
   @Test
@@ -115,7 +115,7 @@ class ProblemsTest {
     BuildResult result = fixture.buildAndFail("stlCov");
 
     assertThat(outcome(result, ":stlCovSummary")).isEqualTo(TaskOutcome.SUCCESS);
-    assertThat(fixture.read(PROBLEMS_REPORT))
+    assertThat(fixture.read(PROBLEMS_REPORT).replace("\\\\", "/"))
         .contains(
             "\"name\":\"coverage-instruction\",\"displayName\":\"JaCoCo instruction coverage\"")
         .contains("\"name\":\"coverage-missed-instructions\"")

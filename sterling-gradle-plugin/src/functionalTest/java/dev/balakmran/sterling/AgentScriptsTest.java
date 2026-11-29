@@ -15,9 +15,17 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
-/** The agent plugin's Bash scripts, run against throwaway projects with a real Gradle wrapper. */
+/**
+ * The agent plugin's Bash scripts, run against throwaway projects with a real Gradle wrapper.
+ *
+ * <p>Not run on Windows: the scripts need Bash, and the one on a Windows runner's {@code PATH} is
+ * WSL's launcher, not Git Bash.
+ */
+@DisabledOnOs(value = OS.WINDOWS, disabledReason = "the agent plugin's scripts need Bash")
 class AgentScriptsTest {
   private static final Path SKILLS =
       Path.of(System.getProperty("sterling.agentPlugins"), "sterling/skills");
