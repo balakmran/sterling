@@ -25,10 +25,10 @@ The Linux build runs one cell of this matrix on every pull request; the Windows
 build runs the same cell, and the other three run locally before each release.
 
 **Isolated Projects.** From 0.4.0, Sterling is tested in a multi-module build with
-`org.gradle.isolated-projects=true` on Gradle 9.7 and later. Gradle calls the
-feature incubating, so Sterling doesn't promise support yet: a release of
-Spotless, SpotBugs, Error Prone or a plugin of yours can still report a violation
-that Sterling can't fix.
+`org.gradle.isolated-projects=true` on Gradle 9.7 and later, and declares it on
+the Plugin Portal. Gradle calls the feature incubating, so a release of Spotless,
+SpotBugs, Error Prone or a plugin of yours can still report a violation that
+Sterling can't fix.
 
 Java 17 isn't supported: Error Prone runs inside javac, and google-java-format
 runs inside the Gradle daemon. A project can still ship older bytecode with
