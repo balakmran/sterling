@@ -232,8 +232,14 @@ gradlePlugin {
             id = "dev.balakmran.sterling"
             implementationClass = "dev.balakmran.sterling.SterlingPlugin"
             displayName = "Sterling"
-            // Every functional test runs with --configuration-cache-problems=fail.
-            compatibility { features { configurationCache = true } }
+            // Functional tests run with --configuration-cache-problems=fail, and a multi-module
+            // test runs the gate with --isolated-projects on Gradle 9.7 and later.
+            compatibility {
+                features {
+                    configurationCache = true
+                    isolatedProjects = true
+                }
+            }
             description = pluginDescription
             tags = portalTags
         }
