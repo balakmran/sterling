@@ -314,7 +314,8 @@ class NewCodeCoverageTest {
 
       assertThat(outcome(result, NEW_CODE)).isEqualTo(TaskOutcome.FAILED);
       assertThat(result.getOutput())
-          .contains("sterling.coverage.newCodeFrom is origin/mian, which git can't find");
+          .contains("sterling.coverage.newCodeFrom is origin/mian, which git can't find")
+          .contains("newCodeFrom.convention(null)");
     }
   }
 
@@ -385,16 +386,22 @@ class NewCodeCoverageTest {
   }
 
   @Test
-  void settingNoValueTurnsNewCodeCoverageOffWhileTheFormatRatchetStays() {
+  void removingTheConventionTurnsNewCodeCoverageOffWhileTheFormatRatchetStays() {
     try (GitRepo repo = new GitRepo(dir)) {
       Fixture fixture =
           project(
               "sterling { format { ratchetFrom = \"main\" }; "
-                  + "coverage { newCodeFrom.convention(null as String?) } }\n",
+                  + "coverage { newCodeFrom.convention(null) } }\n",
               repo);
 
       assertThat(fixture.build("-q", "stlInfo", "--json").getOutput())
           .contains("\"ratchetFrom\":\"main\"")
+          .contains("\"newCodeFrom\":null");
+      // The property is part of the removed default, so it's ignored too.
+      assertThat(
+              fixture
+                  .build("-q", "stlInfo", "--json", "-Psterling.coverage.newCodeFrom=main")
+                  .getOutput())
           .contains("\"newCodeFrom\":null");
       BuildResult result = fixture.buildAndFail("stlCov");
 
@@ -404,13 +411,51 @@ class NewCodeCoverageTest {
   }
 
   @Test
+  void settingNoValueFallsBackToTheFormatRatchet() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture =
+          project(
+              "sterling { format { ratchetFrom = \"main\" }; coverage { newCodeFrom = null } }\n",
+              repo);
+
+      assertThat(fixture.build("-q", "stlInfo", "--json").getOutput())
+          .contains("\"newCodeFrom\":\"main\"");
+    }
+  }
+
+  @Test
+  void theOffSwitchIsTheSameLineInTheGroovyDsl() {
+    Fixture fixture =
+        new Fixture(dir)
+            .file(
+                "build.gradle",
+                """
+                plugins {
+                    id 'java'
+                    id 'dev.balakmran.sterling'
+                }
+
+                sterling {
+                    format { ratchetFrom = 'main' }
+                    coverage { newCodeFrom.convention(null) }
+                }
+                """);
+
+    assertThat(fixture.build("-q", "stlInfo", "--json").getOutput())
+        .contains("\"ratchetFrom\":\"main\"")
+        .contains("\"newCodeFrom\":null");
+  }
+
+  @Test
   void anEmptyReferenceFailsNamingTheSetting() {
     try (GitRepo repo = new GitRepo(dir)) {
       Fixture fixture = project("sterling { coverage { newCodeFrom = \"\" } }\n", repo);
 
       BuildResult result = fixture.buildAndFail("stlInfo");
 
-      assertThat(result.getOutput()).contains("sterling.coverage.newCodeFrom must not be empty");
+      assertThat(result.getOutput())
+          .contains("sterling.coverage.newCodeFrom must not be empty")
+          .contains("newCodeFrom.convention(null)");
     }
   }
 
