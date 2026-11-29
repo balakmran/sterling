@@ -96,7 +96,10 @@ show it, and wait for confirmation (guardrail 7). It names:
 - new-code coverage (commit 6), when a module's measured coverage is below
   `STANDARD`'s thresholds (80% instructions, 70% branches): offer
   `coverage.newCodeFrom` set to the default branch, as an alternative to
-  thresholds set from today's measurement. The user decides
+  thresholds set from today's measurement. The user decides. Recommend
+  `format.ratchetFrom` with it: this branch's own commits are new code, so
+  after a full reformat nearly every line is, and the branch can't pass
+  `STANDARD` until it's merged (step 8)
 - the reformat commit, or `format.ratchetFrom` instead, which formats only
   changed files and skips the reformat and blame commits (needs the base
   branch fetched in CI)
@@ -188,9 +191,14 @@ After each, `git status` is clean.
    module's own build script (or once in the convention plugin) and leave
    `coverage.instruction` and `coverage.branch` at the profile's values, which
    then apply to the lines a branch changes. Verify with `scripts/outcomes.sh
-   stlCov`: it must succeed on a branch with no change, and say in the report
-   that CI needs `fetch-depth: 0` (see Sterling's CI guide). A project
-   without a git repository gets thresholds from the measurement as before.
+   stlCov -Psterling.profile=standard` (coverage is off at `LENIENT`, so
+   without the flag nothing is measured): `stlCovNewCode` must run. It
+   measures the lines this branch changed since the reference, the reformat's
+   and `stlFix`'s included, so it fails when those have no tests; that is
+   expected, and step 8 says what follows. Don't write tests for them. Say in
+   the report that CI needs `fetch-depth: 0` (see Sterling's CI guide). A
+   project without a git repository gets thresholds from the measurement as
+   before.
 7. **`build: baseline the existing SpotBugs findings`**, only when `stlSec` is
    the one task that fails at `STANDARD` (run `scripts/outcomes.sh stlCheck
    -Psterling.profile=standard --continue` and read the outcomes) and the user
@@ -207,7 +215,11 @@ After each, `git status` is clean.
    -Psterling.profile=standard` succeeds: remove `sterling.profile` from
    `gradle.properties` (delete the file if it's empty and new). Otherwise stay
    on `LENIENT` and list in the report each failing task, with its findings'
-   count, and point to `fix-sterling-findings`.
+   count, and point to `fix-sterling-findings`. With `coverage.newCodeFrom`
+   set, a failing `stlCovNewCode` is this branch's own changes (step 6), not
+   findings to fix: when it is the only failure, stay on `LENIENT` and say in
+   the report to remove `sterling.profile` in a change after this branch is
+   merged, when those lines are no longer new.
 9. **`chore: check formatting before every commit`.** The hook, from
    `reference/hooks.md`, committed as config so the team gets it. Never run
    `prek install` or touch `.git/hooks`: the report asks the user to.
@@ -236,5 +248,6 @@ Only these exist, so only these appear in a plan: `format.style`,
 `format.ratchetFrom`, `errorProne.disable(...)`, `nullAway.jspecifyMode`,
 `spotbugs.effort`, `spotbugs.reportLevel`, `spotbugs.excludeFilter`,
 `spotbugs.baselineFile`,
-`coverage.instruction`, `coverage.branch`, `coverage.testTasks`,
-`coverage.excludes`. `reference/settings.md` says when each applies.
+`coverage.instruction`, `coverage.branch`, `coverage.newCodeFrom`,
+`coverage.testTasks`, `coverage.excludes`. `reference/settings.md` says when
+each applies.

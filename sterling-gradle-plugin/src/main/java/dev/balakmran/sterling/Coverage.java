@@ -61,7 +61,7 @@ final class Coverage {
   private static final String REPORT = "jacocoTestReport";
   private static final String VERIFICATION = "jacocoTestCoverageVerification";
   private static final String SUMMARY = "stlCovSummary";
-  private static final String NEW_CODE = "stlCovNewCode";
+  static final String NEW_CODE = "stlCovNewCode";
   // Leaving it unset isn't enough: coverage.newCodeFrom falls back to format.ratchetFrom.
   static final String NEW_CODE_OFF =
       "To measure the whole project, use newCodeFrom.convention(null) in sterling { coverage { } }.";
