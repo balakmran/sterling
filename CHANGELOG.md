@@ -3,6 +3,13 @@
 ## [0.4.0](https://github.com/balakmran/sterling/compare/v0.3.1...v0.4.0) (2026-11-29)
 
 
+### ⚠ Can change findings
+
+* `format.ratchetFrom` now also sets the coverage base: a project that sets it gets new-code coverage, so `stlCov` holds only the lines changed since the merge base with that reference to `coverage.instruction` and `coverage.branch`, and names each uncovered line. It fails where it passed when the reference is missing or a shallow clone doesn't reach the merge base (in GitHub Actions, check out with `fetch-depth: 0`). To keep whole-project coverage, set `coverage { newCodeFrom.convention(null) }`; `newCodeFrom = null` falls back to `format.ratchetFrom`.
+* `stlLint` compiles every source set, not only `main` and `test`, so Error Prone and NullAway findings in an `integrationTest` suite or test fixtures now fail `stlLint`. `build` already compiled them with the same checks.
+
+See [Upgrading Sterling](docs/guide/upgrading.md#030-to-040).
+
 ### Features
 
 * find the lines changed since a git ref ([547157e](https://github.com/balakmran/sterling/commit/547157ebe4fff27d40a307d67b53fa8cbb42cee1))
