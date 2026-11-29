@@ -5,7 +5,9 @@ import jakarta.validation.constraints.Size;
 import org.jspecify.annotations.Nullable;
 
 public class CreateStockRequest {
-  @NotBlank(message = "sku is required and must not be blank") @Size(max = 64, message = "sku exceeds the maximum allowed length of 64 characters") private final String sku;
+  @NotBlank(message = "sku is required and must not be blank")
+  @Size(max = 64, message = "sku exceeds the maximum allowed length of 64 characters")
+  private final String sku;
 
   @Nullable private final String note;
 
@@ -18,7 +20,8 @@ public class CreateStockRequest {
     return sku;
   }
 
-  @Nullable public String note() {
+  @Nullable
+  public String note() {
     return note;
   }
 }
