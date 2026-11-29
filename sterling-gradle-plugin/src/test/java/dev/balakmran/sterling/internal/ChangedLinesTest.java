@@ -285,6 +285,15 @@ class ChangedLinesTest {
   }
 
   @Test
+  void aMalformedReferenceNamesTheSettingToo() throws Exception {
+    fourLinesOnABranch();
+
+    assertThatThrownBy(() -> since("main..HEAD"))
+        .isInstanceOf(GradleException.class)
+        .hasMessageContaining("sterling.coverage.newCodeFrom is main..HEAD");
+  }
+
+  @Test
   void aDirectoryOutsideAnyWorkTreeSaysSo(@TempDir Path elsewhere) {
     assertThatThrownBy(() -> ChangedLines.since(elsewhere.toFile(), "main"))
         .isInstanceOf(GradleException.class)

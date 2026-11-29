@@ -15,6 +15,8 @@ import org.eclipse.jgit.diff.DiffFormatter;
 import org.eclipse.jgit.diff.Edit;
 import org.eclipse.jgit.diff.RawTextComparator;
 import org.eclipse.jgit.diff.RenameDetector;
+import org.eclipse.jgit.errors.AmbiguousObjectException;
+import org.eclipse.jgit.errors.RevisionSyntaxException;
 import org.eclipse.jgit.lib.NullProgressMonitor;
 import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.ObjectReader;
@@ -69,7 +71,7 @@ final class ChangedLines {
   static Result since(File projectDir, String ref) {
     try (Repository repository = open(projectDir);
         RevWalk walk = new RevWalk(repository)) {
-      ObjectId reference = repository.resolve(ref + "^{commit}");
+      ObjectId reference = resolve(repository, ref);
       if (reference == null) {
         throw new GradleException(
             "sterling.coverage.newCodeFrom is "
@@ -89,6 +91,15 @@ final class ChangedLines {
       return new Result(base.name(), repository.getWorkTree(), diff(repository, base));
     } catch (IOException e) {
       throw new UncheckedIOException(e);
+    }
+  }
+
+  // Null when git doesn't know the reference; an ambiguous or malformed one is reported the same.
+  private static ObjectId resolve(Repository repository, String ref) throws IOException {
+    try {
+      return repository.resolve(ref + "^{commit}");
+    } catch (AmbiguousObjectException | RevisionSyntaxException e) {
+      return null;
     }
   }
 
@@ -139,9 +150,7 @@ final class ChangedLines {
     try (ObjectReader reader = repository.newObjectReader();
         DiffFormatter formatter = new DiffFormatter(DisabledOutputStream.INSTANCE)) {
       formatter.setRepository(repository);
-      // JGit applies core.autocrlf to the working tree but not .gitattributes' eol, so a checkout
-      // that writes CRLF would be all new; this also ignores trailing blanks, which a formatter
-      // strips anyway.
+      // JGit skips .gitattributes' eol, so a CRLF checkout would be all new; trailing blanks too.
       formatter.setDiffComparator(RawTextComparator.WS_IGNORE_TRAILING);
       // The formatter's own detector reads blobs only, and an uncommitted file has none.
       formatter.setDetectRenames(false);

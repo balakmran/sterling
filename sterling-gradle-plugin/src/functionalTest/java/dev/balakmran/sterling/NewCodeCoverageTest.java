@@ -306,6 +306,43 @@ class NewCodeCoverageTest {
   }
 
   @Test
+  void changedSourcesWithNoCoverageReportFailInsteadOfPassing() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      // No test runs, so JaCoCo writes no report.
+      Fixture fixture =
+          project(
+              "tasks.test { enabled = false }\nsterling { coverage { newCodeFrom = \"main\" } }\n",
+              repo);
+      repo.write(CALC_PATH, CALC_WITH_UNTESTED).commitAll("add triple");
+      fixture.file(CALC_PATH, CALC_WITH_UNTESTED);
+
+      BuildResult result = fixture.buildAndFail("stlCov");
+
+      assertThat(outcome(result, NEW_CODE)).isEqualTo(TaskOutcome.FAILED);
+      assertThat(result.getOutput())
+          .contains(
+              "There is no coverage report, so the lines changed since main can't be measured");
+    }
+  }
+
+  @Test
+  void noCoverageReportIsFineWhenNoSourceChanged() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture =
+          project(
+              "tasks.test { enabled = false }\nsterling { coverage { newCodeFrom = \"main\" } }\n",
+              repo);
+      repo.write("README.md", "notes\n").commitAll("docs");
+      fixture.file("README.md", "notes\n");
+
+      BuildResult result = fixture.build("stlCov");
+
+      assertThat(outcome(result, NEW_CODE)).isEqualTo(TaskOutcome.SUCCESS);
+      assertThat(result.getOutput()).contains("no changed lines with code");
+    }
+  }
+
+  @Test
   void aReferenceGitCantFindFailsNamingTheSetting() {
     try (GitRepo repo = new GitRepo(dir)) {
       Fixture fixture = project("sterling { coverage { newCodeFrom = \"origin/mian\" } }\n", repo);
