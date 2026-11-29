@@ -90,6 +90,7 @@ public class SterlingPlugin implements Plugin<Project> {
     applyConventions(sterling, project.getProviders());
     var stlCheck = registerLifecycleTasks(project.getTasks());
     registerInfoTask(project, sterling);
+    UnsupportedModules.warn(project);
     // Sterling owns check: only the gate attaches to it, and only while attachToCheck is on.
     project
         .getTasks()
@@ -228,6 +229,7 @@ public class SterlingPlugin implements Plugin<Project> {
               task.getCoverageTestTasks().convention(List.of());
               task.getPackagesCounted().convention(false);
               task.getExcludesMainClass().convention(false);
+              task.getUnsupportedPlugins().convention(List.of());
             });
   }
 

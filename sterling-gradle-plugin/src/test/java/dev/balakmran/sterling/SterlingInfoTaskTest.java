@@ -35,6 +35,22 @@ class SterlingInfoTaskTest {
   }
 
   @Test
+  void anUnsupportedPluginGetsItsOwnLineAndAJsonEntry() {
+    SterlingInfoTask task = task();
+    task.getUnsupportedPlugins().add("org.jetbrains.kotlin.jvm");
+
+    assertThat(task.render("25")).contains("\nNot supported:        org.jetbrains.kotlin.jvm");
+    assertThat(task.jsonModel("25"))
+        .containsEntry("unsupportedPlugins", List.of("org.jetbrains.kotlin.jvm"));
+  }
+
+  @Test
+  void withoutAnUnsupportedPluginThereIsNoLineAndTheJsonListIsEmpty() {
+    assertThat(render()).doesNotContain("Not supported");
+    assertThat(task().jsonModel("25")).containsEntry("unsupportedPlugins", List.of());
+  }
+
+  @Test
   void rendersTheStandardDefaults() {
     String expected =
         String.join(
