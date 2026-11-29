@@ -236,7 +236,11 @@ public class SterlingPlugin implements Plugin<Project> {
               task.getBranch().set(Validation.percent(coverage.getBranch(), "coverage.branch"));
               task.getCoverageExcludes().set(coverage.getExcludes());
               task.getNewCodeFrom()
-                  .set(Validation.notEmpty(coverage.getNewCodeFrom(), "coverage.newCodeFrom"));
+                  .set(
+                      Validation.notEmpty(
+                          coverage.getNewCodeFrom(),
+                          "coverage.newCodeFrom",
+                          Coverage.NEW_CODE_OFF));
               task.getCoverageTestTasks().convention(List.of());
               task.getPackagesCounted().convention(false);
               task.getExcludesMainClass().convention(false);

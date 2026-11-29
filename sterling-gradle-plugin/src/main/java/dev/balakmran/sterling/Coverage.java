@@ -62,6 +62,9 @@ final class Coverage {
   private static final String VERIFICATION = "jacocoTestCoverageVerification";
   private static final String SUMMARY = "stlCovSummary";
   private static final String NEW_CODE = "stlCovNewCode";
+  // Leaving it unset isn't enough: coverage.newCodeFrom falls back to format.ratchetFrom.
+  static final String NEW_CODE_OFF =
+      "To measure the whole project, use newCodeFrom.convention(null) in sterling { coverage { } }.";
   private static final String SPRING_BOOT = "org.springframework.boot";
   // Spring Boot's task, which writes the main class's name to its one output file.
   private static final String RESOLVE_MAIN_CLASS = "resolveMainClassName";
@@ -183,7 +186,7 @@ final class Coverage {
         });
 
     Provider<String> newCodeFrom =
-        Validation.notEmpty(coverage.getNewCodeFrom(), "coverage.newCodeFrom");
+        Validation.notEmpty(coverage.getNewCodeFrom(), "coverage.newCodeFrom", NEW_CODE_OFF);
     var newCode =
         tasks.register(
             NEW_CODE,

@@ -49,6 +49,12 @@ final class ChangedLines {
    */
   record Result(String mergeBase, File workTree, Map<String, SortedSet<Integer>> lines) {}
 
+  // Unsetting isn't enough: coverage.newCodeFrom falls back to format.ratchetFrom.
+  private static final String WHOLE_PROJECT =
+      " To measure the whole project instead, remove the reference; when it comes from"
+          + " format.ratchetFrom, the default, add newCodeFrom.convention(null) to"
+          + " sterling { coverage { } }.";
+
   private ChangedLines() {}
 
   /**
@@ -69,7 +75,8 @@ final class ChangedLines {
             "sterling.coverage.newCodeFrom is "
                 + ref
                 + ", which git can't find. Fetch it, or set the setting to a reference that"
-                + " exists.");
+                + " exists."
+                + WHOLE_PROJECT);
       }
       ObjectId head = repository.resolve("HEAD");
       if (head == null) {
@@ -102,7 +109,8 @@ final class ChangedLines {
     return new GradleException(
         "sterling.coverage.newCodeFrom needs a git work tree, and "
             + projectDir
-            + " isn't in one. Unset the setting to measure the whole project.");
+            + " isn't in one."
+            + WHOLE_PROJECT);
   }
 
   private static RevCommit mergeBase(
@@ -121,7 +129,8 @@ final class ChangedLines {
             : "This is a shallow clone, which has no history back to where it left "
                 + ref
                 + ". Fetch the full history (in GitHub Actions, `fetch-depth: 0` on checkout).";
-    throw new GradleException("sterling.coverage.newCodeFrom is " + ref + ". " + shallow);
+    throw new GradleException(
+        "sterling.coverage.newCodeFrom is " + ref + ". " + shallow + WHOLE_PROJECT);
   }
 
   private static Map<String, SortedSet<Integer>> diff(Repository repository, RevCommit base)
