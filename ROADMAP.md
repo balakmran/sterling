@@ -173,12 +173,24 @@ checklist includes a local run on the latest JDK and the next Gradle.
 
 ### v0.4.0 — New-code gates
 
-- New-code coverage: the threshold applies to lines changed since a base ref.
-  This replaces coverage ratcheting, which would need CI to commit state back.
-  The plan names the existing plugins evaluated for it, and the tests cover a
-  shallow clone, a missing ref, renamed files and a change with no executable
-  lines.
+Scope and acceptance criteria: [`docs/plans/v0.4.0.md`](docs/plans/v0.4.0.md).
+
+- New-code coverage: with `coverage.newCodeFrom` set, `stlCov`'s thresholds
+  apply to lines changed since the merge base with that ref. This replaces
+  coverage ratcheting, which would need CI to commit state back. The plan
+  names the existing plugins evaluated for it, and the tests cover a shallow
+  clone, a missing ref, renamed files and a change with no executable lines.
 - A Windows cell in CI, and the OpenSSF Scorecard badge.
+- Isolated Projects: Sterling's own violations fixed (it read the root
+  project's `layout` and other projects' tasks from the task graph), and a
+  multi-module functional test with `--isolated-projects` on Gradle 9.7 and
+  later. Tested, not yet promised (see 1.0.0).
+- From reviewing 0.3.0: `stlLint` compiles every source set, and Sterling
+  warns when applied to a Kotlin or Android module.
+
+**Done when** a service below the threshold overall passes `stlCov` in a pull
+request whose changes are covered and fails in one whose changes aren't, on
+Linux and Windows.
 
 ### v0.5.0 — Multi-module builds
 
@@ -199,7 +211,10 @@ it is removed. Findings are not part of the promise: a minor release may
 raise a tool and fail a build that changed nothing (rule 7). Fixes go to the
 latest minor only.
 
-- Declare Isolated Projects support once Gradle stabilises it.
+- Declare Isolated Projects support once Gradle stabilises it. It has been
+  incubating since Gradle 9.7.0, may gain constraints in a minor release, and
+  has no date for stable; Sterling is tested with it from 0.4.0. If Gradle
+  hasn't stabilised it by 1.0, the promise waits and 1.0 doesn't.
 - More examples beside the 0.2.0 one: a multi-module service and a brownfield
   before-and-after.
 
@@ -258,3 +273,8 @@ across a minor using only the upgrade notes.
 | 2026-11-26 | IntelliJ's google-java-format plugin 2.0.0.x is the one to install | It bundles the formatter Sterling pins, and it can't be pointed at another version, so an older plugin disagrees with `stlFmtCheck` |
 | 2026-11-27 | The release workflow runs by hand, not on every push to `main` | release-please rebuilt its PR after every merge, and each rebuild started the PR's full CI; it also overwrote the hand-written "Can change findings" note. A release now takes two runs: one to open the PR when the changes are ready, one after it merges |
 | 2026-11-28 | The fixes from reviewing 0.3.0 ship as 0.3.1; 0.4.0 stays new-code gates | All of them are fixes, which release-please releases as a patch, and renumbering the later milestones for them would move work already planned |
+| 2026-11-28 | New-code coverage is Sterling's own task, not Delta Coverage | Delta Coverage must be applied to the root project, reads every project's sources, and puts Kotlin, CoverJet, Jackson and OpenCSV on the consumer's classpath. JGit is already there through Spotless, and Sterling already parses JaCoCo's XML |
+| 2026-11-28 | With a base ref, the existing thresholds apply to new code; no second pair | One pair to set, as SonarQube's default gate; a brownfield project keeps 80% for new code without lowering it to the legacy figure |
+| 2026-11-28 | `coverage.newCodeFrom` defaults to a Gradle property, then to `format.ratchetFrom` | No shared `baseRef`, so `format.ratchetFrom` keeps its meaning before the 1.0 freeze; CI can pass the PR's base without a script change |
+| 2026-11-28 | `stlLint` on every source set and the Kotlin and Android warning join 0.4.0 | Left open by 0.3.1; each is small. The warning reverses 0.3.0's "docs only" |
+| 2026-11-28 | Isolated Projects tested from 0.4.0, not 0.5.0; promised at 1.0 only if Gradle has made it stable | A two-module run on Gradle 9.9.3 with diagnostics found only Sterling's own two violations; Spotless, SpotBugs, Error Prone and JaCoCo reported none. Gradle calls the feature incubating and may add constraints in minor releases, so a test catches regressions but a promise would outrun Gradle's |
