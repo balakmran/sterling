@@ -148,16 +148,19 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
       getLogger().lifecycle(title + ": " + summary(result));
       return;
     }
-    File root = getRootDirectory().get().getAsFile();
+    // Both sides resolved: JGit takes a linked worktree's path from git, not from the project.
+    Path root = real(getRootDirectory().get().getAsFile().toPath());
     Function<NewCodeCoverage.Uncovered, String> shown =
-        line -> SourcePaths.relative(root.toPath(), new File(changed.workTree(), line.path()));
+        line ->
+            SourcePaths.relative(
+                root, real(changed.workTree().toPath().resolve(line.path())).toFile());
     List<String> lines =
         failureLines(title, result, instruction, branch, instructionBelow, branchBelow, shown);
     lines.forEach(getLogger()::error);
     ProblemReports.report(
         getObjects(),
         getLogger(),
-        findings(title, result, instruction, branch, instructionBelow, branchBelow, changed, root));
+        findings(title, result, instruction, branch, instructionBelow, branchBelow, changed));
     throw new GradleException(
         "Coverage of the lines changed since "
             + ref
@@ -305,8 +308,7 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
       int branch,
       boolean instructionBelow,
       boolean branchBelow,
-      ChangedLines.Result changed,
-      File root) {
+      ChangedLines.Result changed) {
     List<Finding> findings = new ArrayList<>();
     if (instructionBelow) {
       findings.add(
