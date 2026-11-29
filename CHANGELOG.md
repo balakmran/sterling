@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.4.0](https://github.com/balakmran/sterling/compare/v0.3.1...v0.4.0) (2026-11-29)
+
+
+### Features
+
+* find the lines changed since a git ref ([547157e](https://github.com/balakmran/sterling/commit/547157ebe4fff27d40a307d67b53fa8cbb42cee1))
+* measure coverage of new code only, from coverage.newCodeFrom ([79c5a61](https://github.com/balakmran/sterling/commit/79c5a61427a9281c0953702121a65c1fe687da31))
+* **skills:** new-code coverage in the adopt, fix, upgrade and conventions skills ([a055d41](https://github.com/balakmran/sterling/commit/a055d41954a6dbfbcc1515f236e5007c6c3c9348))
+* tell users newCodeFrom.convention(null) turns new-code coverage off ([47e6668](https://github.com/balakmran/sterling/commit/47e666883f013abdf1b545eecd3eff9a931a6199))
+* warn when Sterling is applied to a Kotlin or Android module ([0a2e02a](https://github.com/balakmran/sterling/commit/0a2e02af922bf24364a680c1cd8e1ed528c41ed3))
+
+
+### Bug Fixes
+
+* new-code coverage follows uncommitted renames and ignores line-ending changes ([cf8e361](https://github.com/balakmran/sterling/commit/cf8e36188467776903b5ed83ff4ac63cec47fc24))
+* report a malformed reference by name, and test the missing-report failure ([1255aef](https://github.com/balakmran/sterling/commit/1255aef7c7c03b641a6ddcda22bd085ee4375c23))
+* stlLint compiles every source set ([7f4d0a2](https://github.com/balakmran/sterling/commit/7f4d0a20254ce866bd846679d46f523122952f30))
+* work with Isolated Projects in a multi-module build ([daddc13](https://github.com/balakmran/sterling/commit/daddc13c2e83699e290931847b3da17e6ef15da8))
+
 ## [0.3.1](https://github.com/balakmran/sterling/compare/v0.3.0...v0.3.1) (2026-11-28)
 
 
