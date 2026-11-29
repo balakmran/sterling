@@ -59,7 +59,8 @@ tasks.withType<JavaCompile>().configureEach {
 }
 ```
 
-`stlLint` is `compileJava` and `compileTestJava`. `LENIENT` also sets NullAway to
+`stlLint` is the `compile…Java` task of every source set (`compileJava`, `compileTestJava`,
+`compileIntegrationTestJava` and so on). `LENIENT` also sets NullAway to
 a warning (an explicit `ERROR` overrides `allErrorsAsWarnings`) and passes
 `-Xmaxwarns 10000`, since javac stops printing after 100 warnings.
 
@@ -139,7 +140,8 @@ class, and attaches the JaCoCo agent only while coverage is on. Thresholds are
 
 ```kotlin
 tasks.register("stlCheck") {
-    dependsOn("spotlessCheck", "compileJava", "compileTestJava", "spotbugsMain",
+    dependsOn("spotlessCheck", "compileJava", "compileTestJava", // and every other source set's
+              "spotbugsMain",
               "jacocoTestCoverageVerification")
 }
 tasks.named("check") { dependsOn("stlCheck") }

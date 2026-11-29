@@ -322,7 +322,7 @@ classes compile to their own files, like `Legacy$1.class`, which
 | Tool | Output |
 |---|---|
 | google-java-format | `stlFmtCheck` lists the unformatted files; `stlFmt` fixes them |
-| Error Prone and NullAway | The compiler output of `compileJava` and `compileTestJava`, with no report file |
+| Error Prone and NullAway | The compiler output of every source set's compile task, with no report file |
 | SpotBugs | `build/reports/spotbugs/main.html`, `main.xml` and `main.sarif` |
 | JaCoCo | `build/reports/jacoco/test/html/index.html` and `jacocoTestReport.xml` |
 

@@ -67,6 +67,26 @@ class ErrorProneTest {
   private static final String LENIENT =
       "sterling { profile = dev.balakmran.sterling.Profile.LENIENT }\n";
 
+  // An integrationTest suite and test fixtures beside main and test.
+  private static final String EXTRA_SOURCE_SETS =
+      """
+      apply(plugin = "java-test-fixtures")
+
+      testing {
+          suites {
+              register<JvmTestSuite>("integrationTest")
+          }
+      }
+
+      """;
+
+  private static final String CLEAN =
+      """
+      package app;
+
+      public class App {}
+      """;
+
   @TempDir Path dir;
 
   private Fixture fixture(String sterling) {
@@ -92,6 +112,56 @@ class ErrorProneTest {
 
     assertThat(outcome(result, COMPILE)).isEqualTo(TaskOutcome.FAILED);
     assertThat(result.getOutput()).contains("[DeadException]");
+  }
+
+  @Test
+  void stlLintCompilesEverySourceSet() {
+    Fixture fixture =
+        fixture(EXTRA_SOURCE_SETS)
+            .file("src/main/java/app/App.java", CLEAN)
+            .file("src/test/java/app/Unit.java", CLEAN.replace("App", "Unit"))
+            .file("src/integrationTest/java/app/It.java", CLEAN.replace("App", "It"))
+            .file("src/testFixtures/java/app/Fx.java", CLEAN.replace("App", "Fx"));
+
+    BuildResult result = fixture.build("stlLint");
+
+    for (String compile :
+        new String[] {
+          ":compileJava",
+          ":compileTestJava",
+          ":compileIntegrationTestJava",
+          ":compileTestFixturesJava"
+        }) {
+      assertThat(outcome(result, compile)).as(compile).isEqualTo(TaskOutcome.SUCCESS);
+    }
+  }
+
+  @Test
+  void anErrorLevelFindingInAnIntegrationTestSuiteOrTestFixturesFailsStlLint() {
+    Fixture fixture =
+        fixture(EXTRA_SOURCE_SETS)
+            .file("src/main/java/app/App.java", CLEAN)
+            .file("src/integrationTest/java/app/It.java", DEAD_EXCEPTION.replace("App", "It"))
+            .file("src/testFixtures/java/app/Fx.java", DEAD_EXCEPTION.replace("App", "Fx"));
+
+    BuildResult result = fixture.buildAndFail("stlLint", "--continue");
+
+    assertThat(outcome(result, ":compileIntegrationTestJava")).isEqualTo(TaskOutcome.FAILED);
+    assertThat(outcome(result, ":compileTestFixturesJava")).isEqualTo(TaskOutcome.FAILED);
+    assertThat(result.getOutput()).contains("It.java").contains("Fx.java");
+  }
+
+  @Test
+  void stlLintCompilesNothingWhileErrorProneIsOff() {
+    Fixture fixture =
+        fixture(EXTRA_SOURCE_SETS + "sterling { errorProne { enabled = false } }")
+            .file("src/main/java/app/App.java", CLEAN)
+            .file("src/integrationTest/java/app/It.java", CLEAN.replace("App", "It"));
+
+    BuildResult result = fixture.build("stlLint");
+
+    assertThat(outcome(result, ":compileJava")).isNull();
+    assertThat(outcome(result, ":compileIntegrationTestJava")).isNull();
   }
 
   @Test
