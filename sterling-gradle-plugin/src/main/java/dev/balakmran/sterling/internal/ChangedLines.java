@@ -3,13 +3,19 @@ package dev.balakmran.sterling.internal;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.List;
 import java.util.Map;
 import java.util.SortedSet;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import org.eclipse.jgit.api.errors.CanceledException;
+import org.eclipse.jgit.diff.ContentSource;
 import org.eclipse.jgit.diff.DiffEntry;
 import org.eclipse.jgit.diff.DiffFormatter;
 import org.eclipse.jgit.diff.Edit;
+import org.eclipse.jgit.diff.RawTextComparator;
+import org.eclipse.jgit.diff.RenameDetector;
+import org.eclipse.jgit.lib.NullProgressMonitor;
 import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.ObjectReader;
 import org.eclipse.jgit.lib.Repository;
@@ -27,8 +33,9 @@ import org.gradle.api.GradleException;
  *
  * <p>A line is changed when it's on the new side of a diff from the merge base of the reference and
  * {@code HEAD} to the working tree. That counts commits on this branch, uncommitted edits and files
- * git doesn't know yet, and leaves out files {@code .gitignore} names and anything the reference's
- * branch gained after the merge base. A renamed file counts only the lines edited in it.
+ * git doesn't know yet, and leaves out files {@code .gitignore} names (even tracked ones) and
+ * anything the reference's branch gained after the merge base. A renamed file counts only the lines
+ * edited in it, and a line that differs only in its line ending or trailing blanks isn't changed.
  */
 final class ChangedLines {
   /**
@@ -123,10 +130,15 @@ final class ChangedLines {
     try (ObjectReader reader = repository.newObjectReader();
         DiffFormatter formatter = new DiffFormatter(DisabledOutputStream.INSTANCE)) {
       formatter.setRepository(repository);
-      formatter.setDetectRenames(true);
+      // JGit applies core.autocrlf to the working tree but not .gitattributes' eol, so a checkout
+      // that writes CRLF would be all new; this also ignores trailing blanks, which a formatter
+      // strips anyway.
+      formatter.setDiffComparator(RawTextComparator.WS_IGNORE_TRAILING);
+      // The formatter's own detector reads blobs only, and an uncommitted file has none.
+      formatter.setDetectRenames(false);
       var before = new CanonicalTreeParser(null, reader, base.getTree());
-      var after = new FileTreeIterator(repository);
-      for (DiffEntry entry : formatter.scan(before, after)) {
+      List<DiffEntry> entries = formatter.scan(before, new FileTreeIterator(repository));
+      for (DiffEntry entry : detectRenames(repository, reader, entries)) {
         if (entry.getChangeType() == DiffEntry.ChangeType.DELETE) {
           continue;
         }
@@ -142,5 +154,21 @@ final class ChangedLines {
       }
     }
     return changed;
+  }
+
+  // Pairs the deleted and added files by content, reading the new side from the working tree.
+  private static List<DiffEntry> detectRenames(
+      Repository repository, ObjectReader reader, List<DiffEntry> entries) throws IOException {
+    RenameDetector renames = new RenameDetector(repository);
+    renames.addAll(entries);
+    try {
+      return renames.compute(
+          new ContentSource.Pair(
+              ContentSource.create(reader), ContentSource.create(new FileTreeIterator(repository))),
+          NullProgressMonitor.INSTANCE);
+    } catch (CanceledException e) {
+      // NullProgressMonitor never cancels.
+      throw new IllegalStateException(e);
+    }
   }
 }
