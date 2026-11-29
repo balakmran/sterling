@@ -1,0 +1,146 @@
+package dev.balakmran.sterling.internal;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.Map;
+import java.util.SortedSet;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import org.eclipse.jgit.diff.DiffEntry;
+import org.eclipse.jgit.diff.DiffFormatter;
+import org.eclipse.jgit.diff.Edit;
+import org.eclipse.jgit.lib.ObjectId;
+import org.eclipse.jgit.lib.ObjectReader;
+import org.eclipse.jgit.lib.Repository;
+import org.eclipse.jgit.revwalk.RevCommit;
+import org.eclipse.jgit.revwalk.RevWalk;
+import org.eclipse.jgit.revwalk.filter.RevFilter;
+import org.eclipse.jgit.storage.file.FileRepositoryBuilder;
+import org.eclipse.jgit.treewalk.CanonicalTreeParser;
+import org.eclipse.jgit.treewalk.FileTreeIterator;
+import org.eclipse.jgit.util.io.DisabledOutputStream;
+import org.gradle.api.GradleException;
+
+/**
+ * The lines changed since a git reference, for new-code coverage.
+ *
+ * <p>A line is changed when it's on the new side of a diff from the merge base of the reference and
+ * {@code HEAD} to the working tree. That counts commits on this branch, uncommitted edits and files
+ * git doesn't know yet, and leaves out files {@code .gitignore} names and anything the reference's
+ * branch gained after the merge base. A renamed file counts only the lines edited in it.
+ */
+final class ChangedLines {
+  /**
+   * The changed lines.
+   *
+   * @param mergeBase the merge base's commit ID
+   * @param workTree the work tree's root directory
+   * @param lines each changed file's changed line numbers (1-based, on the new side), by its path
+   *     relative to the work tree with {@code /} separators; files with no changed line are left
+   *     out
+   */
+  record Result(String mergeBase, File workTree, Map<String, SortedSet<Integer>> lines) {}
+
+  private ChangedLines() {}
+
+  /**
+   * Finds the lines changed since a reference.
+   *
+   * @param projectDir a directory in the git work tree, usually the project's
+   * @param ref the reference: a branch, tag, remote-tracking branch or commit
+   * @return the merge base, the work tree and the changed lines
+   * @throws GradleException if the directory isn't in a git work tree, the reference isn't found,
+   *     or a shallow clone has no merge base with it
+   */
+  static Result since(File projectDir, String ref) {
+    try (Repository repository = open(projectDir);
+        RevWalk walk = new RevWalk(repository)) {
+      ObjectId reference = repository.resolve(ref + "^{commit}");
+      if (reference == null) {
+        throw new GradleException(
+            "sterling.coverage.newCodeFrom is "
+                + ref
+                + ", which git can't find. Fetch it, or set the setting to a reference that"
+                + " exists.");
+      }
+      ObjectId head = repository.resolve("HEAD");
+      if (head == null) {
+        throw new GradleException(
+            "sterling.coverage.newCodeFrom is "
+                + ref
+                + ", but the repository has no commits yet to compare it with.");
+      }
+      RevCommit base = mergeBase(repository, walk, reference, head, ref);
+      return new Result(base.name(), repository.getWorkTree(), diff(repository, base));
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+
+  private static Repository open(File projectDir) throws IOException {
+    FileRepositoryBuilder builder = new FileRepositoryBuilder().findGitDir(projectDir);
+    if (builder.getGitDir() == null) {
+      throw notInRepository(projectDir);
+    }
+    Repository repository = builder.setMustExist(true).build();
+    if (repository.getWorkTree() == null || repository.isBare()) {
+      repository.close();
+      throw notInRepository(projectDir);
+    }
+    return repository;
+  }
+
+  private static GradleException notInRepository(File projectDir) {
+    return new GradleException(
+        "sterling.coverage.newCodeFrom needs a git work tree, and "
+            + projectDir
+            + " isn't in one. Unset the setting to measure the whole project.");
+  }
+
+  private static RevCommit mergeBase(
+      Repository repository, RevWalk walk, ObjectId reference, ObjectId head, String ref)
+      throws IOException {
+    walk.setRevFilter(RevFilter.MERGE_BASE);
+    walk.markStart(walk.parseCommit(reference));
+    walk.markStart(walk.parseCommit(head));
+    RevCommit base = walk.next();
+    if (base != null) {
+      return base;
+    }
+    String shallow =
+        repository.getObjectDatabase().getShallowCommits().isEmpty()
+            ? "This branch and " + ref + " have no common history."
+            : "This is a shallow clone, which has no history back to where it left "
+                + ref
+                + ". Fetch the full history (in GitHub Actions, `fetch-depth: 0` on checkout).";
+    throw new GradleException("sterling.coverage.newCodeFrom is " + ref + ". " + shallow);
+  }
+
+  private static Map<String, SortedSet<Integer>> diff(Repository repository, RevCommit base)
+      throws IOException {
+    Map<String, SortedSet<Integer>> changed = new TreeMap<>();
+    try (ObjectReader reader = repository.newObjectReader();
+        DiffFormatter formatter = new DiffFormatter(DisabledOutputStream.INSTANCE)) {
+      formatter.setRepository(repository);
+      formatter.setDetectRenames(true);
+      var before = new CanonicalTreeParser(null, reader, base.getTree());
+      var after = new FileTreeIterator(repository);
+      for (DiffEntry entry : formatter.scan(before, after)) {
+        if (entry.getChangeType() == DiffEntry.ChangeType.DELETE) {
+          continue;
+        }
+        SortedSet<Integer> lines = new TreeSet<>();
+        for (Edit edit : formatter.toFileHeader(entry).toEditList()) {
+          for (int line = edit.getBeginB() + 1; line <= edit.getEndB(); line++) {
+            lines.add(line);
+          }
+        }
+        if (!lines.isEmpty()) {
+          changed.put(entry.getNewPath(), lines);
+        }
+      }
+    }
+    return changed;
+  }
+}
