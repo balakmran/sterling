@@ -45,9 +45,9 @@ the matrix above is what a release is held to.
   Android project doesn't have, so it does nothing there.
 - **Kotlin sources.** A module with Kotlin sources isn't analysed as Kotlin:
   google-java-format, Error Prone and NullAway see only the Java sources.
+- **Maven.** Sterling is a Gradle plugin.
 
 Sterling warns when it finds the Kotlin JVM plugin or an Android plugin in a
 project, and `stlInfo` lists the plugin under `Not supported` (`unsupportedPlugins`
 in the JSON). The warning appears when the project is configured, so a
 configuration cache hit doesn't repeat it. It never fails the build.
-- **Maven.** Sterling is a Gradle plugin.
