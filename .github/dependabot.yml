@@ -23,6 +23,11 @@ updates:
         - "net.ltgt.gradle:*"
         - "org.jacoco:*"
         - "org.jspecify:*"
+    # JGit and its slf4j-api are the versions spotless-lib brings, declared so Sterling can read
+    # git itself. Only a Spotless bump moves them, by hand, so they never disagree with it.
+    ignore:
+      - dependency-name: "org.eclipse.jgit:*"
+      - dependency-name: "org.slf4j:*"
     groups:
       # The Spotless plugin and the spotless-lib it depends on move together, never one alone.
       spotless:

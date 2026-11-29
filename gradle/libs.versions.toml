@@ -13,8 +13,10 @@ errorprone = "2.53.0"
 errorprone-gradle = "5.2.0"
 google-java-format = "2.0.0"
 jacoco = "0.8.16"
+jgit = "7.8.1.202611041320-r" # What spotless-lib above depends on; bump them together.
 jspecify = "1.0.1"
 nullaway = "0.14.4"
+slf4j = "2.0.18" # JGit's logging API, which Sterling's classes reach through JGit; bump with jgit.
 spotbugs = "4.10.5"
 spotbugs-gradle = "6.5.15"
 spotless = "8.12.0"
@@ -33,8 +35,10 @@ errorprone-core = { module = "com.google.errorprone:error_prone_core", version.r
 errorprone-gradle = { module = "net.ltgt.gradle:gradle-errorprone-plugin", version.ref = "errorprone-gradle" }
 google-java-format = { module = "com.google.googlejavaformat:google-java-format", version.ref = "google-java-format" }
 jacoco-agent = { module = "org.jacoco:org.jacoco.agent", version.ref = "jacoco" }
+jgit = { module = "org.eclipse.jgit:org.eclipse.jgit", version.ref = "jgit" }
 jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
 nullaway = { module = "com.uber.nullaway:nullaway", version.ref = "nullaway" }
+slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
 spotbugs = { module = "com.github.spotbugs:spotbugs", version.ref = "spotbugs" }
 spotbugs-gradle = { module = "com.github.spotbugs.snom:spotbugs-gradle-plugin", version.ref = "spotbugs-gradle" }
 spotless-gradle = { module = "com.diffplug.spotless:spotless-plugin-gradle", version.ref = "spotless" }

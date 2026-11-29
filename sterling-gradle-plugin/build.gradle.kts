@@ -34,6 +34,8 @@ tasks.javadoc {
 
 dependencies {
     implementation(libs.errorprone.gradle)
+    implementation(libs.jgit)
+    implementation(libs.slf4j.api)
     implementation(libs.spotbugs.gradle)
     implementation(libs.spotless.gradle)
     implementation(libs.spotless.lib)
