@@ -1,7 +1,10 @@
 name: CI
 
-# PRs only: main accepts changes through up-to-date PRs, so a push run would repeat the PR's.
+# Runs on PRs to gate merges, and on pushes to main to warm the shared Gradle and TestKit caches
+# (setup-gradle is read-only on PRs and GitHub scopes caches by branch).
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -14,8 +17,73 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Classifies PR changes so docs-only PRs skip unrelated jobs while keeping required checks green
+  # (job-level `if:` reports `skipped`, which branch protection treats as passing).
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+      docs_tested: ${{ steps.filter.outputs.docs_tested }}
+      agent_plugin: ${{ steps.filter.outputs.agent_plugin }}
+
+    steps:
+      - if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - id: filter
+        name: Classify changed files
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" != "pull_request" ] || ! git rev-parse --verify HEAD^1 >/dev/null 2>&1; then
+            {
+              echo "code=true"
+              echo "docs_tested=true"
+              echo "agent_plugin=true"
+            } >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          changed=$(git diff --name-only HEAD^1 HEAD)
+          echo "Changed files:"
+          echo "$changed"
+
+          code=false
+          docs_tested=false
+          agent_plugin=false
+
+          while IFS= read -r file; do
+            [ -z "$file" ] && continue
+            case "$file" in
+              sterling-gradle-plugin/*|gradle/*|build.gradle.kts|settings.gradle.kts|gradle.properties|gradlew|gradlew.bat|version.txt|release-please-config.json)
+                code=true
+                ;;
+              README.md|CLAUDE.md|docs/guide/*)
+                docs_tested=true
+                ;;
+              agent-plugins/*)
+                agent_plugin=true
+                ;;
+            esac
+          done <<<"$changed"
+
+          {
+            echo "code=$code"
+            echo "docs_tested=$docs_tested"
+            echo "agent_plugin=$agent_plugin"
+          } >>"$GITHUB_OUTPUT"
+
   build:
     name: Build
+    needs: changes
+    if: >-
+      needs.changes.outputs.code == 'true' ||
+      needs.changes.outputs.docs_tested == 'true' ||
+      needs.changes.outputs.agent_plugin == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -31,12 +99,16 @@ jobs:
       # Also validates the wrapper jar's checksum.
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
-      # Compile, unit tests, Javadoc, plugin validation and dependency checks.
+      # Compile, unit tests (including DocsTest/TaglineTest/AgentPluginTest), Javadoc and checks.
       - name: Build
         run: ./gradlew build --warning-mode=fail
 
   functional-test:
     name: Functional tests (Gradle ${{ matrix.gradle-name }}, Java ${{ matrix.java }})
+    needs: changes
+    if: >-
+      needs.changes.outputs.code == 'true' ||
+      needs.changes.outputs.agent_plugin == 'true'
     runs-on: ubuntu-latest
 
     strategy:
@@ -66,15 +138,38 @@ jobs:
             21
 
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-home-cache-includes: |
+            caches
+            notifications
+            testkit/caches
+            testkit/native
+          gradle-home-cache-excludes: |
+            testkit/caches/journal-1
+            testkit/caches/build-cache-1
+            testkit/**/*.lock
+            testkit/**/*.gc.properties
 
-      - name: Functional tests
+      - if: needs.changes.outputs.code == 'true'
+        name: Functional tests
         run: >-
           ./gradlew functionalTest --warning-mode=fail
           -Psterling.test.gradle=${{ matrix.gradle }}
           -Psterling.test.java=${{ matrix.java }}
 
+      # Agent-plugin-only PRs only need the script functional tests, not the full plugin suite.
+      - if: needs.changes.outputs.code != 'true'
+        name: Agent script functional tests
+        run: >-
+          ./gradlew functionalTest --warning-mode=fail
+          --tests dev.balakmran.sterling.AgentScriptsTest
+          -Psterling.test.gradle=${{ matrix.gradle }}
+          -Psterling.test.java=${{ matrix.java }}
+
   isolated-projects:
     name: Isolated Projects (latest Gradle, Java 25)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -91,6 +186,17 @@ jobs:
             21
 
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-home-cache-includes: |
+            caches
+            notifications
+            testkit/caches
+            testkit/native
+          gradle-home-cache-excludes: |
+            testkit/caches/journal-1
+            testkit/caches/build-cache-1
+            testkit/**/*.lock
+            testkit/**/*.gc.properties
 
       # The 9.0.0 cell skips this test (Isolated Projects is experimental before 9.7), and the
       # Plugin Portal declares support, so CI runs it on the wrapper's Gradle.
@@ -102,9 +208,19 @@ jobs:
 
   functional-test-windows:
     name: Build and functional tests (Windows, Gradle 9.0.0, Java 25)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: windows-latest
 
     steps:
+      # Defender real-time scanning on unpacked jars and @TempDir builds slows Windows runs heavily.
+      - name: Exclude build directories from Windows Defender
+        shell: pwsh
+        run: >-
+          Add-MpPreference -ExclusionPath
+          $env:GITHUB_WORKSPACE, "$env:USERPROFILE\.gradle", $env:TEMP, $env:RUNNER_TEMP
+          -ErrorAction SilentlyContinue
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -119,6 +235,17 @@ jobs:
             21
 
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-home-cache-includes: |
+            caches
+            notifications
+            testkit/caches
+            testkit/native
+          gradle-home-cache-excludes: |
+            testkit/caches/journal-1
+            testkit/caches/build-cache-1
+            testkit/**/*.lock
+            testkit/**/*.gc.properties
 
       # Git Bash runs ./gradlew here as it does on Linux.
       - name: Build and functional tests
@@ -130,6 +257,8 @@ jobs:
 
   agent-plugin:
     name: Agent plugin
+    needs: changes
+    if: needs.changes.outputs.agent_plugin == 'true'
     runs-on: ubuntu-latest
 
     steps:
