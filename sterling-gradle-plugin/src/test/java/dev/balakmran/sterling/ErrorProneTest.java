@@ -33,17 +33,29 @@ class ErrorProneTest {
   }
 
   @Test
-  void nullAwayOptionsCheckContractsAndTestAssertionsAndAddJspecifyModeOnlyWhenItIsOn() {
+  void nullAwayOptionsCheckContractsTestAssertionsRestrictiveAnnotationsAndJspecifyModeWhenOn() {
     java.util.Map<String, String> always =
         java.util.Map.of(
             "NullAway:OnlyNullMarked", "true",
             "NullAway:CheckContracts", "true",
-            "NullAway:HandleTestAssertionLibraries", "true");
+            "NullAway:HandleTestAssertionLibraries", "true",
+            "NullAway:AcknowledgeRestrictiveAnnotations", "true");
     assertThat(NullAway.options(true, false)).containsExactlyInAnyOrderEntriesOf(always);
     java.util.Map<String, String> withJspecify = new java.util.HashMap<>(always);
     withJspecify.put("NullAway:JSpecifyMode", "true");
     assertThat(NullAway.options(true, true)).containsExactlyInAnyOrderEntriesOf(withJspecify);
     assertThat(NullAway.options(false, true)).isEmpty();
+  }
+
+  @Test
+  void nullAwayOptionsKeepTheirOrderWithRestrictiveAnnotationsBeforeJspecifyMode() {
+    assertThat(NullAway.options(true, true).keySet())
+        .containsExactly(
+            "NullAway:OnlyNullMarked",
+            "NullAway:CheckContracts",
+            "NullAway:HandleTestAssertionLibraries",
+            "NullAway:AcknowledgeRestrictiveAnnotations",
+            "NullAway:JSpecifyMode");
   }
 
   @Test

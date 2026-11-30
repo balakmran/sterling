@@ -266,6 +266,76 @@ class NullAwayTest {
     assertThat(outcome(result, COMPILE)).isEqualTo(TaskOutcome.SUCCESS);
   }
 
+  // An unmarked package whose method is explicitly @Nullable, called from a @NullMarked one.
+  private static final String UNMARKED_NULLABLE =
+      """
+      package legacy;
+
+      import org.jspecify.annotations.Nullable;
+
+      public class Finder {
+        public static @Nullable String find() {
+          return null;
+        }
+      }
+      """;
+
+  private static final String CALLS_UNMARKED =
+      """
+      package app;
+
+      import legacy.Finder;
+
+      public class App {
+        public int length() {
+          return Finder.find().length();
+        }
+      }
+      """;
+
+  private Fixture unmarkedSibling(String script) {
+    return new Fixture(dir)
+        .file(
+            "build.gradle.kts",
+            """
+            plugins {
+                java
+                id("dev.balakmran.sterling")
+            }
+
+            repositories { mavenCentral() }
+
+            """
+                + script)
+        .file("src/main/java/app/App.java", CALLS_UNMARKED)
+        .file("src/main/java/app/package-info.java", NULL_MARKED)
+        .file("src/main/java/legacy/Finder.java", UNMARKED_NULLABLE);
+  }
+
+  @Test
+  void nullMarkedCodeRespectsNullableOnAnUnmarkedSiblingPackageUnderStandard() {
+    BuildResult result = unmarkedSibling("").buildAndFail("compileJava");
+
+    assertThat(outcome(result, COMPILE)).isEqualTo(TaskOutcome.FAILED);
+    assertThat(result.getOutput()).contains("[NullAway]");
+  }
+
+  @Test
+  void aProjectCanTurnRestrictiveAnnotationsOffUnderStandard() {
+    BuildResult result =
+        unmarkedSibling(
+                """
+                tasks.withType<JavaCompile>().configureEach {
+                    (options as ExtensionAware).extensions
+                        .getByType<net.ltgt.gradle.errorprone.ErrorProneOptions>()
+                        .option("NullAway:AcknowledgeRestrictiveAnnotations", "false")
+                }
+                """)
+            .build("compileJava");
+
+    assertThat(outcome(result, COMPILE)).isEqualTo(TaskOutcome.SUCCESS);
+  }
+
   private static final String SPRING_BOOT = "4.1.2";
 
   // Spring's Assert.notNull carries @Contract("null, _ -> fail"), so x is non-null after it.
