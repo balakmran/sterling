@@ -18,6 +18,9 @@ import org.gradle.api.tasks.SourceSetContainer;
 final class NullAway {
   static final String CHECK = "NullAway";
 
+  /** Error Prone's check, shipped in NullAway's jar, that every top-level class is marked. */
+  static final String REQUIRE_EXPLICIT_NULL_MARKING = "RequireExplicitNullMarking";
+
   private NullAway() {}
 
   /**
@@ -87,6 +90,33 @@ final class NullAway {
             on
                 ? Map.of(CHECK, demoted ? CheckSeverity.WARN : CheckSeverity.ERROR)
                 : Map.<String, CheckSeverity>of());
+  }
+
+  /**
+   * The {@code RequireExplicitNullMarking} severity: error while NullAway is active and {@code
+   * nullAway.requireExplicitNullMarking} is on, nothing otherwise.
+   *
+   * <p>The check lives in NullAway's jar, so naming it while NullAway is off would fail Error Prone
+   * with an unknown check. Like {@link #checks}, it's a warning with {@code errorsAsWarnings}, and
+   * it's applied before {@code errorProne.disable(...)}, so that can still turn it off.
+   *
+   * @param active whether NullAway runs
+   * @param required the {@code requireExplicitNullMarking} setting
+   * @param errorsAsWarnings whether Error Prone's errors are reported as warnings
+   * @return the check entries to add to Error Prone's options on {@code main}'s compilation
+   */
+  static Provider<Map<String, CheckSeverity>> requireExplicitNullMarking(
+      Provider<Boolean> active, Provider<Boolean> required, Provider<Boolean> errorsAsWarnings) {
+    return active
+        .zip(required, (on, requested) -> on && requested)
+        .zip(
+            errorsAsWarnings,
+            (on, demoted) ->
+                on
+                    ? Map.of(
+                        REQUIRE_EXPLICIT_NULL_MARKING,
+                        demoted ? CheckSeverity.WARN : CheckSeverity.ERROR)
+                    : Map.<String, CheckSeverity>of());
   }
 
   /**

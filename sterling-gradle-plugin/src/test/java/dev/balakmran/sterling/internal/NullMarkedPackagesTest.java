@@ -40,7 +40,8 @@ class NullMarkedPackagesTest {
     java("src/a/four/package-info.java", "package four;\n");
     java("src/a/empty/readme.txt", "no java here\n");
 
-    assertThat(count("src/a")).isEqualTo(new NullMarkedPackages(5, 2));
+    assertThat(count("src/a"))
+        .isEqualTo(new NullMarkedPackages(5, 2, 0, List.of("", "four", "three")));
   }
 
   @Test
@@ -50,7 +51,7 @@ class NullMarkedPackagesTest {
     java("src/a/two/B.java", "package two;\nclass B {}\n");
     java("src/a/two/package-info.java", "package two;\n// @NullMarked\n");
 
-    assertThat(count("src/a")).isEqualTo(new NullMarkedPackages(2, 0));
+    assertThat(count("src/a")).isEqualTo(new NullMarkedPackages(2, 0, 0, List.of("one", "two")));
   }
 
   @Test
@@ -60,7 +61,7 @@ class NullMarkedPackagesTest {
     java("src/b/one/B.java", "package one;\nclass B {}\n");
     java("src/b/one/package-info.java", "@NullMarked\npackage one;\n");
 
-    assertThat(count("src/a", "src/b")).isEqualTo(new NullMarkedPackages(1, 1));
+    assertThat(count("src/a", "src/b")).isEqualTo(new NullMarkedPackages(1, 1, 0, List.of()));
   }
 
   @Test
@@ -69,7 +70,7 @@ class NullMarkedPackagesTest {
     java("src/a/one/A.java", "package one;\nclass A {}\n");
     java("src/a/one/package-info.java", "@NullMarked\npackage one;\n");
 
-    assertThat(count("src/a")).isEqualTo(new NullMarkedPackages(1, 1));
+    assertThat(count("src/a")).isEqualTo(new NullMarkedPackages(1, 1, 0, List.of()));
   }
 
   @Test
@@ -81,7 +82,7 @@ class NullMarkedPackagesTest {
     java("src/a/one/A.java", "package one;\nclass A {}\n");
     java("src/a/two/B.java", "package two;\nclass B {}\n");
 
-    assertThat(count("src/a")).isEqualTo(new NullMarkedPackages(2, 2));
+    assertThat(count("src/a")).isEqualTo(new NullMarkedPackages(2, 2, 0, List.of()));
   }
 
   @Test
@@ -89,12 +90,63 @@ class NullMarkedPackagesTest {
     java("src/a/module-info.java", "module app {\n  // @NullMarked\n}\n");
     java("src/a/one/A.java", "package one;\nclass A {}\n");
 
-    assertThat(count("src/a")).isEqualTo(new NullMarkedPackages(1, 0));
+    assertThat(count("src/a")).isEqualTo(new NullMarkedPackages(1, 0, 0, List.of("one")));
   }
 
   @Test
   void aMissingSourceDirectoryCountsForNothing() {
     assertThat(NullMarkedPackages.of(List.of(new File(dir.toFile(), "nope"))))
-        .isEqualTo(new NullMarkedPackages(0, 0));
+        .isEqualTo(new NullMarkedPackages(0, 0, 0, List.of()));
+  }
+
+  @Test
+  void aNullUnmarkedPackageInfoCountsAsNullUnmarkedByEitherName() throws IOException {
+    java("src/a/one/A.java", "package one;\nclass A {}\n");
+    java("src/a/one/package-info.java", "@NullUnmarked\npackage one;\n");
+    java("src/a/two/B.java", "package two;\nclass B {}\n");
+    java("src/a/two/package-info.java", "@org.jspecify.annotations.NullUnmarked\npackage two;\n");
+    java("src/a/three/C.java", "package three;\nclass C {}\n");
+    java("src/a/four/D.java", "package four;\nclass D {}\n");
+    java("src/a/four/package-info.java", "@NullMarked\npackage four;\n");
+
+    assertThat(count("src/a")).isEqualTo(new NullMarkedPackages(4, 1, 2, List.of("three")));
+  }
+
+  @Test
+  void aNullUnmarkedInACommentDoesntCount() throws IOException {
+    java("src/a/one/A.java", "package one;\nclass A {}\n");
+    java("src/a/one/package-info.java", "// @NullUnmarked\npackage one;\n");
+
+    assertThat(count("src/a")).isEqualTo(new NullMarkedPackages(1, 0, 0, List.of("one")));
+  }
+
+  @Test
+  void aNullUnmarkedPackageInANullMarkedModuleIsNotNullMarked() throws IOException {
+    java("src/a/module-info.java", "@NullMarked\nmodule app {}\n");
+    java("src/a/one/A.java", "package one;\nclass A {}\n");
+    java("src/a/two/B.java", "package two;\nclass B {}\n");
+    java("src/a/two/package-info.java", "@NullUnmarked\npackage two;\n");
+    java("src/a/three/C.java", "package three;\nclass C {}\n");
+
+    assertThat(count("src/a")).isEqualTo(new NullMarkedPackages(3, 2, 1, List.of()));
+  }
+
+  @Test
+  void packagesAreDottedNamesAndTheDefaultPackageIsEmpty() throws IOException {
+    java("src/a/Root.java", "class Root {}\n");
+    java("src/a/com/example/orders/Order.java", "package com.example.orders;\nclass Order {}\n");
+
+    assertThat(count("src/a").unmarked()).containsExactly("", "com.example.orders");
+  }
+
+  @Test
+  void unmarkedPackagesAreSortedAndSpanSourceDirectories() throws IOException {
+    java("src/a/zeta/Z.java", "package zeta;\nclass Z {}\n");
+    java("src/b/alpha/A.java", "package alpha;\nclass A {}\n");
+    java("src/b/alpha/sub/S.java", "package alpha.sub;\nclass S {}\n");
+    java("src/b/mid/M.java", "package mid;\nclass M {}\n");
+    java("src/b/mid/package-info.java", "@NullMarked\npackage mid;\n");
+
+    assertThat(count("src/a", "src/b").unmarked()).containsExactly("alpha", "alpha.sub", "zeta");
   }
 }
