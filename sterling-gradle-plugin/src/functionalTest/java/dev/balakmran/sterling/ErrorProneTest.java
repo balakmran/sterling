@@ -165,6 +165,36 @@ class ErrorProneTest {
   }
 
   @Test
+  void errorProneDisabledSkipsSourceSetsAddedAfterSterling() {
+    Fixture fixture =
+        fixture(
+                EXTRA_SOURCE_SETS
+                    + "sourceSets { create(\"extra\") }\n"
+                    + "sterling { errorProne { enabled = false } }")
+            .file("src/main/java/app/App.java", DEAD_EXCEPTION)
+            .file("src/integrationTest/java/app/It.java", DEAD_EXCEPTION.replace("App", "It"))
+            .file("src/testFixtures/java/app/Fx.java", DEAD_EXCEPTION.replace("App", "Fx"))
+            .file("src/extra/java/app/Ex.java", DEAD_EXCEPTION.replace("App", "Ex"));
+
+    BuildResult result =
+        fixture.build(
+            "compileJava",
+            "compileIntegrationTestJava",
+            "compileTestFixturesJava",
+            "compileExtraJava");
+
+    for (String compile :
+        new String[] {
+          ":compileJava",
+          ":compileIntegrationTestJava",
+          ":compileTestFixturesJava",
+          ":compileExtraJava"
+        }) {
+      assertThat(outcome(result, compile)).as(compile).isEqualTo(TaskOutcome.SUCCESS);
+    }
+  }
+
+  @Test
   void errorProneDisabledDownloadsNeitherItNorNullAwayNorJspecify() {
     Fixture fixture =
         fixture("sterling { errorProne { enabled = false } }")
