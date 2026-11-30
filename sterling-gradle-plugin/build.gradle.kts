@@ -92,13 +92,20 @@ testing {
                             "src/main/java/dev/balakmran/sterling/package-info.java"
                         )
                     val guide = layout.settingsDirectory.dir("docs")
+                    val zensical = layout.settingsDirectory.file("zensical.toml")
                     val agentPlugins = layout.settingsDirectory.dir("agent-plugins")
                     inputs
-                        .files(catalog, versionFile, readme, claude, packageInfo)
+                        .files(catalog, versionFile, readme, claude, packageInfo, zensical)
                         .withPathSensitivity(PathSensitivity.RELATIVE)
-                    // Top-level pages only, so editing a plan doesn't rerun the tests.
+                    // Every page, so a new folder reruns the tests; plans and reviews aren't
+                    // published, so editing one doesn't.
                     inputs
-                        .files(guide.asFileTree.matching { include("*.md", "*.json") })
+                        .files(
+                            guide.asFileTree.matching {
+                                include("**/*.md", "**/*.json")
+                                exclude("plans/**", "reviews/**")
+                            }
+                        )
                         .withPathSensitivity(PathSensitivity.RELATIVE)
                     inputs.dir(agentPlugins).withPathSensitivity(PathSensitivity.RELATIVE)
                     inputs
@@ -109,6 +116,7 @@ testing {
                     systemProperty("sterling.versionFile", versionFile.asFile.absolutePath)
                     systemProperty("sterling.readme", readme.asFile.absolutePath)
                     systemProperty("sterling.guide", guide.asFile.absolutePath)
+                    systemProperty("sterling.zensical", zensical.asFile.absolutePath)
                     systemProperty("sterling.agentPlugins", agentPlugins.asFile.absolutePath)
                     systemProperty("sterling.claude", claude.asFile.absolutePath)
                     systemProperty("sterling.packageInfo", packageInfo.asFile.absolutePath)
