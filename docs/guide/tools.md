@@ -381,7 +381,8 @@ build script wins over both.
   the root project.
 - **No report, no pass.** When no test ran with coverage and a changed file is one
   of main's sources, `stlCovNewCode` fails saying so, rather than passing for want of
-  data.
+  data. With both thresholds at 0 there's nothing to enforce, so it passes and says
+  there was no report.
 
 ## Where the reports are
 
