@@ -55,7 +55,8 @@ sterling/
 │       └── functionalTest/java/...  # TestKit tests (the important ones)
 ├── README.md                        # landing page: tool table, install, first run; links into docs/
 ├── CONTRIBUTING.md                  # building and testing Sterling
-├── docs/                            # user docs: adopting, configuration, the tools
+├── zensical.toml                    # docs site config (nav, exclude_docs, validation)
+├── docs/                            # the guide, published as the site; plans/ is not
 │   └── plans/
 ├── agent-plugins/
 │   ├── sterling/                    # the agent plugin: manifests per agent, skills/
@@ -74,7 +75,8 @@ The plugin's description in `sterling-gradle-plugin/build.gradle.kts`
 (`pluginDescription`) is the tagline under the title of `README.md`,
 `docs/index.md` and this file, and the summary of `package-info.java`;
 `TaglineTest` fails if they differ. Settings and pinned versions are
-documented in `docs/`, which `DocsTest` checks against the code.
+documented in `docs/`, which `DocsTest` checks against the code. `docs/` is
+published at <https://balakmran.github.io/sterling/> on each release.
 
 `sterling-rules` (Checkstyle config) arrives with Checkstyle, planned for
 after v1.0.0 in `ROADMAP.md`. Do not create it yet.
@@ -87,6 +89,7 @@ after v1.0.0 in `ROADMAP.md`. Do not create it yet.
 ./gradlew functionalTest                 # TestKit tests in one cell, picked by -P flags
 ./gradlew spotlessApply                  # format this repo's Java and build scripts
 ./gradlew publishPlugins --validate-only # publishing dry run
+zensical build --strict                  # the docs site, as CI builds it; needs Python, not Gradle
 ```
 
 Run `./gradlew build` before declaring any change done. Add

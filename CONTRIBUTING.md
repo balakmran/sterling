@@ -27,6 +27,26 @@ TestKit's builds use their own Gradle home, `~/.gradle/testkit`, which CI
 caches; it holds a dependency cache per Gradle version, so delete it to
 reclaim space.
 
+## Docs site
+
+The guide in `docs/` is published at <https://balakmran.github.io/sterling/>,
+built by [Zensical](https://zensical.org) from `zensical.toml`. It needs
+Python 3.11 or later, not Gradle. To preview it:
+
+```bash
+uv venv --python 3.13           # or: python3.13 -m venv .venv
+source .venv/bin/activate
+pip install --require-hashes -r docs/requirements.txt
+zensical serve                  # live preview at http://localhost:8000
+zensical build --clean --strict # what CI runs: fails on a broken link or anchor
+```
+
+The site shows the latest release, not `main`: the `Docs` workflow deploys it
+when a release is published. To republish by hand, run
+`gh workflow run docs.yml --ref main`, or add `-f ref=<tag>` to publish a
+release's docs. Pull requests that touch `docs/` or `zensical.toml` build the
+site in strict mode.
+
 ## Pull requests
 
 `main` takes changes only through pull requests. Branch from it, commit with
@@ -73,3 +93,6 @@ rebuild its PR, and CI doesn't run on it, after every change that lands on
    again. That run tags the release and creates it, and the `publish` job
    uploads to the Plugin Portal and attests the jars' build provenance; then
    merge the marketplace PR it opens.
+6. Check that the `Docs` run for the release passed and that the site shows
+   the new version. If it didn't run, start it as described under
+   [Docs site](#docs-site).

@@ -1,6 +1,7 @@
 # Sterling documentation site — Zensical on GitHub Pages
 
-**Status: draft, 2026-11-30.** One of the pull requests listed under v1.0.0 in
+**Status: done, landed 2026-11-30 via #77 and the pull request that linked the
+README, the Plugin Portal and the agent plugin to the site.** One of the pull requests listed under v1.0.0 in
 [`ROADMAP.md`](../../ROADMAP.md) ("the documentation site (Zensical on GitHub
 Pages)"), first planned in [v0.1.0](v0.1.0.md) and moved before 1.0 on
 2026-11-29. It changes no behaviour, so it needs no release of its own; this
@@ -288,6 +289,19 @@ Row 7 waits for row 6, so no link points at a page that isn't live.
 - `README.md` links to the site, and the anchors the changelog and the
   skills use resolve on it.
 - Scorecard's Pinned-Dependencies and Token-Permissions scores don't drop.
+
+## What changed while building it
+
+- `README.md`'s sections and the tests that read them landed in one commit
+  instead of separate `docs:` and `test:` commits, so that each commit builds.
+- Setting any Markdown extension replaces Zensical's defaults, so
+  `zensical.toml` lists `toc`, `highlight`, `superfences` and `quotes`.
+- Zensical's heading ids matched GitHub's for every heading, so no `toc` slug
+  function is configured.
+- Dependabot's pip bumps don't auto-merge until the `docs` job is a required
+  check.
+- The five pull requests landed together through #77, because `main` requires
+  branches to be up to date.
 
 ## Open questions
 
