@@ -84,10 +84,7 @@ final class ErrorProne {
         .getTasks()
         .withType(JavaCompile.class)
         .configureEach(compile -> {
-          ErrorProneOptions options =
-              ((ExtensionAware) compile.getOptions())
-                  .getExtensions()
-                  .getByType(ErrorProneOptions.class);
+          ErrorProneOptions options = options(compile);
           // Conventions, so a project's own options.errorprone settings win.
           options.getEnabled().convention(enabled);
           options.getDisableWarningsInGeneratedCode().convention(true);
@@ -113,6 +110,13 @@ final class ErrorProne {
                       settings.getWarningsAsErrors(),
                       settings.getEnabled()));
         });
+    // The Error Prone plugin sets its own convention for each source set's compilation, after the
+    // block above for a source set added later; registered last, this one wins.
+    sourceSets.configureEach(sourceSet ->
+        project
+            .getTasks()
+            .named(sourceSet.getCompileJavaTaskName(), JavaCompile.class)
+            .configure(compile -> options(compile).getEnabled().convention(enabled)));
 
     var tasks = project.getTasks();
     var plugins = project.getPluginManager();
@@ -125,6 +129,12 @@ final class ErrorProne {
                     ? SpringAot.compilations(sourceSets, tasks, SpringAot.applied(plugins))
                     : List.of());
     tasks.named(SterlingPlugin.LINT).configure(task -> task.dependsOn(compilations));
+  }
+
+  private static ErrorProneOptions options(JavaCompile compile) {
+    return ((ExtensionAware) compile.getOptions())
+        .getExtensions()
+        .getByType(ErrorProneOptions.class);
   }
 
   /**
