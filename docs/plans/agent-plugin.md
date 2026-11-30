@@ -278,7 +278,7 @@ left to the plan.
 | Manifests | Root `plugin.json` (Agent Plugins 1.0), `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json` | The root manifest never has `extensions.com.openai`: if it did, Codex would ignore `.codex-plugin/plugin.json`. That file carries Codex's required fields and `interface` |
 | Marketplace | `balakmran/agent-plugins`, marketplace `name` `balakmran`; entries pinned to a release tag (and its commit SHA where the format allows both) | This repo ships no marketplace file |
 | Installers | Each vendor's own plugin manager only: Claude Code, Copilot CLI, VS Code's Agents window, Codex's plugin browser | See "Installers considered". No `gh skill`, `npx skills` or `npx plugins` instructions |
-| Install scope | **User only**, in every agent: `--scope user` for Claude Code (its default, written out anyway), Copilot CLI's `~/.copilot` store, **User** in VS Code, user config in Codex | Skills never write an agent's project or workspace plugin settings |
+| Install scope | **User only**, in every agent: Claude Code's default scope, `user`, Copilot CLI's `~/.copilot` store, **User** in VS Code, user config in Codex | Skills never write an agent's project or workspace plugin settings |
 | Release | **v0.2.0**, with `stlInfo --json` in the same release | See below |
 | Versioning | Agent plugin version = Sterling version. Each skill's frontmatter carries `metadata.sterling-version` | release-please bumps all of them (`extra-files`) |
 | Skill → Sterling version | Each skill applies and upgrades to its own `sterling-version`, never "latest" | The skills and the Gradle plugin are tested together, like the tool pins |
@@ -962,8 +962,8 @@ command installs for the current user only:
 
 ```bash
 # Claude Code
-claude plugin marketplace add balakmran/agent-plugins --scope user
-claude plugin install sterling@balakmran --scope user
+claude plugin marketplace add balakmran/agent-plugins
+claude plugin install sterling@balakmran
 
 # GitHub Copilot CLI (VS Code picks up plugins installed here)
 copilot plugin marketplace add balakmran/agent-plugins

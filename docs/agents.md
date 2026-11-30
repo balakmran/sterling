@@ -8,8 +8,8 @@ below adds the `balakmran` marketplace and installs `sterling` from it.
 
 ```bash
 # Claude Code
-claude plugin marketplace add balakmran/agent-plugins --scope user
-claude plugin install sterling@balakmran --scope user
+claude plugin marketplace add balakmran/agent-plugins
+claude plugin install sterling@balakmran
 
 # GitHub Copilot CLI (VS Code picks up plugins installed here)
 copilot plugin marketplace add balakmran/agent-plugins

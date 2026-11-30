@@ -14,8 +14,8 @@ for the install command for each agent.
 ## Install
 
 ```bash
-claude plugin marketplace add balakmran/agent-plugins --scope user
-claude plugin install sterling@balakmran --scope user
+claude plugin marketplace add balakmran/agent-plugins
+claude plugin install sterling@balakmran
 ```
 
 Other agents are in
