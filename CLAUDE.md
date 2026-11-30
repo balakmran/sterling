@@ -89,7 +89,18 @@ after v1.0.0 in `ROADMAP.md`. Do not create it yet.
 ./gradlew publishPlugins --validate-only # publishing dry run
 ```
 
-Run `./gradlew build functionalTestLocal` before declaring any task done.
+Run `./gradlew build` before declaring any change done. Add
+`functionalTestLocal` when the change can alter what a TestKit build does:
+
+- plugin code, resources or functional tests (`sterling-gradle-plugin/src/main`,
+  `src/functionalTest`);
+- versions or the build itself (`gradle/libs.versions.toml`, the wrapper,
+  settings or build scripts), except a change confined to the unit `test` task;
+- the agent plugin's scripts (`agent-plugins/sterling/skills/*/scripts/`),
+  which `AgentScriptsTest` runs.
+
+Docs, unit tests, CI workflows and skill text need only `build`. A release PR
+always runs the full matrix (`CONTRIBUTING.md`). When unsure, run it.
 
 ## Dogfooding after a plugin change
 
@@ -170,7 +181,8 @@ These are non-negotiable. Most Gradle plugin bugs come from breaking one of them
   consumer toolchains 21 and 25. CI runs one cell, 9.0.0 × 25, to keep PRs
   fast (`ci.yml` says how to restore all four), plus `IsolatedProjectsTest` on
   the latest Gradle, which the 9.0.0 cell skips; `functionalTestLocal` runs the
-  other three locally, and must pass before a change is done. For a single
+  other three locally, and must pass before a change it covers is done (see
+  Commands). For a single
   cell, `functionalTest` takes `-Psterling.test.gradle=9.0.0` and
   `-Psterling.test.java=25` (default: latest × 21).
 

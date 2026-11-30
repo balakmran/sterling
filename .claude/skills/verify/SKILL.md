@@ -1,27 +1,38 @@
 ---
 name: verify
-description: Run Sterling's required checks before calling a change done - the build, the three functional-test cells CI skips (functionalTestLocal), and the dogfood service for plugin changes - and summarise what failed. Use after changing plugin code, tests or build scripts, or when asked to verify.
+description: Run Sterling's required checks before calling a change done - the build, the three functional-test cells CI skips (functionalTestLocal) when the change can affect them, and the dogfood service for plugin changes - and summarise what failed. Use after changing plugin code, tests, build scripts, docs or CI, or when asked to verify.
 ---
 
 # Verify a Sterling change
 
 Functional tests cover four cells: Gradle 9.0.0 and the latest, with Java 21
 and 25 consumer toolchains. CI runs only 9.0.0 × 25; `functionalTestLocal`
-runs the other three, and CLAUDE.md requires them before a change is done.
+runs the other three. CLAUDE.md ("Commands") says which changes need them.
 
 ## Steps
 
-1. Run, in the background with a 10-minute timeout:
+1. Decide from the diff against `main` (`git diff --name-only main...HEAD`
+   plus uncommitted changes) whether `functionalTestLocal` is needed. It is
+   when any file is under `sterling-gradle-plugin/src/main` or
+   `src/functionalTest`, is `gradle/libs.versions.toml`, the wrapper, a
+   settings or build script (unless the change only configures the unit
+   `test` task), or is under `agent-plugins/sterling/skills/*/scripts/`. Docs,
+   unit tests, CI workflows and skill text don't need it. A release PR always
+   does. When unsure, it's needed. Say which files decided it.
+
+2. Run, in the background (the three cells take about 15 to 20 minutes):
 
    ```bash
    ./gradlew build functionalTestLocal --warning-mode=fail
    ```
 
-   It runs `functionalTestLatestJava21`, `functionalTestLatestJava25` and
-   `functionalTestGradle90Java21`. If it fails at `build` (compile, Javadoc,
-   `validatePlugins`, `buildHealth`, formatting), report that: fix first.
+   or `./gradlew build --warning-mode=fail` when step 1 found it isn't
+   needed. `functionalTestLocal` runs `functionalTestLatestJava21`,
+   `functionalTestLatestJava25` and `functionalTestGradle90Java21`. If it
+   fails at `build` (compile, Javadoc, `validatePlugins`, `buildHealth`,
+   formatting), report that: fix first.
 
-2. On failure, find the cause rather than quoting the log tail:
+3. On failure, find the cause rather than quoting the log tail:
    - Failed tests: read
      `sterling-gradle-plugin/build/test-results/<cell task>/*.xml` (or
      `.../test/*.xml`) for the test name and the assertion message, and say
@@ -32,12 +43,12 @@ runs the other three, and CLAUDE.md requires them before a change is done.
    - A download timeout (a Gradle distribution, Maven Central) is
      infrastructure: rerun once before treating it as a failure.
 
-3. If the change touches plugin behaviour (anything under
+4. If the change touches plugin behaviour (anything under
    `sterling-gradle-plugin/src/main`), run the dogfood step from CLAUDE.md
    ("Dogfooding after a plugin change") in `../blade-svc-java-webmvc`, with
    `--include-build ../sterling`. Skip it when the earlier commands failed.
 
-4. Report in a short table: each cell (and the build), pass or fail, and per
-   failure the test (class and method), the cause in one line, and the file
-   to look at. Say plainly when everything passed; don't hedge. The fourth
+5. Report in a short table: each cell (and the build), pass or fail, or
+   skipped with the reason from step 1, and per failure the test (class and
+   method), the cause in one line, and the file to look at. Say plainly when everything passed; don't hedge. The fourth
    cell, 9.0.0 × 25, runs in CI on the pull request.
