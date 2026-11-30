@@ -41,8 +41,10 @@ jobs:
           PR_URL: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # The docs job isn't a required check yet, so auto-merge wouldn't wait for it; pip bumps
+      # auto-merge once it is.
       - name: Merge once CI passes
-        if: steps.findings.outputs.changes == 'false'
+        if: steps.findings.outputs.changes == 'false' && steps.metadata.outputs.package-ecosystem != 'pip'
         run: gh pr merge --auto --rebase "$PR_URL"
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
