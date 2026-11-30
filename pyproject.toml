@@ -1,0 +1,11 @@
+# Python tooling for the docs site only; Sterling itself is built by Gradle.
+[project]
+name = "sterling-docs"
+version = "0"
+description = "Builds Sterling's documentation site with Zensical."
+requires-python = ">=3.14"
+dependencies = ["zensical==0.1.4"]
+
+[tool.uv]
+# Not a package: uv only installs the dependencies.
+package = false

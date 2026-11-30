@@ -298,7 +298,12 @@ Row 7 waits for row 6, so no link points at a page that isn't live.
   `zensical.toml` lists `toc`, `highlight`, `superfences` and `quotes`.
 - Zensical's heading ids matched GitHub's for every heading, so no `toc` slug
   function is configured.
-- Dependabot's pip bumps don't auto-merge until the `docs` job is a required
+- The Python tooling is a uv project at the root (`pyproject.toml`,
+  `uv.lock`), not pip-compiled `docs/requirements.txt`: uv runs it locally and
+  in CI (`setup-uv`, `uv run --locked`), `uv.lock` carries the hashes, and
+  `.python-version` pins Python 3.14, which uv installs when it's missing.
+  Dependabot's `uv` ecosystem keeps the lock current.
+- Dependabot's uv bumps don't auto-merge until the `docs` job is a required
   check.
 - The five pull requests landed together through #77, because `main` requires
   branches to be up to date.

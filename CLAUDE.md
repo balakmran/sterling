@@ -56,6 +56,7 @@ sterling/
 ├── README.md                        # landing page: tool table, install, first run; links into docs/
 ├── CONTRIBUTING.md                  # building and testing Sterling
 ├── zensical.toml                    # docs site config (nav, exclude_docs, validation)
+├── pyproject.toml, uv.lock          # the docs site's Python tooling; .python-version pins 3.14
 ├── docs/                            # the guide, published as the site; plans/ is not
 │   └── plans/
 ├── agent-plugins/
@@ -89,7 +90,7 @@ after v1.0.0 in `ROADMAP.md`. Do not create it yet.
 ./gradlew functionalTest                 # TestKit tests in one cell, picked by -P flags
 ./gradlew spotlessApply                  # format this repo's Java and build scripts
 ./gradlew publishPlugins --validate-only # publishing dry run
-zensical build --strict                  # the docs site, as CI builds it; needs Python, not Gradle
+uv run --locked zensical build --strict  # the docs site, as CI builds it; needs uv, not Gradle
 ```
 
 Run `./gradlew build` before declaring any change done. Add

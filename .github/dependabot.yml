@@ -51,10 +51,10 @@ updates:
       prefix: ci
       include: scope
 
-  # Zensical and its Markdown extensions, hash-pinned in docs/requirements.txt. "build" releases
-  # nothing: they only build the site.
-  - package-ecosystem: pip
-    directory: /docs
+  # Zensical and its Markdown extensions, locked with hashes in uv.lock. "build" releases nothing:
+  # they only build the site.
+  - package-ecosystem: uv
+    directory: /
     schedule:
       interval: weekly
     commit-message:
