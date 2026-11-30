@@ -4,10 +4,12 @@ import static dev.balakmran.sterling.Flags.whenOn;
 
 import com.diffplug.gradle.spotless.SpotlessExtension;
 import com.diffplug.spotless.LineEnding;
+import java.util.concurrent.Callable;
 import org.gradle.api.GradleException;
 import org.gradle.api.Project;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
+import org.gradle.api.tasks.SourceSetContainer;
 
 /**
  * Configures Spotless with google-java-format for {@code stlFmt} and {@code stlFmtCheck}.
@@ -17,6 +19,10 @@ import org.gradle.api.provider.Provider;
  * {@code format.style}, {@code format.formatAnnotations} and {@code format.ratchetFrom} are read in
  * the {@code spotless { java { } }} action, which Spotless runs in its {@code afterEvaluate} or
  * when {@code spotlessJava} is realised, whichever is later, and are final from then on.
+ *
+ * <p>With Spring Boot's AOT plugin applied, the sources Spotless formats leave out its AOT source
+ * sets ({@link SpringAot}), which hold generated code that {@code processAot} writes, so formatting
+ * doesn't run it.
  */
 final class Formatting {
   /** Generated sources, wherever a generator puts them under a build directory. */
@@ -66,6 +72,11 @@ final class Formatting {
           throw new GradleException(duplicateStepMessage(formatAnnotations.get()), e);
         }
         throw e;
+      }
+      // Spotless's default target brings processAot in, as its sources are generated there.
+      if (SpringAot.applied(project.getPluginManager())) {
+        var sourceSets = project.getExtensions().getByType(SourceSetContainer.class);
+        java.target(project.files((Callable<?>) () -> SpringAot.allJava(sourceSets)));
       }
       java.targetExclude(GENERATED_SOURCES);
       // On this format only, so the project's other Spotless formats keep their own ratchet.
