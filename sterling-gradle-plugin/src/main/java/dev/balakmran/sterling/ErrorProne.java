@@ -18,7 +18,7 @@ import org.gradle.api.tasks.compile.JavaCompile;
 
 /**
  * Configures Error Prone on every {@code JavaCompile} task, and {@code stlLint} to run the
- * compilation of every source set.
+ * compilation of every source set, except Spring Boot's AOT ones ({@link SpringAot}).
  *
  * <p>Sterling applies {@code net.ltgt.errorprone}, which runs Error Prone inside javac and adds the
  * javac flags it needs. {@code errorProne.enabled} turns it on or off per compilation and decides
@@ -103,15 +103,14 @@ final class ErrorProne {
 
     var tasks = project.getTasks();
     var sourceSets = project.getExtensions().getByType(SourceSetContainer.class);
-    // Read when the task graph is built, so source sets a build script adds later still count.
-    Provider<List<TaskProvider<?>>> compilations =
+    var plugins = project.getPluginManager();
+    // Read when the task graph is built, so source sets and plugins applied later still count.
+    Provider<List<TaskProvider<JavaCompile>>> compilations =
         project
             .getProviders()
             .provider(() ->
                 enabled.get()
-                    ? sourceSets.stream()
-                        .<TaskProvider<?>>map(set -> tasks.named(set.getCompileJavaTaskName()))
-                        .toList()
+                    ? SpringAot.compilations(sourceSets, tasks, SpringAot.applied(plugins))
                     : List.of());
     tasks.named(SterlingPlugin.LINT).configure(task -> task.dependsOn(compilations));
   }
