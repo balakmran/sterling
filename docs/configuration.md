@@ -16,6 +16,7 @@ own in the `sterling { }` block.
 | `errorProne.errorsAsWarnings` | true | false | false |
 | `nullAway.enabled` | true | true | true |
 | `nullAway.jspecifyMode` | false | false | true |
+| `nullAway.requireExplicitNullMarking` | false | false | false |
 | `spotbugs.enabled` | false | true | true |
 | `spotbugs.effort` | `DEFAULT` | `DEFAULT` | `MAX` |
 | `spotbugs.reportLevel` | `HIGH` | `MEDIUM` | `MEDIUM` |
@@ -32,7 +33,9 @@ own in the `sterling { }` block.
   warnings, such as `[removal]`.
 - NullAway is on in every profile because it does nothing until a package
   opts in (see [Null checking](tools.md#null-checking-with-nullaway)). Its
-  JSpecify mode is on only in `STRICT`.
+  JSpecify mode is on only in `STRICT`. `requireExplicitNullMarking` is off in
+  all three, because turning it on fails every class in a package that isn't
+  marked yet (see [Locking `main`](tools.md#locking-main-with-requireexplicitnullmarking)).
 - SpotBugs reports medium- and high-confidence findings, SpotBugs' own
   default, and only high-confidence ones under `LENIENT`. No profile reports
   low-confidence findings: on Spring code they're mostly noise, such as a
@@ -104,6 +107,10 @@ sterling {
     }
 }
 ```
+
+`nullAway.requireExplicitNullMarking` does nothing while `nullAway.enabled` or
+`errorProne.enabled` is false, and `errorProne { disable("RequireExplicitNullMarking") }`
+turns it off while it's true.
 
 A threshold outside 0 to 100, a `coverage.testTasks` name that isn't a
 `Test` task, or an unknown `sterling.profile`, fails the build with a message

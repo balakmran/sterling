@@ -8,6 +8,62 @@ in [What an upgrade can change](tools.md#what-an-upgrade-can-change).
 Move one minor release at a time, in its own pull request: bump the version,
 run `./gradlew build`, and fix or disable what newly fails.
 
+## 0.4.0 to 0.5.0
+
+**Can add findings.** Run the build before merging the upgrade.
+
+- **`NullAway:AcknowledgeRestrictiveAnnotations` is now on in `LENIENT` and
+  `STANDARD`** (`STRICT` had it already, through JSpecify mode). `@NullMarked`
+  code that calls code that isn't marked, such as a package you haven't marked
+  yet or a library, now respects an explicit `@Nullable` there. A dereference of
+  such a return value that used to compile now fails with
+  `[NullAway] dereferenced expression ... is @Nullable` (a warning on `LENIENT`).
+  Check the value for null, or mark the other package. To keep the old behaviour
+  on `LENIENT` or `STANDARD`, turn the option off on the compilation:
+
+  ```kotlin
+  import net.ltgt.gradle.errorprone.errorprone
+
+  tasks.withType<JavaCompile>().configureEach {
+      options.errorprone.option("NullAway:AcknowledgeRestrictiveAnnotations", "false")
+  }
+  ```
+
+  With `nullAway.jspecifyMode` on it stays on whatever the option says. See
+  [NullAway with Spring](tools.md#nullaway-with-spring).
+
+**Behaviour changes.**
+
+- **Spring Boot's AOT source sets are out of `stlLint`, `stlFix`, `stlFmt` and
+  `stlFmtCheck`.** With `org.springframework.boot.aot` applied, none of them
+  compiles or formats `aot` and `aotTest` any more, so none runs `processAot` or
+  `processTestAot`. `compileAotJava` and `nativeCompile` still compile them.
+  Sterling now sets Spotless's Java target on these projects, so a
+  hand-written `src/aot/java` isn't formatted. A `target(...)` in your build
+  script still wins; one set before Sterling is applied, as in a convention
+  plugin, is replaced (see [Spring Boot AOT](tools.md#spring-boot-aot)).
+- **`stlInfo` counts a `@NullUnmarked` package as unmarked.** In a
+  `@NullMarked` module, such a package was counted as marked; it's now counted
+  apart, as in `5 of 7 main packages @NullMarked, 2 @NullUnmarked`, which is
+  what NullAway checks.
+- **`stlInfo --json` has three new keys,** `nullAway.requireExplicitNullMarking`,
+  `nullAway.packages.nullUnmarked` and `nullAway.packages.unmarked` (the sorted
+  names of the packages with neither annotation). `schemaVersion` stays 1.
+
+**New, and optional:**
+
+- `nullAway.requireExplicitNullMarking` fails the build when a class in `main`
+  is in a package that is neither `@NullMarked` nor `@NullUnmarked`. It's off in
+  every profile; turn it on once every package is marked (see
+  [Locking `main`](tools.md#locking-main-with-requireexplicitnullmarking) and
+  [Adopting](adopting.md#a-path-for-an-existing-codebase)). It replaces a
+  hand-written `RequireExplicitNullMarking` severity (see
+  [Migrating](migrating.md#from-springs-nullaway-snippet)). Error Prone checks
+  generated code outside `build/generated`, and OpenAPI Generator's Gradle plugin
+  writes to `build/generate-resources/main` by default, so before you turn
+  the setting on,
+  [point its `outputDir` under `build/generated`](tools.md#generated-code-outside-buildgenerated).
+
 ## 0.3.0 to 0.4.0
 
 **`format.ratchetFrom` now also sets the coverage base.** A project that sets it gets
