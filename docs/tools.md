@@ -62,8 +62,10 @@ release's changes are in [Upgrading Sterling](upgrading.md).
 
 `stlFmt` and `stlFmtCheck` cover every source set. Sources under any
 `build/generated` directory (OpenAPI generators, annotation processors,
-Spring AOT) are left alone. Each file keeps the line endings it has; enforce
-those with `.gitattributes` or Spotless's own `lineEndings` setting.
+Spring AOT) are left alone, and with Spring Boot's AOT plugin the `aot` and
+`aotTest` source sets are left out (see [Spring Boot AOT](#spring-boot-aot)).
+Each file keeps the line endings it has; enforce those with `.gitattributes`
+or Spotless's own `lineEndings` setting.
 
 Sterling formats as google-java-format does, which is the Google Java Style
 Guide's layout. For annotations that means declaration annotations one per
@@ -86,14 +88,56 @@ warnings and javac's cap of 100 printed warnings is raised to 10,000.
 Warnings fail it only with `warningsAsErrors`; the two settings together are
 rejected while Error Prone is on. Sources under
 `build/generated` are skipped entirely, and warnings in code annotated
-`@Generated` are ignored.
+`@Generated` are ignored. `stlLint` compiles every source set, except Spring
+Boot's AOT ones (see [Spring Boot AOT](#spring-boot-aot)).
+
+### Generated code outside build/generated
+
+Error Prone skips only sources under `build/generated`, so code a generator
+writes anywhere else is checked like your own. That matters most with
+[`requireExplicitNullMarking`](#locking-main-with-requireexplicitnullmarking),
+which fails on every generated class that isn't marked. OpenAPI Generator's
+Gradle plugin writes to `build/generate-resources/main` by default; point it
+under `build/generated`:
+
+```kotlin
+openApiGenerate {
+    outputDir.set(layout.buildDirectory.dir("generated/openapi"))
+}
+```
+
+Do the same in any task of type `GenerateTask` you register yourself. Formatting,
+SpotBugs and coverage then leave that code alone too. Annotation processors,
+such as MapStruct, already write to `build/generated`.
+
+### Spring Boot AOT
+
+With the `org.springframework.boot.aot` plugin applied, `stlLint` and `stlFix`
+compile every source set but `aot` and `aotTest`, and `stlFmt` and
+`stlFmtCheck` format every source set but those two. None of the four runs
+`processAot` or `processTestAot`, which refresh the application context and
+can fail where it needs configuration that only the running app supplies.
+Error Prone skips the generated AOT sources anyway: they sit under
+`build/generated`. Sterling picks the source sets by name once the task graph
+is built, so the plugin can be applied before or after Sterling.
+
+`compileAotJava`, `compileAotTestJava` and `nativeCompile` still compile them
+when a build asks for them, and pass under `STRICT`.
+
+Spotless's default target reaches `processAot` through the generated source
+directory, so on these projects Sterling sets the Java target to the other
+source sets' sources, and a hand-written `src/aot/java` isn't formatted. A
+`target(...)` in your build script's `spotless { java { } }` still wins, since
+Spotless runs those actions in order and Sterling's comes first; leave the AOT
+source directories out of it, or `stlFmt` runs `processAot` again. Only a target
+set before Sterling is applied, as in a convention plugin, is replaced.
 
 ### Fixing with stlFix
 
 `stlFix` applies Error Prone's own fixes to your sources, then runs `stlFmt`.
-It compiles every source set with Error Prone in patch mode, so it rewrites
-the files in place, and it's never up to date and never taken from the build
-cache. It fixes the checks in `errorProne.patchChecks`:
+It compiles every source set with Error Prone in patch mode (Spring Boot's AOT
+ones aside), so it rewrites the files in place, and it's never up to date and
+never taken from the build cache. It fixes the checks in `errorProne.patchChecks`:
 
 | Check | What it fixes |
 |---|---|
@@ -142,6 +186,14 @@ counts the directories under main's source directories (outside
 carries `@NullMarked`; a `@NullMarked` module (in `module-info.java`) marks
 them all. Classes marked one by one aren't counted.
 
+A package whose `package-info.java` carries `@NullUnmarked` is counted apart,
+as in `5 of 7 main packages @NullMarked, 2 @NullUnmarked`, and it wins over a
+`@NullMarked` module, as it does for NullAway. To see which packages are left,
+read `nullAway.packages.unmarked` in `stlInfo --json`: the sorted names of the
+packages with neither annotation, which is empty once the module is
+`@NullMarked`. A class in the default package, which can't have a
+`package-info.java`, shows as `""`.
+
 `nullAway.jspecifyMode` also checks nullness in generic type arguments
 (`List<@Nullable String>`), arrays and varargs. It's on only in `STRICT`:
 Spring calls the mode still under development and recommends turning it on as
@@ -156,6 +208,43 @@ A **library** whose public API uses these annotations should still declare
 `api("org.jspecify:jspecify:1.0.1")`, so Kotlin callers and other tools see
 them.
 
+### Locking main with requireExplicitNullMarking
+
+NullAway skips a package that isn't marked, so a new package that nobody
+marks goes unchecked without a word. With
+`nullAway.requireExplicitNullMarking = true`, Sterling turns on NullAway's
+`RequireExplicitNullMarking` check for `main`, and an unmarked class fails
+compilation with `[RequireExplicitNullMarking]`:
+
+```kotlin
+sterling {
+    nullAway { requireExplicitNullMarking = true }
+}
+```
+
+- **What passes.** A top-level class passes when it carries `@NullMarked` or
+  `@NullUnmarked` itself, or its package's `package-info.java` does, or its
+  module's `module-info.java` does. The nearest one decides, so a
+  `@NullUnmarked` package inside a `@NullMarked` module passes, and NullAway
+  skips it.
+- **`main` only.** The check runs on `compileJava`. `test`, `integrationTest`
+  and test fixtures need no `package-info.java`. Nested classes, such as
+  Lombok's builders, and sources under `build/generated` aren't flagged.
+- **The default package** can't have a `package-info.java`, so each class in
+  it needs the annotation itself.
+- **Severity.** An error, or a warning on `LENIENT`, where
+  `errorsAsWarnings` is on.
+- **Needs NullAway.** It does nothing while `nullAway.enabled` or
+  `errorProne.enabled` is false, and `errorProne { disable("RequireExplicitNullMarking") }`
+  turns it off.
+
+It's off in every profile, because turning it on fails every class in a
+package that isn't marked yet. Turn it on once `stlInfo` shows
+`N of N main packages @NullMarked`, or, with some packages `@NullUnmarked` on
+purpose, once `unmarked` in `stlInfo --json` is empty. `stlInfo` then adds
+`explicit null marking required` to its NullAway line, and from then on a new
+package needs a `package-info.java` with `@NullMarked`.
+
 ## NullAway with Spring
 
 While NullAway is on, Sterling passes it these options on every Java
@@ -166,6 +255,7 @@ compilation:
 | `NullAway:OnlyNullMarked` | `true` | Checks only `@NullMarked` code |
 | `NullAway:CheckContracts` | `true` | Checks that a method's body keeps its `@Contract` when the contract ends in `!null`, such as `!null -> !null`; NullAway doesn't verify `-> fail` |
 | `NullAway:HandleTestAssertionLibraries` | `true` | Treats AssertJ's and JUnit's assertions, such as `assertThat(x).isNotNull()`, as null checks |
+| `NullAway:AcknowledgeRestrictiveAnnotations` | `true` | Respects an explicit `@Nullable` or `@NonNull` on code that isn't `@NullMarked`, such as a sibling package or a third-party jar |
 | `NullAway:JSpecifyMode` | `true` when `nullAway.jspecifyMode` is on | See [above](#null-checking-with-nullaway) |
 
 Spring's `CustomContractAnnotations=org.springframework.lang.Contract` isn't
@@ -173,6 +263,14 @@ needed: NullAway honours any annotation named `Contract`, so after
 `Assert.notNull(x, "...")` it knows `x` isn't null, and AssertJ's own
 contracts work the same way. `CheckContracts` can report findings in code
 that compiled before; it reports only in `@NullMarked` code.
+
+`AcknowledgeRestrictiveAnnotations` can add findings the same way. NullAway
+treats code that isn't `@NullMarked` as unannotated, so without the option a
+`@Nullable` return from a package you haven't marked yet, or from a library,
+is ignored and `@NullMarked` code can dereference it. With it, that code has
+to check the value first (or the other package gets marked). `STRICT` has
+always had it, because JSpecify mode turns it on whatever the option says;
+since 0.5.0 `LENIENT` and `STANDARD` do too, so the step to `STRICT` is smaller.
 
 To change one of these, set it on the compilation. A project's own option
 wins over Sterling's:
@@ -184,6 +282,9 @@ tasks.withType<JavaCompile>().configureEach {
     options.errorprone.option("NullAway:CheckContracts", "false")
 }
 ```
+
+The same turns `NullAway:AcknowledgeRestrictiveAnnotations` off, except with
+`nullAway.jspecifyMode` on, where it stays on.
 
 JSpecify mode needs javac to keep type annotations on compiled classes: JDK
 22 or later, or JDK 21.0.8+ with `-XDaddTypeAnnotationsToSymbol=true`, which
