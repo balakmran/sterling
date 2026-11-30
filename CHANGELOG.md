@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.1](https://github.com/balakmran/sterling/compare/v0.4.0...v0.4.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* adopt-sterling measures new-code coverage at STANDARD ([4635f7d](https://github.com/balakmran/sterling/commit/4635f7d09a3957e2e9c4a36df715cf528b638073))
+* coverage summaries in the Problems report name their project ([911b582](https://github.com/balakmran/sterling/commit/911b582cf7f976b9e4130e6c2575725f021c9aca))
+* fix-sterling-findings works only from newLine findings for new code ([e2950f6](https://github.com/balakmran/sterling/commit/e2950f6992327cb313484088060579346a3b7c04))
+* new-code coverage diffs only Java files ([4e0bc1c](https://github.com/balakmran/sterling/commit/4e0bc1c1b0a1e27987fbd65a22f1b719889f16db))
+* resolve symbolic links before printing new-code coverage paths ([cf49923](https://github.com/balakmran/sterling/commit/cf499237e43752b38ffccfc5f600a58dded37085))
+* stlCovNewCode passes without a report when both thresholds are 0 ([1301467](https://github.com/balakmran/sterling/commit/13014672a48ef5a608e4393f7bcc3b5f20375210))
+
 ## [0.4.0](https://github.com/balakmran/sterling/compare/v0.3.1...v0.4.0) (2026-11-29)
 
 
