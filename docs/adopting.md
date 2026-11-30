@@ -25,9 +25,12 @@ Each step is one pull request, and `main` stays green throughout:
    `stlInfo` counts how many of the main packages are marked. The ones left
    are listed under `nullAway.packages.unmarked` in `./gradlew -q stlInfo --json`;
    mark a few per pull request, leaf packages first, and fix what NullAway then
-   reports. Once every main package is marked (`N of N` in `stlInfo`, and
-   `unmarked` empty), set `nullAway.requireExplicitNullMarking = true` so a
-   new package can't slip in unmarked (see
+   reports. The `null-mark-packages` skill of the
+   [agent plugin](https://github.com/balakmran/sterling#using-sterling-with-a-coding-agent)
+   does that in batches of up to five packages, one commit each. Once every
+   main package is marked (`N of N` in `stlInfo`, and `unmarked` empty), set
+   `nullAway.requireExplicitNullMarking = true` so a new package can't slip in
+   unmarked (see
    [Locking `main`](tools.md#locking-main-with-requireexplicitnullmarking)).
 6. **Move to `STRICT`** once the codebase is clean, or run it in CI only with
    `-Psterling.profile=strict`.

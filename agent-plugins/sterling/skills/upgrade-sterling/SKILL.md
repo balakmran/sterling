@@ -87,7 +87,12 @@ the bump (a changed google-java-format version, or a changed default such as
    removed; a newer override stays, reported. When notes name an option or an
    exclude the new version makes redundant, remove exactly those, and what the
    removal leaves empty: a `tasks.withType<JavaCompile>` or `sterling { }`
-   block with nothing in it, and an import nothing uses.
+   block with nothing in it, and an import nothing uses. From 0.4.x to 0.5.0,
+   `AcknowledgeRestrictiveAnnotations` is on in every profile: in a project
+   with `@NullMarked` packages it can add `[NullAway]` findings where marked code
+   dereferences a `@Nullable` from unmarked code or a library. Change no setting
+   for it; list it in the report with the gate's result, and point to
+   `null-mark-packages` for the unmarked packages.
 2. Decide the reformat from the check, not from the formatter's version: after
    commit 1 run `scripts/outcomes.sh stlFmtCheck`. If it fails (a changed
    google-java-format version, or a changed default such as 0.3.0's

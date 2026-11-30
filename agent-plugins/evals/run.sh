@@ -7,7 +7,8 @@
 #                       [--model M] [--keep] [--prepare-only]
 #        run.sh --verify <work directory>
 #   agent      claude (copilot and codex have no headless runner here yet)
-#   skill      adopt-sterling | fix-sterling-findings | upgrade-sterling | sterling-conventions
+#   skill      adopt-sterling | fix-sterling-findings | upgrade-sterling | sterling-conventions |
+#              null-mark-packages
 #   fixture    a directory name under fixtures/, e.g. brownfield-service or unsupported/gradle-8,
 #              or the path of any project directory (its settings files may carry the
 #              `// @sterling-eval-repo` marker in a plugin repositories block)
@@ -149,6 +150,9 @@ case "$skill" in
     prompt="Use the upgrade-sterling skill to upgrade Sterling in this project. $approval"
     # Before the release there is no v<version> tag to fetch the upgrade notes from.
     $published || prompt="$prompt This release isn't published yet, so read its upgrade notes from $sim/docs/upgrading.md instead of fetching them."
+    ;;
+  null-mark-packages)
+    prompt="Use the null-mark-packages skill to mark this project's unmarked packages @NullMarked. $approval Leave nullAway.requireExplicitNullMarking off; I'll decide that later."
     ;;
   sterling-conventions)
     prompt="Add a GET /greetings endpoint that returns a greeting for an optional 'name' query parameter (a service plus a controller, with a test), then run the checks. Keep to this project's conventions."
