@@ -173,6 +173,26 @@ class AgentScriptsTest {
   }
 
   @Test
+  void findingsClassifiesRequireExplicitNullMarkingAsNullAway() throws IOException {
+    String file = dir.toRealPath().resolve("src/main/java/app/App.java").toString();
+    write(
+        "build/sterling-agent/gradle.log",
+        "  "
+            + file
+            + ":3: error: [RequireExplicitNullMarking] Class is not annotated with @NullMarked or"
+            + " @NullUnmarked");
+
+    Run run = run(FINDINGS, "findings.sh");
+
+    assertThat(run.exitCode()).isZero();
+    assertThat(run.output().trim().lines().toList())
+        .containsExactly(
+            "{\"tool\":\"NullAway\",\"check\":\"RequireExplicitNullMarking\","
+                + "\"severity\":\"error\",\"file\":\"src/main/java/app/App.java\",\"line\":3,"
+                + "\"message\":\"Class is not annotated with @NullMarked or @NullUnmarked\"}");
+  }
+
+  @Test
   void findingsListsTheUncoveredNewCodeLinesFromTheConsole() throws IOException {
     write(
         "build/sterling-agent/gradle.log",
