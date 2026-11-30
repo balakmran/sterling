@@ -2,6 +2,9 @@
 .kotlin/
 build/
 
+# Zensical's build cache.
+.cache/
+
 .idea/
 *.iml
 .vscode/

@@ -1,0 +1,84 @@
+[project]
+site_name = "Sterling"
+site_description = "One code-quality gate for Java 21+ Gradle builds: google-java-format, Error Prone, NullAway with JSpecify, SpotBugs and JaCoCo, at versions tested together, run by stlCheck and tuned by one profile."
+site_url = "https://balakmran.github.io/sterling/"
+repo_url = "https://github.com/balakmran/sterling"
+repo_name = "balakmran/sterling"
+edit_uri = "edit/main/docs/"
+docs_dir = "docs"
+site_dir = "build/site"
+# A broken link or anchor fails the build instead of shipping.
+strict = true
+copyright = """\
+<a href="https://github.com/balakmran/sterling/blob/main/LICENSE">Apache License 2.0</a> · \
+<a href="https://github.com/balakmran/sterling/blob/main/ROADMAP.md">Roadmap</a> · \
+<a href="https://github.com/balakmran/sterling/blob/main/CHANGELOG.md">Changelog</a> · \
+<a href="https://github.com/balakmran/sterling/blob/main/SECURITY.md">Security policy</a> · \
+<a href="https://github.com/balakmran/sterling/blob/main/CONTRIBUTING.md">Contributing</a>"""
+# Plans and reviews are not published; Zensical copies every other file under docs/.
+exclude_docs = """
+/plans/
+/reviews/
+/requirements.*
+"""
+nav = [
+  { "Home" = "index.md" },
+  { "Getting started" = [
+    { "Adopting Sterling" = "adopting.md" },
+    { "Migrating" = "migrating.md" },
+    { "Upgrading" = "upgrading.md" },
+  ] },
+  { "Reference" = [
+    { "Configuration" = "configuration.md" },
+    { "Tasks" = "tasks.md" },
+    { "The tools" = "tools.md" },
+    { "Compatibility" = "compatibility.md" },
+  ] },
+  { "Guides" = [
+    { "Sterling in CI" = "ci.md" },
+    { "IDE setup" = "ide.md" },
+    { "Coding agents" = "agents.md" },
+    { "Sterling in plain Gradle" = "plain-gradle.md" },
+  ] },
+]
+
+[project.validation]
+invalid_links = true
+invalid_link_anchors = true
+
+[project.theme]
+# System fonts, so the site makes no request to Google Fonts.
+font = false
+features = ["navigation.sections", "navigation.footer", "content.code.copy"]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+# Setting any extension replaces Zensical's defaults, so the ones the guide needs are listed.
+[project.markdown_extensions.toc]
+permalink = true
+
+[project.markdown_extensions.pymdownx.highlight]
+anchor_linenums = true
+line_spans = "__span"
+pygments_lang_class = true
+
+[project.markdown_extensions.pymdownx.superfences]
+
+# GitHub-style callouts (> [!NOTE]) render as admonitions.
+[project.markdown_extensions.pymdownx.quotes]
+callouts = true
