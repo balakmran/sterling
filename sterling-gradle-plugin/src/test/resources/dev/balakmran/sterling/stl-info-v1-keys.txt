@@ -36,9 +36,12 @@ nullAway.versionSource
 nullAway.jspecify
 nullAway.jspecifySource
 nullAway.jspecifyMode
+nullAway.requireExplicitNullMarking
 nullAway.packages
 nullAway.packages.total
 nullAway.packages.nullMarked
+nullAway.packages.nullUnmarked
+nullAway.packages.unmarked
 spotbugs
 spotbugs.enabled
 spotbugs.version

@@ -41,4 +41,29 @@ public abstract class NullAwaySettings {
    * @return the JSpecify mode property
    */
   public abstract Property<Boolean> getJspecifyMode();
+
+  /**
+   * Whether every top-level class in {@code main} must sit in code that is explicitly
+   * {@code @NullMarked} or {@code @NullUnmarked}, so a package can't stay unchecked by accident.
+   *
+   * <p>Sterling then enables Error Prone's {@code RequireExplicitNullMarking} check on {@code
+   * main}'s compilation. A top-level class passes when it carries one of the two annotations
+   * directly, or its package's {@code package-info.java} or its module's {@code module-info.java}
+   * does; the nearest one decides, so a {@code @NullUnmarked} package inside a {@code @NullMarked}
+   * module passes. A class in the default package has to carry the annotation itself. Nested
+   * classes, such as Lombok's builders, and sources under {@code build/generated} aren't flagged.
+   * It's an error, or a warning with {@link ErrorProneSettings#getErrorsAsWarnings()}.
+   *
+   * <p>Defaults to false in every profile, because turning it on fails every class in a package
+   * that isn't marked yet; mark the packages first, then turn it on to keep new ones from slipping
+   * through. Only {@code main} is checked: test, {@code integrationTest} and test fixtures sources
+   * need no {@code package-info.java}.
+   *
+   * <p>It does nothing while {@link #getEnabled()} or {@link ErrorProneSettings#getEnabled()} is
+   * false, since the check ships in NullAway's jar. {@code errorProne.disable(
+   * "RequireExplicitNullMarking")} turns it off while this is true.
+   *
+   * @return the require-explicit-null-marking property
+   */
+  public abstract Property<Boolean> getRequireExplicitNullMarking();
 }
