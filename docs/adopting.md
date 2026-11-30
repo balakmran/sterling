@@ -143,6 +143,15 @@ checked per module. Sterling doesn't combine it across modules: Gradle's
 `jacoco-report-aggregation` plugin can write a combined report, which Sterling
 doesn't check.
 
+## Spring Boot
+
+Apply Sterling next to the Spring Boot plugin; nothing else is needed. Tests
+rarely run the application class's `main` method, so Sterling leaves the main
+class out of coverage, with the classes compiled from generated sources (see
+[Coverage](tools.md#coverage)). Integration test suites count towards
+coverage too. For NullAway on Spring code, see
+[NullAway with Spring](tools.md#nullaway-with-spring).
+
 ## Running the gate before you push
 
 To check formatting before every commit and run the whole gate before every
