@@ -220,7 +220,8 @@ latest minor only.
 - More examples beside the 0.2.0 one: a multi-module service and a brownfield
   before-and-after.
 - Before 1.0, each as its own pull request rather than a release: the
-  documentation site (Zensical on GitHub Pages), a build-cache relocation test
+  documentation site (Zensical on GitHub Pages; plan:
+  [`docs/plans/docs-site.md`](docs/plans/docs-site.md)), a build-cache relocation test
   for the tasks Sterling registers, and overhead numbers in `compatibility.md`.
 
 **Done when** the DSL has gone two minor releases and three months without a
