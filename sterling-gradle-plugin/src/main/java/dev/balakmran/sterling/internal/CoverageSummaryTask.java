@@ -98,6 +98,15 @@ public abstract class CoverageSummaryTask extends DefaultTask {
   public abstract DirectoryProperty getRootDirectory();
 
   /**
+   * The project's display name, such as {@code project ':api'}, which the Problems API findings
+   * name so a multi-module report says which project fell short.
+   *
+   * @return the project's display name
+   */
+  @Internal
+  public abstract Property<String> getProjectName();
+
+  /**
    * The minimum instruction coverage, in percent.
    *
    * @return the instruction threshold
@@ -151,7 +160,8 @@ public abstract class CoverageSummaryTask extends DefaultTask {
             getInstruction().get(),
             getBranch().get(),
             path,
-            getRootDirectory().get().getAsFile()));
+            getRootDirectory().get().getAsFile(),
+            getProjectName().get()));
   }
 
   /**
@@ -239,11 +249,17 @@ public abstract class CoverageSummaryTask extends DefaultTask {
    * @param branch the branch threshold, in percent
    * @param path turns a source path relative to a source directory into the path to print
    * @param root the root project's directory, which printed paths are relative to
+   * @param project the project's display name, which each measurement's message ends with
    * @return one finding per measurement below its threshold, then one per file {@link #render}
    *     lists; nothing when neither measurement is below its threshold
    */
   static List<Finding> findings(
-      Element report, int instruction, int branch, Function<String, String> path, File root) {
+      Element report,
+      int instruction,
+      int branch,
+      Function<String, String> path,
+      File root,
+      String project) {
     String instructionLine = measurement(report, "INSTRUCTION", "instruction", instruction);
     String branchLine = measurement(report, "BRANCH", "branch", branch);
     List<Finding> findings = new ArrayList<>();
@@ -252,7 +268,7 @@ public abstract class CoverageSummaryTask extends DefaultTask {
           new Finding(
               "coverage-instruction",
               "JaCoCo instruction coverage",
-              instructionLine.strip(),
+              instructionLine.strip() + " in " + project,
               null,
               0,
               null,
@@ -263,7 +279,7 @@ public abstract class CoverageSummaryTask extends DefaultTask {
           new Finding(
               "coverage-branch",
               "JaCoCo branch coverage",
-              branchLine.strip(),
+              branchLine.strip() + " in " + project,
               null,
               0,
               null,

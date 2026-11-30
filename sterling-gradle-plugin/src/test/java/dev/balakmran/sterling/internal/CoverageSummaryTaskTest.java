@@ -17,6 +17,7 @@ import org.w3c.dom.Element;
 
 class CoverageSummaryTaskTest {
   private static final Function<String, String> UNCHANGED = Function.identity();
+  private static final String PROJECT = "project ':api'";
 
   @TempDir Path dir;
 
@@ -104,7 +105,7 @@ class CoverageSummaryTaskTest {
         .endsWith(
             "app/Cold.java [JaCoCo:INSTRUCTION] 5 of 10 missed",
             "app/Gate.java [JaCoCo:BRANCH] 2 of 2 missed");
-    assertThat(CoverageSummaryTask.findings(report, 80, 70, UNCHANGED, dir.toFile()))
+    assertThat(CoverageSummaryTask.findings(report, 80, 70, UNCHANGED, dir.toFile(), PROJECT))
         .extracting(Finding::name)
         .containsExactly(
             "coverage-instruction",
@@ -145,12 +146,12 @@ class CoverageSummaryTaskTest {
 
     assertThat(
             CoverageSummaryTask.findings(
-                report, 80, 70, path -> "src/main/java/" + path, dir.toFile()))
+                report, 80, 70, path -> "src/main/java/" + path, dir.toFile(), PROJECT))
         .containsExactly(
             new Finding(
                 "coverage-instruction",
                 "JaCoCo instruction coverage",
-                "instruction: 25.0% (below minimum 80%)",
+                "instruction: 25.0% (below minimum 80%) in project ':api'",
                 null,
                 0,
                 null,
@@ -172,7 +173,8 @@ class CoverageSummaryTaskTest {
             "<package name=\"app\">" + sourceFile("A.java", 1, 9) + "</package>",
             "<counter type=\"INSTRUCTION\" missed=\"1\" covered=\"9\"/>");
 
-    assertThat(CoverageSummaryTask.findings(report, 80, 70, UNCHANGED, dir.toFile())).isEmpty();
+    assertThat(CoverageSummaryTask.findings(report, 80, 70, UNCHANGED, dir.toFile(), PROJECT))
+        .isEmpty();
   }
 
   @Test
