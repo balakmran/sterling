@@ -238,9 +238,10 @@ Finish with:
   findings it hides), a profile left on `LENIENT`
 - what the user does next: `git config blame.ignoreRevsFile
   .git-blame-ignore-revs`; `prek install` (or the project's hook manager) so
-  the hook runs; mark packages `@NullMarked` one at a time; run `STRICT` in CI
-  with `-Psterling.profile=strict`; and, if the profile is `LENIENT`, run the
-  `fix-sterling-findings` skill
+  the hook runs; mark the packages `@NullMarked` with the `null-mark-packages`
+  skill, a few per run (`nullAway.packages.unmarked` in `stlInfo --json` lists
+  what's left); run `STRICT` in CI with `-Psterling.profile=strict`; and, if
+  the profile is `LENIENT`, run the `fix-sterling-findings` skill
 
 ## Sterling settings this skill uses
 
