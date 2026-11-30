@@ -7,8 +7,9 @@ SpotBugs and JaCoCo, behind one profile and one task, `stlCheck`.
 
 The plugin works with GitHub Copilot (CLI and VS Code), Claude Code and Codex.
 Install it once, for your user, from the `balakmran` marketplace; nothing is
-added to the projects you work on. See Sterling's README for the install
-command for each agent.
+added to the projects you work on. See
+[Using Sterling with a coding agent](https://github.com/balakmran/sterling/blob/main/docs/agents.md)
+for the install command for each agent.
 
 ## Install
 
@@ -17,8 +18,8 @@ claude plugin marketplace add balakmran/agent-plugins --scope user
 claude plugin install sterling@balakmran --scope user
 ```
 
-Other agents are in Sterling's README, under "Using Sterling with a coding
-agent".
+Other agents are in
+[Using Sterling with a coding agent](https://github.com/balakmran/sterling/blob/main/docs/agents.md).
 
 ## Requirements
 

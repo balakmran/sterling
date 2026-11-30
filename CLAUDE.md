@@ -53,7 +53,7 @@ sterling/
 │       ├── main/resources/          # SpotBugs exclude filter (versions.properties is generated)
 │       ├── test/java/...            # unit tests (ProjectBuilder)
 │       └── functionalTest/java/...  # TestKit tests (the important ones)
-├── README.md                        # overview, install, tasks, profiles; links to docs/
+├── README.md                        # landing page: tool table, install, first run; links into docs/
 ├── CONTRIBUTING.md                  # building and testing Sterling
 ├── docs/                            # user docs: adopting, configuration, the tools
 │   └── plans/
@@ -71,10 +71,10 @@ fails if they differ from `version.txt`. Its plan is
 `extra-files` in `release-please-config.json`.
 
 The plugin's description in `sterling-gradle-plugin/build.gradle.kts`
-(`pluginDescription`) is the tagline under the title of `README.md` and this
-file, and the summary of `package-info.java`; `TaglineTest` fails if they
-differ. Settings and pinned versions are documented in `docs/`, which
-`DocsTest` checks against the code.
+(`pluginDescription`) is the tagline under the title of `README.md`,
+`docs/index.md` and this file, and the summary of `package-info.java`;
+`TaglineTest` fails if they differ. Settings and pinned versions are
+documented in `docs/`, which `DocsTest` checks against the code.
 
 `sterling-rules` (Checkstyle config) arrives with Checkstyle, planned for
 after v1.0.0 in `ROADMAP.md`. Do not create it yet.

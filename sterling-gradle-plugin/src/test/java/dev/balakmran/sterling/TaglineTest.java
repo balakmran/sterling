@@ -14,17 +14,25 @@ class TaglineTest {
 
   @Test
   void readmeOpensWithTheDescription() {
-    assertThat(lineAfterTitle("sterling.readme")).isEqualTo(DESCRIPTION);
+    assertThat(lineAfterTitle(Path.of(System.getProperty("sterling.readme"))))
+        .isEqualTo(DESCRIPTION);
+  }
+
+  @Test
+  void guideHomeOpensWithTheDescription() {
+    assertThat(lineAfterTitle(Path.of(System.getProperty("sterling.guide"), "index.md")))
+        .isEqualTo(DESCRIPTION);
   }
 
   @Test
   void claudeMdOpensWithTheDescription() {
-    assertThat(lineAfterTitle("sterling.claude")).isEqualTo(DESCRIPTION);
+    assertThat(lineAfterTitle(Path.of(System.getProperty("sterling.claude"))))
+        .isEqualTo(DESCRIPTION);
   }
 
   @Test
   void packageJavadocStartsWithTheDescription() {
-    String javadoc = read("sterling.packageInfo");
+    String javadoc = read(Path.of(System.getProperty("sterling.packageInfo")));
     // Joins the comment's lines: drops each leading " * " and collapses the line breaks.
     String text = javadoc.replaceAll("(?m)^\\s*/?\\*+/?\\s?", "").replaceAll("\\s+", " ").trim();
 
@@ -32,8 +40,8 @@ class TaglineTest {
   }
 
   // The first line after the "# Sterling" title that's neither blank nor a badge.
-  private static String lineAfterTitle(String property) {
-    return read(property)
+  private static String lineAfterTitle(Path file) {
+    return read(file)
         .lines()
         .skip(1)
         .filter(line -> !line.isBlank() && !line.startsWith("[!["))
@@ -41,9 +49,9 @@ class TaglineTest {
         .orElse("");
   }
 
-  private static String read(String property) {
+  private static String read(Path file) {
     try {
-      return Files.readString(Path.of(System.getProperty(property)));
+      return Files.readString(file);
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }

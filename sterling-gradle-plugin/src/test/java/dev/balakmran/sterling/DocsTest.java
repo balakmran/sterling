@@ -62,6 +62,8 @@ class DocsTest {
     assertThat(readmeFile.resolveSibling("SECURITY.md")).isRegularFile();
     assertThat(readme)
         .contains("(SECURITY.md)")
+        .contains("(docs/tasks.md)")
+        .contains("(docs/agents.md)")
         .contains("(docs/ci.md)")
         .contains("(docs/plain-gradle.md)")
         .contains("(docs/compatibility.md)")
@@ -180,8 +182,9 @@ class DocsTest {
     task.getCoverageTestTasks().set(List.of("test", "integrationTest"));
     task.getExcludesMainClass().set(true);
 
-    Matcher block = Pattern.compile("(?s)```\\nSterling [^\\n]*\\n(.*?)\\n```").matcher(readme);
-    assertThat(block.find()).describedAs("stlInfo sample in README").isTrue();
+    Matcher block =
+        Pattern.compile("(?s)```\\nSterling [^\\n]*\\n(.*?)\\n```").matcher(guide("tasks.md"));
+    assertThat(block.find()).describedAs("stlInfo sample in tasks.md").isTrue();
     String rendered = task.render("25");
 
     // The first line is Sterling's own release version.
