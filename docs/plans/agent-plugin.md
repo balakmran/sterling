@@ -1,6 +1,6 @@
 # Sterling agent plugin — adopt and maintain Sterling with a coding agent
 
-**Status: shipped in v0.2.0 (2026-11-15), with the Copilot CLI and Codex evals and installs still to check.** See "Release" under Decisions.
+**Status: shipped in v0.2.0 (2026-11-15), with the Copilot CLI and Codex evals and installs still to check; `null-mark-packages` joined in v0.5.0 (2026-11-30).** See "Release" under Decisions.
 
 ## Goal
 
@@ -36,7 +36,8 @@ says exactly what blocks `STANDARD`.
 - Installation through each vendor's own plugin manager, at user scope only
 - Four skills: `adopt-sterling`, `fix-sterling-findings`, `upgrade-sterling`,
   `sterling-conventions`, covering the whole v0.2.0 DSL (see "v0.2.0
-  features in the skills")
+  features in the skills"); a fifth, `null-mark-packages`, shipped in v0.5.0
+  (see [`v0.5.0.md`](v0.5.0.md))
 - Scripts bundled in the skills that do the deterministic work: detection,
   task outcomes, coverage measurement
 - `stlInfo --json` in the Gradle plugin: a stable, versioned JSON form of
@@ -455,8 +456,11 @@ agent-plugins/
 │       ├── upgrade-sterling/
 │       │   ├── SKILL.md
 │       │   └── scripts/              # outcomes.*
-│       └── sterling-conventions/
-│           └── SKILL.md
+│       ├── sterling-conventions/
+│       │   └── SKILL.md
+│       └── null-mark-packages/       # added in v0.5.0
+│           ├── SKILL.md
+│           └── scripts/              # outcomes.*, findings.sh
 └── evals/                            # not installed; see Testing
     ├── fixtures/
     ├── verify/
@@ -1026,8 +1030,9 @@ green.
 - [x] `./gradlew build functionalTestLocal` is green, and CI's
       `agent-plugin` job passes `claude plugin validate --strict`, the schema
       check and `shellcheck`
-- [ ] All four skills pass their evals as defined in Testing, in Claude Code,
-      Copilot CLI and Codex CLI, and use every v0.2.0 setting as tabled
+- [ ] All four skills (and `null-mark-packages`, from v0.5.0) pass their
+      evals as defined in Testing, in Claude Code, Copilot CLI and Codex CLI,
+      and use every v0.2.0 setting as tabled
 - [x] `adopt-sterling` and `upgrade-sterling` pass on `blade-svc-java-webmvc`
 - [x] release-please bumped all three manifests and every
       `sterling-version` in the release PR
