@@ -3,12 +3,12 @@
 One code-quality gate for Java 21+ Gradle builds: google-java-format, Error Prone, NullAway with JSpecify, SpotBugs and JaCoCo, at versions tested together, run by stlCheck and tuned by one profile.
 Published as a Gradle plugin under `dev.balakmran.sterling`.
 
-No milestone is in progress. v0.4.0, new-code gates, was the last; there is
-no 0.5.0, and the work before v1.0.0 lands as pull requests of its own, listed
-under v1.0.0 in `ROADMAP.md`. Read it before starting work, and do not build
-anything it puts after 1.0. The agent plugin has its own plan,
-`docs/plans/agent-plugin.md`. The milestone plans, `docs/plans/v0.1.0.md` to
-`docs/plans/v0.4.0.md`, record what each release decided.
+v0.5.0, closing the `@NullMarked` loop, is the milestone in progress; its plan
+is `docs/plans/v0.5.0.md`. Work before v1.0.0 is listed in `ROADMAP.md`: read
+it before starting work, and do not build anything it puts after 1.0. The agent
+plugin has its own plan, `docs/plans/agent-plugin.md`. The milestone plans,
+`docs/plans/v0.1.0.md` to `docs/plans/v0.5.0.md`, record what each release
+decided.
 
 ## Identifiers
 
