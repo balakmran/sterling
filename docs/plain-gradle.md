@@ -52,17 +52,35 @@ tasks.withType<JavaCompile>().configureEach {
         option("NullAway:OnlyNullMarked", "true")
         option("NullAway:CheckContracts", "true")
         option("NullAway:HandleTestAssertionLibraries", "true")
+        option("NullAway:AcknowledgeRestrictiveAnnotations", "true")
         // option("NullAway:JSpecifyMode", "true")   // STRICT
         // allErrorsAsWarnings = true                // LENIENT
     }
     // options.compilerArgs.add("-Werror")           // STRICT
 }
+
+// nullAway.requireExplicitNullMarking, once every main package is marked.
+tasks.named<JavaCompile>("compileJava") {
+    options.errorprone.check("RequireExplicitNullMarking", net.ltgt.gradle.errorprone.CheckSeverity.ERROR)
+}
 ```
 
+`AcknowledgeRestrictiveAnnotations` makes `@NullMarked` code respect an explicit
+`@Nullable` or `@NonNull` on code that isn't marked, such as a sibling package or a
+library; JSpecify mode turns it on too. `RequireExplicitNullMarking` is in NullAway's
+jar, so name it only while NullAway is on the `errorprone` configuration, and only
+on `compileJava`: on a test source set it demands a `package-info.java` there.
+Give it `CheckSeverity.WARN` where `allErrorsAsWarnings` is on, since an explicit
+`ERROR` overrides that.
+
 `stlLint` is the `compile…Java` task of every source set (`compileJava`, `compileTestJava`,
-`compileIntegrationTestJava` and so on). `LENIENT` also sets NullAway to
-a warning (an explicit `ERROR` overrides `allErrorsAsWarnings`) and passes
-`-Xmaxwarns 10000`, since javac stops printing after 100 warnings.
+`compileIntegrationTestJava` and so on). With Spring Boot's `org.springframework.boot.aot`
+plugin it leaves out `aot` and `aotTest`, which compile code that `processAot` generates and
+Error Prone skips: an aggregate that lists their compile tasks runs `processAot` and
+`processTestAot`. `stlFmt` leaves them out of Spotless's `target` for the same reason.
+
+`LENIENT` also sets NullAway to a warning (an explicit `ERROR` overrides `allErrorsAsWarnings`)
+and passes `-Xmaxwarns 10000`, since javac stops printing after 100 warnings.
 
 ## SpotBugs
 
