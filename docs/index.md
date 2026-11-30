@@ -26,7 +26,8 @@ can be switched off or tuned on its own.
   tested on Gradle 9.0 and the latest, with Java 21 and 25. A tool upgrade
   that can fail your build arrives as a minor release, with a note saying so.
 - **One gate for people and coding agents.** `stlFmt` fixes formatting, and
-  `stlCheck` answers "is this ready?" the same way locally and in CI.
+  `stlCheck` answers "is this ready?" the same way locally and in CI, and
+  [an agent plugin](#with-a-coding-agent) teaches agents to use them.
 
 Spring's own `io.spring.nullability` plugin sets up Error Prone and NullAway
 only. Sterling adds formatting, SpotBugs and coverage, and one profile for
@@ -85,6 +86,21 @@ Groovy build script, use `id 'dev.balakmran.sterling' version '...'`; the
 Adding it to a project that already has code? See
 [Adopting Sterling](adopting.md). One that sets up Spotless,
 SpotBugs or NullAway itself? See [Migrating](migrating.md).
+
+## With a coding agent
+
+Sterling has an agent plugin for Claude Code, GitHub Copilot and Codex. Ask
+your agent to "add Sterling to this project" and it adopts Sterling as
+reviewable commits. It can also fix what `stlCheck` reports, upgrade
+Sterling, and write Java that passes the gate the first time. In Claude Code:
+
+```bash
+claude plugin marketplace add balakmran/agent-plugins
+claude plugin install sterling@balakmran
+```
+
+Install it for Copilot or Codex, and see what each skill does, in
+[Using Sterling with a coding agent](agents.md).
 
 ## Where next
 
