@@ -230,7 +230,7 @@ fun jdkPath(version: Int): Provider<String> =
 
 gradlePlugin {
     testSourceSets(sourceSets["functionalTest"])
-    website = "https://github.com/balakmran/sterling"
+    website = "https://balakmran.github.io/sterling/"
     vcsUrl = "https://github.com/balakmran/sterling"
     // Search terms first, then the tools by name.
     val portalTags =
