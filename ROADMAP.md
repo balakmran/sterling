@@ -202,6 +202,34 @@ review: coverage summaries in the Problems report name their project, and
 `stlCovNewCode` passes without a coverage report when both thresholds are 0,
 as `stlCovSummary` is skipped without one.
 
+### v0.5.0 — Closing the @NullMarked loop
+
+In progress. Scope and acceptance criteria:
+[`docs/plans/v0.5.0.md`](docs/plans/v0.5.0.md).
+
+Take an adopted service from "no package is `@NullMarked`" to "every package
+is", without silent holes across unmarked boundaries, and lock it there.
+
+- Spring Boot AOT: `stlLint`, `stlFix`, `stlFmt` and `stlFmtCheck` leave the
+  `aot` and `aotTest` source sets out, so none runs `processAot` or
+  `processTestAot`. `compileAotJava` and `nativeCompile` still work.
+- `NullAway:AcknowledgeRestrictiveAnnotations` on in every profile while
+  NullAway is active, so `@NullMarked` code respects an explicit `@Nullable`
+  on an unmarked sibling package or a jar. It can add findings (rule 7).
+- `nullAway.requireExplicitNullMarking`, opt-in and off in every profile:
+  NullAway's `RequireExplicitNullMarking` on `main` only, so a new package
+  can't slip in unmarked.
+- `stlInfo` lists the unmarked packages and counts `@NullUnmarked` ones, in
+  text and in `--json`.
+- A `null-mark-packages` agent skill: marks a bounded batch of packages,
+  leaf first, one commit each.
+
+**Done when** a service migrates its unmarked packages in bounded, reviewable
+commits with the agent plugin, locks `main` with
+`nullAway.requireExplicitNullMarking = true` while leaving test packages
+unmarked, and runs `stlLint` and `stlFix` on an AOT project without
+`processAot` or `processTestAot`.
+
 ### v1.0.0 — Stable
 
 From 1.0 these change only in a major release: the plugin ID, the
@@ -295,3 +323,11 @@ across a minor using only the upgrade notes.
 | 2026-11-29 | The settings plugin moves after 1.0, still conditional | The `build-logic` recipe in `adopting.md` shares Sterling's version and settings and has a functional test; no multi-module build has shown it falls short. A settings plugin is a second plugin ID, which rule 6 allows only when the first would be wrong |
 | 2026-11-29 | Two leftovers from reviewing 0.4.0 join 0.4.1 | Both are fixes: coverage summaries in the Problems report don't name their project in a multi-module build, and `stlCovNewCode` failed on a missing report even when both thresholds are 0 |
 | 2026-11-30 | The guide moves from `docs/guide/` to `docs/` and is published at `balakmran.github.io/sterling` on each release, unversioned | `docs/` is Zensical's default layout, and a site that follows releases matches the version on the Plugin Portal, not `main`. The Markdown stays the source and reads the same on GitHub |
+| 2026-11-30 | 0.5.0 restored, around null marking | Reverses 2026-11-29's "No 0.5.0". Moving from no packages `@NullMarked` to all of them is the next wall after 0.4.0's day-one ones (rule 2), and `nullAway.requireExplicitNullMarking` must ship before the 1.0 DSL freeze. Coverage aggregation stays dropped |
+| 2026-11-30 | `RequireExplicitNullMarking` becomes `nullAway.requireExplicitNullMarking`; off in every profile, `STRICT` included | Reverses 0.2.0, which left it to `options.errorprone`. Naming it by hand has three traps: on every `JavaCompile` it demands a `package-info.java` in test source sets; it lives in `nullaway.jar`, so `nullAway.enabled = false` makes Error Prone reject the name; and an explicit severity beats `-XepAllErrorsAsWarnings`. The setting applies it to `compileJava` only, while NullAway is active, as a warning under `errorsAsWarnings`. Off in `STRICT` too (rule 4): turning it on fails every build with an unmarked package |
+| 2026-11-30 | `AcknowledgeRestrictiveAnnotations` on whenever NullAway is active | `STRICT` already had it through `JSpecifyMode`; on the other profiles `@NullMarked` code ignored a `@Nullable` return from an unmarked package or a jar. It can add findings (rule 7), and was quiet on both dogfood services, which are small |
+| 2026-11-30 | Spring AOT source sets are left out of `stlLint`, `stlFix`, `stlFmt` and `stlFmtCheck` | 0.4.0's every-source-set compile pulled `processAot` and `processTestAot` into `stlLint` and `stlFix`, and Spotless's default target reached `processAot` through the generated directory; Error Prone already skips `build/generated`, so the cost bought nothing. Picked by source set name, not by path, because Gradle adds `src/aot/java` beside the generated directory |
+| 2026-11-30 | Generated code outside `build/generated` stays checked; the docs tell OpenAPI Generator users to set `outputDir` | Widening `GENERATED_PATHS` would change findings for every project. The generator's default `outputDir` is outside it |
+| 2026-11-30 | `JSpecifyUnrecognizedAnnotationLocation` not added in 0.5.0 | Opt-in under rule 4, and a project can already turn it on through `options.errorprone`; the `null-mark-packages` skill fixes by hand the locations it would flag |
+| 2026-11-30 | No Gemini manifest; Cursor manifest and a Markdown gate summary deferred | `gemini extensions install` needs the manifest at the repository root, so it can't install from `agent-plugins/sterling/`. Cursor waits on the open Copilot CLI and Codex checks and on cross-repo pointers in its marketplace. A summary needs a `BuildService` and `BuildEventsListenerRegistry`, since a finalizer on `stlCheck` never runs when it fails |
+| 2026-11-30 | v0.5.0 lands as stacked pull requests, one commit each | The steps depend on each other, and each is dogfooded and rebase-merged in order, as the plan's work breakdown says |
