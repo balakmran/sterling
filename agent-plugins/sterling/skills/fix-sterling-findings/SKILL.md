@@ -78,7 +78,10 @@ Commit subjects: `fix:` for code, `test:` for new tests, `style:` for `stlFmt`.
    fix. It patches only `errorProne.patchChecks`, so most findings remain.
 1. **Compile findings** (`ErrorProne`, `NullAway`, `javac`): `reference/error-prone.md`
    and `reference/nullaway.md`. Re-run `scripts/outcomes.sh stlLint` until
-   `compileJava` and `compileTestJava` succeed.
+   `compileJava` and `compileTestJava` succeed. A `RequireExplicitNullMarking`
+   finding is the exception: its fix is marking the package `@NullMarked`, which
+   guardrail 3 forbids here. Leave it, and report it with a pointer to the
+   `null-mark-packages` skill.
 2. **SpotBugs** (`stlSec`): `reference/spotbugs.md`.
 3. **Coverage** (`stlCov`): `reference/coverage.md`. Write tests for the
    classes `findings.sh` lists; with `coverage.newCodeFrom` set, for the
