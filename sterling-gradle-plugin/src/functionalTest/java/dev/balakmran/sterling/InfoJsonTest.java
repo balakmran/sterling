@@ -190,7 +190,69 @@ class InfoJsonTest {
         .asString()
         .contains("\"schemaVersion\":1")
         .contains("\"consoleFormat\":1")
-        .contains("\"packages\":{\"total\":5,\"nullMarked\":2}");
+        .contains(
+            "\"packages\":{\"total\":5,\"nullMarked\":2,\"nullUnmarked\":0,"
+                + "\"unmarked\":[\"app.c\",\"app.d\",\"app.e\"]}");
+  }
+
+  private static final String SPLIT_PACKAGES_SCRIPT =
+      JAVA_AND_STERLING + "sterling { nullAway { requireExplicitNullMarking = true } }\n";
+
+  @Test
+  void stlInfoReportsNullUnmarkedAndUnmarkedPackagesAndTheRequirementInTextAndJson() {
+    Fixture fixture =
+        new Fixture(dir)
+            .file("build.gradle.kts", SPLIT_PACKAGES_SCRIPT)
+            .file("src/main/java/app/A.java", "package app;\nclass A {}\n")
+            .file("src/main/java/app/package-info.java", "@NullMarked\npackage app;\n")
+            .file("src/main/java/app/legacy/L.java", "package app.legacy;\nclass L {}\n")
+            .file(
+                "src/main/java/app/legacy/package-info.java",
+                "@org.jspecify.annotations.NullUnmarked\npackage app.legacy;\n")
+            .file("src/main/java/app/zeta/Z.java", "package app.zeta;\nclass Z {}\n")
+            .file("src/main/java/app/beta/B.java", "package app.beta;\nclass B {}\n");
+
+    BuildResult text = fixture.build("stlInfo");
+    BuildResult json = fixture.build("-q", "stlInfo", "--json");
+
+    assertThat(text.getOutput())
+        .contains(
+            "; @NullMarked code only; explicit null marking required;"
+                + " 1 of 4 main packages @NullMarked, 1 @NullUnmarked)");
+    assertThat(json(json))
+        .singleElement()
+        .asString()
+        .contains(
+            "\"jspecifyMode\":false,\"requireExplicitNullMarking\":true,"
+                + "\"packages\":{\"total\":4,\"nullMarked\":1,\"nullUnmarked\":1,"
+                + "\"unmarked\":[\"app.beta\",\"app.zeta\"]}");
+  }
+
+  @Test
+  void aNullMarkedModuleWithANullUnmarkedPackageLeavesNothingUnmarked() {
+    Fixture fixture =
+        new Fixture(dir)
+            .file("build.gradle.kts", JAVA_AND_STERLING)
+            .file("src/main/java/module-info.java", "@NullMarked\nmodule app {}\n")
+            .file("src/main/java/app/A.java", "package app;\nclass A {}\n")
+            .file("src/main/java/app/legacy/L.java", "package app.legacy;\nclass L {}\n")
+            .file(
+                "src/main/java/app/legacy/package-info.java",
+                "@NullUnmarked\npackage app.legacy;\n")
+            .file("src/main/java/app/b/B.java", "package app.b;\nclass B {}\n");
+
+    BuildResult text = fixture.build("stlInfo");
+    BuildResult json = fixture.build("-q", "stlInfo", "--json");
+
+    assertThat(text.getOutput())
+        .contains("; 2 of 3 main packages @NullMarked, 1 @NullUnmarked)")
+        .doesNotContain("explicit null marking");
+    assertThat(json(json))
+        .singleElement()
+        .asString()
+        .contains(
+            "\"requireExplicitNullMarking\":false,\"packages\":{\"total\":3,\"nullMarked\":2,"
+                + "\"nullUnmarked\":1,\"unmarked\":[]}");
   }
 
   @Test

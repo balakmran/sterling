@@ -235,6 +235,15 @@ public abstract class SterlingInfoTask extends DefaultTask {
   public abstract Property<Boolean> getJspecifyMode();
 
   /**
+   * Whether {@code main}'s top-level classes must be explicitly {@code @NullMarked} or
+   * {@code @NullUnmarked}.
+   *
+   * @return the setting's value
+   */
+  @Input
+  public abstract Property<Boolean> getRequireExplicitNullMarking();
+
+  /**
    * Whether SpotBugs is on.
    *
    * @return whether SpotBugs is on
@@ -461,8 +470,15 @@ public abstract class SterlingInfoTask extends DefaultTask {
         + version(versions, "jspecify")
         + "; @NullMarked code only"
         + (getJspecifyMode().get() ? "; JSpecify mode" : "")
+        + (getRequireExplicitNullMarking().get() ? "; explicit null marking required" : "")
         + progress()
-            .map(p -> "; " + p.nullMarked() + " of " + p.total() + " main packages @NullMarked")
+            .map(p ->
+                "; "
+                    + p.nullMarked()
+                    + " of "
+                    + p.total()
+                    + " main packages @NullMarked"
+                    + (p.nullUnmarked() > 0 ? ", " + p.nullUnmarked() + " @NullUnmarked" : ""))
             .orElse("")
         + ")";
   }
@@ -559,11 +575,14 @@ public abstract class SterlingInfoTask extends DefaultTask {
     putVersion(nullAway, "version", versions, "nullaway");
     putVersion(nullAway, "jspecify", versions, "jspecify");
     nullAway.put("jspecifyMode", getJspecifyMode().get());
+    nullAway.put("requireExplicitNullMarking", getRequireExplicitNullMarking().get());
     progress()
         .ifPresent(p -> {
           Map<String, Object> packages = new LinkedHashMap<>();
           packages.put("total", p.total());
           packages.put("nullMarked", p.nullMarked());
+          packages.put("nullUnmarked", p.nullUnmarked());
+          packages.put("unmarked", p.unmarked());
           nullAway.put("packages", packages);
         });
     root.put("nullAway", nullAway);

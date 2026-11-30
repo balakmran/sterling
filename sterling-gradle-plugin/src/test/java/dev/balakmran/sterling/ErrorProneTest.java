@@ -69,4 +69,50 @@ class ErrorProneTest {
     assertThat(ErrorProne.off(Set.of("UnusedVariable", "NullAway"), false))
         .containsExactlyEntriesOf(java.util.Map.of("UnusedVariable", CheckSeverity.OFF));
   }
+
+  @Test
+  void offLeavesRequireExplicitNullMarkingOutWhileNullAwayIsntRunning() {
+    assertThat(ErrorProne.off(Set.of("UnusedVariable", "RequireExplicitNullMarking"), false))
+        .containsExactlyEntriesOf(java.util.Map.of("UnusedVariable", CheckSeverity.OFF));
+  }
+
+  @Test
+  void offKeepsRequireExplicitNullMarkingWhileNullAwayRuns() {
+    assertThat(ErrorProne.off(Set.of("RequireExplicitNullMarking"), true))
+        .containsExactlyEntriesOf(
+            java.util.Map.of("RequireExplicitNullMarking", CheckSeverity.OFF));
+  }
+
+  @Test
+  void requireExplicitNullMarkingIsAnErrorOrAWarningWithErrorsAsWarningsWhenOn() {
+    assertThat(
+            NullAway.requireExplicitNullMarking(provider(true), provider(true), provider(false))
+                .get())
+        .containsExactlyEntriesOf(
+            java.util.Map.of("RequireExplicitNullMarking", CheckSeverity.ERROR));
+    assertThat(
+            NullAway.requireExplicitNullMarking(provider(true), provider(true), provider(true))
+                .get())
+        .containsExactlyEntriesOf(
+            java.util.Map.of("RequireExplicitNullMarking", CheckSeverity.WARN));
+  }
+
+  @Test
+  void requireExplicitNullMarkingIsNothingWhileOffOrNullAwayIsntRunning() {
+    assertThat(
+            NullAway.requireExplicitNullMarking(provider(true), provider(false), provider(false))
+                .get())
+        .isEmpty();
+    assertThat(
+            NullAway.requireExplicitNullMarking(provider(false), provider(true), provider(false))
+                .get())
+        .isEmpty();
+  }
+
+  private static org.gradle.api.provider.Provider<Boolean> provider(boolean value) {
+    return org.gradle.testfixtures.ProjectBuilder.builder()
+        .build()
+        .getProviders()
+        .provider(() -> value);
+  }
 }

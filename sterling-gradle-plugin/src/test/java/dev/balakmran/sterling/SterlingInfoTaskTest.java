@@ -223,7 +223,71 @@ class SterlingInfoTaskTest {
 
     assertThat(task.render("25")).contains("; 1 of 2 main packages @NullMarked)");
     assertThat(((Map<?, ?>) ((Map<?, ?>) task.jsonModel("25").get("nullAway")).get("packages")))
-        .isEqualTo(Map.of("total", 2, "nullMarked", 1));
+        .isEqualTo(
+            Map.of("total", 2, "nullMarked", 1, "nullUnmarked", 0, "unmarked", List.of("app")));
+  }
+
+  @Test
+  void nullUnmarkedPackagesAreCountedAfterTheNullMarkedOnesAndListedInJson() throws IOException {
+    Path source = project.getProjectDir().toPath().resolve("src/main/java");
+    for (String pkg : List.of("app/api", "app/legacy", "app/other")) {
+      Files.createDirectories(source.resolve(pkg));
+      Files.writeString(source.resolve(pkg + "/A.java"), "class A {}\n");
+    }
+    Files.writeString(
+        source.resolve("app/api/package-info.java"), "@NullMarked\npackage app.api;\n");
+    Files.writeString(
+        source.resolve("app/legacy/package-info.java"), "@NullUnmarked\npackage app.legacy;\n");
+    SterlingInfoTask task = task();
+    task.getPackagesCounted().set(true);
+    task.getMainSourceDirectories().from(source.toFile());
+
+    assertThat(task.render("25")).contains("; 1 of 3 main packages @NullMarked, 1 @NullUnmarked)");
+    Map<?, ?> packages =
+        (Map<?, ?>) ((Map<?, ?>) task.jsonModel("25").get("nullAway")).get("packages");
+    assertThat(packages.get("nullUnmarked")).isEqualTo(1);
+    assertThat(packages.get("unmarked")).isEqualTo(List.of("app.other"));
+  }
+
+  @Test
+  void requireExplicitNullMarkingIsShownInTextAndJsonOnlyWhileOn() {
+    assertThat(render()).doesNotContain("explicit null marking");
+    assertThat(
+            ((Map<?, ?>) task().jsonModel("25").get("nullAway")).get("requireExplicitNullMarking"))
+        .isEqualTo(false);
+
+    sterling.getNullAway().getRequireExplicitNullMarking().set(true);
+
+    assertThat(render()).contains("; @NullMarked code only; explicit null marking required)");
+    assertThat(
+            ((Map<?, ?>) task().jsonModel("25").get("nullAway")).get("requireExplicitNullMarking"))
+        .isEqualTo(true);
+  }
+
+  @Test
+  void requireExplicitNullMarkingIsntShownInTextWhileNullAwayIsOff() {
+    sterling.getNullAway().getRequireExplicitNullMarking().set(true);
+    sterling.getNullAway().getEnabled().set(false);
+
+    assertThat(render()).contains("NullAway:             off\n").doesNotContain("explicit null");
+  }
+
+  @Test
+  void requireExplicitNullMarkingComesAfterJspecifyModeAndBeforeThePackageCount()
+      throws IOException {
+    Path source = project.getProjectDir().toPath().resolve("src/main/java");
+    Files.createDirectories(source.resolve("app"));
+    Files.writeString(source.resolve("app/Main.java"), "package app;\nclass Main {}\n");
+    sterling.getNullAway().getJspecifyMode().set(true);
+    sterling.getNullAway().getRequireExplicitNullMarking().set(true);
+    SterlingInfoTask task = task();
+    task.getPackagesCounted().set(true);
+    task.getMainSourceDirectories().from(source.toFile());
+
+    assertThat(task.render("25"))
+        .contains(
+            "; @NullMarked code only; JSpecify mode; explicit null marking required;"
+                + " 0 of 1 main packages @NullMarked)");
   }
 
   @Test
