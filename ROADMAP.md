@@ -106,7 +106,8 @@ Remove the reasons a Spring team backs out in the first hour.
 - When `stlSec` or `stlCov` fails, print the findings or the shortfall to the
   console, so neither a person nor a coding agent has to open an HTML report.
 - Multi-module recipe: a convention plugin in `build-logic`, documented and
-  covered by a functional test. Aggregation stays in 0.5.0.
+  covered by a functional test. Aggregation was planned for 0.5.0, later
+  dropped (see the decisions log).
 - An example Spring Boot 4 service in a public repository. It is the "done
   when" below, and the public proof that closed-source adopters can't give.
 - Migration page: from Spring's NullAway snippet, and from a hand-written
@@ -130,7 +131,8 @@ Planned alongside 0.2.0 and not built then; each is now in its milestone:
   leaving looks cheap), a compatibility table per release, a local run on the
   latest JDK and the next Gradle before each release, and an IDE setup page.
 - 0.4.0: a Windows cell and the OpenSSF Scorecard badge.
-- 0.5.0: the documentation site (Zensical on GitHub Pages).
+- Before 1.0: the documentation site (Zensical on GitHub Pages), first
+  planned for 0.5.0.
 
 ### v0.3.0 — A green build on day one, and one-command fixes
 
@@ -173,6 +175,8 @@ checklist includes a local run on the latest JDK and the next Gradle.
 
 ### v0.4.0 — New-code gates
 
+Released 2026-11-29.
+
 Scope and acceptance criteria: [`docs/plans/v0.4.0.md`](docs/plans/v0.4.0.md).
 
 - New-code coverage: with `coverage.newCodeFrom` set, `stlCov`'s thresholds
@@ -193,14 +197,10 @@ Scope and acceptance criteria: [`docs/plans/v0.4.0.md`](docs/plans/v0.4.0.md).
 request whose changes are covered and fails in one whose changes aren't, on
 Linux and Windows.
 
-### v0.5.0 — Multi-module builds
-
-- Coverage aggregated across modules (`jacoco-report-aggregation`).
-- A settings plugin, only if a real multi-module build can't share Sterling's
-  version and settings through a convention plugin in `build-logic`. Whatever
-  ships must work with Isolated Projects.
-- A build-cache relocation test and published overhead numbers.
-- The documentation site (Zensical on GitHub Pages).
+0.4.1 carries the fixes from reviewing 0.4.0, and two more left from that
+review: coverage summaries in the Problems report name their project, and
+`stlCovNewCode` passes without a coverage report when both thresholds are 0,
+as `stlCovSummary` is skipped without one.
 
 ### v1.0.0 — Stable
 
@@ -219,6 +219,9 @@ latest minor only.
   hasn't stabilised it by 1.0, the promise waits and 1.0 doesn't.
 - More examples beside the 0.2.0 one: a multi-module service and a brownfield
   before-and-after.
+- Before 1.0, each as its own pull request rather than a release: the
+  documentation site (Zensical on GitHub Pages), a build-cache relocation test
+  for the tasks Sterling registers, and overhead numbers in `compatibility.md`.
 
 **Done when** the DSL has gone two minor releases and three months without a
 breaking change, and two projects the maintainer doesn't own have upgraded
@@ -232,6 +235,9 @@ across a minor using only the upgrade notes.
 - `sterling-rules`, published to Maven Central, arrives with Checkstyle if IDE
   sharing is wanted; otherwise the config ships as a plugin resource.
 - Spotless `misc` (trailing whitespace, final newline).
+- A settings plugin, only if a multi-module build can't share Sterling's
+  version and settings through a convention plugin in `build-logic`. Whatever
+  ships must work with Isolated Projects.
 - Migration guides from `ru.vyarus.quality` and Palantir Baseline, when
   someone asks for one.
 
@@ -282,3 +288,7 @@ across a minor using only the upgrade notes.
 | 2026-11-28 | Isolated Projects tested from 0.4.0, not 0.5.0; promised at 1.0 only if Gradle has made it stable | A two-module run on Gradle 9.9.3 with diagnostics found only Sterling's own two violations; Spotless, SpotBugs, Error Prone and JaCoCo reported none. Gradle calls the feature incubating and may add constraints in minor releases, so a test catches regressions but a promise would outrun Gradle's |
 | 2026-11-29 | `newCodeFrom.convention(null)` turns new-code coverage off while `format.ratchetFrom` is set; no extra setting | Gradle falls back to the convention on `set(null)` and `unset()`, and `unsetConvention()` is incubating. A boolean would exist only to undo a default and would join the DSL frozen at 1.0 |
 | 2026-11-29 | New-code coverage ignores line-ending and trailing-blank changes, follows uncommitted renames, and skips files `.gitignore` matches | JGit applies `core.autocrlf` but not `.gitattributes`' `eol`, and its rename detector reads blobs only; Spotless's ratchet judges whole files, so the two differ by design and `tools.md` says how |
+| 2026-11-29 | No 0.5.0; coverage aggregated across modules is dropped | Each module's gate works with Isolated Projects from 0.4.0, and Gradle's `jacoco-report-aggregation` already writes a combined report. Gating it needed each module's excludes carried to the aggregating project as variants, test suites merged by name, and a multi-module build to dogfood on, which the maintainer doesn't have. Without it, 0.5.0 held only fixes and docs, which release as patches or not at all |
+| 2026-11-29 | The documentation site, a build-cache relocation test and overhead numbers land before 1.0, not in a milestone | None changes behaviour, so none needs a release of its own |
+| 2026-11-29 | The settings plugin moves after 1.0, still conditional | The `build-logic` recipe in `adopting.md` shares Sterling's version and settings and has a functional test; no multi-module build has shown it falls short. A settings plugin is a second plugin ID, which rule 6 allows only when the first would be wrong |
+| 2026-11-29 | Two leftovers from reviewing 0.4.0 join 0.4.1 | Both are fixes: coverage summaries in the Problems report don't name their project in a multi-module build, and `stlCovNewCode` failed on a missing report even when both thresholds are 0 |
