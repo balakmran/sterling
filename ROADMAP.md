@@ -219,10 +219,11 @@ latest minor only.
   hasn't stabilised it by 1.0, the promise waits and 1.0 doesn't.
 - More examples beside the 0.2.0 one: a multi-module service and a brownfield
   before-and-after.
-- Before 1.0, each as its own pull request rather than a release: the
-  documentation site (Zensical on GitHub Pages; plan:
-  [`docs/plans/docs-site.md`](docs/plans/docs-site.md)), a build-cache relocation test
-  for the tasks Sterling registers, and overhead numbers in `compatibility.md`.
+- Before 1.0, each as its own pull request rather than a release: a
+  build-cache relocation test for the tasks Sterling registers, and overhead
+  numbers in `compatibility.md`. The documentation site is done (Zensical on
+  GitHub Pages, live since 2026-11-30; plan:
+  [`docs/plans/docs-site.md`](docs/plans/docs-site.md)).
 
 **Done when** the DSL has gone two minor releases and three months without a
 breaking change, and two projects the maintainer doesn't own have upgraded
@@ -293,3 +294,4 @@ across a minor using only the upgrade notes.
 | 2026-11-29 | The documentation site, a build-cache relocation test and overhead numbers land before 1.0, not in a milestone | None changes behaviour, so none needs a release of its own |
 | 2026-11-29 | The settings plugin moves after 1.0, still conditional | The `build-logic` recipe in `adopting.md` shares Sterling's version and settings and has a functional test; no multi-module build has shown it falls short. A settings plugin is a second plugin ID, which rule 6 allows only when the first would be wrong |
 | 2026-11-29 | Two leftovers from reviewing 0.4.0 join 0.4.1 | Both are fixes: coverage summaries in the Problems report don't name their project in a multi-module build, and `stlCovNewCode` failed on a missing report even when both thresholds are 0 |
+| 2026-11-30 | The guide moves from `docs/guide/` to `docs/` and is published at `balakmran.github.io/sterling` on each release, unversioned | `docs/` is Zensical's default layout, and a site that follows releases matches the version on the Plugin Portal, not `main`. The Markdown stays the source and reads the same on GitHub |
