@@ -16,100 +16,107 @@ class SpringBootTest {
 
   @TempDir Path dir;
 
+  // A Boot service with AOT processing, as real projects have it.
+  private Fixture aotService() {
+    return new Fixture(dir)
+        .file(
+            "build.gradle.kts",
+            """
+            import org.springframework.boot.gradle.plugin.SpringBootPlugin
+
+            plugins {
+                java
+                id("org.springframework.boot") version "%s"
+                id("org.springframework.boot.aot") version "%s"
+                id("dev.balakmran.sterling")
+            }
+
+            // Spring's AOT processing needs a group, as real projects have.
+            group = "com.example"
+
+            repositories { mavenCentral() }
+
+            dependencies {
+                implementation(platform(SpringBootPlugin.BOM_COORDINATES))
+                implementation("org.springframework.boot:spring-boot-starter")
+                // processTestAot runs Spring's test AOT processor from here.
+                testImplementation("org.springframework.boot:spring-boot-starter-test")
+            }
+
+            testing { suites { named<JvmTestSuite>("test") { useJUnitJupiter() } } }
+            """
+                .formatted(SPRING_BOOT, SPRING_BOOT))
+        .file(
+            "src/main/java/app/Application.java",
+            """
+            package app;
+
+            import org.springframework.boot.SpringApplication;
+            import org.springframework.boot.autoconfigure.SpringBootApplication;
+            import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
+
+            @SpringBootApplication
+            @ConfigurationPropertiesScan
+            public class Application {
+              public static void main(String[] args) {
+                SpringApplication.run(Application.class, args);
+              }
+            }
+            """)
+        .file(
+            "src/main/java/app/GreetingProperties.java",
+            """
+            package app;
+
+            import org.springframework.boot.context.properties.ConfigurationProperties;
+
+            @ConfigurationProperties("greeting")
+            public record GreetingProperties(String prefix) {}
+            """)
+        .file(
+            "src/main/java/app/Greeter.java",
+            """
+            package app;
+
+            import org.springframework.stereotype.Service;
+
+            @Service
+            public class Greeter {
+              private final GreetingProperties properties;
+
+              public Greeter(GreetingProperties properties) {
+                this.properties = properties;
+              }
+
+              public String greet(String name) {
+                return properties.prefix() + ", " + name;
+              }
+            }
+            """)
+        .file(
+            "src/test/java/app/GreeterTest.java",
+            """
+            package app;
+
+            import static org.junit.jupiter.api.Assertions.assertEquals;
+
+            import org.junit.jupiter.api.Test;
+
+            class GreeterTest {
+              @Test
+              void greets() {
+                assertEquals("Hello, Ada", new Greeter(new GreetingProperties("Hello")).greet("Ada"));
+              }
+            }
+            """);
+  }
+
+  private static final List<String> AOT_TASKS =
+      List.of(":processAot", ":processTestAot", ":compileAotJava", ":compileAotTestJava");
+
   @Test
   void aSpringBootServicePassesTheGateAndAotSourcesAreSkipped() {
-    Fixture fixture =
-        new Fixture(dir)
-            .file(
-                "build.gradle.kts",
-                """
-                import org.springframework.boot.gradle.plugin.SpringBootPlugin
-
-                plugins {
-                    java
-                    id("org.springframework.boot") version "%s"
-                    id("org.springframework.boot.aot") version "%s"
-                    id("dev.balakmran.sterling")
-                }
-
-                // Spring's AOT processing needs a group, as real projects have.
-                group = "com.example"
-
-                repositories { mavenCentral() }
-
-                dependencies {
-                    implementation(platform(SpringBootPlugin.BOM_COORDINATES))
-                    implementation("org.springframework.boot:spring-boot-starter")
-                    // processTestAot runs Spring's test AOT processor from here.
-                    testImplementation("org.springframework.boot:spring-boot-starter-test")
-                }
-
-                testing { suites { named<JvmTestSuite>("test") { useJUnitJupiter() } } }
-                """
-                    .formatted(SPRING_BOOT, SPRING_BOOT))
-            .file(
-                "src/main/java/app/Application.java",
-                """
-                package app;
-
-                import org.springframework.boot.SpringApplication;
-                import org.springframework.boot.autoconfigure.SpringBootApplication;
-                import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
-
-                @SpringBootApplication
-                @ConfigurationPropertiesScan
-                public class Application {
-                  public static void main(String[] args) {
-                    SpringApplication.run(Application.class, args);
-                  }
-                }
-                """)
-            .file(
-                "src/main/java/app/GreetingProperties.java",
-                """
-                package app;
-
-                import org.springframework.boot.context.properties.ConfigurationProperties;
-
-                @ConfigurationProperties("greeting")
-                public record GreetingProperties(String prefix) {}
-                """)
-            .file(
-                "src/main/java/app/Greeter.java",
-                """
-                package app;
-
-                import org.springframework.stereotype.Service;
-
-                @Service
-                public class Greeter {
-                  private final GreetingProperties properties;
-
-                  public Greeter(GreetingProperties properties) {
-                    this.properties = properties;
-                  }
-
-                  public String greet(String name) {
-                    return properties.prefix() + ", " + name;
-                  }
-                }
-                """)
-            .file(
-                "src/test/java/app/GreeterTest.java",
-                """
-                package app;
-
-                import static org.junit.jupiter.api.Assertions.assertEquals;
-
-                import org.junit.jupiter.api.Test;
-
-                class GreeterTest {
-                  @Test
-                  void greets() {
-                    assertEquals("Hello, Ada", new Greeter(new GreetingProperties("Hello")).greet("Ada"));
-                  }
-                }
-                """);
+    Fixture fixture = aotService();
     fixture.build("stlFmt");
 
     BuildResult result = fixture.build("build", "compileAotJava");
@@ -131,6 +138,59 @@ class SpringBootTest {
     assertThat(fixture.read("build/reports/jacoco/test/jacocoTestReport.xml"))
         .contains("app/Greeter")
         .doesNotContain("app/Application");
+  }
+
+  @Test
+  void stlLintLeavesOutTheAotSourceSets() {
+    Fixture fixture = aotService();
+
+    BuildResult result = fixture.build("stlLint");
+
+    assertThat(outcome(result, ":stlLint")).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(outcome(result, ":compileJava")).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(outcome(result, ":compileTestJava")).isEqualTo(TaskOutcome.SUCCESS);
+    AOT_TASKS.forEach(task -> assertThat(outcome(result, task)).describedAs(task).isNull());
+  }
+
+  @Test
+  void stlFixLeavesOutTheAotSourceSets() {
+    Fixture fixture = aotService();
+
+    BuildResult result = fixture.build("stlFix");
+
+    assertThat(outcome(result, ":stlFix")).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(outcome(result, ":compileJava")).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(outcome(result, ":compileTestJava")).isEqualTo(TaskOutcome.SUCCESS);
+    AOT_TASKS.forEach(task -> assertThat(outcome(result, task)).describedAs(task).isNull());
+  }
+
+  @Test
+  void formattingLeavesOutTheAotSourceSetsAndStillChecksTheRest() {
+    Fixture fixture = aotService();
+
+    BuildResult formatted = fixture.build("stlFmt");
+    BuildResult checked = fixture.build("stlFmtCheck");
+
+    assertThat(outcome(formatted, ":spotlessJava")).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(outcome(checked, ":spotlessJava")).isEqualTo(TaskOutcome.UP_TO_DATE);
+    List.of(formatted, checked)
+        .forEach(result ->
+            AOT_TASKS.forEach(
+                task -> assertThat(outcome(result, task)).describedAs(task).isNull()));
+    // A misformatted source set Sterling does format still fails the check.
+    fixture.file("src/main/java/app/Sloppy.java", "package app;   class Sloppy{}\n");
+    assertThat(fixture.buildAndFail("stlFmtCheck").getOutput()).contains("Sloppy.java");
+  }
+
+  @Test
+  void theAotCompilationsStillRunWhenAskedForUnderTheStrictProfile() {
+    Fixture fixture = aotService();
+
+    BuildResult result =
+        fixture.build("compileAotJava", "compileAotTestJava", "-Psterling.profile=strict");
+
+    AOT_TASKS.forEach(
+        task -> assertThat(outcome(result, task)).describedAs(task).isEqualTo(TaskOutcome.SUCCESS));
   }
 
   // A Boot application without AOT, with an untested second class that has a main method.

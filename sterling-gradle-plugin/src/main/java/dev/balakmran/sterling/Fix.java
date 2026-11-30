@@ -23,10 +23,10 @@ import org.gradle.language.base.plugins.LifecycleBasePlugin;
 /**
  * Configures {@code stlFix}: Error Prone's fixes applied to the sources, then {@code stlFmt}.
  *
- * <p>{@code stlFix} depends on every source set's {@code JavaCompile} while Error Prone is on, and
- * on {@code stlFmt}, which Spotless runs after the compilations so it formats what they changed. A
- * task either changes sources or verifies them, so {@code stlFix} fails fast when a verification
- * task is in the same build.
+ * <p>{@code stlFix} depends on every source set's {@code JavaCompile} while Error Prone is on,
+ * except Spring Boot's AOT source sets ({@link SpringAot}), and on {@code stlFmt}, which Spotless
+ * runs after the compilations so it formats what they changed. A task either changes sources or
+ * verifies them, so {@code stlFix} fails fast when a verification task is in the same build.
  */
 final class Fix {
   /** The tasks that verify sources, which can't run in a build that changes them. */
@@ -64,8 +64,16 @@ final class Fix {
     tasks.withType(SpotlessTask.class).configureEach(spotless -> spotless.mustRunAfter(compiles));
 
     Provider<Boolean> enabled = sterling.getErrorProne().getEnabled();
+    var sourceSets = project.getExtensions().getByType(SourceSetContainer.class);
+    var plugins = project.getPluginManager();
+    // Read when the task graph is built, so a plugin applied after Sterling still counts.
     Provider<List<TaskProvider<JavaCompile>>> patching =
-        project.getProviders().provider(() -> enabled.get() ? List.copyOf(compiles) : List.of());
+        project
+            .getProviders()
+            .provider(() ->
+                enabled.get()
+                    ? SpringAot.compilations(sourceSets, tasks, SpringAot.applied(plugins))
+                    : List.of());
     tasks
         .named(SterlingPlugin.FIX)
         .configure(fix -> fix.dependsOn(patching, tasks.named(SterlingPlugin.FMT)));
