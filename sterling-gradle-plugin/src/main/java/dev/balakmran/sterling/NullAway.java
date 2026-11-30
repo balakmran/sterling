@@ -91,11 +91,14 @@ final class NullAway {
 
   /**
    * NullAway's options while active: check only {@code @NullMarked} code, check each method's body
-   * against its {@code @Contract}, treat test assertion libraries' assertions as null checks, and
-   * use JSpecify mode when {@code jspecifyMode} is on.
+   * against its {@code @Contract}, treat test assertion libraries' assertions as null checks,
+   * respect explicit {@code @Nullable} and {@code @NonNull} annotations on unmarked code, and use
+   * JSpecify mode when {@code jspecifyMode} is on.
    *
    * <p>A project's own {@code options.errorprone.option(...)} for any of these wins, since it's
-   * added to the same map after Sterling's entries.
+   * added to the same map after Sterling's entries. The exception is {@code
+   * AcknowledgeRestrictiveAnnotations} under {@code jspecifyMode}: NullAway turns it on whenever
+   * JSpecify mode is on, whatever the option says.
    *
    * @param active whether NullAway runs
    * @param jspecifyMode whether NullAway runs in JSpecify mode
@@ -109,14 +112,18 @@ final class NullAway {
   /**
    * The option entries {@link #checkOptions} provides.
    *
+   * <p>{@code AcknowledgeRestrictiveAnnotations} makes {@code @NullMarked} code respect an explicit
+   * {@code @Nullable} or {@code @NonNull} on unmarked code, such as a sibling package that isn't
+   * {@code @NullMarked} yet or a third-party jar, which NullAway otherwise treats as unannotated.
+   *
    * <p>No {@code CustomContractAnnotations}: NullAway honours any annotation named {@code
    * Contract}, such as Spring's and AssertJ's, without it.
    *
    * @param active whether NullAway runs
    * @param jspecifyMode whether NullAway runs in JSpecify mode
    * @return no options while NullAway is off; otherwise {@code OnlyNullMarked}, {@code
-   *     CheckContracts} and {@code HandleTestAssertionLibraries}, plus {@code JSpecifyMode} when
-   *     it's on
+   *     CheckContracts}, {@code HandleTestAssertionLibraries} and {@code
+   *     AcknowledgeRestrictiveAnnotations}, plus {@code JSpecifyMode} when it's on
    */
   static Map<String, String> options(boolean active, boolean jspecifyMode) {
     if (!active) {
@@ -127,6 +134,7 @@ final class NullAway {
     options.put(CHECK + ":OnlyNullMarked", "true");
     options.put(CHECK + ":CheckContracts", "true");
     options.put(CHECK + ":HandleTestAssertionLibraries", "true");
+    options.put(CHECK + ":AcknowledgeRestrictiveAnnotations", "true");
     if (jspecifyMode) {
       options.put(CHECK + ":JSpecifyMode", "true");
     }
