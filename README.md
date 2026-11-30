@@ -7,6 +7,8 @@
 
 One code-quality gate for Java 21+ Gradle builds: google-java-format, Error Prone, NullAway with JSpecify, SpotBugs and JaCoCo, at versions tested together, run by stlCheck and tuned by one profile.
 
+Documentation: <https://balakmran.github.io/sterling/>
+
 Apply one plugin, and `./gradlew build` checks formatting, finds bugs and
 possible `NullPointerException`s at compile time, scans the bytecode, and
 enforces test coverage:
@@ -19,7 +21,7 @@ enforces test coverage:
 | [SpotBugs](https://spotbugs.github.io) | Finds bug patterns in bytecode | `stlSec` |
 | [JaCoCo](https://www.jacoco.org/jacoco/) | Measures and enforces test coverage | `stlCov` |
 
-One setting, the [**profile**](docs/configuration.md#profile-defaults), decides how strict all of them are. Every tool
+One setting, the [**profile**](https://balakmran.github.io/sterling/configuration/#profile-defaults), decides how strict all of them are. Every tool
 can be switched off or tuned on its own.
 
 ## Why Sterling
@@ -54,7 +56,7 @@ all five.
 - **Gradle 9.0 or later.**
 - **A Java project.** Android projects and modules with Kotlin sources aren't
   supported; Sterling warns when it finds one (see
-  [Compatibility](docs/compatibility.md#not-supported)).
+  [Compatibility](https://balakmran.github.io/sterling/compatibility/#not-supported)).
 - **`mavenCentral()`** in the project's repositories. Sterling downloads
   google-java-format, Error Prone, NullAway, JSpecify, SpotBugs and the JaCoCo
   agent from there, only for the tools that are on.
@@ -88,41 +90,41 @@ Groovy build script, use `id 'dev.balakmran.sterling' version '...'`; the
 ```
 
 Adding it to a project that already has code? See
-[Adopting Sterling](docs/adopting.md). One that sets up Spotless, SpotBugs or
-NullAway itself? See [Migrating](docs/migrating.md).
+[Adopting Sterling](https://balakmran.github.io/sterling/adopting/). One that sets up Spotless, SpotBugs or
+NullAway itself? See [Migrating](https://balakmran.github.io/sterling/migrating/).
 
 More in the guide:
 
 - **Spring Boot:** apply Sterling next to the Spring Boot plugin; see
-  [Spring Boot](docs/adopting.md#spring-boot).
+  [Spring Boot](https://balakmran.github.io/sterling/adopting/#spring-boot).
 - **Brownfield coverage:** hold new code to the threshold with
-  `coverage.newCodeFrom`; see [New-code coverage](docs/tools.md#new-code-coverage).
+  `coverage.newCodeFrom`; see [New-code coverage](https://balakmran.github.io/sterling/tools/#new-code-coverage).
 - **Multi-module builds:** apply Sterling from a convention plugin; see
-  [the recipe](docs/adopting.md#multi-module-builds).
+  [the recipe](https://balakmran.github.io/sterling/adopting/#multi-module-builds).
 - **Coding agents:** an agent plugin adds Sterling, fixes what the gate finds
-  and upgrades it; see [Using Sterling with a coding agent](docs/agents.md).
+  and upgrades it; see [Using Sterling with a coding agent](https://balakmran.github.io/sterling/agents/).
 
 ## Documentation
 
-- [Adopting Sterling](docs/adopting.md): a first reformat, multi-module
+- [Adopting Sterling](https://balakmran.github.io/sterling/adopting/): a first reformat, multi-module
   builds, Spring Boot, git hooks, unreleased builds.
-- [Migrating to Sterling](docs/migrating.md): from Spring's NullAway
+- [Migrating to Sterling](https://balakmran.github.io/sterling/migrating/): from Spring's NullAway
   snippet or a hand-written `build-logic`.
-- [Upgrading Sterling](docs/upgrading.md): what each release changes.
-- [Configuring Sterling](docs/configuration.md): profiles, the
+- [Upgrading Sterling](https://balakmran.github.io/sterling/upgrading/): what each release changes.
+- [Configuring Sterling](https://balakmran.github.io/sterling/configuration/): profiles, the
   `sterling { }` block, every setting, and the tools' own DSLs.
-- [Tasks](docs/tasks.md): what each `stl*` task does, and what `stlInfo`
+- [Tasks](https://balakmran.github.io/sterling/tasks/): what each `stl*` task does, and what `stlInfo`
   prints.
-- [The tools](docs/tools.md): pinned versions, what an upgrade can
+- [The tools](https://balakmran.github.io/sterling/tools/): pinned versions, what an upgrade can
   change, and notes on each tool.
-- [Sterling in CI](docs/ci.md): pull request annotations from the
+- [Sterling in CI](https://balakmran.github.io/sterling/ci/): pull request annotations from the
   console output, and SARIF for SpotBugs.
-- [Sterling in plain Gradle](docs/plain-gradle.md): what Sterling
+- [Sterling in plain Gradle](https://balakmran.github.io/sterling/plain-gradle/): what Sterling
   configures, as build scripts you can copy.
-- [Compatibility](docs/compatibility.md): the Gradle, Java and tool
+- [Compatibility](https://balakmran.github.io/sterling/compatibility/): the Gradle, Java and tool
   versions each release was tested with.
-- [IDE setup](docs/ide.md): IntelliJ and VS Code.
-- [Using Sterling with a coding agent](docs/agents.md): the agent plugin for
+- [IDE setup](https://balakmran.github.io/sterling/ide/): IntelliJ and VS Code.
+- [Using Sterling with a coding agent](https://balakmran.github.io/sterling/agents/): the agent plugin for
   Claude Code, GitHub Copilot and Codex.
 - [Security policy](SECURITY.md).
 - [Roadmap](ROADMAP.md) and [changelog](CHANGELOG.md).

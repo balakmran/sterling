@@ -37,6 +37,8 @@ class DocsTest {
           "spotbugs", "SpotBugs",
           "jacoco", "JaCoCo");
 
+  private static final String SITE = "https://balakmran.github.io/sterling/";
+
   private static final List<String> TOOLS_IN_JSON =
       List.of("format", "errorProne", "nullAway", "spotbugs", "coverage");
 
@@ -63,13 +65,41 @@ class DocsTest {
     assertThat(readmeFile.resolveSibling("SECURITY.md")).isRegularFile();
     assertThat(readme)
         .contains("(SECURITY.md)")
-        .contains("(docs/tasks.md)")
-        .contains("(docs/agents.md)")
-        .contains("(docs/ci.md)")
-        .contains("(docs/plain-gradle.md)")
-        .contains("(docs/compatibility.md)")
-        .contains("(docs/ide.md)");
+        .contains("<" + SITE + ">")
+        .contains("(" + SITE + "adopting/)")
+        .contains("(" + SITE + "migrating/)")
+        .contains("(" + SITE + "upgrading/)")
+        .contains("(" + SITE + "configuration/)")
+        .contains("(" + SITE + "tasks/)")
+        .contains("(" + SITE + "tools/)")
+        .contains("(" + SITE + "agents/)")
+        .contains("(" + SITE + "ci/)")
+        .contains("(" + SITE + "plain-gradle/)")
+        .contains("(" + SITE + "compatibility/)")
+        .contains("(" + SITE + "ide/)");
     assertThat(guide("sterling-problem-matcher.json")).contains("\"problemMatcher\"");
+  }
+
+  @Test
+  void siteLinksInTheReadmePointToPagesAndHeadingsThatExist() {
+    Matcher url =
+        Pattern.compile(Pattern.quote(SITE) + "(?:([a-z0-9-]+)/)?(?:#([^)\\s>]+))?")
+            .matcher(withoutCodeBlocks(readme));
+    List<String> checked = new ArrayList<>();
+    while (url.find()) {
+      Path page =
+          Path.of(System.getProperty("sterling.guide"))
+              .resolve((url.group(1) == null ? "index" : url.group(1)) + ".md");
+      assertThat(page).describedAs(url.group()).isRegularFile();
+      if (url.group(2) != null) {
+        assertThat(anchors(read(page))).describedAs(url.group()).contains(url.group(2));
+      }
+      checked.add(url.group());
+    }
+
+    assertThat(checked).isNotEmpty();
+    // Guide pages are linked as site URLs, never as repository paths.
+    assertThat(readme).doesNotContain("](docs/");
   }
 
   @Test
