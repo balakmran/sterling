@@ -326,6 +326,24 @@ class NewCodeCoverageTest {
   }
 
   @Test
+  void noCoverageReportPassesWhenBothThresholdsAreZero() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture =
+          project(
+              "tasks.test { enabled = false }\n"
+                  + "sterling { coverage { newCodeFrom = \"main\"; instruction = 0; branch = 0 } }\n",
+              repo);
+      repo.write(CALC_PATH, CALC_WITH_UNTESTED).commitAll("add triple");
+      fixture.file(CALC_PATH, CALC_WITH_UNTESTED);
+
+      BuildResult result = fixture.build("stlCov");
+
+      assertThat(outcome(result, NEW_CODE)).isEqualTo(TaskOutcome.SUCCESS);
+      assertThat(result.getOutput()).contains("no coverage report, and both thresholds are 0");
+    }
+  }
+
+  @Test
   void noCoverageReportIsFineWhenNoSourceChanged() {
     try (GitRepo repo = new GitRepo(dir)) {
       Fixture fixture =

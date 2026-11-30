@@ -131,6 +131,11 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
 
     File xml = getXmlReport().isPresent() ? getXmlReport().get().getAsFile() : null;
     if (xml == null || !xml.isFile()) {
+      // Thresholds of 0 can't fail, so a missing report has nothing to enforce.
+      if (getInstruction().get() == 0 && getBranch().get() == 0) {
+        getLogger().lifecycle(title + ": no coverage report, and both thresholds are 0");
+        return;
+      }
       if (changesSources(changed)) {
         throw new GradleException(
             "There is no coverage report, so the lines changed since "
