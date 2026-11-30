@@ -6,6 +6,8 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /** The Plugin Portal description is the tagline everywhere Sterling describes itself. */
@@ -22,6 +24,16 @@ class TaglineTest {
   void guideHomeOpensWithTheDescription() {
     assertThat(lineAfterTitle(Path.of(System.getProperty("sterling.guide"), "index.md")))
         .isEqualTo(DESCRIPTION);
+  }
+
+  @Test
+  void siteDescriptionIsTheDescription() {
+    Matcher description =
+        Pattern.compile("(?m)^site_description = \"(.*)\"$")
+            .matcher(read(Path.of(System.getProperty("sterling.zensical"))));
+
+    assertThat(description.find()).describedAs("site_description in zensical.toml").isTrue();
+    assertThat(description.group(1)).isEqualTo(DESCRIPTION);
   }
 
   @Test

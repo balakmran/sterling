@@ -43,6 +43,7 @@ class DocsTest {
   private final String readme = read(Path.of(System.getProperty("sterling.readme")));
   private final String configuration = guide("configuration.md");
   private final String tools = guide("tools.md");
+  private final String zensical = read(Path.of(System.getProperty("sterling.zensical")));
 
   @TempDir Path dir;
 
@@ -341,6 +342,76 @@ class DocsTest {
         }
       }
     }
+  }
+
+  @Test
+  void theSiteNavigationListsEveryPublishedPage() throws IOException {
+    Path docs = Path.of(System.getProperty("sterling.guide"));
+    List<String> navigation = navigation();
+    List<String> excluded = excludedDirectories();
+    List<String> published;
+    try (Stream<Path> files = Files.walk(docs)) {
+      published =
+          files
+              .filter(file -> file.toString().endsWith(".md"))
+              .map(file -> docs.relativize(file).toString().replace('\\', '/'))
+              .filter(page -> excluded.stream().noneMatch(page::startsWith))
+              .sorted()
+              .toList();
+    }
+
+    assertThat(navigation)
+        .describedAs("nav entries in zensical.toml")
+        .isNotEmpty()
+        .allSatisfy(page ->
+            assertThat(docs.resolve(page)).describedAs("nav entry " + page).isRegularFile());
+    assertThat(published)
+        .describedAs("pages outside the excluded directories %s", excluded)
+        .containsExactlyInAnyOrderElementsOf(navigation);
+  }
+
+  @Test
+  void guidePagesUseNoMarkdownThatOnlyTheSiteRenders() {
+    assertThat(guidePages())
+        .isNotEmpty()
+        .allSatisfy(page ->
+            assertThat(withoutCodeBlocks(read(page)).lines().filter(DocsTest::isSiteOnly))
+                .describedAs(page.getFileName().toString())
+                .isEmpty());
+  }
+
+  // Admonitions, content tabs and snippet includes: clutter on GitHub and in raw fetches.
+  private static boolean isSiteOnly(String line) {
+    String start = line.stripLeading();
+    return start.startsWith("!!!")
+        || start.startsWith("???")
+        || start.startsWith("=== \"")
+        || line.contains("--8<--");
+  }
+
+  // The pages named in zensical.toml's nav, as paths relative to docs/.
+  private List<String> navigation() {
+    Matcher nav = Pattern.compile("(?ms)^nav = \\[(.*?)^\\]").matcher(zensical);
+    assertThat(nav.find()).describedAs("nav in zensical.toml").isTrue();
+    Matcher page = Pattern.compile("= \"([^\"]+\\.md)\"").matcher(nav.group(1));
+    List<String> pages = new ArrayList<>();
+    while (page.find()) {
+      pages.add(page.group(1));
+    }
+    return pages;
+  }
+
+  // The directories exclude_docs lists, such as "/plans/", as "plans/".
+  private List<String> excludedDirectories() {
+    Matcher block = Pattern.compile("(?ms)^exclude_docs = \"\"\"(.*?)\"\"\"").matcher(zensical);
+    assertThat(block.find()).describedAs("exclude_docs in zensical.toml").isTrue();
+    return block
+        .group(1)
+        .lines()
+        .map(String::strip)
+        .filter(pattern -> pattern.startsWith("/") && pattern.endsWith("/"))
+        .map(pattern -> pattern.substring(1))
+        .toList();
   }
 
   // GitHub's heading anchors: lower case, punctuation dropped, spaces as hyphens.
