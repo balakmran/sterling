@@ -8,6 +8,7 @@
       "package-name": "sterling",
       "extra-files": [
         "README.md",
+        "docs/index.md",
         {
           "type": "json",
           "path": "agent-plugins/sterling/plugin.json",
