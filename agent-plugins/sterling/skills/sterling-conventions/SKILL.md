@@ -51,8 +51,9 @@ Before you finish, run the whole gate and read the task outcomes, not the log:
 
 NullAway checks only code in packages marked `@NullMarked` in
 `package-info.java`. If no package in the project is marked, NullAway checks
-nothing yet; don't add `@NullMarked` unasked, but still annotate with `@Nullable`
-where null is meant. Inside marked packages:
+nothing yet; don't add `@NullMarked` unasked (marking the packages that are
+left is the `null-mark-packages` skill's job), but still annotate with
+`@Nullable` where null is meant. Inside marked packages:
 
 - Annotate anything that may be null with `org.jspecify.annotations.Nullable`,
   never `javax.annotation`, `jakarta.annotation`, `org.springframework.lang` or
@@ -68,7 +69,9 @@ where null is meant. Inside marked packages:
 - Assign every non-null field in every constructor. A field that is set later
   is `@Nullable`.
 - When you create a new package in a codebase whose packages are already
-  `@NullMarked`, add a `package-info.java` with `@NullMarked` to it too.
+  `@NullMarked`, add a `package-info.java` with `@NullMarked` to it too. When
+  `nullAway.requireExplicitNullMarking` is `true` in `stlInfo --json`, every new
+  `main` package needs one, or `stlLint` fails with `[RequireExplicitNullMarking]`.
 - Never remove `@NullMarked` from a package, or add `@NullUnmarked`, to make an
   error go away.
 - (STRICT) JSpecify mode also checks generics, arrays and varargs:

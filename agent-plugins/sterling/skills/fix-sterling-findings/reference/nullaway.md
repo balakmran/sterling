@@ -25,3 +25,7 @@ NullAway reports `[NullAway]` errors only in packages marked `@NullMarked`
   use it with its reason as the comment.
 - Never mark a package `@NullMarked` to add checking or remove the annotation to
   silence a finding.
+- `[RequireExplicitNullMarking]` (the project sets
+  `nullAway.requireExplicitNullMarking`) names a class in a package that isn't
+  marked. The fix is marking the package, which is the `null-mark-packages`
+  skill's work, not this one's: leave the finding and report it.
