@@ -31,21 +31,20 @@ reclaim space.
 
 The guide in `docs/` is published at <https://balakmran.github.io/sterling/>,
 built by [Zensical](https://zensical.org) from `zensical.toml`. It needs
-Python 3.11 or later, not Gradle. To preview it:
+[uv](https://docs.astral.sh/uv/), not Gradle: `pyproject.toml` and `uv.lock`
+pin Zensical, and `.python-version` pins Python 3.14, which uv installs if
+it's missing. CI runs the same commands. To preview it:
 
 ```bash
-uv venv --python 3.13           # or: python3.13 -m venv .venv
-source .venv/bin/activate
-pip install --require-hashes -r docs/requirements.txt
-zensical serve                  # live preview at http://localhost:8000
-zensical build --clean --strict # what CI runs: fails on a broken link or anchor
+uv run --locked zensical serve                  # live preview at http://localhost:8000
+uv run --locked zensical build --clean --strict # what CI runs: fails on a broken link or anchor
 ```
 
 The site shows the latest release, not `main`: the `Docs` workflow deploys it
 when a release is published. To republish by hand, run
 `gh workflow run docs.yml --ref main`, or add `-f ref=<tag>` to publish a
-release's docs. Pull requests that touch `docs/` or `zensical.toml` build the
-site in strict mode.
+release's docs. Pull requests that touch `docs/`, `zensical.toml` or the uv
+files build the site in strict mode.
 
 ## Pull requests
 

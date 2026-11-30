@@ -19,7 +19,6 @@ copyright = """\
 exclude_docs = """
 /plans/
 /reviews/
-/requirements.*
 """
 nav = [
   { "Home" = "index.md" },

@@ -82,7 +82,7 @@ jobs:
             case "$file" in
               docs/plans/*|docs/reviews/*)
                 ;;
-              docs/*|zensical.toml|.github/workflows/ci.yml)
+              docs/*|zensical.toml|.python-version|pyproject.toml|uv.lock|.github/workflows/ci.yml)
                 docs_site=true
                 ;;
             esac
@@ -285,15 +285,12 @@ jobs:
         with:
           persist-credentials: false
 
-      # Matches the Python that docs/requirements.txt is compiled for.
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      # uv takes the latest 3.14 from .python-version and installs uv.lock's pinned, hashed
+      # packages. No cache: Zensical advises against caching on CI for now.
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          python-version: '3.13'
-
-      # No pip cache: Zensical advises against caching on CI for now.
-      - name: Install the site tooling
-        run: pip install --require-hashes -r docs/requirements.txt
+          enable-cache: false
 
       # Strict, so a broken link or anchor fails the build.
       - name: Build the site
-        run: zensical build --clean --strict
+        run: uv run --locked zensical build --clean --strict
