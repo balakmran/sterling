@@ -62,7 +62,10 @@ jobs:
               sterling-gradle-plugin/*|gradle/*|build.gradle.kts|settings.gradle.kts|gradle.properties|gradlew|gradlew.bat|version.txt|release-please-config.json|.gitattributes|.github/workflows/ci.yml)
                 code=true
                 ;;
-              README.md|CLAUDE.md|SECURITY.md|docs/guide/*)
+              docs/plans/*|docs/reviews/*)
+                # Plans and reviews are not tested against the code.
+                ;;
+              README.md|CLAUDE.md|SECURITY.md|docs/*)
                 docs_tested=true
                 ;;
               agent-plugins/*)

@@ -91,12 +91,15 @@ testing {
                         layout.projectDirectory.file(
                             "src/main/java/dev/balakmran/sterling/package-info.java"
                         )
-                    val guide = layout.settingsDirectory.dir("docs/guide")
+                    val guide = layout.settingsDirectory.dir("docs")
                     val agentPlugins = layout.settingsDirectory.dir("agent-plugins")
                     inputs
                         .files(catalog, versionFile, readme, claude, packageInfo)
                         .withPathSensitivity(PathSensitivity.RELATIVE)
-                    inputs.dir(guide).withPathSensitivity(PathSensitivity.RELATIVE)
+                    // Top-level pages only, so editing a plan doesn't rerun the tests.
+                    inputs
+                        .files(guide.asFileTree.matching { include("*.md", "*.json") })
+                        .withPathSensitivity(PathSensitivity.RELATIVE)
                     inputs.dir(agentPlugins).withPathSensitivity(PathSensitivity.RELATIVE)
                     inputs
                         .file(layout.settingsDirectory.file("release-please-config.json"))

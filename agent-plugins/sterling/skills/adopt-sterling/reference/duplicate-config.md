@@ -1,7 +1,7 @@
 # Duplicate configuration
 
 What a build may already set up that Sterling now owns. The first column
-matches the "What to remove" table in Sterling's `docs/guide/migrating.md`
+matches the "What to remove" table in Sterling's `docs/migrating.md`
 (a test keeps them equal); the second says what this skill does. The commit
 numbers are those in `SKILL.md`.
 

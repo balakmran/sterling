@@ -59,7 +59,7 @@ Stop, changing nothing, when:
 ## 2. Read the upgrade notes and plan
 
 Fetch the notes for the target version from
-`https://raw.githubusercontent.com/balakmran/sterling/v<version>/docs/guide/upgrading.md`
+`https://raw.githubusercontent.com/balakmran/sterling/v<version>/docs/upgrading.md`
 (the section from the project's version to this one). Don't use the
 changelog: its entries are commit subjects. If the page can't be fetched, stop
 and say so.

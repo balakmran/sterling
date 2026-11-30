@@ -41,7 +41,7 @@ says exactly what blocks `STANDARD`.
   task outcomes, coverage measurement
 - `stlInfo --json` in the Gradle plugin: a stable, versioned JSON form of
   `stlInfo` that skills and CI read instead of the text
-- `docs/guide/upgrading.md`: per-release upgrade notes, which
+- `docs/upgrading.md`: per-release upgrade notes, which
   `upgrade-sterling` reads
 - Release wiring: release-please bumps all three manifests and each skill's
   `sterling-version`; a release job opens a PR on `balakmran/agent-plugins`
@@ -417,16 +417,16 @@ Schema version 1:
   one, or changing a value's type, bumps it and is a breaking change in the
   changelog. Skills check `schemaVersion == 1` and stop with a clear message
   otherwise.
-- `docs/guide/configuration.md` documents the schema; `DocsTest` checks every
+- `docs/configuration.md` documents the schema; `DocsTest` checks every
   key appears there.
 
-### `docs/guide/upgrading.md`
+### `docs/upgrading.md`
 
 One section per minor release, newest first: settings renamed or removed and
 their replacement, defaults that changed, tool bumps that can change findings
 (rule 7 in `ROADMAP.md`), and whether google-java-format's version changed.
 Written by hand in the release PR. `upgrade-sterling` reads it from the target
-tag (`https://raw.githubusercontent.com/balakmran/sterling/v<version>/docs/guide/upgrading.md`),
+tag (`https://raw.githubusercontent.com/balakmran/sterling/v<version>/docs/upgrading.md`),
 not from the changelog, whose entries are commit subjects.
 `DocsTest` fails if the current minor has no section.
 
@@ -638,7 +638,7 @@ tell. Waits for confirmation.
    run `git config blame.ignoreRevsFile .git-blame-ignore-revs`; the skill
    doesn't change git config.
 4. **Remove tool config Sterling now owns**, from the table in
-   `reference/duplicate-config.md`, which mirrors `docs/guide/adopting.md`:
+   `reference/duplicate-config.md`, which mirrors `docs/adopting.md`:
    - `com.github.spotbugs` replaced by Sterling's; its effort and report level
      moved to `sterling { spotbugs { } }`; an exclude filter kept and moved to
      `spotbugs.excludeFilter`
@@ -673,13 +673,13 @@ tell. Waits for confirmation.
    config so the whole team gets it:
    - Husky or Lefthook already in use: add the command to its pre-commit
      config (a second hook manager would fight it over `core.hooksPath`)
-   - otherwise: add the `stl-fmt-check` hook from `docs/guide/adopting.md` to
+   - otherwise: add the `stl-fmt-check` hook from `docs/adopting.md` to
      `.pre-commit-config.yaml`, creating it if missing
    - the skill never runs `prek install` or edits `.git/hooks`; the report
      asks the user (and the team) to run `prek install`
 
 **4. Report** per guardrail 8, plus the next steps from
-`docs/guide/adopting.md` (marking packages `@NullMarked`, `STRICT` in CI).
+`docs/adopting.md` (marking packages `@NullMarked`, `STRICT` in CI).
 
 ### `fix-sterling-findings`
 
@@ -718,7 +718,7 @@ Triggers on "upgrade Sterling" or on a Sterling version older than the skill's.
    (0.1.0 has no `--json`).
 2. Stop if the project is already at or above the skill's `sterling-version`;
    tell the user to update the agent plugin for a newer one.
-3. Read `docs/guide/upgrading.md` at the target tag; show the plan.
+3. Read `docs/upgrading.md` at the target tag; show the plan.
 4. Commit 1, `build: upgrade Sterling to <version>`: the version bump plus
    every DSL change the upgrade notes call for.
 5. If google-java-format's version changed (old vs new `stlInfo --json`):
@@ -825,7 +825,7 @@ so a removed or renamed key fails until `schemaVersion` is bumped.
   under `${CLAUDE_SKILL_DIR}/scripts/` that exists in that skill
 - `outcomes.sh` rejects `-I`, `--init-script`, `-D` and tasks outside its list
   (script test)
-- `reference/duplicate-config.md` and `docs/guide/adopting.md` list the same
+- `reference/duplicate-config.md` and `docs/adopting.md` list the same
   tool settings
 - the plugin description matches `pluginDescription`'s wording where it
   quotes it
@@ -916,7 +916,7 @@ rules), and the manual installs below.
    **User** scope, and a local Codex marketplace pointing at the directory.
    Check the four skills are listed.
 2. The eval runs and the dogfood above.
-3. `docs/guide/upgrading.md` has the release's section.
+3. `docs/upgrading.md` has the release's section.
 
 ### Release
 
@@ -989,9 +989,9 @@ One PR per step, in order; each leaves `./gradlew build functionalTestLocal`
 green.
 
 1. **`feat: stlInfo --json`**: task option, JSON writer, report paths, tests,
-   schema docs in `docs/guide/configuration.md`, golden schema test. Dogfood
+   schema docs in `docs/configuration.md`, golden schema test. Dogfood
    `stlInfo --json` on the service.
-2. **`docs: upgrade notes`**: `docs/guide/upgrading.md` with a 0.1.0 → 0.2.0
+2. **`docs: upgrade notes`**: `docs/upgrading.md` with a 0.1.0 → 0.2.0
    section kept current through 0.2.0, and its `DocsTest` check.
 3. **`build: agent plugin scaffold`**: `agent-plugins/sterling/` with the
    three manifests and `sterling-conventions` as the first skill;

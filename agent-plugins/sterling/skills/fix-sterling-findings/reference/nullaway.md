@@ -21,7 +21,7 @@ NullAway reports `[NullAway]` errors only in packages marked `@NullMarked`
   `assertThat(x).isNotNull()` count as null checks.
 - Known limits (late initialisation as in `afterPropertiesSet()`, lambdas,
   reflection, map keys) have a documented suppression, in
-  `docs/guide/tools.md` of the Sterling repository ("NullAway with Spring");
+  `docs/tools.md` of the Sterling repository ("NullAway with Spring");
   use it with its reason as the comment.
 - Never mark a package `@NullMarked` to add checking or remove the annotation to
   silence a finding.
