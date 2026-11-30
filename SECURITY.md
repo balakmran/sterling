@@ -4,7 +4,7 @@
 
 Only the latest minor release gets fixes, as a patch release of that minor.
 Older minors don't: moving to the latest is one release at a time, with the
-notes in [Upgrading Sterling](docs/guide/upgrading.md).
+notes in [Upgrading Sterling](docs/upgrading.md).
 
 ## Reporting a vulnerability
 

@@ -62,10 +62,10 @@ class DocsTest {
     assertThat(readmeFile.resolveSibling("SECURITY.md")).isRegularFile();
     assertThat(readme)
         .contains("(SECURITY.md)")
-        .contains("(docs/guide/ci.md)")
-        .contains("(docs/guide/plain-gradle.md)")
-        .contains("(docs/guide/compatibility.md)")
-        .contains("(docs/guide/ide.md)");
+        .contains("(docs/ci.md)")
+        .contains("(docs/plain-gradle.md)")
+        .contains("(docs/compatibility.md)")
+        .contains("(docs/ide.md)");
     assertThat(guide("sterling-problem-matcher.json")).contains("\"problemMatcher\"");
   }
 
@@ -314,12 +314,9 @@ class DocsTest {
 
   @Test
   void guideLinksPointToPagesAndHeadingsThatExist() throws IOException {
-    Path guide = Path.of(System.getProperty("sterling.guide"));
     Path readmeFile = Path.of(System.getProperty("sterling.readme"));
     List<Path> pages = new ArrayList<>(List.of(readmeFile));
-    try (Stream<Path> files = Files.list(guide)) {
-      files.sorted().forEach(pages::add);
-    }
+    pages.addAll(guidePages());
     Pattern link = Pattern.compile("\\]\\(([^)#:\\s]*\\.md)?(?:#([^)\\s]+))?\\)");
     for (Path page : pages) {
       Matcher matcher = link.matcher(withoutCodeBlocks(read(page)));
@@ -430,8 +427,17 @@ class DocsTest {
   }
 
   private static String allGuides() {
+    return guidePages().stream().map(DocsTest::read).collect(Collectors.joining("\n"));
+  }
+
+  // docs/ also holds the plans directory, which is not part of the guide.
+  private static List<Path> guidePages() {
     try (Stream<Path> pages = Files.list(Path.of(System.getProperty("sterling.guide")))) {
-      return pages.sorted().map(DocsTest::read).collect(Collectors.joining("\n"));
+      return pages
+          .filter(Files::isRegularFile)
+          .filter(page -> page.getFileName().toString().endsWith(".md"))
+          .sorted()
+          .toList();
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }

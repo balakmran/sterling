@@ -54,7 +54,7 @@ all five.
 - **Gradle 9.0 or later.**
 - **A Java project.** Android projects and modules with Kotlin sources aren't
   supported; Sterling warns when it finds one (see
-  [Compatibility](docs/guide/compatibility.md#not-supported)).
+  [Compatibility](docs/compatibility.md#not-supported)).
 - **`mavenCentral()`** in the project's repositories. Sterling downloads
   google-java-format, Error Prone, NullAway, JSpecify, SpotBugs and the JaCoCo
   agent from there, only for the tools that are on.
@@ -88,8 +88,8 @@ Groovy build script, use `id 'dev.balakmran.sterling' version '...'`; the
 ```
 
 Adding it to a project that already has code? See
-[Adopting Sterling](docs/guide/adopting.md). One that sets up Spotless,
-SpotBugs or NullAway itself? See [Migrating](docs/guide/migrating.md).
+[Adopting Sterling](docs/adopting.md). One that sets up Spotless,
+SpotBugs or NullAway itself? See [Migrating](docs/migrating.md).
 
 ### Spring Boot
 
@@ -104,13 +104,13 @@ count towards coverage too.
 A service below its coverage threshold can hold new code to it without lowering
 the bar: set `coverage.newCodeFrom = "origin/main"` and `stlCov` measures only the
 lines changed since the merge base, naming the ones no test runs. See
-[New-code coverage](docs/guide/tools.md#new-code-coverage).
+[New-code coverage](docs/tools.md#new-code-coverage).
 
 ### Multi-module builds
 
 Apply Sterling in every module that has Java code, best from a convention
 plugin in `build-logic`, so the version and shared settings live in one place
-(see [the recipe](docs/guide/adopting.md#multi-module-builds)). Each module
+(see [the recipe](docs/adopting.md#multi-module-builds)). Each module
 gets its own `stl*` tasks and gate, can override any setting in its own
 `sterling { }` block, and `./gradlew stlCheck` at the root runs them all.
 
@@ -144,7 +144,7 @@ under **User**. The Codex IDE extension doesn't support plugins.
 |---|---|
 | `adopt-sterling` | Adds Sterling to a new or existing Gradle project as reviewable commits: the plugin, one reformat commit hidden from `git blame`, the old tool config removed, Error Prone's fixes applied with `stlFix`, coverage thresholds set from the measured value (or held to new code only), existing SpotBugs findings baselined when you agree, and a pre-commit hook. Stops when Gradle is below 9.0 or the JDK below 21 |
 | `fix-sterling-findings` | Fixes what `stlCheck` reports, in rounds, one commit per tool, starting with `stlFix`. Suppresses only as a last resort, with a reason |
-| `upgrade-sterling` | Moves a project to the Sterling version the plugin shipped with, following [the upgrade notes](docs/guide/upgrading.md) |
+| `upgrade-sterling` | Moves a project to the Sterling version the plugin shipped with, following [the upgrade notes](docs/upgrading.md) |
 | `sterling-conventions` | Loads automatically while the agent writes Java in a project that applies Sterling, so the code passes the gate the first time |
 
 Ask the agent in plain words ("add Sterling to this project") or invoke a
@@ -171,7 +171,7 @@ in step. To update the plugin, run `claude plugin update sterling@balakmran`
 Formatting, Error Prone and NullAway are on in every profile. Pick one with
 `sterling { profile = Profile.STRICT }`, or `-Psterling.profile=strict`
 without editing the build script. Every default, and every setting you can
-change on its own: [Configuring Sterling](docs/guide/configuration.md).
+change on its own: [Configuring Sterling](docs/configuration.md).
 
 ## Tasks
 
@@ -195,7 +195,7 @@ but none of them attaches itself to `check`: only `stlCheck` does.
 `./gradlew stlInfo` prints Sterling's settings, after the profile, the
 `sterling.profile` property and the `sterling { }` block have been applied.
 Anything set through a tool's own DSL (see
-[Configuring the tools directly](docs/guide/configuration.md#configuring-the-tools-directly)), such as
+[Configuring the tools directly](docs/configuration.md#configuring-the-tools-directly)), such as
 `spotbugs { effort = ... }` or `options.errorprone { }`, still applies but
 isn't shown, except a tool version the project chose, which is marked
 `(project override)`:
@@ -215,22 +215,22 @@ Coverage:             on   (JaCoCo 0.8.16; instruction >= 80%, branch >= 70%; te
 
 ## Documentation
 
-- [Adopting Sterling](docs/guide/adopting.md): a first reformat, multi-module
+- [Adopting Sterling](docs/adopting.md): a first reformat, multi-module
   builds, git hooks, unreleased builds.
-- [Migrating to Sterling](docs/guide/migrating.md): from Spring's NullAway
+- [Migrating to Sterling](docs/migrating.md): from Spring's NullAway
   snippet or a hand-written `build-logic`.
-- [Upgrading Sterling](docs/guide/upgrading.md): what each release changes.
-- [Configuring Sterling](docs/guide/configuration.md): profiles, the
+- [Upgrading Sterling](docs/upgrading.md): what each release changes.
+- [Configuring Sterling](docs/configuration.md): profiles, the
   `sterling { }` block, every setting, and the tools' own DSLs.
-- [The tools](docs/guide/tools.md): pinned versions, what an upgrade can
+- [The tools](docs/tools.md): pinned versions, what an upgrade can
   change, and notes on each tool.
-- [Sterling in CI](docs/guide/ci.md): pull request annotations from the
+- [Sterling in CI](docs/ci.md): pull request annotations from the
   console output, and SARIF for SpotBugs.
-- [Sterling in plain Gradle](docs/guide/plain-gradle.md): what Sterling
+- [Sterling in plain Gradle](docs/plain-gradle.md): what Sterling
   configures, as build scripts you can copy.
-- [Compatibility](docs/guide/compatibility.md): the Gradle, Java and tool
+- [Compatibility](docs/compatibility.md): the Gradle, Java and tool
   versions each release was tested with.
-- [IDE setup](docs/guide/ide.md): IntelliJ and VS Code.
+- [IDE setup](docs/ide.md): IntelliJ and VS Code.
 - [Security policy](SECURITY.md).
 - [Roadmap](ROADMAP.md) and [changelog](CHANGELOG.md).
 - [Contributing](CONTRIBUTING.md): building and testing Sterling.

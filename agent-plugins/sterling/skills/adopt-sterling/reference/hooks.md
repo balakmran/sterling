@@ -39,5 +39,5 @@ The report asks the user, and the team, to run `prek install` (or the
 project's own install step) once per clone.
 
 Running the whole gate before a push is optional; Sterling's
-`docs/guide/adopting.md` shows a `pre-push` hook for it. Mention it in the
+`docs/adopting.md` shows a `pre-push` hook for it. Mention it in the
 report; don't add it.

@@ -20,7 +20,7 @@
 * `format.ratchetFrom` now also sets the coverage base: a project that sets it gets new-code coverage, so `stlCov` holds only the lines changed since the merge base with that reference to `coverage.instruction` and `coverage.branch`, and names each uncovered line. It fails where it passed when the reference is missing or a shallow clone doesn't reach the merge base (in GitHub Actions, check out with `fetch-depth: 0`). To keep whole-project coverage, set `coverage { newCodeFrom.convention(null) }`; `newCodeFrom = null` falls back to `format.ratchetFrom`.
 * `stlLint` compiles every source set, not only `main` and `test`, so Error Prone and NullAway findings in an `integrationTest` suite or test fixtures now fail `stlLint`. `build` already compiled them with the same checks.
 
-See [Upgrading Sterling](docs/guide/upgrading.md#030-to-040).
+See [Upgrading Sterling](docs/upgrading.md#030-to-040).
 
 ### Features
 
@@ -64,7 +64,7 @@ See [Upgrading Sterling](docs/guide/upgrading.md#030-to-040).
 * `stlFmtCheck` fails until you run `stlFmt` once: `format.formatAnnotations` is now off, so Sterling formats as google-java-format does and no longer joins annotations onto one line. Commit the result alone and add it to `.git-blame-ignore-revs`, or set `format.formatAnnotations = true` to keep the old layout.
 * Console lines changed (`consoleFormat` 1): coverage lines name the source file (`src/main/java/com/example/Foo.java`), and SpotBugs lines are relative to the root project. A script that parses them needs the new shape.
 
-See [Upgrading Sterling](docs/guide/upgrading.md#020-to-030).
+See [Upgrading Sterling](docs/upgrading.md#020-to-030).
 
 ### Features
 
@@ -77,7 +77,7 @@ See [Upgrading Sterling](docs/guide/upgrading.md#020-to-030).
 * **Reporting** ([#49](https://github.com/balakmran/sterling/issues/49)) ([7940a51](https://github.com/balakmran/sterling/commit/7940a51c3f7e50219664f904a1c1a96fa04e85cd)):
   * Console format 1: `<path>[:<line>] [<Tool>:<Rule>] <message>`, relative to the root project. `stlInfo --json` reports `consoleFormat`.
   * SpotBugs findings and coverage shortfalls also appear in Gradle's problems report (Gradle 9.x's incubating Problems API). Builds on a Gradle without it are unaffected.
-  * A GitHub Actions problem matcher turns the console lines into pull request annotations; see `docs/guide/ci.md`.
+  * A GitHub Actions problem matcher turns the console lines into pull request annotations; see `docs/ci.md`.
   * `stlInfo` shows how many main packages are `@NullMarked`.
 * **Tool versions** ([#50](https://github.com/balakmran/sterling/issues/50)) ([f748311](https://github.com/balakmran/sterling/commit/f748311317bd01dba8aed5503d66da9c4ba90c8f)): Error Prone 2.52.0 to 2.53.0 and NullAway 0.14.3 to 0.14.4. In Sterling's own build: Spotless 8.12.0, the SpotBugs Gradle plugin 6.5.15 and Gradle 9.9.2. google-java-format, JSpecify, SpotBugs and JaCoCo are unchanged.
 
@@ -95,7 +95,7 @@ See [Upgrading Sterling](docs/guide/upgrading.md#020-to-030).
 ### ⚠ Can change findings
 
 * NullAway now checks `@Contract` bodies (`CheckContracts`) and treats AssertJ and JUnit assertions as null checks (`HandleTestAssertionLibraries`), so compilation can report new NullAway errors.
-* Coverage now counts every `Test` task and leaves out generated classes and, with Spring Boot, the main class, so measured coverage changes. See [Upgrading Sterling](docs/guide/upgrading.md#010-to-020).
+* Coverage now counts every `Test` task and leaves out generated classes and, with Spring Boot, the main class, so measured coverage changes. See [Upgrading Sterling](docs/upgrading.md#010-to-020).
 
 ### Features
 
