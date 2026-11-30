@@ -22,7 +22,13 @@ Each step is one pull request, and `main` stays green throughout:
    [baseline](tools.md#spotbugs-baseline) so only new findings fail.
 5. **Mark packages `@NullMarked`, one at a time.** NullAway checks only
    those (see [Null checking](tools.md#null-checking-with-nullaway)), and
-   `stlInfo` counts how many of the main packages are marked.
+   `stlInfo` counts how many of the main packages are marked. The ones left
+   are listed under `nullAway.packages.unmarked` in `./gradlew -q stlInfo --json`;
+   mark a few per pull request, leaf packages first, and fix what NullAway then
+   reports. Once every main package is marked (`N of N` in `stlInfo`, and
+   `unmarked` empty), set `nullAway.requireExplicitNullMarking = true` so a
+   new package can't slip in unmarked (see
+   [Locking `main`](tools.md#locking-main-with-requireexplicitnullmarking)).
 6. **Move to `STRICT`** once the codebase is clean, or run it in CI only with
    `-Psterling.profile=strict`.
 
