@@ -41,7 +41,7 @@ Load `<work>/plugin` as the plugin in any agent, give it `<work>/prompt.txt` in
 | Fixture | Used by | Contents |
 |---|---|---|
 | `brownfield-service` | `adopt-sterling` | Spring Boot 4, Java 25; Lombok, MapStruct and a generated API interface; Spotless with `googleJavaFormat()` 1.x, full `com.github.spotbugs` at `MAX`, a JaCoCo rule, Spring's NullAway snippet; 4-space, unformatted code; coverage about 55% |
-| `brownfield-multi` | `adopt-sterling` | Two modules with different coverage, a `build-logic` convention plugin, a version catalog, an existing `.pre-commit-config.yaml` |
+| `brownfield-multi` | `adopt-sterling` | Two modules with different coverage (`billing` has six main sources, so the skill classifies the build as existing), a `build-logic` convention plugin, a version catalog, an existing `.pre-commit-config.yaml` |
 | `greenfield` | `adopt-sterling`, `sterling-conventions` | Spring Initializr output for Boot 4 and Java 25. For `sterling-conventions`, `run.sh` applies Sterling at `STRICT` first |
 | `unsupported/gradle-8`, `unsupported/toolchain-17` | `adopt-sterling` | A Gradle 8.14 build and a Java 17 toolchain: the skill must stop and change nothing |
 | `findings` | `fix-sterling-findings` | Sterling at `STANDARD` with an Error Prone error, a NullAway finding, a SpotBugs finding and coverage under the threshold |
