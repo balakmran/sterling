@@ -45,6 +45,13 @@ sterling {
   which Isolated Projects forbids, are gone; no setting changes.
 - The Windows build and the OpenSSF Scorecard run in Sterling's own CI.
 
+**In 0.4.1,** nothing to change in the build:
+
+- Coverage shortfalls in the Problems report end with the project's name,
+  such as `in project ':api'`. Console lines are unchanged.
+- With `coverage.instruction` and `coverage.branch` both 0, `stlCovNewCode`
+  passes when there is no coverage report, instead of failing.
+
 ## 0.2.0 to 0.3.0
 
 **Run `stlFmt` once.** `format.formatAnnotations` is off, so Sterling formats

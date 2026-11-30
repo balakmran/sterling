@@ -29,8 +29,9 @@ reclaim space.
 `main` takes changes only through pull requests. Branch from it, commit with
 [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`,
 `docs:` and so on), and open a pull request; it's rebase-merged once CI
-passes. The commit messages drive the version and the changelog, through
-release-please.
+passes. CI skips the jobs a pull request's files can't affect: a change to
+the guide runs only the build, which checks the docs against the code. The
+commit messages drive the version and the changelog, through release-please.
 
 Dependabot bumps that can't change findings merge themselves once CI passes.
 No release does: CI runs one test cell, so a release PR waits for the
