@@ -85,6 +85,7 @@ sterling {
     nullAway {
         enabled = true                  // needs Error Prone
         jspecifyMode = false            // also checks generics, arrays, varargs
+        requireExplicitNullMarking = false // main's classes must be @NullMarked or @NullUnmarked
     }
     spotbugs {
         enabled = true
@@ -175,6 +176,7 @@ sterling {
 | `errorProne.patchChecks` | Set of check names `stlFix` patches; `add` appends to the defaults | `AnnotationPosition`, `EmptyBlockTag`, `MissingOverride`, `OperatorPrecedence`, `PatternMatchingInstanceof`, `UnnecessaryParentheses` |
 | `nullAway.enabled` | Boolean | true (needs Error Prone) |
 | `nullAway.jspecifyMode` | Boolean | From the profile |
+| `nullAway.requireExplicitNullMarking` | Boolean: every top-level class in `main` must be `@NullMarked` or `@NullUnmarked`, directly or through its package or module | false in every profile |
 | `spotbugs.enabled` | Boolean | From the profile |
 | `spotbugs.effort` | `SpotbugsSettings.Effort`: `MIN`, `LESS`, `DEFAULT`, `MORE` or `MAX` | From the profile |
 | `spotbugs.reportLevel` | `SpotbugsSettings.Confidence`: `LOW`, `MEDIUM` or `HIGH` | From the profile |
@@ -194,7 +196,7 @@ JSON per project, for scripts, CI and coding agents. `-q` leaves only the JSON
 lines on standard output:
 
 ```json
-{"schemaVersion":1,"sterling":"0.4.1","consoleFormat":1,"project":":","profile":"STANDARD","profileProperty":"standard","attachToCheck":true,"daemonJvm":25,"javaToolchain":{"active":true,"version":25},"unsupportedPlugins":[],"format":{"enabled":true,"style":"GOOGLE","formatAnnotations":false,"ratchetFrom":null,"versions":{"google-java-format":"2.0.0","spotless":"8.12.0"}},"errorProne":{"enabled":true,"version":"2.53.0","versionSource":"sterling","warningsAsErrors":false,"errorsAsWarnings":false,"disabledChecks":["UnusedVariable"],"patchChecks":["AnnotationPosition","EmptyBlockTag","MissingOverride","OperatorPrecedence","PatternMatchingInstanceof","UnnecessaryParentheses"]},"nullAway":{"enabled":true,"active":true,"version":"0.14.4","versionSource":"sterling","jspecify":"1.0.1","jspecifySource":"sterling","jspecifyMode":false,"packages":{"total":7,"nullMarked":3}},"spotbugs":{"enabled":true,"version":"4.10.5","versionSource":"sterling","effort":"DEFAULT","reportLevel":"MEDIUM","excludeFilter":null,"baselineFile":null,"reports":{"sarif":"build/reports/spotbugs/main.sarif","xml":"build/reports/spotbugs/main.xml"}},"coverage":{"enabled":true,"version":"0.8.16","versionSource":"sterling","instruction":80,"branch":70,"newCodeFrom":null,"excludes":[],"testTasks":["test"],"excludesMainClass":false,"reports":{"xml":"build/reports/jacoco/test/jacocoTestReport.xml"}}}
+{"schemaVersion":1,"sterling":"0.4.1","consoleFormat":1,"project":":","profile":"STANDARD","profileProperty":"standard","attachToCheck":true,"daemonJvm":25,"javaToolchain":{"active":true,"version":25},"unsupportedPlugins":[],"format":{"enabled":true,"style":"GOOGLE","formatAnnotations":false,"ratchetFrom":null,"versions":{"google-java-format":"2.0.0","spotless":"8.12.0"}},"errorProne":{"enabled":true,"version":"2.53.0","versionSource":"sterling","warningsAsErrors":false,"errorsAsWarnings":false,"disabledChecks":["UnusedVariable"],"patchChecks":["AnnotationPosition","EmptyBlockTag","MissingOverride","OperatorPrecedence","PatternMatchingInstanceof","UnnecessaryParentheses"]},"nullAway":{"enabled":true,"active":true,"version":"0.14.4","versionSource":"sterling","jspecify":"1.0.1","jspecifySource":"sterling","jspecifyMode":false,"requireExplicitNullMarking":false,"packages":{"total":7,"nullMarked":3,"nullUnmarked":0,"unmarked":["app.p4","app.p5","app.p6","app.p7"]}},"spotbugs":{"enabled":true,"version":"4.10.5","versionSource":"sterling","effort":"DEFAULT","reportLevel":"MEDIUM","excludeFilter":null,"baselineFile":null,"reports":{"sarif":"build/reports/spotbugs/main.sarif","xml":"build/reports/spotbugs/main.xml"}},"coverage":{"enabled":true,"version":"0.8.16","versionSource":"sterling","instruction":80,"branch":70,"newCodeFrom":null,"excludes":[],"testTasks":["test"],"excludesMainClass":false,"reports":{"xml":"build/reports/jacoco/test/jacocoTestReport.xml"}}}
 ```
 
 Keys are named after the settings above. A version the project overrides
@@ -239,9 +241,12 @@ given as an absolute path.
 | `nullAway.jspecify` | JSpecify's version |
 | `nullAway.jspecifySource` | `"sterling"` or `"project"` |
 | `nullAway.jspecifyMode` | Boolean |
-| `nullAway.packages` | `{"total": 7, "nullMarked": 3}`: main's packages and those marked `@NullMarked`; left out without the `java` plugin or while NullAway is inactive |
+| `nullAway.requireExplicitNullMarking` | Boolean: the setting's value |
+| `nullAway.packages` | Main's packages and how many are marked, as `{"total": 7, "nullMarked": 3, "nullUnmarked": 0, "unmarked": [...]}`; left out without the `java` plugin or while NullAway is inactive |
 | `nullAway.packages.total` | Main's packages: directories under main's source directories, outside `build/generated`, that hold a `.java` file |
-| `nullAway.packages.nullMarked` | Those whose `package-info.java` has `@NullMarked`; all of them when `module-info.java` has it |
+| `nullAway.packages.nullMarked` | Those whose `package-info.java` has `@NullMarked`; all of them when `module-info.java` has it, except the `@NullUnmarked` ones |
+| `nullAway.packages.nullUnmarked` | Those whose `package-info.java` has `@NullUnmarked`, which wins over a `@NullMarked` module |
+| `nullAway.packages.unmarked` | The sorted dotted names of the packages with neither annotation (`""` is the default package); empty when `module-info.java` has `@NullMarked` |
 | `spotbugs.enabled` | Boolean |
 | `spotbugs.version` | Version |
 | `spotbugs.versionSource` | `"sterling"` or `"project"` |

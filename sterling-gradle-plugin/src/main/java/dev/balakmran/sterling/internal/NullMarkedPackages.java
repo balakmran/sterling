@@ -15,26 +15,44 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * Counts a project's packages and those marked {@code @NullMarked}, for {@code stlInfo}.
+ * Counts a project's packages, and those marked {@code @NullMarked} or {@code @NullUnmarked}, for
+ * {@code stlInfo}.
  *
  * <p>A package is a directory under a source directory that holds a {@code .java} file, named by
- * its path from that source directory, so one split across source directories counts once. It's
- * {@code @NullMarked} when its {@code package-info.java} has {@code @NullMarked} or {@code
+ * its path from that source directory as a dotted Java name ({@code com.example.orders}; {@code ""}
+ * for the default package), so one split across source directories counts once. It's {@code
+ * @NullMarked} when its {@code package-info.java} has {@code @NullMarked} or {@code
  * @org.jspecify.annotations.NullMarked} on the package declaration, in any source directory, or
  * when a {@code module-info.java} has it on the module declaration, which marks every package of
- * the module. {@code module-info.java} isn't a package itself. Classes marked one by one aren't
- * counted.
+ * the module. It's {@code @NullUnmarked} when its {@code package-info.java} has that annotation
+ * instead, and that wins over the module, as it does for NullAway. {@code module-info.java} isn't a
+ * package itself. Classes marked one by one aren't counted.
+ *
+ * <p>A package with neither annotation is unmarked, unless a {@code @NullMarked} module covers it,
+ * in which case none is.
  *
  * @param total the packages
- * @param nullMarked those marked {@code @NullMarked}
+ * @param nullMarked those {@code @NullMarked}, directly or through the module, and not {@code
+ *     @NullUnmarked}
+ * @param nullUnmarked those marked {@code @NullUnmarked}
+ * @param unmarked the packages with neither annotation, sorted by name; empty when the module is
+ *     {@code @NullMarked}
  */
-record NullMarkedPackages(int total, int nullMarked) {
+record NullMarkedPackages(int total, int nullMarked, int nullUnmarked, List<String> unmarked) {
   private static final Pattern COMMENTS = Pattern.compile("/\\*.*?\\*/|//[^\\n]*", Pattern.DOTALL);
   private static final Pattern PACKAGE = Pattern.compile("\\bpackage\\s+[\\w.\\s]+;");
   private static final Pattern MODULE = Pattern.compile("\\b(?:open\\s+)?module\\s+[\\w.\\s]+\\{");
-  private static final Pattern NULL_MARKED =
-      Pattern.compile(
-          "@\\s*(?:org\\s*\\.\\s*jspecify\\s*\\.\\s*annotations\\s*\\.\\s*)?NullMarked\\b");
+  private static final Pattern NULL_MARKED = annotation("NullMarked");
+  private static final Pattern NULL_UNMARKED = annotation("NullUnmarked");
+
+  NullMarkedPackages {
+    unmarked = List.copyOf(unmarked);
+  }
+
+  private static Pattern annotation(String name) {
+    return Pattern.compile(
+        "@\\s*(?:org\\s*\\.\\s*jspecify\\s*\\.\\s*annotations\\s*\\.\\s*)?" + name + "\\b");
+  }
 
   /**
    * Counts the packages under some source directories.
@@ -45,6 +63,7 @@ record NullMarkedPackages(int total, int nullMarked) {
   static NullMarkedPackages of(Collection<File> sourceDirectories) {
     Set<String> packages = new TreeSet<>();
     Set<String> marked = new TreeSet<>();
+    Set<String> unmarked = new TreeSet<>();
     boolean moduleMarked = false;
     for (File directory : sourceDirectories) {
       Path root = directory.toPath();
@@ -63,32 +82,45 @@ record NullMarkedPackages(int total, int nullMarked) {
         Path relative = root.relativize(file);
         String fileName = relative.getFileName().toString();
         if (relative.getParent() == null && fileName.equals("module-info.java")) {
-          moduleMarked |= markedIn(file, MODULE);
+          moduleMarked |= annotatedIn(file, MODULE, NULL_MARKED);
           continue;
         }
         String name =
             relative.getParent() == null
                 ? ""
-                : relative.getParent().toString().replace(File.separatorChar, '/');
+                : relative.getParent().toString().replace(File.separatorChar, '.');
         packages.add(name);
-        if (fileName.equals("package-info.java") && markedIn(file, PACKAGE)) {
-          marked.add(name);
+        if (fileName.equals("package-info.java")) {
+          if (annotatedIn(file, PACKAGE, NULL_UNMARKED)) {
+            unmarked.add(name);
+          } else if (annotatedIn(file, PACKAGE, NULL_MARKED)) {
+            marked.add(name);
+          }
         }
       }
     }
-    int nullMarked =
-        moduleMarked ? packages.size() : (int) marked.stream().filter(packages::contains).count();
-    return new NullMarkedPackages(packages.size(), nullMarked);
+    // A package split across source directories can carry both; @NullUnmarked wins.
+    marked.removeAll(unmarked);
+    int nullUnmarked = unmarked.size();
+    if (moduleMarked) {
+      return new NullMarkedPackages(
+          packages.size(), packages.size() - nullUnmarked, nullUnmarked, List.of());
+    }
+    List<String> neither =
+        packages.stream()
+            .filter(name -> !marked.contains(name) && !unmarked.contains(name))
+            .toList();
+    return new NullMarkedPackages(packages.size(), marked.size(), nullUnmarked, neither);
   }
 
-  // Whether the annotations before the package or module declaration include @NullMarked.
-  private static boolean markedIn(Path file, Pattern declarationPattern) {
+  // Whether the annotations before the package or module declaration include the annotation.
+  private static boolean annotatedIn(Path file, Pattern declarationPattern, Pattern annotation) {
     try {
       String source =
           COMMENTS.matcher(Files.readString(file, StandardCharsets.UTF_8)).replaceAll(" ");
       Matcher declaration = declarationPattern.matcher(source);
       return declaration.find()
-          && NULL_MARKED.matcher(source.substring(0, declaration.start())).find();
+          && annotation.matcher(source.substring(0, declaration.start())).find();
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }
