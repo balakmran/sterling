@@ -141,6 +141,8 @@ public class SterlingPlugin implements Plugin<Project> {
     sterling.getErrorProne().getPatchChecks().convention(ErrorProne.DEFAULT_PATCH_CHECKS);
     sterling.getNullAway().getEnabled().convention(true);
     sterling.getNullAway().getJspecifyMode().convention(profile.map(p -> p.jspecifyMode));
+    // Opt-in in every profile: turning it on fails each class in a package not marked yet.
+    sterling.getNullAway().getRequireExplicitNullMarking().convention(false);
     sterling.getSpotbugs().getEnabled().convention(profile.map(p -> p.spotbugs));
     sterling.getSpotbugs().getEffort().convention(profile.map(p -> p.effort));
     sterling.getSpotbugs().getReportLevel().convention(profile.map(p -> p.reportLevel));
@@ -214,6 +216,8 @@ public class SterlingPlugin implements Plugin<Project> {
               task.getPatchChecks().set(sterling.getErrorProne().getPatchChecks());
               task.getNullAwayEnabled().set(sterling.getNullAway().getEnabled());
               task.getJspecifyMode().set(sterling.getNullAway().getJspecifyMode());
+              task.getRequireExplicitNullMarking()
+                  .set(sterling.getNullAway().getRequireExplicitNullMarking());
               task.getSpotbugsEnabled().set(sterling.getSpotbugs().getEnabled());
               task.getSpotbugsEffort().set(sterling.getSpotbugs().getEffort());
               task.getSpotbugsReportLevel().set(sterling.getSpotbugs().getReportLevel());

@@ -12,6 +12,7 @@ import net.ltgt.gradle.errorprone.ErrorProneOptions;
 import org.gradle.api.Project;
 import org.gradle.api.plugins.ExtensionAware;
 import org.gradle.api.provider.Provider;
+import org.gradle.api.tasks.SourceSet;
 import org.gradle.api.tasks.SourceSetContainer;
 import org.gradle.api.tasks.TaskProvider;
 import org.gradle.api.tasks.compile.JavaCompile;
@@ -70,6 +71,15 @@ final class ErrorProne {
         settings.getDisabledChecks().zip(nullAway, ErrorProne::off);
     Provider<Map<String, String>> nullAwayOptions =
         NullAway.checkOptions(nullAway, sterling.getNullAway().getJspecifyMode());
+    Provider<Map<String, CheckSeverity>> requireExplicitNullMarking =
+        NullAway.requireExplicitNullMarking(
+            nullAway,
+            sterling.getNullAway().getRequireExplicitNullMarking(),
+            settings.getErrorsAsWarnings());
+    var sourceSets = project.getExtensions().getByType(SourceSetContainer.class);
+    // Only main: a test or fixtures package rarely has a package-info.java.
+    String mainCompile =
+        sourceSets.getByName(SourceSet.MAIN_SOURCE_SET_NAME).getCompileJavaTaskName();
     project
         .getTasks()
         .withType(JavaCompile.class)
@@ -85,6 +95,9 @@ final class ErrorProne {
           options.getAllErrorsAsWarnings().convention(settings.getErrorsAsWarnings());
           // NullAway first, so errorProne.disable("NullAway") can still turn it off.
           options.getChecks().putAll(NullAway.checks(nullAway, settings.getErrorsAsWarnings()));
+          if (compile.getName().equals(mainCompile)) {
+            options.getChecks().putAll(requireExplicitNullMarking);
+          }
           options.getChecks().putAll(disabled);
           options.getCheckOptions().putAll(nullAwayOptions);
           compile
@@ -102,7 +115,6 @@ final class ErrorProne {
         });
 
     var tasks = project.getTasks();
-    var sourceSets = project.getExtensions().getByType(SourceSetContainer.class);
     var plugins = project.getPluginManager();
     // Read when the task graph is built, so source sets and plugins applied later still count.
     Provider<List<TaskProvider<JavaCompile>>> compilations =
@@ -118,8 +130,9 @@ final class ErrorProne {
   /**
    * The checks a set of names turns off, in the form Error Prone's options take.
    *
-   * <p>{@code NullAway} is left out while NullAway isn't running: its jar isn't on Error Prone's
-   * path then, and Error Prone rejects a check name it doesn't know, even to turn it off.
+   * <p>{@code NullAway} and {@code RequireExplicitNullMarking} are left out while NullAway isn't
+   * running: both live in its jar, which isn't on Error Prone's path then, and Error Prone rejects
+   * a check name it doesn't know, even to turn it off.
    *
    * @param checks the check names
    * @param nullAwayActive whether NullAway runs
@@ -127,7 +140,10 @@ final class ErrorProne {
    */
   static Map<String, CheckSeverity> off(Set<String> checks, boolean nullAwayActive) {
     return checks.stream()
-        .filter(check -> nullAwayActive || !NullAway.CHECK.equals(check))
+        .filter(check ->
+            nullAwayActive
+                || !(NullAway.CHECK.equals(check)
+                    || NullAway.REQUIRE_EXPLICIT_NULL_MARKING.equals(check)))
         .collect(Collectors.toMap(Function.identity(), check -> CheckSeverity.OFF));
   }
 }
