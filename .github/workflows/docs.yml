@@ -1,0 +1,87 @@
+name: Docs
+
+# On release, not on every push to main: the site shows the version on the Plugin Portal, so it
+# changes with a release. Run it by hand to republish, for example the first deploy from main.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Git ref to publish; defaults to the latest release tag
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+# One deploy at a time, and none cancelled halfway.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build the site
+    if: github.repository == 'balakmran/sterling'
+    runs-on: ubuntu-latest
+
+    steps:
+      # The release's tag, else the input, else the latest release: a manual run publishes a release.
+      - id: ref
+        name: Resolve the ref to publish
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_REF: ${{ inputs.ref }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$EVENT_NAME" = "release" ]; then
+            ref="$RELEASE_TAG"
+          elif [ -n "$INPUT_REF" ]; then
+            ref="$INPUT_REF"
+          else
+            ref=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          fi
+          echo "Publishing $ref"
+          echo "ref=$ref" >>"$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.ref.outputs.ref }}
+          persist-credentials: false
+
+      # Matches the Python that docs/requirements.txt is compiled for.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+
+      # No pip cache: Zensical advises against caching on CI for now.
+      - name: Install the site tooling
+        run: pip install --require-hashes -r docs/requirements.txt
+
+      # Strict, so a broken link or anchor fails the build instead of shipping.
+      - name: Build the site
+        run: zensical build --clean --strict
+
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: build/site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    if: github.repository == 'balakmran/sterling'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
