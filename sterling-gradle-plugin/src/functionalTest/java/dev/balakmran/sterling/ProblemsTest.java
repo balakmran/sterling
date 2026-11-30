@@ -118,6 +118,8 @@ class ProblemsTest {
     assertThat(fixture.read(PROBLEMS_REPORT).replace("\\\\", "/"))
         .contains(
             "\"name\":\"coverage-instruction\",\"displayName\":\"JaCoCo instruction coverage\"")
+        // The project's display name, so a multi-module report says which project fell short.
+        .contains("(below minimum 80%) in root project")
         .contains("\"name\":\"coverage-missed-instructions\"")
         .contains("src/main/java/app/Calc.java");
   }

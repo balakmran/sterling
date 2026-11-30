@@ -173,6 +173,7 @@ final class Coverage {
                           .getSourceDirectories());
               task.getRootDirectory()
                   .set(project.getIsolated().getRootProject().getProjectDirectory());
+              task.getProjectName().set(project.getDisplayName());
               task.getInstruction()
                   .set(Validation.percent(coverage.getInstruction(), "coverage.instruction"));
               task.getBranch().set(Validation.percent(coverage.getBranch(), "coverage.branch"));
@@ -211,6 +212,7 @@ final class Coverage {
               task.getProjectDirectory().set(project.getLayout().getProjectDirectory());
               task.getRootDirectory()
                   .set(project.getIsolated().getRootProject().getProjectDirectory());
+              task.getProjectName().set(project.getDisplayName());
               task.getNewCodeFrom().set(newCodeFrom);
               task.getInstruction()
                   .set(Validation.percent(coverage.getInstruction(), "coverage.instruction"));

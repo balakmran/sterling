@@ -87,6 +87,15 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
   public abstract Property<String> getNewCodeFrom();
 
   /**
+   * The project's display name, such as {@code project ':api'}, which the Problems API findings
+   * name so a multi-module report says which project fell short.
+   *
+   * @return the project's display name
+   */
+  @Internal
+  public abstract Property<String> getProjectName();
+
+  /**
    * The minimum instruction coverage of new code, in percent.
    *
    * @return the instruction threshold
@@ -160,7 +169,14 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
     ProblemReports.report(
         getObjects(),
         getLogger(),
-        findings(title, result, instruction, branch, instructionBelow, branchBelow, changed));
+        findings(
+            title + " in " + getProjectName().get(),
+            result,
+            instruction,
+            branch,
+            instructionBelow,
+            branchBelow,
+            changed));
     throw new GradleException(
         "Coverage of the lines changed since "
             + ref
