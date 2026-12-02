@@ -104,6 +104,8 @@ Install it for Copilot or Codex, and see what each skill does, in
 
 ## Where next
 
+- [A tour of Sterling](tour.md): one small project with a problem for each
+  tool, what the gate reports, and an agent fixing it.
 - [Adopting Sterling](adopting.md): a path for an existing codebase, a first
   reformat, multi-module builds, Spring Boot and git hooks.
 - [Migrating to Sterling](migrating.md): from Spring's NullAway snippet or a
