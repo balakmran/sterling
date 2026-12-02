@@ -23,6 +23,7 @@ exclude_docs = """
 nav = [
   { "Home" = "index.md" },
   { "Getting started" = [
+    { "A tour of Sterling" = "tour.md" },
     { "Adopting Sterling" = "adopting.md" },
     { "Migrating" = "migrating.md" },
     { "Upgrading" = "upgrading.md" },
