@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.5.0](https://github.com/balakmran/sterling/compare/v0.4.1...v0.5.0) (2026-12-03)
+
+
+### Features
+
+* acknowledge restrictive nullness annotations in unmarked code ([de9dccf](https://github.com/balakmran/sterling/commit/de9dccf70f86e857239a91a26274a3cb05528977))
+* nullAway.requireExplicitNullMarking and unmarked package details in stlInfo ([7fe8ef8](https://github.com/balakmran/sterling/commit/7fe8ef84dbef1f89c9c416c37705da5db962e3a7))
+* **skills:** add null-mark-packages skill ([eeacda5](https://github.com/balakmran/sterling/commit/eeacda521cfedea1fbd4c2fa36cd84c4e4f0f02b))
+
+
+### Bug Fixes
+
+* honour errorProne.enabled in source sets added after Sterling ([58e1c6e](https://github.com/balakmran/sterling/commit/58e1c6e60d030ec66621e1fa816bc29fe896eac8))
+* leave restrictive nullness annotations opt-in outside STRICT ([a5025fd](https://github.com/balakmran/sterling/commit/a5025fd5ad8dd8bd2a9438fd9d3058aa3b4fa1bb))
+* skip Spring AOT source sets in stlLint and stlFix ([c975298](https://github.com/balakmran/sterling/commit/c9752983b337a5bc85c558107ca8396de9ae2eb4))
+* turn off the Error Prone check that crashes on Lombok's @NonNull ([eee4757](https://github.com/balakmran/sterling/commit/eee47571fca1496fa1e2fd24a8afbf22894a7191))
+
 ## [0.4.1](https://github.com/balakmran/sterling/compare/v0.4.0...v0.4.1) (2026-11-30)
 
 
