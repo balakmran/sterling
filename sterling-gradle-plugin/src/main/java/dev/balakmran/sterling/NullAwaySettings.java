@@ -9,12 +9,6 @@ import org.gradle.api.provider.Property;
  * a time by annotating that package's {@code package-info.java}. It reads JSpecify's annotations;
  * Sterling adds {@code org.jspecify:jspecify} to every source set's compile-only configuration
  * while NullAway is on.
- *
- * <p>In every profile, {@code @NullMarked} code also respects an explicit {@code @Nullable} or
- * {@code @NonNull} on unmarked code, such as a sibling package that isn't marked yet or a
- * third-party jar ({@code NullAway:AcknowledgeRestrictiveAnnotations}). That can add findings; a
- * project turns it off with {@code options.errorprone.option(...)}, unless {@link
- * #getJspecifyMode()} is on, which turns it on regardless.
  */
 public abstract class NullAwaySettings {
   /** Creates the settings. Gradle instantiates this class for the {@code sterling} extension. */

@@ -66,9 +66,9 @@ Run `scripts/findings.sh` after `scripts/outcomes.sh stlLint --continue`; each
   package marks its tests too. A test that dereferences a `@Nullable` result
   checks it first (`assertThat(x).isNotNull()` counts, as does
   `Objects.requireNonNull(x)`). Change nothing else about the test.
-- A call into a library or an unmarked package that returns null: with
-  `AcknowledgeRestrictiveAnnotations` NullAway already honours a `@Nullable`
-  there, so check the value.
+- A call into a library or an unmarked package that returns null: NullAway
+  reports it only in JSpecify mode (`STRICT`) or with
+  `AcknowledgeRestrictiveAnnotations`. Check the value.
 
 Suppress only for a finding that is wrong (the cases in `docs/nullaway.md`
 of the Sterling repository, "NullAway with Spring": a field set by

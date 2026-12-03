@@ -89,7 +89,6 @@ compilation:
 | `NullAway:OnlyNullMarked` | `true` | Checks only `@NullMarked` code |
 | `NullAway:CheckContracts` | `true` | Checks that a method's body keeps its `@Contract` when the contract ends in `!null`, such as `!null -> !null`; NullAway doesn't verify `-> fail` |
 | `NullAway:HandleTestAssertionLibraries` | `true` | Treats AssertJ's and JUnit's assertions, such as `assertThat(x).isNotNull()`, as null checks |
-| `NullAway:AcknowledgeRestrictiveAnnotations` | `true` | Respects an explicit `@Nullable` or `@NonNull` on code that isn't `@NullMarked`, such as a sibling package or a third-party jar |
 | `NullAway:JSpecifyMode` | `true` when `nullAway.jspecifyMode` is on | See [above](#nullaway) |
 
 Spring's `CustomContractAnnotations=org.springframework.lang.Contract` isn't
@@ -97,14 +96,6 @@ needed: NullAway honours any annotation named `Contract`, so after
 `Assert.notNull(x, "...")` it knows `x` isn't null, and AssertJ's own
 contracts work the same way. `CheckContracts` can report findings in code
 that compiled before; it reports only in `@NullMarked` code.
-
-`AcknowledgeRestrictiveAnnotations` can add findings the same way. NullAway
-treats code that isn't `@NullMarked` as unannotated, so without the option a
-`@Nullable` return from a package you haven't marked yet, or from a library,
-is ignored and `@NullMarked` code can dereference it. With it, that code has
-to check the value first (or the other package gets marked). `STRICT` has
-always had it, because JSpecify mode turns it on whatever the option says;
-since 0.5.0 `LENIENT` and `STANDARD` do too, so the step to `STRICT` is smaller.
 
 To change one of these, set it on the compilation. A project's own option
 wins over Sterling's:
@@ -117,8 +108,12 @@ tasks.withType<JavaCompile>().configureEach {
 }
 ```
 
-The same turns `NullAway:AcknowledgeRestrictiveAnnotations` off, except with
-`nullAway.jspecifyMode` on, where it stays on.
+NullAway ignores an explicit `@Nullable` on code that isn't `@NullMarked`, such
+as a package you haven't marked yet or a library. To respect it, set
+`NullAway:AcknowledgeRestrictiveAnnotations` to `"true"` the same way. It's off
+on `LENIENT` and `STANDARD` because libraries often declare `@Nullable` on
+results that can't be null where you call them; with `nullAway.jspecifyMode` on,
+as in `STRICT`, it's always on.
 
 JSpecify mode needs javac to keep type annotations on compiled classes: JDK
 22 or later, or JDK 21.0.8+ with `-XDaddTypeAnnotationsToSymbol=true`, which

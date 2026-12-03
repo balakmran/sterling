@@ -313,27 +313,36 @@ class NullAwayTest {
   }
 
   @Test
-  void nullMarkedCodeRespectsNullableOnAnUnmarkedSiblingPackageUnderStandard() {
-    BuildResult result = unmarkedSibling("").buildAndFail("compileJava");
+  void nullableOnAnUnmarkedSiblingPackageIsIgnoredUnderStandard() {
+    BuildResult result = unmarkedSibling("").build("compileJava");
+
+    assertThat(outcome(result, COMPILE)).isEqualTo(TaskOutcome.SUCCESS);
+  }
+
+  @Test
+  void strictRespectsNullableOnAnUnmarkedSiblingPackage() {
+    BuildResult result =
+        unmarkedSibling("").buildAndFail("compileJava", "-Psterling.profile=strict");
 
     assertThat(outcome(result, COMPILE)).isEqualTo(TaskOutcome.FAILED);
     assertThat(result.getOutput()).contains("[NullAway]");
   }
 
   @Test
-  void aProjectCanTurnRestrictiveAnnotationsOffUnderStandard() {
+  void aProjectCanTurnRestrictiveAnnotationsOnUnderStandard() {
     BuildResult result =
         unmarkedSibling(
                 """
                 tasks.withType<JavaCompile>().configureEach {
                     (options as ExtensionAware).extensions
                         .getByType<net.ltgt.gradle.errorprone.ErrorProneOptions>()
-                        .option("NullAway:AcknowledgeRestrictiveAnnotations", "false")
+                        .option("NullAway:AcknowledgeRestrictiveAnnotations", "true")
                 }
                 """)
-            .build("compileJava");
+            .buildAndFail("compileJava");
 
-    assertThat(outcome(result, COMPILE)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(outcome(result, COMPILE)).isEqualTo(TaskOutcome.FAILED);
+    assertThat(result.getOutput()).contains("[NullAway]");
   }
 
   private static final String SPRING_BOOT = "4.1.2";
