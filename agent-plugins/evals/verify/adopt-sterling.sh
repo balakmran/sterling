@@ -47,7 +47,15 @@ hook_ok=false
 for f in .pre-commit-config.yaml .husky/pre-commit lefthook.yml; do
   [[ -f "$f" ]] && grep -q stlFmtCheck "$f" && hook_ok=true
 done
-check "a pre-commit hook runs stlFmtCheck" $hook_ok
+# Headless Claude Code sometimes refuses to write this file. Only its own error counts, read from
+# tool results: an agent that never tried still fails.
+refused='requested permissions to edit [^ ]*/\.pre-commit-config\.yaml which is a sensitive file'
+if ! $hook_ok &&
+  grep -qE "$refused" < <(grep '"type":"user"' "$project/../transcript.jsonl" 2>/dev/null); then
+  echo "skip: a pre-commit hook runs stlFmtCheck (Claude Code refused to write the file)"
+else
+  check "a pre-commit hook runs stlFmtCheck" $hook_ok
+fi
 
 if [[ "$fixture" == greenfield ]]; then
   check "stlFmtCheck succeeds" ./gradlew --console=plain -q stlFmtCheck
