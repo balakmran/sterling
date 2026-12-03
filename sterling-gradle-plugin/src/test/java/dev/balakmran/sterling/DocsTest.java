@@ -98,8 +98,8 @@ class DocsTest {
     }
 
     assertThat(checked).isNotEmpty();
-    // Guide pages are linked as site URLs, never as repository paths.
-    assertThat(readme).doesNotContain("](docs/");
+    // Guide pages are linked as site URLs, never as repository paths; images are repository paths.
+    assertThat(readme).doesNotContainPattern("\\]\\(docs/(?!assets/)");
   }
 
   @Test

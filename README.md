@@ -1,5 +1,7 @@
 # Sterling
 
+![Sterling: one code-quality gate for Java. Gradle plugin.](docs/assets/banner.png)
+
 [![Gradle Plugin Portal](https://img.shields.io/gradle-plugin-portal/v/dev.balakmran.sterling)](https://plugins.gradle.org/plugin/dev.balakmran.sterling)
 [![CI](https://github.com/balakmran/sterling/actions/workflows/ci.yml/badge.svg?event=pull_request)](https://github.com/balakmran/sterling/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)

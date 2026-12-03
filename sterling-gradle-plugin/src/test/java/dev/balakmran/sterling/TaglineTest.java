@@ -51,12 +51,12 @@ class TaglineTest {
     assertThat(text).startsWith(DESCRIPTION);
   }
 
-  // The first line after the "# Sterling" title that's neither blank nor a badge.
+  // The first line after the "# Sterling" title that's neither blank, an image nor a badge.
   private static String lineAfterTitle(Path file) {
     return read(file)
         .lines()
         .skip(1)
-        .filter(line -> !line.isBlank() && !line.startsWith("[!["))
+        .filter(line -> !line.isBlank() && !line.startsWith("![") && !line.startsWith("[!["))
         .findFirst()
         .orElse("");
   }
