@@ -30,7 +30,7 @@ run `./gradlew build`, and fix or disable what newly fails.
   ```
 
   With `nullAway.jspecifyMode` on it stays on whatever the option says. See
-  [NullAway with Spring](tools.md#nullaway-with-spring).
+  [NullAway with Spring](nullaway.md#nullaway-with-spring).
 
 **Behaviour changes.**
 
@@ -41,7 +41,7 @@ run `./gradlew build`, and fix or disable what newly fails.
   Sterling now sets Spotless's Java target on these projects, so a
   hand-written `src/aot/java` isn't formatted. A `target(...)` in your build
   script still wins; one set before Sterling is applied, as in a convention
-  plugin, is replaced (see [Spring Boot AOT](tools.md#spring-boot-aot)).
+  plugin, is replaced (see [Spring Boot AOT](error-prone.md#spring-boot-aot)).
 - **`stlInfo` counts a `@NullUnmarked` package as unmarked.** In a
   `@NullMarked` module, such a package was counted as marked; it's now counted
   apart, as in `5 of 7 main packages @NullMarked, 2 @NullUnmarked`, which is
@@ -55,19 +55,19 @@ run `./gradlew build`, and fix or disable what newly fails.
 - `nullAway.requireExplicitNullMarking` fails the build when a class in `main`
   is in a package that is neither `@NullMarked` nor `@NullUnmarked`. It's off in
   every profile; turn it on once every package is marked (see
-  [Locking `main`](tools.md#locking-main-with-requireexplicitnullmarking) and
+  [Locking `main`](nullaway.md#locking-main-with-requireexplicitnullmarking) and
   [Adopting](adopting.md#a-path-for-an-existing-codebase)). It replaces a
   hand-written `RequireExplicitNullMarking` severity (see
   [Migrating](migrating.md#from-springs-nullaway-snippet)). Error Prone checks
   generated code outside `build/generated`, and OpenAPI Generator's Gradle plugin
   writes to `build/generate-resources/main` by default, so before you turn
   the setting on,
-  [point its `outputDir` under `build/generated`](tools.md#generated-code-outside-buildgenerated).
+  [point its `outputDir` under `build/generated`](error-prone.md#generated-code-outside-buildgenerated).
 
 ## 0.3.0 to 0.4.0
 
 **`format.ratchetFrom` now also sets the coverage base.** A project that sets it gets
-[new-code coverage](tools.md#new-code-coverage): `stlCov` applies `coverage.instruction`
+[new-code coverage](coverage.md#new-code-coverage): `stlCov` applies `coverage.instruction`
 and `coverage.branch` to the lines changed since the merge base with that reference,
 not to the whole project, and names each uncovered line. Where the reference is
 missing, or a shallow clone doesn't reach the merge base, `stlCov` fails where it
@@ -92,7 +92,7 @@ sterling {
 **New, and optional:**
 
 - `coverage.newCodeFrom` holds new code to the thresholds without tuning them to
-  the codebase as it is (see [New-code coverage](tools.md#new-code-coverage)).
+  the codebase as it is (see [New-code coverage](coverage.md#new-code-coverage)).
 - Sterling warns when it finds the Kotlin JVM plugin or an Android plugin, and
   `stlInfo` lists it under `Not supported` (`unsupportedPlugins` in the JSON).
 - Sterling works in a multi-module build with Isolated Projects on (Gradle 9.7 and
@@ -148,10 +148,10 @@ JaCoCo are unchanged.
 
 **New, and optional:**
 
-- [`stlFix`](tools.md#fixing-with-stlfix) applies Error Prone's fixes, such as
+- [`stlFix`](error-prone.md#fixing-with-stlfix) applies Error Prone's fixes, such as
   moving `@Nullable` after the modifiers, then formats; `errorProne.patchChecks`
   chooses the checks.
-- `spotbugs.baselineFile` takes a [baseline](tools.md#spotbugs-baseline), so only
+- `spotbugs.baselineFile` takes a [baseline](spotbugs.md#spotbugs-baseline), so only
   new SpotBugs findings fail.
 - NullAway's JSpecify annotations are now on every source set's compile classpath,
   not only `main` and `test`.
@@ -173,7 +173,7 @@ makes AssertJ's and JUnit's assertions count as null checks, so it removes
 findings in tests. Remove your own copies of either option, and of
 `NullAway:CustomContractAnnotations`, which NullAway doesn't need for any
 annotation named `Contract`. To keep one off, set it on the compilation
-(see [NullAway with Spring](tools.md#nullaway-with-spring)).
+(see [NullAway with Spring](nullaway.md#nullaway-with-spring)).
 
 **Coverage numbers change.** `stlCov` now counts every `Test` task, such as an
 `integrationTest` suite, and leaves out classes compiled from generated

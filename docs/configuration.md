@@ -32,10 +32,10 @@ own in the `sterling { }` block.
 - `STRICT`'s `warningsAsErrors` adds `-Werror`, which also fails on javac's own
   warnings, such as `[removal]`.
 - NullAway is on in every profile because it does nothing until a package
-  opts in (see [Null checking](tools.md#null-checking-with-nullaway)). Its
+  opts in (see [Null checking](nullaway.md)). Its
   JSpecify mode is on only in `STRICT`. `requireExplicitNullMarking` is off in
   all three, because turning it on fails every class in a package that isn't
-  marked yet (see [Locking `main`](tools.md#locking-main-with-requireexplicitnullmarking)).
+  marked yet (see [Locking `main`](nullaway.md#locking-main-with-requireexplicitnullmarking)).
 - SpotBugs reports medium- and high-confidence findings, SpotBugs' own
   default, and only high-confidence ones under `LENIENT`. No profile reports
   low-confidence findings: on Spring code they're mostly noise, such as a

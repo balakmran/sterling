@@ -461,7 +461,7 @@ That's expected, and none of them has to block anyone on day one.
    by hand, or `disable(...)` a check by name while you work through it.
 4. **Switch to `STANDARD`.** Remove the property. Set
    `coverage.newCodeFrom = "origin/main"` so the thresholds apply to new code
-   only, and take a [SpotBugs baseline](tools.md#spotbugs-baseline) so only new
+   only, and take a [SpotBugs baseline](spotbugs.md#spotbugs-baseline) so only new
    findings fail.
 5. **Mark packages `@NullMarked`, a few at a time,** leaf packages first, and
    fix what NullAway reports. `stlInfo` counts how far you've got.

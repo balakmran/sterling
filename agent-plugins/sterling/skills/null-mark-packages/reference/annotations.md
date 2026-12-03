@@ -70,7 +70,7 @@ Run `scripts/findings.sh` after `scripts/outcomes.sh stlLint --continue`; each
   `AcknowledgeRestrictiveAnnotations` NullAway already honours a `@Nullable`
   there, so check the value.
 
-Suppress only for a finding that is wrong (the cases in `docs/tools.md`
+Suppress only for a finding that is wrong (the cases in `docs/nullaway.md`
 of the Sterling repository, "NullAway with Spring": a field set by
 `afterPropertiesSet()`, a lambda, reflection, a map key known to be present),
 with `@SuppressWarnings("NullAway")` or `"NullAway.Init"` on the smallest scope
