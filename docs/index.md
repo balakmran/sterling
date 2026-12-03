@@ -4,6 +4,17 @@
 
 One code-quality gate for Java 21+ Gradle builds: google-java-format, Error Prone, NullAway with JSpecify, SpotBugs and JaCoCo, at versions tested together, run by stlCheck and tuned by one profile.
 
+<!-- x-release-please-start-version -->
+```kotlin
+plugins {
+    java
+    id("dev.balakmran.sterling") version "0.4.1"
+}
+
+repositories { mavenCentral() }
+```
+<!-- x-release-please-end -->
+
 Apply one plugin, and `./gradlew build` checks formatting, finds bugs and
 possible `NullPointerException`s at compile time, scans the bytecode, and
 enforces test coverage:
@@ -59,18 +70,7 @@ all five.
 
 ## Installation
 
-<!-- x-release-please-start-version -->
-```kotlin
-plugins {
-    java
-    id("dev.balakmran.sterling") version "0.4.1"
-}
-
-repositories { mavenCentral() }
-```
-<!-- x-release-please-end -->
-
-That's all most projects need. With the default `STANDARD` profile,
+The plugin block at the top of this page is all most projects need. With the default `STANDARD` profile,
 `./gradlew build` now runs the whole gate. Sterling never applies `java` for
 you, and works whether it's applied before or after it. In a project without
 `java`, the tools stay off and the `stl*` tasks have nothing to run. In a
