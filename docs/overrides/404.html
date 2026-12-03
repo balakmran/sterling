@@ -1,0 +1,18 @@
+{% extends "main.html" %}
+
+{% block htmltitle %}
+  <title>Page not found - {{ config.site_name }}</title>
+{% endblock %}
+
+{# Served for any missing URL, at any depth, so every link is absolute. #}
+{% block content %}
+  <h1>Page not found</h1>
+  <p>There's no page at this address. It may have moved: search for it, or start from one of these.</p>
+  <ul>
+    <li><a href="{{ base_url }}/">Home</a>: what Sterling is, and how to install it</li>
+    <li><a href="{{ base_url }}/tour/">A tour of Sterling</a>: the gate on a small Java service</li>
+    <li><a href="{{ base_url }}/adopting/">Adopting Sterling</a>: adding it to an existing codebase</li>
+    <li><a href="{{ base_url }}/configuration/">Configuration</a>: every setting and its default</li>
+    <li><a href="{{ base_url }}/tools/">Versions and reports</a>: the tools Sterling runs, and reading their output</li>
+  </ul>
+{% endblock %}
