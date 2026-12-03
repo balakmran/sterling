@@ -34,6 +34,12 @@ final class ErrorProne {
    */
   static final String GENERATED_PATHS = ".*[/\\\\]build[/\\\\]generated[/\\\\].*";
 
+  /**
+   * A check that only suggests text blocks, and throws on the string literals in the null checks
+   * Lombok generates for {@code @NonNull}, failing the compilation (google/error-prone#4918).
+   */
+  static final String LOMBOK_CRASH = "StringConcatToTextBlock";
+
   /** The checks {@code stlFix} patches unless {@code errorProne.patchChecks} says otherwise. */
   static final List<String> DEFAULT_PATCH_CHECKS =
       List.of(
@@ -90,7 +96,9 @@ final class ErrorProne {
           options.getDisableWarningsInGeneratedCode().convention(true);
           options.getExcludedPaths().convention(GENERATED_PATHS);
           options.getAllErrorsAsWarnings().convention(settings.getErrorsAsWarnings());
-          // NullAway first, so errorProne.disable("NullAway") can still turn it off.
+          // First, so a project's own severity for the check still wins.
+          options.getChecks().put(LOMBOK_CRASH, CheckSeverity.OFF);
+          // NullAway next, so errorProne.disable("NullAway") can still turn it off.
           options.getChecks().putAll(NullAway.checks(nullAway, settings.getErrorsAsWarnings()));
           if (compile.getName().equals(mainCompile)) {
             options.getChecks().putAll(requireExplicitNullMarking);
