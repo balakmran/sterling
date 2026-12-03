@@ -122,4 +122,49 @@ class LombokTest {
 
     assertThat(outcome(result, ":jacocoTestCoverageVerification")).isEqualTo(TaskOutcome.FAILED);
   }
+
+  @Test
+  void aNonNullParameterCompiles() {
+    BuildResult result = nonNullParameter().build("stlLint");
+
+    assertThat(outcome(result, ":compileJava")).isEqualTo(TaskOutcome.SUCCESS);
+  }
+
+  @Test
+  void aProjectCanTurnTheCrashingCheckBackOn() {
+    Fixture fixture = nonNullParameter();
+    fixture.file(
+        "build.gradle.kts",
+        "import net.ltgt.gradle.errorprone.errorprone\n\n"
+            + fixture.read("build.gradle.kts")
+            + """
+
+            tasks.withType<JavaCompile>().configureEach {
+                options.errorprone.warn("StringConcatToTextBlock")
+            }
+            """);
+
+    BuildResult result = fixture.buildAndFail("stlLint");
+
+    assertThat(outcome(result, ":compileJava")).isEqualTo(TaskOutcome.FAILED);
+    assertThat(result.getOutput()).contains("BugPattern: StringConcatToTextBlock");
+  }
+
+  /** A null check Lombok generates, which crashes Error Prone's StringConcatToTextBlock. */
+  private Fixture nonNullParameter() {
+    return lombokProject()
+        .file(
+            "src/main/java/app/Container.java",
+            """
+            package app;
+
+            import lombok.NonNull;
+
+            public class Container extends Thread {
+              public Container(@NonNull String dockerImageName) {
+                super(dockerImageName);
+              }
+            }
+            """);
+  }
 }

@@ -42,6 +42,10 @@ run `./gradlew build`, and fix or disable what newly fails.
   hand-written `src/aot/java` isn't formatted. A `target(...)` in your build
   script still wins; one set before Sterling is applied, as in a convention
   plugin, is replaced (see [Spring Boot AOT](error-prone.md#spring-boot-aot)).
+- **Error Prone's `StringConcatToTextBlock` is off,** because it crashes on
+  Lombok's `@NonNull` (see [Lombok](error-prone.md#lombok)). A project that
+  overrides Error Prone with a version older than 2.37.0 needs
+  `options.errorprone.ignoreUnknownCheckNames = true`.
 - **`stlInfo` counts a `@NullUnmarked` package as unmarked.** In a
   `@NullMarked` module, such a package was counted as marked; it's now counted
   apart, as in `5 of 7 main packages @NullMarked, 2 @NullUnmarked`, which is

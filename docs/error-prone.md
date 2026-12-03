@@ -28,6 +28,24 @@ Do the same in any task of type `GenerateTask` you register yourself. Formatting
 SpotBugs and coverage then leave that code alone too. Annotation processors,
 such as MapStruct, already write to `build/generated`.
 
+## Lombok
+
+Sterling turns `StringConcatToTextBlock` off. It suggests text blocks, and
+[crashes on the null checks](https://github.com/google/error-prone/issues/4918)
+Lombok generates for `@NonNull`, which fails the compilation in every profile.
+To turn it back on in a project without Lombok:
+
+```kotlin
+import net.ltgt.gradle.errorprone.errorprone
+
+tasks.withType<JavaCompile>().configureEach {
+    options.errorprone.warn("StringConcatToTextBlock")
+}
+```
+
+The check arrived in Error Prone 2.37.0. A project that overrides Error Prone
+with an older version also needs `options.errorprone.ignoreUnknownCheckNames = true`.
+
 ## Spring Boot AOT
 
 With the `org.springframework.boot.aot` plugin applied, `stlLint` and `stlFix`
