@@ -118,8 +118,7 @@ Install it for Copilot or Codex, and see what each skill does, in
 - [The tools](tools.md): pinned versions and notes on each tool.
 - [Using Sterling with a coding agent](agents.md): the agent plugin, for
   Claude Code, GitHub Copilot and Codex.
-- [Sterling in CI](ci.md), [IDE setup](ide.md) and
-  [Sterling in plain Gradle](plain-gradle.md).
+- [Sterling in plain Gradle](plain-gradle.md).
 - [Compatibility](compatibility.md) and [Upgrading Sterling](upgrading.md).
 
 The [roadmap](https://github.com/balakmran/sterling/blob/main/ROADMAP.md), [changelog](https://github.com/balakmran/sterling/blob/main/CHANGELOG.md),

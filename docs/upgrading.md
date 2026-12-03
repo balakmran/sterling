@@ -92,8 +92,7 @@ sterling {
 **New, and optional:**
 
 - `coverage.newCodeFrom` holds new code to the thresholds without tuning them to
-  the codebase as it is (see [New-code coverage](tools.md#new-code-coverage) and
-  [the pull request recipe](ci.md#new-code-coverage-on-pull-requests)).
+  the codebase as it is (see [New-code coverage](tools.md#new-code-coverage)).
 - Sterling warns when it finds the Kotlin JVM plugin or an Android plugin, and
   `stlInfo` lists it under `Not supported` (`unsupportedPlugins` in the JSON).
 - Sterling works in a multi-module build with Isolated Projects on (Gradle 9.7 and
@@ -158,9 +157,9 @@ JaCoCo are unchanged.
   not only `main` and `test`.
 - `stlInfo` shows how many main packages are `@NullMarked`.
 - SpotBugs findings and coverage shortfalls also appear in Gradle's problems
-  report, and [a GitHub Actions problem matcher](ci.md) annotates pull requests.
-- New pages: [Sterling in CI](ci.md), [Sterling in plain Gradle](plain-gradle.md),
-  [Compatibility](compatibility.md) and [IDE setup](ide.md).
+  report, and [a GitHub Actions problem matcher](tools.md#reading-sterlings-output) annotates pull requests.
+- New pages: [Sterling in plain Gradle](plain-gradle.md) and
+  [Compatibility](compatibility.md).
 
 ## 0.1.0 to 0.2.0
 

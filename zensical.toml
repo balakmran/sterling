@@ -37,8 +37,6 @@ nav = [
     { "Compatibility" = "compatibility.md" },
   ] },
   { "Guides" = [
-    { "Sterling in CI" = "ci.md" },
-    { "IDE setup" = "ide.md" },
     { "Coding agents" = "agents.md" },
     { "Sterling in plain Gradle" = "plain-gradle.md" },
   ] },
@@ -55,10 +53,8 @@ home_title = "Sterling: code-quality gate for Java Gradle builds"
 [project.extra.descriptions]
 adopting = "Add Sterling to an existing Java codebase one pull request at a time: the first reformat, multi-module builds, Spring Boot and git hooks."
 agents = "Use Sterling with Claude Code, GitHub Copilot or Codex: an agent plugin that adopts Sterling, fixes its findings and upgrades it."
-ci = "Run Sterling in CI and turn its findings into annotations on the pull request."
 compatibility = "The tool, Gradle and Java versions each Sterling release was tested with, and what isn't supported."
 configuration = "Every Sterling setting, its default in the LENIENT, STANDARD and STRICT profiles, and how to change it."
-ide = "Set up your IDE so it formats Java the way Sterling does and runs Error Prone and NullAway when you build."
 index = "A code-quality gate for Java 21+ Gradle builds: formatting, compile-time bug and null checks, SpotBugs and test coverage, from one plugin."
 migrating = "Move to Sterling from Spring's NullAway snippet or a hand-written build-logic, and see which build lines to remove."
 plain-gradle = "The plain Gradle build scripts behind Sterling, to copy if you outgrow it or want to override one piece."

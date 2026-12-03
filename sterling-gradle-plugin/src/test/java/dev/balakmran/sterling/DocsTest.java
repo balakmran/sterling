@@ -73,10 +73,8 @@ class DocsTest {
         .contains("(" + SITE + "tasks/)")
         .contains("(" + SITE + "tools/)")
         .contains("(" + SITE + "agents/)")
-        .contains("(" + SITE + "ci/)")
         .contains("(" + SITE + "plain-gradle/)")
-        .contains("(" + SITE + "compatibility/)")
-        .contains("(" + SITE + "ide/)");
+        .contains("(" + SITE + "compatibility/)");
     assertThat(guide("sterling-problem-matcher.json")).contains("\"problemMatcher\"");
   }
 
