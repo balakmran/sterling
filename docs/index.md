@@ -112,14 +112,17 @@ Install it for Copilot or Codex, and see what each skill does, in
   reformat, multi-module builds, Spring Boot and git hooks.
 - [Migrating to Sterling](migrating.md): from Spring's NullAway snippet or a
   hand-written `build-logic`.
+- [Using Sterling with a coding agent](agents.md): the agent plugin, for
+  Claude Code, GitHub Copilot and Codex.
+- [Versions and reports](tools.md): pinned versions, console output and
+  suppressing a finding, with a page each for [formatting](formatting.md),
+  [Error Prone](error-prone.md), [NullAway](nullaway.md),
+  [SpotBugs](spotbugs.md) and [coverage](coverage.md).
 - [Configuring Sterling](configuration.md): profiles, the `sterling { }`
   block and every setting.
 - [Tasks](tasks.md): what each `stl*` task does, and what `stlInfo` prints.
-- [The tools](tools.md): pinned versions and notes on each tool.
-- [Using Sterling with a coding agent](agents.md): the agent plugin, for
-  Claude Code, GitHub Copilot and Codex.
-- [Sterling in plain Gradle](plain-gradle.md).
-- [Compatibility](compatibility.md) and [Upgrading Sterling](upgrading.md).
+- [Compatibility](compatibility.md), [Upgrading Sterling](upgrading.md) and
+  [Sterling in plain Gradle](plain-gradle.md).
 
 The [roadmap](https://github.com/balakmran/sterling/blob/main/ROADMAP.md), [changelog](https://github.com/balakmran/sterling/blob/main/CHANGELOG.md),
 [security policy](https://github.com/balakmran/sterling/blob/main/SECURITY.md) and

@@ -100,7 +100,7 @@ More in the guide:
 - **Spring Boot:** apply Sterling next to the Spring Boot plugin; see
   [Spring Boot](https://balakmran.github.io/sterling/adopting/#spring-boot).
 - **Brownfield coverage:** hold new code to the threshold with
-  `coverage.newCodeFrom`; see [New-code coverage](https://balakmran.github.io/sterling/tools/#new-code-coverage).
+  `coverage.newCodeFrom`; see [New-code coverage](https://balakmran.github.io/sterling/coverage/#new-code-coverage).
 - **Multi-module builds:** apply Sterling from a convention plugin; see
   [the recipe](https://balakmran.github.io/sterling/adopting/#multi-module-builds).
 - **Coding agents:** an agent plugin adds Sterling, fixes what the gate finds
@@ -108,23 +108,29 @@ More in the guide:
 
 ## Documentation
 
+- [A tour of Sterling](https://balakmran.github.io/sterling/tour/): the gate on a small Java service, tool by tool.
 - [Adopting Sterling](https://balakmran.github.io/sterling/adopting/): a first reformat, multi-module
   builds, Spring Boot, git hooks, unreleased builds.
 - [Migrating to Sterling](https://balakmran.github.io/sterling/migrating/): from Spring's NullAway
   snippet or a hand-written `build-logic`.
-- [Upgrading Sterling](https://balakmran.github.io/sterling/upgrading/): what each release changes.
+- [Using Sterling with a coding agent](https://balakmran.github.io/sterling/agents/): the agent plugin for
+  Claude Code, GitHub Copilot and Codex.
+- [Versions and reports](https://balakmran.github.io/sterling/tools/): pinned versions, what an upgrade
+  can change, console output and suppressing a finding. Each tool has its own page:
+  [Formatting](https://balakmran.github.io/sterling/formatting/),
+  [Error Prone](https://balakmran.github.io/sterling/error-prone/),
+  [NullAway](https://balakmran.github.io/sterling/nullaway/),
+  [SpotBugs](https://balakmran.github.io/sterling/spotbugs/) and
+  [Coverage](https://balakmran.github.io/sterling/coverage/).
 - [Configuring Sterling](https://balakmran.github.io/sterling/configuration/): profiles, the
   `sterling { }` block, every setting, and the tools' own DSLs.
 - [Tasks](https://balakmran.github.io/sterling/tasks/): what each `stl*` task does, and what `stlInfo`
   prints.
-- [The tools](https://balakmran.github.io/sterling/tools/): pinned versions, what an upgrade can
-  change, and notes on each tool.
-- [Sterling in plain Gradle](https://balakmran.github.io/sterling/plain-gradle/): what Sterling
-  configures, as build scripts you can copy.
 - [Compatibility](https://balakmran.github.io/sterling/compatibility/): the Gradle, Java and tool
   versions each release was tested with.
-- [Using Sterling with a coding agent](https://balakmran.github.io/sterling/agents/): the agent plugin for
-  Claude Code, GitHub Copilot and Codex.
+- [Upgrading Sterling](https://balakmran.github.io/sterling/upgrading/): what each release changes.
+- [Sterling in plain Gradle](https://balakmran.github.io/sterling/plain-gradle/): what Sterling
+  configures, as build scripts you can copy.
 - [Security policy](SECURITY.md).
 - [Roadmap](ROADMAP.md) and [changelog](CHANGELOG.md).
 - [Contributing](CONTRIBUTING.md): building and testing Sterling.

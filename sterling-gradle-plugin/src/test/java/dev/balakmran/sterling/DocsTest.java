@@ -72,6 +72,11 @@ class DocsTest {
         .contains("(" + SITE + "configuration/)")
         .contains("(" + SITE + "tasks/)")
         .contains("(" + SITE + "tools/)")
+        .contains("(" + SITE + "formatting/)")
+        .contains("(" + SITE + "error-prone/)")
+        .contains("(" + SITE + "nullaway/)")
+        .contains("(" + SITE + "spotbugs/)")
+        .contains("(" + SITE + "coverage/)")
         .contains("(" + SITE + "agents/)")
         .contains("(" + SITE + "plain-gradle/)")
         .contains("(" + SITE + "compatibility/)");

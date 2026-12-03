@@ -1,0 +1,119 @@
+# Coverage
+
+Coverage is measured on every `Test` task in the project: `test`, and any
+JVM test suite such as `integrationTest`. `stlCov` runs them all, then
+`jacocoTestReport` writes HTML and XML reports from their combined execution
+data and `stlCov` checks them against the thresholds. To count only some of
+them, name them in `coverage.testTasks`; the others run without the JaCoCo
+agent. With coverage off, no test task gets the agent at all.
+
+## What is left out
+
+Classes compiled from generated sources are always left out of the report
+and the verification: the same classes SpotBugs skips, from source
+directories under `build/generated` (OpenAPI generators and the like) and
+annotation processors' output (MapStruct and others), each with its nested
+classes. `stlGeneratedClasses` lists them in
+`build/sterling/generated-classes.txt`. There's no setting for this: JaCoCo
+can't filter by source path, and the `@Generated` those generators add
+(`javax` or `jakarta`) is kept only in source, where JaCoCo can't see it.
+
+With the `org.springframework.boot` plugin applied, the application's main
+class is left out too, with its nested classes: the class Spring Boot's
+`resolveMainClassName` finds, or the one `springBoot { mainClass }` names.
+Tests rarely run its `main` method, and every Boot service used to need an
+exclude for it.
+
+JaCoCo itself ignores classes and methods annotated with any annotation whose
+name contains `Generated` and that's kept in the class file, such as one of
+your own. It's Java's equivalent of `# pragma: no cover`. For generated code
+that lives somewhere else, use `coverage.excludes`.
+
+`coverage.excludes` patterns match class files under the classes directory,
+such as `com/example/Legacy*`. End them with `*`: nested and anonymous
+classes compile to their own files, like `Legacy$1.class`, which
+`com/example/Legacy.class` alone would miss.
+
+## Lombok
+
+Lombok 1.18.34 and later mark the code they write with
+`@lombok.Generated`, so getters, `equals`, builders and the rest don't count
+against coverage. Error Prone skips its warnings in that code, and NullAway
+relies on the annotation to leave Lombok's code unchecked, so don't turn it
+off with `lombok.addLombokGeneratedAnnotation = false`. On an older Lombok,
+turn it on in a `lombok.config` at the project root:
+
+```properties
+config.stopBubbling = true
+lombok.addLombokGeneratedAnnotation = true
+```
+
+NullAway's Lombok support is best effort: `@Builder`, `@Data`, `@Value` and
+`@Builder.Default` on a `@Nullable` field work in `@NullMarked` code.
+
+## New-code coverage
+
+A service at 35% coverage can't pass an 80% threshold, and lowering the
+threshold to 35% lets new code in untested. Set `coverage.newCodeFrom` to a git
+reference and `stlCov` measures only the lines changed since it, against the same
+`coverage.instruction` and `coverage.branch` thresholds:
+
+```kotlin
+sterling {
+    coverage {
+        newCodeFrom = "origin/main"
+    }
+}
+```
+
+CI can pass the pull request's base without a script change:
+`-Psterling.coverage.newCodeFrom=origin/main`.
+The setting defaults to that property, and then to
+[`format.ratchetFrom`](configuration.md#settings), so a project that ratchets
+formatting from a branch measures new code from the same one. A value in the
+build script wins over both.
+
+- **Which lines are new.** The lines on the new side of a diff from the merge base
+  of the reference and `HEAD` to the working tree. That counts commits on this
+  branch, uncommitted edits and files git doesn't track yet, and leaves out files
+  `.gitignore` names (even ones already tracked) and whatever the reference's branch
+  gained after the branch point. A renamed file counts only the lines edited in it,
+  committed or not. A line that differs only in its line ending or trailing blanks
+  isn't changed, so a Windows checkout that writes CRLF isn't all new.
+- **Beside `format.ratchetFrom`.** Both start from the merge base of the reference
+  and `HEAD` and look at the working tree, but Spotless's ratchet judges whole files
+  (a renamed file is all new), counts tracked files `.gitignore` names, and quietly
+  uses the reference's own tree when a shallow clone has no merge base. New-code
+  coverage counts lines, follows renames, and fails there, as below.
+- **What is measured.** The instructions and branches JaCoCo reports on those
+  lines, in the same classes as the overall check: generated classes, the Spring
+  Boot main class and `coverage.excludes` stay out. Comments, imports, blank
+  lines and test sources have no instructions, so a change to them passes.
+- **No code, no check.** A change with no changed line that has an instruction or
+  a branch passes, and says so: `New code since origin/main (merge base 1a2b3c4):
+  no changed lines with code`.
+- **The task.** `stlCov` runs `stlCovNewCode` instead of
+  `jacocoTestCoverageVerification`, so the overall figure no longer fails the
+  build. Run `jacocoTestCoverageVerification` yourself to check both.
+- **Failures** name the lines, at most 50, then how many more:
+
+  ```text
+  New code since origin/main (merge base 1a2b3c4) is below the thresholds:
+    instruction: 40.0% (4 of 10; below minimum 80%)
+    branch: 50.0% (1 of 2; below minimum 70%)
+  src/main/java/com/example/Foo.java:42 [JaCoCo:INSTRUCTION] new line not covered
+  src/main/java/com/example/Foo.java:57 [JaCoCo:BRANCH] new line: 1 of 2 branches missed
+  ```
+
+  Only a counter below its threshold lists lines. They're also reported through
+  Gradle's Problems API with their file and line.
+- **A reference git can't read fails the build,** never passes it: one that
+  isn't found (fetch it, or fix the setting), a shallow clone without history
+  back to the merge base (check out with `fetch-depth: 0` in GitHub Actions,
+  or fetch the base branch), and a project that isn't in a git work tree. A
+  project in a subdirectory of the repository works; paths print relative to
+  the root project.
+- **No report, no pass.** When no test ran with coverage and a changed file is one
+  of main's sources, `stlCovNewCode` fails saying so, rather than passing for want of
+  data. With both thresholds at 0 there's nothing to enforce, so it passes and says
+  there was no report.

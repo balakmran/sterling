@@ -68,7 +68,7 @@ beside what the snippet and the plugin do:
 | `AcknowledgeRestrictiveAnnotations` | on, through JSpecify mode | on in every profile |
 | JSpecify mode | on | `STRICT` only, or `nullAway { jspecifyMode = true }`. Spring calls it still under development, so Sterling takes it as a second step |
 | All of Error Prone's other checks | off (`disableAllChecks`) | **On**: Sterling runs Error Prone in full. Disable a check you aren't ready for with `errorProne { disable("CheckName") }` |
-| `RequireExplicitNullMarking` | plugin turns it on, as an error on `main` | Off by default, in every profile; `nullAway.requireExplicitNullMarking = true` turns it on for `main` only (see [Locking `main`](tools.md#locking-main-with-requireexplicitnullmarking)) |
+| `RequireExplicitNullMarking` | plugin turns it on, as an error on `main` | Off by default, in every profile; `nullAway.requireExplicitNullMarking = true` turns it on for `main` only (see [Locking `main`](nullaway.md#locking-main-with-requireexplicitnullmarking)) |
 | JSpecify annotations on the compile classpath | a dependency of yours | Added to every source set's compile-only configuration |
 
 Expect findings the snippet never reported: Error Prone's other checks, and
@@ -76,7 +76,7 @@ the contract and assertion checks above. Start on `LENIENT`
 (`-Psterling.profile=lenient`) and follow
 [Adopting Sterling](adopting.md#a-path-for-an-existing-codebase). Spring's
 list of what NullAway can't see is in
-[NullAway with Spring](tools.md#nullaway-with-spring).
+[NullAway with Spring](nullaway.md#nullaway-with-spring).
 
 ## From a hand-written build-logic
 

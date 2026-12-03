@@ -20,6 +20,29 @@
 {% endblock %}
 
 {% block extrahead %}
+  {% if page and page.url == "tools/" %}
+    {# Each tool's section used to be on this page: send links to one to its new page. #}
+    <script>
+      (function () {
+        var pages = {
+          "formatting": "formatting/",
+          "error-prone": "error-prone/",
+          "generated-code-outside-buildgenerated": "error-prone/#generated-code-outside-buildgenerated",
+          "spring-boot-aot": "error-prone/#spring-boot-aot",
+          "fixing-with-stlfix": "error-prone/#fixing-with-stlfix",
+          "null-checking-with-nullaway": "nullaway/",
+          "locking-main-with-requireexplicitnullmarking": "nullaway/#locking-main-with-requireexplicitnullmarking",
+          "nullaway-with-spring": "nullaway/#nullaway-with-spring",
+          "spotbugs": "spotbugs/",
+          "spotbugs-baseline": "spotbugs/#spotbugs-baseline",
+          "coverage": "coverage/",
+          "new-code-coverage": "coverage/#new-code-coverage"
+        };
+        var page = pages[location.hash.slice(1)];
+        if (page) location.replace("../" + page);
+      })();
+    </script>
+  {% endif %}
   {% if page and page.canonical_url %}
     {% set description = config.extra.descriptions[page.url | replace("/", "") or "index"] or config.site_description %}
     {% if page.canonical_url == config.site_url %}

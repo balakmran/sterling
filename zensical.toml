@@ -28,16 +28,21 @@ nav = [
     { "A tour of Sterling" = "tour.md" },
     { "Adopting Sterling" = "adopting.md" },
     { "Migrating" = "migrating.md" },
-    { "Upgrading" = "upgrading.md" },
+    { "Coding agents" = "agents.md" },
+  ] },
+  { "The tools" = [
+    { "Versions and reports" = "tools.md" },
+    { "Formatting" = "formatting.md" },
+    { "Error Prone" = "error-prone.md" },
+    { "NullAway" = "nullaway.md" },
+    { "SpotBugs" = "spotbugs.md" },
+    { "Coverage" = "coverage.md" },
   ] },
   { "Reference" = [
     { "Configuration" = "configuration.md" },
     { "Tasks" = "tasks.md" },
-    { "The tools" = "tools.md" },
     { "Compatibility" = "compatibility.md" },
-  ] },
-  { "Guides" = [
-    { "Coding agents" = "agents.md" },
+    { "Upgrading" = "upgrading.md" },
     { "Sterling in plain Gradle" = "plain-gradle.md" },
   ] },
 ]
@@ -55,11 +60,16 @@ adopting = "Add Sterling to an existing Java codebase one pull request at a time
 agents = "Use Sterling with Claude Code, GitHub Copilot or Codex: an agent plugin that adopts Sterling, fixes its findings and upgrades it."
 compatibility = "The tool, Gradle and Java versions each Sterling release was tested with, and what isn't supported."
 configuration = "Every Sterling setting, its default in the LENIENT, STANDARD and STRICT profiles, and how to change it."
+coverage = "How Sterling measures test coverage with JaCoCo: thresholds, what is left out, Lombok, and holding only new code to them."
+error-prone = "How Sterling runs Error Prone on every Java compilation, skips generated code, and applies fixes with stlFix."
+formatting = "How Sterling formats Java with google-java-format through Spotless, and which sources it leaves alone."
 index = "A code-quality gate for Java 21+ Gradle builds: formatting, compile-time bug and null checks, SpotBugs and test coverage, from one plugin."
 migrating = "Move to Sterling from Spring's NullAway snippet or a hand-written build-logic, and see which build lines to remove."
+nullaway = "Adopt NullAway one @NullMarked package at a time with JSpecify, lock it in, and use it with Spring."
 plain-gradle = "The plain Gradle build scripts behind Sterling, to copy if you outgrow it or want to override one piece."
+spotbugs = "What SpotBugs analyses under Sterling, how to exclude code, and how to baseline known findings."
 tasks = "What each stl* task does, from stlFmt and stlCheck to stlInfo."
-tools = "The tool versions Sterling pins, with notes on google-java-format, Error Prone, NullAway, SpotBugs and JaCoCo."
+tools = "The tool versions Sterling pins, where each tool writes its report, how to read the console output and how to suppress one finding."
 tour = "See Sterling run on a small Java service: what each tool reports and why, how to tune it, and an agent fixing the findings."
 upgrading = "What changes between Sterling releases: settings, defaults, and tool updates that can add findings."
 
