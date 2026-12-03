@@ -21,6 +21,10 @@ wrapper and a git history of one commit, loads the plugin with
 the plan, and runs `verify/<skill>.sh`. It prints the work directory and keeps
 it when a check fails; the transcript is in `transcript.jsonl`.
 
+Headless Claude Code sometimes refuses to write `.pre-commit-config.yaml` as a
+sensitive file. `adopt-sterling`'s hook check then prints `skip`, not `FAIL`, so
+look for `skip` lines before counting a run as a full pass.
+
 ## Before the release exists
 
 A skill applies its own `sterling-version`, which isn't on the Plugin Portal
