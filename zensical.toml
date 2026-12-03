@@ -59,6 +59,7 @@ ci = "Run Sterling in CI and turn its findings into annotations on the pull requ
 compatibility = "The tool, Gradle and Java versions each Sterling release was tested with, and what isn't supported."
 configuration = "Every Sterling setting, its default in the LENIENT, STANDARD and STRICT profiles, and how to change it."
 ide = "Set up your IDE so it formats Java the way Sterling does and runs Error Prone and NullAway when you build."
+index = "A code-quality gate for Java 21+ Gradle builds: formatting, compile-time bug and null checks, SpotBugs and test coverage, from one plugin."
 migrating = "Move to Sterling from Spring's NullAway snippet or a hand-written build-logic, and see which build lines to remove."
 plain-gradle = "The plain Gradle build scripts behind Sterling, to copy if you outgrow it or want to override one piece."
 tasks = "What each stl* task does, from stlFmt and stlCheck to stlInfo."
