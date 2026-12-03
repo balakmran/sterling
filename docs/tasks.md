@@ -1,5 +1,7 @@
 # Tasks
 
+## Sterling's tasks
+
 All in the `sterling` group:
 
 | Task | What it does |
@@ -16,6 +18,8 @@ All in the `sterling` group:
 A tool that's off makes its task do nothing. The tools' own tasks
 (`spotlessApply`, `spotbugsMain`, `jacocoTestReport` and so on) keep working,
 but none of them attaches itself to `check`: only `stlCheck` does.
+
+## What stlInfo prints
 
 `./gradlew stlInfo` prints Sterling's settings, after the profile, the
 `sterling.profile` property and the `sterling { }` block have been applied.
