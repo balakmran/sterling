@@ -18,7 +18,7 @@ and [a hand-written `build-logic`](#from-a-hand-written-build-logic).
 | `removeUnusedImports()`, `trimTrailingWhitespace()` and `endWithNewline()` on Java | Redundant: google-java-format does all three | Remove them |
 | Other Spotless steps, such as a license header | Work alongside Sterling's | Keep them |
 | `errorprone("com.google.errorprone:error_prone_core:<version>")`, `errorprone("com.uber.nullaway:nullaway:<version>")` and `compileOnly("org.jspecify:jspecify:<version>")` | A version other than Sterling's is a [project override](tools.md#using-a-different-tool-version) | Remove them, unless you want a newer version than Sterling pins |
-| `options.errorprone` settings for `NullAway`, `NullAway:OnlyNullMarked`, `NullAway:JSpecifyMode`, `NullAway:CheckContracts`, `NullAway:HandleTestAssertionLibraries` and `NullAway:CustomContractAnnotations` | Redundant or conflicting: yours wins over Sterling's, `NullAway:AcknowledgeRestrictiveAnnotations` included. A hand-written `RequireExplicitNullMarking` severity applies to every compilation, tests included, and overrides `errorsAsWarnings` | Remove them; `nullAway.jspecifyMode` turns JSpecify mode on and `nullAway.requireExplicitNullMarking` the check |
+| `options.errorprone` settings for `NullAway`, `NullAway:OnlyNullMarked`, `NullAway:JSpecifyMode`, `NullAway:CheckContracts`, `NullAway:HandleTestAssertionLibraries` and `NullAway:CustomContractAnnotations` | Redundant or conflicting: yours wins over Sterling's. A hand-written `RequireExplicitNullMarking` severity applies to every compilation, tests included, and overrides `errorsAsWarnings` | Remove them; `nullAway.jspecifyMode` turns JSpecify mode on and `nullAway.requireExplicitNullMarking` the check |
 | `disableAllChecks`, and `disable("CheckName")` on `JavaCompile` | Sterling runs all of Error Prone by design | Remove `disableAllChecks`; `errorProne { disable("CheckName") }` for individual checks |
 | JaCoCo `violationRules` | A second set of thresholds, checked by `jacocoTestCoverageVerification` | `coverage.instruction` and `coverage.branch` |
 | JaCoCo class excludes | Still apply | `coverage.excludes`; classes from generated sources and the Spring Boot main class are left out without them |
@@ -65,7 +65,7 @@ beside what the snippet and the plugin do:
 | `CustomContractAnnotations` | `org.springframework.lang.Contract` | Not needed: NullAway honours any annotation named `Contract` |
 | `CheckContracts` | plugin only | yes |
 | `HandleTestAssertionLibraries` | plugin only, for tests | yes, on every compilation |
-| `AcknowledgeRestrictiveAnnotations` | on, through JSpecify mode | on in every profile |
+| `AcknowledgeRestrictiveAnnotations` | on, through JSpecify mode | on in `STRICT`, through JSpecify mode |
 | JSpecify mode | on | `STRICT` only, or `nullAway { jspecifyMode = true }`. Spring calls it still under development, so Sterling takes it as a second step |
 | All of Error Prone's other checks | off (`disableAllChecks`) | **On**: Sterling runs Error Prone in full. Disable a check you aren't ready for with `errorProne { disable("CheckName") }` |
 | `RequireExplicitNullMarking` | plugin turns it on, as an error on `main` | Off by default, in every profile; `nullAway.requireExplicitNullMarking = true` turns it on for `main` only (see [Locking `main`](nullaway.md#locking-main-with-requireexplicitnullmarking)) |

@@ -52,7 +52,6 @@ tasks.withType<JavaCompile>().configureEach {
         option("NullAway:OnlyNullMarked", "true")
         option("NullAway:CheckContracts", "true")
         option("NullAway:HandleTestAssertionLibraries", "true")
-        option("NullAway:AcknowledgeRestrictiveAnnotations", "true")
         // option("NullAway:JSpecifyMode", "true")   // STRICT
         // allErrorsAsWarnings = true                // LENIENT
     }
@@ -65,13 +64,10 @@ tasks.named<JavaCompile>("compileJava") {
 }
 ```
 
-`AcknowledgeRestrictiveAnnotations` makes `@NullMarked` code respect an explicit
-`@Nullable` or `@NonNull` on code that isn't marked, such as a sibling package or a
-library; JSpecify mode turns it on too. `RequireExplicitNullMarking` is in NullAway's
-jar, so name it only while NullAway is on the `errorprone` configuration, and only
-on `compileJava`: on a test source set it demands a `package-info.java` there.
-Give it `CheckSeverity.WARN` where `allErrorsAsWarnings` is on, since an explicit
-`ERROR` overrides that.
+`RequireExplicitNullMarking` is in NullAway's jar, so name it only while NullAway is on
+the `errorprone` configuration, and only on `compileJava`: on a test source set it
+demands a `package-info.java` there. Give it `CheckSeverity.WARN` where
+`allErrorsAsWarnings` is on, since an explicit `ERROR` overrides that.
 
 `stlLint` is the `compile…Java` task of every source set (`compileJava`, `compileTestJava`,
 `compileIntegrationTestJava` and so on). With Spring Boot's `org.springframework.boot.aot`

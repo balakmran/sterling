@@ -10,27 +10,7 @@ run `./gradlew build`, and fix or disable what newly fails.
 
 ## 0.4.0 to 0.5.0
 
-**Can add findings.** Run the build before merging the upgrade.
-
-- **`NullAway:AcknowledgeRestrictiveAnnotations` is now on in `LENIENT` and
-  `STANDARD`** (`STRICT` had it already, through JSpecify mode). `@NullMarked`
-  code that calls code that isn't marked, such as a package you haven't marked
-  yet or a library, now respects an explicit `@Nullable` there. A dereference of
-  such a return value that used to compile now fails with
-  `[NullAway] dereferenced expression ... is @Nullable` (a warning on `LENIENT`).
-  Check the value for null, or mark the other package. To keep the old behaviour
-  on `LENIENT` or `STANDARD`, turn the option off on the compilation:
-
-  ```kotlin
-  import net.ltgt.gradle.errorprone.errorprone
-
-  tasks.withType<JavaCompile>().configureEach {
-      options.errorprone.option("NullAway:AcknowledgeRestrictiveAnnotations", "false")
-  }
-  ```
-
-  With `nullAway.jspecifyMode` on it stays on whatever the option says. See
-  [NullAway with Spring](nullaway.md#nullaway-with-spring).
+**Can add findings:** no.
 
 **Behaviour changes.**
 

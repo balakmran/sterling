@@ -208,14 +208,11 @@ In progress. Scope and acceptance criteria:
 [`docs/plans/v0.5.0.md`](docs/plans/v0.5.0.md).
 
 Take an adopted service from "no package is `@NullMarked`" to "every package
-is", without silent holes across unmarked boundaries, and lock it there.
+is", and lock it there.
 
 - Spring Boot AOT: `stlLint`, `stlFix`, `stlFmt` and `stlFmtCheck` leave the
   `aot` and `aotTest` source sets out, so none runs `processAot` or
   `processTestAot`. `compileAotJava` and `nativeCompile` still work.
-- `NullAway:AcknowledgeRestrictiveAnnotations` on in every profile while
-  NullAway is active, so `@NullMarked` code respects an explicit `@Nullable`
-  on an unmarked sibling package or a jar. It can add findings (rule 7).
 - `nullAway.requireExplicitNullMarking`, opt-in and off in every profile:
   NullAway's `RequireExplicitNullMarking` on `main` only, so a new package
   can't slip in unmarked.
@@ -330,4 +327,5 @@ across a minor using only the upgrade notes.
 | 2026-11-30 | Generated code outside `build/generated` stays checked; the docs tell OpenAPI Generator users to set `outputDir` | Widening `GENERATED_PATHS` would change findings for every project. The generator's default `outputDir` is outside it |
 | 2026-11-30 | `JSpecifyUnrecognizedAnnotationLocation` not added in 0.5.0 | Opt-in under rule 4, and a project can already turn it on through `options.errorprone`; the `null-mark-packages` skill fixes by hand the locations it would flag |
 | 2026-11-30 | No Gemini manifest; Cursor manifest and a Markdown gate summary deferred | `gemini extensions install` needs the manifest at the repository root, so it can't install from `agent-plugins/sterling/`. Cursor waits on the open Copilot CLI and Codex checks and on cross-repo pointers in its marketplace. A summary needs a `BuildService` and `BuildEventsListenerRegistry`, since a finalizer on `stlCheck` never runs when it fails |
+| 2026-12-03 | `AcknowledgeRestrictiveAnnotations` stays off on `LENIENT` and `STANDARD` | Reverses 2026-11-30. On Conductor (239 main packages marked for the test) it added 19 findings in main code, of which 18 were false alarms, such as OkHttp's `MediaType.parse` of a constant. On `STANDARD` they fail the build (rule 4). A project can turn it on with `options.errorprone` |
 | 2026-11-30 | v0.5.0 lands as stacked pull requests, one commit each | The steps depend on each other, and each is dogfooded and rebase-merged in order, as the plan's work breakdown says |
