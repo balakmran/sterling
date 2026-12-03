@@ -119,13 +119,10 @@ More in the guide:
   prints.
 - [The tools](https://balakmran.github.io/sterling/tools/): pinned versions, what an upgrade can
   change, and notes on each tool.
-- [Sterling in CI](https://balakmran.github.io/sterling/ci/): pull request annotations from the
-  console output, and SARIF for SpotBugs.
 - [Sterling in plain Gradle](https://balakmran.github.io/sterling/plain-gradle/): what Sterling
   configures, as build scripts you can copy.
 - [Compatibility](https://balakmran.github.io/sterling/compatibility/): the Gradle, Java and tool
   versions each release was tested with.
-- [IDE setup](https://balakmran.github.io/sterling/ide/): IntelliJ and VS Code.
 - [Using Sterling with a coding agent](https://balakmran.github.io/sterling/agents/): the agent plugin for
   Claude Code, GitHub Copilot and Codex.
 - [Security policy](SECURITY.md).

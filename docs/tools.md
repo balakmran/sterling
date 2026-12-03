@@ -434,7 +434,7 @@ sterling {
 ```
 
 CI can pass the pull request's base without a script change:
-`-Psterling.coverage.newCodeFrom=origin/main` (see [Sterling in CI](ci.md#new-code-coverage-on-pull-requests)).
+`-Psterling.coverage.newCodeFrom=origin/main`.
 The setting defaults to that property, and then to
 [`format.ratchetFrom`](configuration.md#settings), so a project that ratchets
 formatting from a branch measures new code from the same one. A value in the
@@ -514,8 +514,12 @@ The path is the source file's, relative to the root project and with `/`
 separators, so it opens from the repository root. The line is left out when a
 finding has none, as with coverage. `stlInfo --json` reports the version as
 `consoleFormat`. Changing the shape of a printed line raises it, and the
-[upgrade notes](upgrading.md) say so. Pull request annotations from these
-lines: [Sterling in CI](ci.md).
+[upgrade notes](upgrading.md) say so.
+
+To turn these lines and javac's into pull request annotations in GitHub
+Actions, copy [`sterling-problem-matcher.json`](sterling-problem-matcher.json)
+to `.github/` in your repository, and register it in a step before the build:
+`echo "::add-matcher::.github/sterling-problem-matcher.json"`.
 
 SpotBugs findings and coverage shortfalls are also reported through Gradle's
 Problems API, as problems in a `Sterling` group, so they appear in

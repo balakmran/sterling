@@ -297,8 +297,8 @@ ReportExporter.java:15 [SpotBugs:STCAL_INVOKE_ON_STATIC_DATE_FORMAT_INSTANCE] Ca
   at once can get each other's dates, or garbage. The fix is a
   `DateTimeFormatter`, which is immutable.
 
-The same lines become annotations on a pull request; see
-[Sterling in CI](ci.md).
+The same lines can become annotations on a pull request; see
+[Reading Sterling's output](tools.md#reading-sterlings-output).
 
 ```kotlin
 sterling {
