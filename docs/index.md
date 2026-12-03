@@ -1,5 +1,7 @@
 # Sterling
 
+![Sterling: one code-quality gate for Java. Gradle plugin.](assets/banner.png)
+
 One code-quality gate for Java 21+ Gradle builds: google-java-format, Error Prone, NullAway with JSpecify, SpotBugs and JaCoCo, at versions tested together, run by stlCheck and tuned by one profile.
 
 Apply one plugin, and `./gradlew build` checks formatting, finds bugs and
