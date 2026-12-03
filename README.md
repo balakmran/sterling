@@ -15,7 +15,7 @@ Documentation: <https://balakmran.github.io/sterling/>
 ```kotlin
 plugins {
     java
-    id("dev.balakmran.sterling") version "0.4.1"
+    id("dev.balakmran.sterling") version "0.5.0"
 }
 
 repositories { mavenCentral() }
