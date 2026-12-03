@@ -1,0 +1,37 @@
+/* Brand colours, for the "custom" palette in zensical.toml. */
+[data-md-color-primary="custom"] {
+  --md-primary-fg-color: #1a7a60;
+  --md-primary-fg-color--light: #2a7561;
+  --md-primary-fg-color--dark: #0e4b3d;
+  --md-primary-bg-color: #fff;
+  --md-primary-bg-color--light: #ffffffb3;
+}
+
+[data-md-color-accent="custom"] {
+  --md-accent-fg-color: #0e4b3d;
+  --md-accent-fg-color--transparent: #0e4b3d1a;
+  --md-accent-bg-color: #fff;
+  --md-accent-bg-color--light: #ffffffb3;
+}
+
+[data-md-color-scheme="slate"][data-md-color-primary="custom"] {
+  --md-typeset-a-color: #6cc5a9;
+}
+
+[data-md-color-scheme="slate"][data-md-color-accent="custom"] {
+  --md-accent-fg-color: #9fe0cb;
+  --md-accent-fg-color--transparent: #9fe0cb1a;
+  --md-accent-bg-color: #0e1513;
+  --md-accent-bg-color--light: #0e1513b3;
+}
+
+/* Keep names such as attachToCheck whole; on a phone the table scrolls sideways instead. */
+.md-typeset table:not([class]) td:first-child code {
+  white-space: nowrap;
+}
+
+@media screen and (max-width: 44.984375em) {
+  .md-typeset table:not([class]) code {
+    white-space: nowrap;
+  }
+}

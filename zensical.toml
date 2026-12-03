@@ -9,14 +9,16 @@ docs_dir = "docs"
 site_dir = "build/site"
 # A broken link or anchor fails the build instead of shipping.
 strict = true
+extra_css = ["assets/brand.css"]
 copyright = """\
 <a href="https://github.com/balakmran/sterling/blob/main/LICENSE">Apache License 2.0</a> · \
 <a href="https://github.com/balakmran/sterling/blob/main/ROADMAP.md">Roadmap</a> · \
 <a href="https://github.com/balakmran/sterling/blob/main/CHANGELOG.md">Changelog</a> · \
 <a href="https://github.com/balakmran/sterling/blob/main/SECURITY.md">Security policy</a> · \
 <a href="https://github.com/balakmran/sterling/blob/main/CONTRIBUTING.md">Contributing</a>"""
-# Plans and reviews are not published; Zensical copies every other file under docs/.
+# Plans, reviews and template overrides are not published; Zensical copies every other file under docs/.
 exclude_docs = """
+/overrides/
 /plans/
 /reviews/
 """
@@ -42,29 +44,70 @@ nav = [
   ] },
 ]
 
+[project.extra]
+# Hides "Made with Zensical" in the footer.
+generator = false
+# The homepage's title in browser tabs, search results and link previews.
+home_title = "Sterling: code-quality gate for Java Gradle builds"
+
+# What each page covers, for search results and link previews. Kept here because front matter
+# would show as a table on GitHub. A page that isn't listed uses site_description.
+[project.extra.descriptions]
+adopting = "Add Sterling to an existing Java codebase one pull request at a time: the first reformat, multi-module builds, Spring Boot and git hooks."
+agents = "Use Sterling with Claude Code, GitHub Copilot or Codex: an agent plugin that adopts Sterling, fixes its findings and upgrades it."
+ci = "Run Sterling in CI and turn its findings into annotations on the pull request."
+compatibility = "The tool, Gradle and Java versions each Sterling release was tested with, and what isn't supported."
+configuration = "Every Sterling setting, its default in the LENIENT, STANDARD and STRICT profiles, and how to change it."
+ide = "Set up your IDE so it formats Java the way Sterling does and runs Error Prone and NullAway when you build."
+migrating = "Move to Sterling from Spring's NullAway snippet or a hand-written build-logic, and see which build lines to remove."
+plain-gradle = "The plain Gradle build scripts behind Sterling, to copy if you outgrow it or want to override one piece."
+tasks = "What each stl* task does, from stlFmt and stlCheck to stlInfo."
+tools = "The tool versions Sterling pins, with notes on google-java-format, Error Prone, NullAway, SpotBugs and JaCoCo."
+tour = "See Sterling run on a small Java service: what each tool reports and why, how to tune it, and an agent fixing the findings."
+upgrading = "What changes between Sterling releases: settings, defaults, and tool updates that can add findings."
+
 [project.validation]
 invalid_links = true
 invalid_link_anchors = true
 
 [project.theme]
+favicon = "assets/favicon.svg"
+logo = "assets/favicon.svg"
+icon.repo = "fontawesome/brands/github"
+# Sets the homepage title and adds link-preview tags to every page.
+custom_dir = "docs/overrides"
 # System fonts, so the site makes no request to Google Fonts.
 font = false
-features = ["navigation.sections", "navigation.footer", "content.code.copy"]
+features = [
+  "content.action.edit",
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.sections",
+  "navigation.top",
+  "search.highlight",
+  "toc.follow",
+]
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme)"
+primary = "custom"
+accent = "custom"
 toggle.icon = "lucide/sun-moon"
 toggle.name = "Switch to light mode"
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme: light)"
 scheme = "default"
+primary = "custom"
+accent = "custom"
 toggle.icon = "lucide/sun"
 toggle.name = "Switch to dark mode"
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme: dark)"
 scheme = "slate"
+primary = "custom"
+accent = "custom"
 toggle.icon = "lucide/moon"
 toggle.name = "Switch to system preference"
 
