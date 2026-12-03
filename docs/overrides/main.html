@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block site_meta %}
-  {% set description = config.extra.descriptions[page.url | replace("/", "")] if page else "" %}
+  {% set description = config.extra.descriptions[page.url | replace("/", "") or "index"] if page else "" %}
   {% if description %}
     {{ super() | replace(config.site_description, description) | safe }}
   {% else %}
@@ -21,7 +21,7 @@
 
 {% block extrahead %}
   {% if page and page.canonical_url %}
-    {% set description = config.extra.descriptions[page.url | replace("/", "")] or config.site_description %}
+    {% set description = config.extra.descriptions[page.url | replace("/", "") or "index"] or config.site_description %}
     {% if page.canonical_url == config.site_url %}
       {% set title = config.extra.home_title %}
     {% elif config.site_name in page.title %}
