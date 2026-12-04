@@ -204,8 +204,9 @@ as `stlCovSummary` is skipped without one.
 
 ### v0.5.0 — Closing the @NullMarked loop
 
-In progress. Scope and acceptance criteria:
-[`docs/plans/v0.5.0.md`](docs/plans/v0.5.0.md).
+Released 2026-12-03.
+
+Scope and acceptance criteria: [`docs/plans/v0.5.0.md`](docs/plans/v0.5.0.md).
 
 Take an adopted service from "no package is `@NullMarked`" to "every package
 is", and lock it there.
@@ -226,6 +227,51 @@ commits with the agent plugin, locks `main` with
 `nullAway.requireExplicitNullMarking = true` while leaving test packages
 unmarked, and runs `stlLint` and `stlFix` on an AOT project without
 `processAot` or `processTestAot`.
+
+### v0.6.0 — A green gate means green
+
+In progress. Scope and acceptance criteria:
+[`docs/plans/v0.6.0.md`](docs/plans/v0.6.0.md).
+
+Close the cases where `stlCheck` passes and shouldn't, and make the breaking
+changes that are cheap only before 1.0.
+
+- Code without tests fails the gate, and `stlCheck` always runs the tests, with
+  coverage off too. Merged in
+  [#93](https://github.com/balakmran/sterling/pull/93).
+- Coverage counts tests in another module, so a module tested from
+  `:integration-tests` no longer has to turn its coverage off.
+- Code under any `build/generate*` directory counts as generated, for all the
+  tools.
+- `coverage.newCodeFrom` no longer defaults to `format.ratchetFrom`.
+- `errorProne { error(...) }` and `warn(...)` set a check's severity and respect
+  `errorsAsWarnings`. They replace the `disabledChecks` property; `disable(...)`
+  stays.
+- `coverage.instructionFloor`, an optional minimum for the whole project while
+  `newCodeFrom` is set. The first to drop if the release runs long.
+
+**Done when** no known case passes the gate wrongly, and each one found has a
+functional test.
+
+### v0.7.0 — One findings file
+
+- A findings file per module, with the tool, rule, file, line and message,
+  written even when the gate fails. It replaces the shell parser two agent
+  skills each carry a copy of.
+- `stlSecBaseline` writes or refreshes the SpotBugs baseline. Copying the report
+  by hand loses the known findings, because the report leaves them out.
+
+Before starting it, try 0.6.0 on projects the maintainer doesn't own, Conductor
+first. What they hit comes before this milestone's features.
+
+**Done when** the agent skills read findings from the file on `LENIENT` and
+`STANDARD`, on Linux and Windows, and a refreshed baseline loses no known finding.
+
+### v0.8.0 — Release candidate
+
+No features: fixes from outside projects, then the DSL freeze.
+
+**Done when** no setting is expected to change before 1.0.
 
 ### v1.0.0 — Stable
 
@@ -250,8 +296,8 @@ latest minor only.
   GitHub Pages, live since 2026-11-30; plan:
   [`docs/plans/docs-site.md`](docs/plans/docs-site.md)).
 
-**Done when** the DSL has gone two minor releases and three months without a
-breaking change, and two projects the maintainer doesn't own have upgraded
+**Done when** the DSL has gone two minor releases without a breaking change,
+and two projects the maintainer doesn't own have upgraded
 across a minor using only the upgrade notes.
 
 ### After 1.0 — Curated extra rules, opt-in
@@ -265,6 +311,8 @@ across a minor using only the upgrade notes.
 - A settings plugin, only if a multi-module build can't share Sterling's
   version and settings through a convention plugin in `build-logic`. Whatever
   ships must work with Isolated Projects.
+- A reason required for each suppression, NullAway's and SpotBugs's included.
+- A warning when a library uses JSpecify without exposing it as `api`.
 - Migration guides from `ru.vyarus.quality` and Palantir Baseline, when
   someone asks for one.
 
@@ -329,3 +377,9 @@ across a minor using only the upgrade notes.
 | 2026-11-30 | No Gemini manifest; Cursor manifest and a Markdown gate summary deferred | `gemini extensions install` needs the manifest at the repository root, so it can't install from `agent-plugins/sterling/`. Cursor waits on the open Copilot CLI and Codex checks and on cross-repo pointers in its marketplace. A summary needs a `BuildService` and `BuildEventsListenerRegistry`, since a finalizer on `stlCheck` never runs when it fails |
 | 2026-12-03 | `AcknowledgeRestrictiveAnnotations` stays off on `LENIENT` and `STANDARD` | Reverses 2026-11-30. On Conductor (239 main packages marked for the test) it added 19 findings in main code, of which 18 were false alarms, such as OkHttp's `MediaType.parse` of a constant. On `STANDARD` they fail the build (rule 4). A project can turn it on with `options.errorprone` |
 | 2026-11-30 | v0.5.0 lands as stacked pull requests, one commit each | The steps depend on each other, and each is dogfooded and rebase-merged in order, as the plan's work breakdown says |
+| 2026-12-04 | 0.6.0, 0.7.0 and 0.8.0 planned before 1.0 | Two independent studies of 0.5.0 found cases where `stlCheck` passes and shouldn't. Those come first, then a findings file and a SpotBugs baseline task, then a release with no features |
+| 2026-12-04 | A module can count another module's tests; combined coverage reports stay dropped | Narrows 2026-11-29. Since #93 a module tested only from another one fails unless its coverage is off, which is a false pass of its own. Excludes stay with the module that owns the code, so the technical objections to aggregation don't apply. It worked in a prototype with Isolated Projects |
+| 2026-12-04 | Any `build/generate*` directory holds generated code | Reverses 2026-11-30. OpenAPI Generator, jOOQ, Avro and ANTLR all write outside `build/generated` by default, and every tool then checks their output |
+| 2026-12-04 | `coverage.newCodeFrom` stops defaulting to `format.ratchetFrom`; the Gradle property stays | Reverses 2026-11-28. Formatting only changed files says nothing about coverage, and separating the two needed `newCodeFrom.convention(null)` |
+| 2026-12-04 | `coverage.instructionFloor` planned for 0.6.0 | Narrows 2026-11-28's one pair of thresholds. With `newCodeFrom` set, deleting some of the tests still passes |
+| 2026-12-04 | 1.0 no longer waits three months without a breaking change | The maintainer's call. Two minor releases without one, and two outside projects upgrading, still apply |
