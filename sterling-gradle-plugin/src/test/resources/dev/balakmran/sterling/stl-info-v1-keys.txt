@@ -62,6 +62,7 @@ coverage.branch
 coverage.newCodeFrom
 coverage.excludes
 coverage.testTasks
+coverage.testedBy
 coverage.excludesMainClass
 coverage.reports
 coverage.reports.xml

@@ -57,7 +57,8 @@ class InfoJsonTest {
             "\"reports\":{\"sarif\":\"build/reports/spotbugs/main.sarif\","
                 + "\"xml\":\"build/reports/spotbugs/main.xml\"}")
         .contains("\"reports\":{\"xml\":\"build/reports/jacoco/test/jacocoTestReport.xml\"}")
-        .contains("\"excludes\":[],\"testTasks\":[\"test\"],\"excludesMainClass\":false");
+        .contains(
+            "\"excludes\":[],\"testTasks\":[\"test\"],\"testedBy\":[],\"excludesMainClass\":false");
     assertThat(result.getOutput()).doesNotContain("Profile:");
   }
 

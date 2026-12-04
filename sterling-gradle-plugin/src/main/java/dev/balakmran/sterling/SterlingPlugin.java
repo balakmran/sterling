@@ -246,6 +246,7 @@ public class SterlingPlugin implements Plugin<Project> {
                           "coverage.newCodeFrom",
                           Coverage.NEW_CODE_OFF));
               task.getCoverageTestTasks().convention(List.of());
+              task.getTestedBy().convention(List.of());
               task.getPackagesCounted().convention(false);
               task.getExcludesMainClass().convention(false);
               task.getUnsupportedPlugins().convention(List.of());
@@ -345,6 +346,7 @@ public class SterlingPlugin implements Plugin<Project> {
               .set(
                   project.provider(
                       () -> Coverage.shownTests(project.getTasks(), sterling.getCoverage())));
+          task.getTestedBy().set(project.provider(() -> TestedBy.modules(project)));
         });
 
     Formatting.configure(project, sterling);

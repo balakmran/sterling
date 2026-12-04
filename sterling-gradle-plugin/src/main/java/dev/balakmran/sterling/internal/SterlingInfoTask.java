@@ -337,6 +337,15 @@ public abstract class SterlingInfoTask extends DefaultTask {
   public abstract ListProperty<String> getCoverageTestTasks();
 
   /**
+   * The modules whose tests count towards this one's coverage: the {@code sterlingTestedBy}
+   * dependencies.
+   *
+   * @return the project paths
+   */
+  @Input
+  public abstract ListProperty<String> getTestedBy();
+
+  /**
    * Whether the Spring Boot main class is left out of coverage: true when the {@code
    * org.springframework.boot} plugin is applied.
    *
@@ -508,6 +517,9 @@ public abstract class SterlingInfoTask extends DefaultTask {
         + (getCoverageTestTasks().get().isEmpty()
             ? ""
             : "; " + String.join(", ", getCoverageTestTasks().get()))
+        + (getTestedBy().get().isEmpty()
+            ? ""
+            : "; tested by " + String.join(", ", getTestedBy().get()))
         + (getExcludesMainClass().get() ? "; Spring Boot main class excluded" : "")
         + count(getCoverageExcludes().get().size(), "exclude", "");
   }
@@ -605,6 +617,7 @@ public abstract class SterlingInfoTask extends DefaultTask {
     coverage.put("newCodeFrom", getNewCodeFrom().getOrNull());
     coverage.put("excludes", getCoverageExcludes().get());
     coverage.put("testTasks", getCoverageTestTasks().get());
+    coverage.put("testedBy", getTestedBy().get());
     coverage.put("excludesMainClass", getExcludesMainClass().get());
     putReports(coverage, getCoverageReports().get());
     root.put("coverage", coverage);

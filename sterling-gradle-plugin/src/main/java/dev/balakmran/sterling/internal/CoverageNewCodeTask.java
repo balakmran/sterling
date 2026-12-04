@@ -314,16 +314,23 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
   private static String summary(NewCodeCoverage.Result result) {
     return part(
             "instruction",
+            "instructions",
             result.instructionPercent(),
             result.coveredInstructions(),
             result.totalInstructions())
         + ", "
-        + part("branch", result.branchPercent(), result.coveredBranches(), result.totalBranches());
+        + part(
+            "branch",
+            "branches",
+            result.branchPercent(),
+            result.coveredBranches(),
+            result.totalBranches());
   }
 
-  private static String part(String name, BigDecimal percent, long covered, long total) {
+  private static String part(
+      String name, String plural, BigDecimal percent, long covered, long total) {
     return percent == null
-        ? "no " + name + "s"
+        ? "no " + plural
         : name + " " + percent + "% (" + covered + " of " + total + ")";
   }
 

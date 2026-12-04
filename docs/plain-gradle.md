@@ -151,6 +151,11 @@ generated classes above and, with the Spring Boot plugin, the application's main
 class, and attaches the JaCoCo agent only while coverage is on. Thresholds are
 80% and 70% in `STANDARD`, 95% and 85% in `STRICT`.
 
+`sterlingTestedBy` adds another module's execution data. In plain Gradle, publish the
+`.exec` files in a consumable configuration of the testing module, and add them to
+`executionData` in the tested one. The variants Gradle's `jacoco` plugin publishes are
+one per test suite, so a module with two suites is ambiguous.
+
 `coverage.newCodeFrom` has no counterpart in plain Gradle: JaCoCo's rules apply to
 the whole project, a package or a class, not to the lines a branch changed. The
 nearest plugin is [Delta Coverage](https://github.com/gw-kit/delta-coverage-plugin),

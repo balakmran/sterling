@@ -55,6 +55,8 @@ ask for it.
 - `sterling.profile` is a project property in `gradle.properties`, so it covers
   every module.
 - Coverage is measured and checked per module. Each module's thresholds go in
-  that module's own `build.gradle.kts`, never in the convention plugin.
+  that module's own `build.gradle.kts`, never in the convention plugin. A module
+  tested from another one names it there, with
+  `dependencies { sterlingTestedBy(project(":integration-tests")) }`.
 - `./gradlew stlCheck` at the root runs every module's gate. The `-q stlInfo
   --json` output has one line per module.

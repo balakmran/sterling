@@ -148,9 +148,9 @@ sterling { coverage { instruction = 60 } }
 
 `./gradlew stlCheck` at the root runs every module's gate, and
 `./gradlew stlInfo` prints each module's settings. Coverage is measured and
-checked per module. Sterling doesn't combine it across modules: Gradle's
-`jacoco-report-aggregation` plugin can write a combined report, which Sterling
-doesn't check.
+checked per module. When one module's tests cover another, name it in
+[`sterlingTestedBy`](coverage.md#tests-in-another-module). For one combined report,
+Gradle's `jacoco-report-aggregation` plugin can write it; Sterling doesn't check it.
 
 ## Spring Boot
 

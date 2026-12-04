@@ -18,16 +18,19 @@ checking anything.
 - **A module with code and no tests fails `stlCov`** at 0% coverage. It used to pass,
   though adding one empty test made it fail. Add a test, or set
   `coverage.instruction` and `coverage.branch` to 0.
-- **A module tested only from another module fails the same way.** Coverage is
-  checked per module, so set `sterling { coverage { enabled = false } }` there.
+- **A module tested only from another module fails the same way.** Name the other
+  module with `dependencies { sterlingTestedBy(project(":integration-tests")) }` and its
+  tests count (see [Tests in another module](coverage.md#tests-in-another-module)).
 - **New-code coverage does the same:** with `coverage.newCodeFrom` set, a module with
   code and no tests fails even when no line of `main` changed.
 - **`stlCheck` runs the tests with coverage off,** as on `LENIENT`, so a failing test
   fails it. It runs every `Test` task, including suites such as `integrationTest`;
   `coverage.testTasks = setOf("test")` narrows them. With the gate wired to
   `check`, `build` then runs those suites too.
-- **`jacocoTestReport` writes a 0% report** when there is code and no tests, where it
-  wrote none.
+- **`stlCov` writes a 0% report** when there is code and no tests, where it wrote none.
+- **A disabled test task counts as no tests.** Coverage data left by an earlier run of a
+  test task with `enabled = false` no longer counts.
+- **`stlInfo --json` has a new key,** `coverage.testedBy`. `schemaVersion` stays 1.
 
 `-x test` still skips the whole-project coverage check. See
 [Code without tests](coverage.md#code-without-tests).
