@@ -13,8 +13,8 @@ still runs the same test tasks, so a failing test always fails the gate.
 A module with code and no tests is 0% covered, so `stlCov` fails, as it does with
 one empty test. Add a test, or set both thresholds to 0.
 
-Coverage is checked per module, so a module whose tests live in another module
-fails too. Turn coverage off there:
+If the tests live in another module, [name that module](#tests-in-another-module).
+To stop checking coverage in a module, turn it off there:
 
 ```kotlin
 sterling { coverage { enabled = false } }
@@ -22,7 +22,37 @@ sterling { coverage { enabled = false } }
 
 A module with nothing to measure, such as one with only interfaces, passes. So does
 `-x test`: leaving the tests out of a build leaves this check out too, unless an
-earlier run left coverage data to check.
+earlier run left coverage data to check. A test task a build script disables
+(`enabled = false`) is different: it counts as no tests.
+
+## Tests in another module
+
+Coverage is checked per module, and by default only a module's own tests count. When
+another module tests this one, name it in `sterlingTestedBy`:
+
+```kotlin
+// core/build.gradle.kts
+dependencies {
+    sterlingTestedBy(project(":integration-tests"))
+}
+```
+
+`:core:stlCov` then runs the tests of `:integration-tests` and counts what they cover
+in `:core`, beside `:core`'s own tests. New-code coverage counts them too.
+
+- Both modules apply Sterling and the `java` plugin; otherwise `stlCov` fails and says
+  so.
+- `coverage.testTasks` in the testing module decides which of its test tasks count.
+  With coverage off there, none do.
+- The thresholds and excludes are `:core`'s, and the coverage of `:integration-tests`
+  itself doesn't change.
+- Only the modules you name count, not the ones they name in turn. Two modules can name
+  each other.
+- `:core:test` never runs the other module's tests; only `stlCov` and the tasks behind
+  it do. Leaving them out with `-x :integration-tests:test` works like leaving out the
+  module's own.
+
+`stlInfo` shows the modules, as in `tested by :integration-tests`.
 
 ## What is left out
 

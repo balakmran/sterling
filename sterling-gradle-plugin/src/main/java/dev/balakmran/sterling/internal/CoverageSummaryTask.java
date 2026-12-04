@@ -53,8 +53,9 @@ public abstract class CoverageSummaryTask extends DefaultTask {
 
   /** What to do when code has no tests: the last line of the failure. */
   static final String NO_TESTS =
-      "No test ran with coverage. Add a test or, for a module tested only from another one, set"
-          + " sterling { coverage { enabled = false } }.";
+      "No test ran with coverage. Add a test or, if another module tests this one, name it with"
+          + " dependencies { sterlingTestedBy(project(\":...\")) }. To stop checking coverage here,"
+          + " set sterling { coverage { enabled = false } }.";
 
   /** Creates the task. Sterling registers it as {@code stlCovSummary}; Gradle instantiates it. */
   public CoverageSummaryTask() {}

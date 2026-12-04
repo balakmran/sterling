@@ -190,7 +190,7 @@ class NewCodeCoverageTest {
       assertThat(outcome(result, VERIFY)).isNull();
       assertThat(result.getOutput())
           .containsPattern(
-              "New code since main \\(merge base [0-9a-f]{7}\\): instruction 100\\.0%");
+              "New code since main \\(merge base [0-9a-f]{7}\\): instruction 100\\.0%.*, no branches");
     }
   }
 

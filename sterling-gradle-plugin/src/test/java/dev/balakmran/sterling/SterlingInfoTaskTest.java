@@ -120,6 +120,19 @@ class SterlingInfoTaskTest {
   }
 
   @Test
+  void coverageListsTheModulesThatTestThisOneUnlessItIsOff() {
+    task().getTestedBy().set(List.of(":e2e", ":it"));
+
+    assertThat(render()).contains("branch >= 70%; tested by :e2e, :it)");
+    assertThat(((Map<?, ?>) task().jsonModel("25").get("coverage")).get("testedBy"))
+        .isEqualTo(List.of(":e2e", ":it"));
+
+    sterling.getCoverage().getEnabled().set(false);
+
+    assertThat(render()).contains("Coverage:             off").doesNotContain("tested by");
+  }
+
+  @Test
   void formattingReportsAStyleOtherThanGoogle() {
     sterling.getFormat().getStyle().set(FormatSettings.Style.AOSP);
 

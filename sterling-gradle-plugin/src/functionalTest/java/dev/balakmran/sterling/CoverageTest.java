@@ -305,6 +305,44 @@ class CoverageTest {
     assertThat(outcome(result, VERIFY)).isEqualTo(TaskOutcome.SKIPPED);
   }
 
+  @Test
+  void dataLeftByADisabledTestTaskDoesNotCount() {
+    Fixture fixture = fixture(thresholds(40, 40));
+    assertThat(outcome(fixture.build("stlCov"), VERIFY)).isEqualTo(TaskOutcome.SUCCESS);
+
+    fixture.file(
+        "build.gradle.kts", fixture.read("build.gradle.kts") + "tasks.test { enabled = false }\n");
+    BuildResult result = fixture.buildAndFail("stlCov");
+
+    assertThat(outcome(result, ":test")).isEqualTo(TaskOutcome.SKIPPED);
+    assertThat(outcome(result, VERIFY)).isEqualTo(TaskOutcome.FAILED);
+  }
+
+  @Test
+  void aConditionSetBeforeSterlingIsAppliedStillApplies() {
+    BuildResult result =
+        fixture("")
+            .file(
+                "build.gradle.kts",
+                """
+                plugins {
+                    java
+                    id("dev.balakmran.sterling") apply false
+                }
+
+                repositories { mavenCentral() }
+
+                testing { suites { named<JvmTestSuite>("test") { useJUnitJupiter() } } }
+
+                tasks.withType<JacocoCoverageVerification>().configureEach { onlyIf { false } }
+
+                apply(plugin = "dev.balakmran.sterling")
+                """)
+            .build("stlCov");
+
+    assertThat(outcome(result, VERIFY)).isEqualTo(TaskOutcome.SKIPPED);
+  }
+
   // An integration suite covering the half of Calc that CalcTest misses.
   private Fixture withIntegrationTests(String sterling) {
     return fixture(

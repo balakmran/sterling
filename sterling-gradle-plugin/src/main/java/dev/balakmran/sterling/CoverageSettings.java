@@ -29,8 +29,9 @@ public abstract class CoverageSettings {
    * gets the JaCoCo agent, so no coverage data or report is produced, and a JDK that JaCoCo doesn't
    * support yet can't break the tests. {@code stlCheck} still runs the tests.
    *
-   * <p>Turn it off for a module tested only from another module: with it on, code that no test in
-   * its own module runs counts as uncovered.
+   * <p>Code that no test runs counts as uncovered. For a module tested from another one, name that
+   * module in the {@code sterlingTestedBy} dependencies, so its tests count; turn this off only to
+   * stop checking coverage.
    *
    * @return the enabled property
    */
