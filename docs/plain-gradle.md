@@ -144,7 +144,8 @@ tasks.jacocoTestCoverageVerification {
 }
 ```
 
-`stlCov` runs every `Test` task, then the report and the verification.
+`stlCov` runs every `Test` task, then the report and the verification. JaCoCo skips
+the verification when no test ran; Sterling runs it, so code without tests fails.
 Sterling counts every test task (an `integrationTest` suite too), leaves out the
 generated classes above and, with the Spring Boot plugin, the application's main
 class, and attaches the JaCoCo agent only while coverage is on. Thresholds are
@@ -161,7 +162,8 @@ Sterling reads git itself.
 
 ```kotlin
 tasks.register("stlCheck") {
-    dependsOn("spotlessCheck", "compileJava", "compileTestJava", // and every other source set's
+    dependsOn(tasks.withType<Test>(),
+              "spotlessCheck", "compileJava", "compileTestJava", // and every other source set's
               "spotbugsMain",
               "jacocoTestCoverageVerification")
 }

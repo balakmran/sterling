@@ -27,7 +27,10 @@ public abstract class CoverageSettings {
    *
    * <p>Defaults to false for {@link Profile#LENIENT} and true otherwise. When false, no test task
    * gets the JaCoCo agent, so no coverage data or report is produced, and a JDK that JaCoCo doesn't
-   * support yet can't break the tests.
+   * support yet can't break the tests. {@code stlCheck} still runs the tests.
+   *
+   * <p>Turn it off for a module tested only from another module: with it on, code that no test in
+   * its own module runs counts as uncovered.
    *
    * @return the enabled property
    */
@@ -121,9 +124,10 @@ public abstract class CoverageSettings {
    * {@code Test} task in the project, including JVM test suites such as {@code integrationTest}.
    *
    * <p>The counted tasks get the JaCoCo agent, and {@code stlCov} runs them all and reads each
-   * one's execution data. Other test tasks run without the agent. Naming a task that doesn't exist,
-   * or isn't a {@code Test} task, fails the coverage tasks with the names of the {@code Test} tasks
-   * that do.
+   * one's execution data. With coverage off, {@code stlCheck} runs the same tasks without the
+   * agent. Other test tasks run without the agent. Naming a task that doesn't exist, or isn't a
+   * {@code Test} task, fails the coverage tasks and {@code stlCheck} with the names of the {@code
+   * Test} tasks that do.
    *
    * <pre>{@code
    * sterling {

@@ -28,7 +28,7 @@ import org.w3c.dom.Element;
  * HEAD} ({@link ChangedLines}) and sums the instructions and branches JaCoCo's XML report has for
  * them ({@link NewCodeCoverage}). The result must meet {@code coverage.instruction} and {@code
  * coverage.branch}. Lines without code, such as comments and imports, count for nothing, and a
- * change with no line of code passes.
+ * change with no line of code passes, unless main has code and no test ran.
  *
  * <p>On failure it prints the measurements, then up to {@value #TOP} changed lines that aren't
  * covered, each as {@code src/main/java/com/example/Foo.java:42 [JaCoCo:INSTRUCTION] new line not
@@ -47,7 +47,8 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
   public CoverageNewCodeTask() {}
 
   /**
-   * {@code jacocoTestReport}'s XML report. It's missing when no test ran with coverage.
+   * {@code jacocoTestReport}'s XML report. It's missing when the build left the tests out, as
+   * {@code -x test} does, or main has no classes.
    *
    * @return the XML report
    */
@@ -147,6 +148,10 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
       return;
     }
     Element report = Xml.parseReport(xml, "JaCoCo").getDocumentElement();
+    // Whatever changed: deleting every test changes no line of main.
+    if (CoverageSummaryTask.untested(report, getInstruction().get(), getBranch().get())) {
+      throw new GradleException(CoverageSummaryTask.NO_TESTS);
+    }
     NewCodeCoverage.Result result =
         NewCodeCoverage.measure(report, changed.lines(), repositoryPath);
     int instruction = getInstruction().get();

@@ -115,4 +115,34 @@ class GateTest {
 
     assertThat(outcome(result, ":stlCheck")).isNotNull();
   }
+
+  private static final String FAILING_TEST = CALC_TEST.replace("assertEquals(4", "assertEquals(5");
+
+  @Test
+  void stlCheckFailsOnAFailingTestWithCoverageOff() {
+    BuildResult result =
+        javaProject("")
+            .file("gradle.properties", "sterling.profile=lenient\n")
+            .file("src/test/java/app/CalcTest.java", FAILING_TEST)
+            .buildAndFail("stlCheck");
+
+    assertThat(outcome(result, ":test")).isEqualTo(TaskOutcome.FAILED);
+    assertThat(outcome(result, ":jacocoTestCoverageVerification")).isNull();
+    assertThat(dir.resolve("build/jacoco/test.exec")).doesNotExist();
+  }
+
+  @Test
+  void withCoverageOffTestTasksStillNarrowsWhatStlCheckRuns() {
+    BuildResult result =
+        javaProject(
+                """
+                testing { suites { register<JvmTestSuite>("integrationTest") } }
+
+                sterling { coverage { enabled = false; testTasks = setOf("test") } }
+                """)
+            .build("stlCheck");
+
+    assertThat(outcome(result, ":test")).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(outcome(result, ":integrationTest")).isNull();
+  }
 }
