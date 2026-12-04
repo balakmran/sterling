@@ -193,7 +193,7 @@ sterling {
 | `coverage.instruction` | Percent, 0 to 100 | From the profile |
 | `coverage.branch` | Percent, 0 to 100 | From the profile |
 | `coverage.newCodeFrom` | A git reference, such as `origin/main`: the thresholds then apply to the lines changed since its merge base with `HEAD` | The `sterling.coverage.newCodeFrom` Gradle property, else `format.ratchetFrom`, else unset: the whole project is measured; `newCodeFrom.convention(null)` removes the default |
-| `coverage.testTasks` | Set of `Test` task names | Empty, meaning every `Test` task |
+| `coverage.testTasks` | Set of `Test` task names, which `stlCheck` runs even with coverage off | Empty, meaning every `Test` task |
 | `coverage.excludes` | List of class-file patterns | Empty |
 
 ## Reading the configuration as JSON

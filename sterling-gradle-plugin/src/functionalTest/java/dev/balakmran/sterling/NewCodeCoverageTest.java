@@ -4,6 +4,8 @@ import static dev.balakmran.sterling.Fixture.outcome;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import org.gradle.testkit.runner.BuildResult;
 import org.gradle.testkit.runner.TaskOutcome;
@@ -308,15 +310,12 @@ class NewCodeCoverageTest {
   @Test
   void changedSourcesWithNoCoverageReportFailInsteadOfPassing() {
     try (GitRepo repo = new GitRepo(dir)) {
-      // No test runs, so JaCoCo writes no report.
-      Fixture fixture =
-          project(
-              "tasks.test { enabled = false }\nsterling { coverage { newCodeFrom = \"main\" } }\n",
-              repo);
+      Fixture fixture = project(FROM_MAIN, repo);
       repo.write(CALC_PATH, CALC_WITH_UNTESTED).commitAll("add triple");
       fixture.file(CALC_PATH, CALC_WITH_UNTESTED);
 
-      BuildResult result = fixture.buildAndFail("stlCov");
+      // With the tests excluded, JaCoCo writes no report.
+      BuildResult result = fixture.buildAndFail("stlCov", "-x", "test");
 
       assertThat(outcome(result, NEW_CODE)).isEqualTo(TaskOutcome.FAILED);
       assertThat(result.getOutput())
@@ -330,13 +329,12 @@ class NewCodeCoverageTest {
     try (GitRepo repo = new GitRepo(dir)) {
       Fixture fixture =
           project(
-              "tasks.test { enabled = false }\n"
-                  + "sterling { coverage { newCodeFrom = \"main\"; instruction = 0; branch = 0 } }\n",
+              "sterling { coverage { newCodeFrom = \"main\"; instruction = 0; branch = 0 } }\n",
               repo);
       repo.write(CALC_PATH, CALC_WITH_UNTESTED).commitAll("add triple");
       fixture.file(CALC_PATH, CALC_WITH_UNTESTED);
 
-      BuildResult result = fixture.build("stlCov");
+      BuildResult result = fixture.build("stlCov", "-x", "test");
 
       assertThat(outcome(result, NEW_CODE)).isEqualTo(TaskOutcome.SUCCESS);
       assertThat(result.getOutput()).contains("no coverage report, and both thresholds are 0");
@@ -344,19 +342,41 @@ class NewCodeCoverageTest {
   }
 
   @Test
-  void noCoverageReportIsFineWhenNoSourceChanged() {
+  void excludingTheTestsIsFineWhenNoSourceChanged() {
     try (GitRepo repo = new GitRepo(dir)) {
-      Fixture fixture =
-          project(
-              "tasks.test { enabled = false }\nsterling { coverage { newCodeFrom = \"main\" } }\n",
-              repo);
-      repo.write("README.md", "notes\n").commitAll("docs");
-      fixture.file("README.md", "notes\n");
-
-      BuildResult result = fixture.build("stlCov");
+      BuildResult result = project(FROM_MAIN, repo).build("stlCov", "-x", "test");
 
       assertThat(outcome(result, NEW_CODE)).isEqualTo(TaskOutcome.SUCCESS);
       assertThat(result.getOutput()).contains("no changed lines with code");
+    }
+  }
+
+  @Test
+  void deletingEveryTestFailsThoughNoSourceChanged() throws IOException {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture = project(FROM_MAIN, repo);
+      assertThat(outcome(fixture.build("stlCov"), NEW_CODE)).isEqualTo(TaskOutcome.SUCCESS);
+
+      Files.delete(dir.resolve(TEST_PATH));
+      BuildResult result = fixture.buildAndFail("stlCheck", "--continue");
+
+      assertThat(outcome(result, NEW_CODE)).isEqualTo(TaskOutcome.FAILED);
+      assertThat(result.getOutput())
+          .contains("No test ran with coverage.")
+          .contains("sterling { coverage { enabled = false } }");
+    }
+  }
+
+  @Test
+  void codeWithoutTestsPassesWhenBothThresholdsAreZero() throws IOException {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture =
+          project(
+              "sterling { coverage { newCodeFrom = \"main\"; instruction = 0; branch = 0 } }\n",
+              repo);
+      Files.delete(dir.resolve(TEST_PATH));
+
+      assertThat(outcome(fixture.build("stlCov"), NEW_CODE)).isEqualTo(TaskOutcome.SUCCESS);
     }
   }
 

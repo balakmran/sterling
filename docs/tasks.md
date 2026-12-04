@@ -12,10 +12,11 @@ All in the `sterling` group:
 | `stlLint` | Compiles every source set (main, test, and any others such as `integrationTest`) with Error Prone and NullAway. |
 | `stlSec` | Runs SpotBugs on the main classes. |
 | `stlCov` | Runs the tests and fails if coverage is below the thresholds, of the whole project or, with `coverage.newCodeFrom` set, of the lines changed since a git reference. |
-| `stlCheck` | Runs `stlFmtCheck`, `stlLint`, `stlSec` and `stlCov`. `check` depends on it unless `attachToCheck` is off. |
+| `stlCheck` | Runs the tests, `stlFmtCheck`, `stlLint`, `stlSec` and `stlCov`. `check` depends on it unless `attachToCheck` is off. |
 | `stlInfo` | Prints Sterling's resolved settings; `--json` prints them as one line of JSON per project. |
 
-A tool that's off makes its task do nothing. The tools' own tasks
+A tool that's off makes its task do nothing, though `stlCheck` runs the tests even
+with coverage off. The tools' own tasks
 (`spotlessApply`, `spotbugsMain`, `jacocoTestReport` and so on) keep working,
 but none of them attaches itself to `check`: only `stlCheck` does.
 

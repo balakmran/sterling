@@ -15,10 +15,12 @@ import java.util.SortedSet;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
+import org.gradle.api.execution.TaskExecutionGraph;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.file.RegularFile;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.provider.ProviderFactory;
+import org.gradle.api.specs.Spec;
 import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.api.tasks.SourceSetContainer;
 import org.gradle.api.tasks.TaskContainer;
@@ -53,6 +55,13 @@ import org.gradle.testing.jacoco.tasks.rules.JacocoLimit;
  * verification, through a {@link CoverageExclusion} that reads {@code stlGeneratedClasses}' list.
  * With the {@code org.springframework.boot} plugin applied, so is the application's main class,
  * read from the file Spring Boot's {@code resolveMainClassName} writes.
+ *
+ * <p>JaCoCo skips its report and its verification when no test recorded any data, so code without
+ * tests would pass. Sterling runs them anyway: nothing is covered, and the thresholds decide. Only
+ * when the build leaves the tests out, as {@code -x test} does, does JaCoCo's condition apply.
+ *
+ * <p>{@code stlCheck} runs the counted test tasks even with coverage off, so a failing test fails
+ * the gate.
  *
  * <p>When the verification fails, {@code stlCovSummary} prints the measured coverage and the source
  * files with the most missed instructions or branches, for each measurement below its threshold.
@@ -103,7 +112,7 @@ final class Coverage {
           names.add(VERIFICATION);
           for (String name : names) {
             if (graph.hasTask(project.absoluteProjectPath(name))) {
-              applySettings(project, tasks.named(name).get(), coverage, generatedList);
+              applySettings(project, graph, tasks.named(name).get(), coverage, generatedList);
             }
           }
         });
@@ -122,8 +131,22 @@ final class Coverage {
     // The verification runs the counted tests; the report only follows them. A report depending
     // on them all would make ./gradlew test run every suite, since it finalizes each one.
     Provider<List<String>> counted = providers.provider(() -> countedTests(tasks, coverage));
+    tasks.named(SterlingPlugin.CHECK).configure(check -> check.dependsOn(counted));
+
+    // Replaces JaCoCo's condition, data alone, which lets code without tests pass. Set rather than
+    // added because conditions only narrow; those a build script adds later still apply.
+    var measurable =
+        new Measurable(
+            project
+                .getExtensions()
+                .getByType(SourceSetContainer.class)
+                .getByName("main")
+                .getOutput()
+                .getClassesDirs()
+                .getAsFileTree());
     report.configure(task -> {
       task.mustRunAfter(counted);
+      task.setOnlyIf("there is code or execution data", measurable);
       // Also covers running jacocoTestReport directly with coverage off.
       task.onlyIf("coverage is enabled", Flags.onlyIf(enabled));
       task.getReports().getXml().getRequired().set(true);
@@ -141,6 +164,9 @@ final class Coverage {
         .named(VERIFICATION, JacocoCoverageVerification.class)
         .configure(verification -> {
           verification.dependsOn(counted);
+          verification.setOnlyIf("there is code or execution data", measurable);
+          // Off, the tests record nothing, so running this task directly would report 0%.
+          verification.onlyIf("coverage is enabled", Flags.onlyIf(enabled));
           declareExclusionInputs(verification, generatedList);
         });
 
@@ -312,7 +338,11 @@ final class Coverage {
 
   // The values from sterling { }, for one task about to run.
   private static void applySettings(
-      Project project, Task task, CoverageSettings coverage, Provider<RegularFile> generatedList) {
+      Project project,
+      TaskExecutionGraph graph,
+      Task task,
+      CoverageSettings coverage,
+      Provider<RegularFile> generatedList) {
     if (task instanceof Test test) {
       // Coverage off means no agent, so a JDK that JaCoCo doesn't support yet can't break tests.
       test.getExtensions()
@@ -330,9 +360,20 @@ final class Coverage {
           });
       applyExcludes(project, verification, coverage, generatedList);
       applyExecutionData(project.getTasks(), verification, coverage);
+      requireDataWithoutTests(project, graph, verification, coverage);
     } else if (task instanceof JacocoReport report && REPORT.equals(task.getName())) {
       applyExcludes(project, report, coverage, generatedList);
       applyExecutionData(project.getTasks(), report, coverage);
+      requireDataWithoutTests(project, graph, report, coverage);
+    }
+  }
+
+  // With no counted test in the build, as with -x test, JaCoCo's own condition comes back.
+  private static void requireDataWithoutTests(
+      Project project, TaskExecutionGraph graph, JacocoReportBase task, CoverageSettings coverage) {
+    if (countedTests(project.getTasks(), coverage).stream()
+        .noneMatch(name -> graph.hasTask(project.absoluteProjectPath(name)))) {
+      task.onlyIf("there is execution data", new Recorded());
     }
   }
 
@@ -385,5 +426,27 @@ final class Coverage {
                   pattern.exclude(excludes);
                   pattern.exclude(exclusion);
                 }));
+  }
+
+  // Classes rather than lambdas, so the configuration cache can store them.
+  private static final class Recorded implements Spec<Task> {
+    @Override
+    public boolean isSatisfiedBy(Task task) {
+      return ((JacocoReportBase) task)
+          .getExecutionData().getFiles().stream().anyMatch(File::exists);
+    }
+  }
+
+  private static final class Measurable implements Spec<Task> {
+    private final FileCollection classes;
+
+    Measurable(FileCollection classes) {
+      this.classes = classes;
+    }
+
+    @Override
+    public boolean isSatisfiedBy(Task task) {
+      return !classes.isEmpty() || new Recorded().isSatisfiedBy(task);
+    }
   }
 }

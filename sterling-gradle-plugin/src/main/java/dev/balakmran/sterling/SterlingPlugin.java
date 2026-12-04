@@ -167,7 +167,7 @@ public class SterlingPlugin implements Plugin<Project> {
     var lint = lifecycle(tasks, LINT, "Compiles Java sources with Error Prone and NullAway.");
     var sec = lifecycle(tasks, SEC, "Analyses bytecode with SpotBugs.");
     var cov = lifecycle(tasks, COV, "Verifies test coverage against the thresholds.");
-    var check = lifecycle(tasks, CHECK, "Runs every enabled Sterling verification.");
+    var check = lifecycle(tasks, CHECK, "Runs the tests and every enabled Sterling verification.");
     check.configure(task -> task.dependsOn(fmtCheck, lint, sec, cov));
     return check;
   }

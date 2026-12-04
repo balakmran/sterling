@@ -5,7 +5,24 @@ JVM test suite such as `integrationTest`. `stlCov` runs them all, then
 `jacocoTestReport` writes HTML and XML reports from their combined execution
 data and `stlCov` checks them against the thresholds. To count only some of
 them, name them in `coverage.testTasks`; the others run without the JaCoCo
-agent. With coverage off, no test task gets the agent at all.
+agent. With coverage off, no test task gets the agent at all, but `stlCheck`
+still runs the same test tasks, so a failing test always fails the gate.
+
+## Code without tests
+
+A module with code and no tests is 0% covered, so `stlCov` fails, as it does with
+one empty test. Add a test, or set both thresholds to 0.
+
+Coverage is checked per module, so a module whose tests live in another module
+fails too. Turn coverage off there:
+
+```kotlin
+sterling { coverage { enabled = false } }
+```
+
+A module with nothing to measure, such as one with only interfaces, passes. So does
+`-x test`: leaving the tests out of a build leaves this check out too, unless an
+earlier run left coverage data to check.
 
 ## What is left out
 
@@ -90,7 +107,7 @@ build script wins over both.
   Boot main class and `coverage.excludes` stay out. Comments, imports, blank
   lines and test sources have no instructions, so a change to them passes.
 - **No code, no check.** A change with no changed line that has an instruction or
-  a branch passes, and says so: `New code since origin/main (merge base 1a2b3c4):
+  a branch passes if the module has tests, and says so: `New code since origin/main (merge base 1a2b3c4):
   no changed lines with code`.
 - **The task.** `stlCov` runs `stlCovNewCode` instead of
   `jacocoTestCoverageVerification`, so the overall figure no longer fails the
@@ -113,7 +130,9 @@ build script wins over both.
   or fetch the base branch), and a project that isn't in a git work tree. A
   project in a subdirectory of the repository works; paths print relative to
   the root project.
-- **No report, no pass.** When no test ran with coverage and a changed file is one
-  of main's sources, `stlCovNewCode` fails saying so, rather than passing for want of
-  data. With both thresholds at 0 there's nothing to enforce, so it passes and says
-  there was no report.
+- **No tests, no pass.** When `main` has code and no test ran, `stlCovNewCode` fails
+  even if no line of `main` changed, so deleting every test fails the gate (see
+  [Code without tests](#code-without-tests)).
+- **No report, no pass.** `-x test` leaves no coverage report. If a changed file is
+  one of main's sources, `stlCovNewCode` then fails saying so. With both thresholds
+  at 0 there's nothing to enforce, so it passes and says there was no report.

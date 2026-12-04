@@ -195,7 +195,9 @@ After each, `git status` is clean.
    without the flag nothing is measured): `stlCovNewCode` must run. It
    measures the lines this branch changed since the reference, the reformat's
    and `stlFix`'s included, so it fails when those have no tests; that is
-   expected, and step 8 says what follows. Don't write tests for them. Say in
+   expected, and step 8 says what follows. Don't write tests for them. A module
+   with no tests at all fails whatever changed: give that one thresholds from
+   the measurement (0) instead. Say in
    the report that CI needs `fetch-depth: 0` (see Sterling's CI guide). A
    project without a git repository gets thresholds from the measurement as
    before.

@@ -138,6 +138,10 @@ class JavaPluginTest {
                     apply(plugin = "dev.balakmran.sterling")
                     apply(plugin = "java")
                     repositories { mavenCentral() }
+                    // The modules have no tests.
+                    configure<dev.balakmran.sterling.SterlingExtension> {
+                        coverage { instruction = 0; branch = 0 }
+                    }
                 }
                 """)
             .file("a/src/main/java/App.java", SOURCE)

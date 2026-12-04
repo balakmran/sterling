@@ -359,7 +359,7 @@ nothing. All of them, with each profile's defaults, are in
 ### Turning tools off
 
 Each tool has an `enabled` flag. A tool that's off doesn't run, and its
-artifacts aren't even downloaded:
+artifacts aren't even downloaded. `stlCheck` still runs the tests:
 
 ```kotlin
 sterling {
@@ -384,7 +384,11 @@ $ ./gradlew stlCheck
 > Task :stlFmtCheck UP-TO-DATE
 > Task :stlLint UP-TO-DATE
 > Task :stlSec UP-TO-DATE
-> Task :stlCheck UP-TO-DATE
+> Task :stlToolchainCheck
+> Task :compileJava
+> Task :compileTestJava
+> Task :test
+> Task :stlCheck
 BUILD SUCCESSFUL
 ```
 

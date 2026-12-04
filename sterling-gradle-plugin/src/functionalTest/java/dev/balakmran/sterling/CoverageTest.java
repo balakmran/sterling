@@ -3,6 +3,7 @@ package dev.balakmran.sterling;
 import static dev.balakmran.sterling.Fixture.outcome;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.gradle.testkit.runner.BuildResult;
@@ -237,6 +238,71 @@ class CoverageTest {
     assertThat(outcome(result, VERIFY)).isNull();
     assertThat(outcome(result, SUMMARY)).isNull();
     assertThat(Files.exists(dir.resolve("build/jacoco/test.exec"))).isFalse();
+  }
+
+  private Fixture withoutTests(String sterling) throws IOException {
+    Fixture fixture = fixture(sterling);
+    Files.delete(dir.resolve("src/test/java/app/CalcTest.java"));
+    return fixture;
+  }
+
+  @Test
+  void codeWithoutTestsFailsLikeCodeWithAnEmptyTest() throws IOException {
+    BuildResult result = withoutTests("").buildAndFail("stlCheck", "--continue");
+
+    assertThat(outcome(result, ":test")).isEqualTo(TaskOutcome.NO_SOURCE);
+    assertThat(outcome(result, VERIFY)).isEqualTo(TaskOutcome.FAILED);
+    assertThat(outcome(result, SUMMARY)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(result.getOutput())
+        .contains("instructions covered ratio is 0.00")
+        .contains("src/main/java/app/Calc.java [JaCoCo:INSTRUCTION]")
+        .contains("No test ran with coverage.")
+        .contains("sterling { coverage { enabled = false } }");
+  }
+
+  @Test
+  void deletingEveryTestFailsThoughAnEarlierRunPassed() throws IOException {
+    Fixture fixture = fixture(thresholds(40, 40));
+    assertThat(outcome(fixture.build("stlCov"), VERIFY)).isEqualTo(TaskOutcome.SUCCESS);
+
+    Files.delete(dir.resolve("src/test/java/app/CalcTest.java"));
+    BuildResult result = fixture.buildAndFail("stlCov");
+
+    assertThat(outcome(result, VERIFY)).isEqualTo(TaskOutcome.FAILED);
+  }
+
+  @Test
+  void codeWithoutTestsPassesWhenBothThresholdsAreZero() throws IOException {
+    BuildResult result = withoutTests(thresholds(0, 0)).build("stlCov");
+
+    assertThat(outcome(result, VERIFY)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(result.getOutput()).doesNotContain("No test ran with coverage");
+  }
+
+  @Test
+  void aModuleWithNothingToMeasurePassesWithoutTests() throws IOException {
+    Fixture fixture =
+        withoutTests("")
+            .file("src/main/java/app/Calc.java", "package app;\n\npublic interface Calc {}\n");
+
+    assertThat(outcome(fixture.build("stlCov"), VERIFY)).isEqualTo(TaskOutcome.SUCCESS);
+  }
+
+  @Test
+  void withCoverageOffTheVerificationTaskIsSkippedWhenRunDirectly() {
+    BuildResult result =
+        fixture("sterling { coverage { enabled = false } }")
+            .build("jacocoTestCoverageVerification");
+
+    assertThat(outcome(result, VERIFY)).isEqualTo(TaskOutcome.SKIPPED);
+  }
+
+  @Test
+  void excludingTheTestsOnTheCommandLineStillSkipsTheVerification() {
+    BuildResult result = fixture("").build("stlCov", "-x", "test");
+
+    assertThat(outcome(result, ":test")).isNull();
+    assertThat(outcome(result, VERIFY)).isEqualTo(TaskOutcome.SKIPPED);
   }
 
   // An integration suite covering the half of Calc that CalcTest misses.

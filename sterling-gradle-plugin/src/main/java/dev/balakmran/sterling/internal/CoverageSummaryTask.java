@@ -51,6 +51,11 @@ public abstract class CoverageSummaryTask extends DefaultTask {
   /** The most source files printed. */
   public static final int TOP = 10;
 
+  /** What to do when code has no tests: the last line of the failure. */
+  static final String NO_TESTS =
+      "No test ran with coverage. Add a test or, for a module tested only from another one, set"
+          + " sterling { coverage { enabled = false } }.";
+
   /** Creates the task. Sterling registers it as {@code stlCovSummary}; Gradle instantiates it. */
   public CoverageSummaryTask() {}
 
@@ -152,6 +157,9 @@ public abstract class CoverageSummaryTask extends DefaultTask {
         SourcePaths.resolver(
             getRootDirectory().get().getAsFile(), List.copyOf(getSourceDirectories().getFiles()));
     render(report, getInstruction().get(), getBranch().get(), path).forEach(getLogger()::error);
+    if (untested(report, getInstruction().get(), getBranch().get())) {
+      getLogger().error(NO_TESTS);
+    }
     ProblemReports.report(
         getObjects(),
         getLogger(),
@@ -203,6 +211,20 @@ public abstract class CoverageSummaryTask extends DefaultTask {
       }
     }
     return lines;
+  }
+
+  /**
+   * Whether a report falls short because no test ran: it has no test session, and code that the
+   * thresholds require to be covered.
+   *
+   * @param report the report's {@code <report>} element
+   * @param instruction the instruction threshold, in percent
+   * @param branch the branch threshold, in percent
+   * @return true when no test ran and a measurement is below its threshold
+   */
+  static boolean untested(Element report, int instruction, int branch) {
+    return Xml.children(report, "sessioninfo").isEmpty()
+        && !render(report, instruction, branch, path -> path).isEmpty();
   }
 
   // The counter types below their thresholds, instructions first.

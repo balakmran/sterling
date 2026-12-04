@@ -131,7 +131,8 @@ to be opened first:
   or branches, such as
   `src/main/java/com/example/Foo.java [JaCoCo:INSTRUCTION] 12 of 40 missed` or
   `src/main/java/com/example/Foo.java [JaCoCo:BRANCH] 3 of 8 missed`
-  (a class whose source isn't found keeps its package path). It prints
+  (a class whose source isn't found keeps its package path). When no test ran,
+  the last line says so and what to do. It prints
   nothing when the verification passes.
 - **New-code coverage** (`stlCovNewCode`, with `coverage.newCodeFrom` set): the
   measurements, then up to 50 uncovered lines, each
