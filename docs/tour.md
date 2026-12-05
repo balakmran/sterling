@@ -14,7 +14,7 @@ The build applies `java` and Sterling, and nothing else:
 ```kotlin
 plugins {
     java
-    id("dev.balakmran.sterling") version "0.5.0"
+    id("dev.balakmran.sterling") version "0.6.0"
 }
 
 repositories { mavenCentral() }
