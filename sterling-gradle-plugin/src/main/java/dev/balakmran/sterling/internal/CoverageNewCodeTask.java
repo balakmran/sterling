@@ -17,6 +17,7 @@ import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.Internal;
+import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.api.tasks.UntrackedTask;
 import org.w3c.dom.Element;
@@ -28,7 +29,8 @@ import org.w3c.dom.Element;
  * HEAD} ({@link ChangedLines}) and sums the instructions and branches JaCoCo's XML report has for
  * them ({@link NewCodeCoverage}). The result must meet {@code coverage.instruction} and {@code
  * coverage.branch}. Lines without code, such as comments and imports, count for nothing, and a
- * change with no line of code passes, unless main has code and no test ran.
+ * change with no line of code passes, unless main has code and no test ran. With {@code
+ * coverage.instructionFloor} set, the whole project's instruction coverage must also reach it.
  *
  * <p>On failure it prints the measurements, then up to {@value #TOP} changed lines that aren't
  * covered, each as {@code src/main/java/com/example/Foo.java:42 [JaCoCo:INSTRUCTION] new line not
@@ -113,6 +115,15 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
   public abstract Property<Integer> getBranch();
 
   /**
+   * The minimum instruction coverage of the whole project, in percent, if any.
+   *
+   * @return the floor
+   */
+  @Input
+  @Optional
+  public abstract Property<Integer> getInstructionFloor();
+
+  /**
    * Gradle's object factory, which instantiates the Problems API reporter.
    *
    * @return the object factory
@@ -148,49 +159,144 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
       return;
     }
     Element report = Xml.parseReport(xml, "JaCoCo").getDocumentElement();
-    // Whatever changed: deleting every test changes no line of main.
-    if (CoverageSummaryTask.untested(report, getInstruction().get(), getBranch().get())) {
+    // Whatever changed: deleting every test changes no line of main. The floor counts as a
+    // threshold here, so a module with only a floor gets the same hint.
+    int untestedInstruction = Math.max(getInstruction().get(), getInstructionFloor().getOrElse(0));
+    if (CoverageSummaryTask.untested(report, untestedInstruction, getBranch().get())) {
       throw new GradleException(CoverageSummaryTask.NO_TESTS);
     }
     NewCodeCoverage.Result result =
         NewCodeCoverage.measure(report, changed.lines(), repositoryPath);
     int instruction = getInstruction().get();
     int branch = getBranch().get();
+    // Checked whatever changed: deleting tests changes no line of main.
+    Floor floor = Floor.of(report, getInstructionFloor().getOrNull());
 
-    if (result.nothingToMeasure()) {
-      getLogger().lifecycle(title + ": no changed lines with code");
+    boolean instructionBelow = !result.nothingToMeasure() && result.instructionBelow(instruction);
+    boolean branchBelow = !result.nothingToMeasure() && result.branchBelow(branch);
+    boolean newCodeBelow = instructionBelow || branchBelow;
+    boolean floorBelow = floor != null && floor.below();
+    List<Finding> findings = new ArrayList<>();
+    if (newCodeBelow) {
+      // Both sides resolved: JGit takes a linked worktree's path from git, not from the project.
+      Path root = real(getRootDirectory().get().getAsFile().toPath());
+      Function<NewCodeCoverage.Uncovered, String> shown =
+          line ->
+              SourcePaths.relative(
+                  root, real(changed.workTree().toPath().resolve(line.path())).toFile());
+      failureLines(title, result, instruction, branch, instructionBelow, branchBelow, shown)
+          .forEach(getLogger()::error);
+      findings.addAll(
+          findings(
+              title + " in " + getProjectName().get(),
+              result,
+              instruction,
+              branch,
+              instructionBelow,
+              branchBelow,
+              changed));
+    } else {
+      getLogger()
+          .lifecycle(
+              title
+                  + ": "
+                  + (result.nothingToMeasure() ? "no changed lines with code" : summary(result)));
+    }
+    if (floor != null) {
+      if (floorBelow) {
+        getLogger().error(floor.line());
+        findings.add(floor.finding(getProjectName().get()));
+      } else {
+        getLogger().lifecycle(floor.line());
+      }
+    }
+    if (!newCodeBelow && !floorBelow) {
       return;
     }
-    boolean instructionBelow = result.instructionBelow(instruction);
-    boolean branchBelow = result.branchBelow(branch);
-    if (!instructionBelow && !branchBelow) {
-      getLogger().lifecycle(title + ": " + summary(result));
-      return;
+    ProblemReports.report(getObjects(), getLogger(), findings);
+    List<String> reasons = new ArrayList<>();
+    if (newCodeBelow) {
+      reasons.add(
+          "Coverage of the lines changed since "
+              + ref
+              + " is below the thresholds. The lines are listed above.");
     }
-    // Both sides resolved: JGit takes a linked worktree's path from git, not from the project.
-    Path root = real(getRootDirectory().get().getAsFile().toPath());
-    Function<NewCodeCoverage.Uncovered, String> shown =
-        line ->
-            SourcePaths.relative(
-                root, real(changed.workTree().toPath().resolve(line.path())).toFile());
-    List<String> lines =
-        failureLines(title, result, instruction, branch, instructionBelow, branchBelow, shown);
-    lines.forEach(getLogger()::error);
-    ProblemReports.report(
-        getObjects(),
-        getLogger(),
-        findings(
-            title + " in " + getProjectName().get(),
-            result,
-            instruction,
-            branch,
-            instructionBelow,
-            branchBelow,
-            changed));
-    throw new GradleException(
-        "Coverage of the lines changed since "
-            + ref
-            + " is below the thresholds. The lines are listed above.");
+    if (floorBelow) {
+      reasons.add(floor.message());
+    }
+    throw new GradleException(String.join(" ", reasons));
+  }
+
+  /**
+   * The whole project's instruction coverage against {@code coverage.instructionFloor}.
+   *
+   * @param percent the coverage, rounded down to one decimal place
+   * @param covered the instructions covered
+   * @param total all the instructions
+   * @param minimum the floor, in percent
+   */
+  record Floor(BigDecimal percent, long covered, long total, int minimum) {
+    /**
+     * The whole project's instruction coverage from a report's totals.
+     *
+     * @param report the JaCoCo XML report's root element
+     * @param minimum the floor, or null when it isn't set
+     * @return the measurement, or null when there's no floor or no instruction to cover
+     */
+    static Floor of(Element report, Integer minimum) {
+      if (minimum == null) {
+        return null;
+      }
+      long[] counter = CoverageSummaryTask.counter(report, "INSTRUCTION");
+      long total = counter[0] + counter[1];
+      return total == 0
+          ? null
+          : new Floor(
+              NewCodeCoverage.Result.percent(counter[1], total), counter[1], total, minimum);
+    }
+
+    boolean below() {
+      return percent.compareTo(BigDecimal.valueOf(minimum)) < 0;
+    }
+
+    String line() {
+      return "Whole project: instruction "
+          + percent
+          + "% ("
+          + covered
+          + " of "
+          + total
+          + "; "
+          + (below() ? "below" : "meets")
+          + " floor "
+          + minimum
+          + "%)";
+    }
+
+    String message() {
+      return "The whole project's instruction coverage, "
+          + percent
+          + "%, is below coverage.instructionFloor, "
+          + minimum
+          + "%.";
+    }
+
+    Finding finding(String projectName) {
+      return new Finding(
+          "coverage-instruction-floor",
+          "JaCoCo whole-project instruction coverage",
+          "Whole project in "
+              + projectName
+              + ": instruction "
+              + percent
+              + "% (below floor "
+              + minimum
+              + "%)",
+          null,
+          0,
+          null,
+          true);
+    }
   }
 
   // True when a changed file is under one of main's source directories, so a missing report

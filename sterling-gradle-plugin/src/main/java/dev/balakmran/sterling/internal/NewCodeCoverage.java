@@ -95,7 +95,14 @@ final class NewCodeCoverage {
       return percent != null && percent.compareTo(BigDecimal.valueOf(minimum)) < 0;
     }
 
-    private static BigDecimal percent(long covered, long total) {
+    /**
+     * A share as a percentage, rounded down to one decimal place.
+     *
+     * @param covered the units covered
+     * @param total all the units
+     * @return the percentage, or null when there are no units
+     */
+    static BigDecimal percent(long covered, long total) {
       return total == 0
           ? null
           : BigDecimal.valueOf(covered * 100)

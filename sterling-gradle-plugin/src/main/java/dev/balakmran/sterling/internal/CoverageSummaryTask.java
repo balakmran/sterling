@@ -344,7 +344,7 @@ public abstract class CoverageSummaryTask extends DefaultTask {
   }
 
   // {missed, covered} from an element's own <counter type="...">, or zeros.
-  private static long[] counter(Element parent, String type) {
+  static long[] counter(Element parent, String type) {
     for (Element counter : Xml.children(parent, "counter")) {
       if (type.equals(counter.getAttribute("type"))) {
         return new long[] {

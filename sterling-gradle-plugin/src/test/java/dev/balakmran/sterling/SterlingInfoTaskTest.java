@@ -84,6 +84,18 @@ class SterlingInfoTaskTest {
   }
 
   @Test
+  void theInstructionFloorShowsInTextOnlyWithNewCodeFromButAlwaysInJson() {
+    sterling.getCoverage().getInstructionFloor().set(60);
+
+    assertThat(render()).doesNotContain("whole project instruction");
+    assertThat(task().renderJson("25")).contains("\"instructionFloor\":60");
+
+    sterling.getCoverage().getNewCodeFrom().set("main");
+
+    assertThat(render()).contains("; new code since main, whole project instruction >= 60%");
+  }
+
+  @Test
   void rendersHowManyChecksAreSetToEachSeverity() {
     sterling.getErrorProne().disable("UnusedVariable");
     sterling.getErrorProne().warn("SystemOut", "DefaultCharset");
@@ -350,7 +362,9 @@ class SterlingInfoTaskTest {
             "\"disabledChecks\":[\"MissingSummary\",\"UnusedVariable\"],"
                 + "\"warnChecks\":[\"SystemOut\"],"
                 + "\"errorChecks\":[\"DefaultCharset\",\"JavaUtilDate\"]")
-        .contains("\"instruction\":90,\"branch\":70,\"newCodeFrom\":null,\"excludes\":[]")
+        .contains(
+            "\"instruction\":90,\"branch\":70,\"newCodeFrom\":null,\"instructionFloor\":null,"
+                + "\"excludes\":[]")
         .contains("\"excludeFilter\":null");
   }
 

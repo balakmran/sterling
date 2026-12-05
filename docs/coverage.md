@@ -140,7 +140,8 @@ both.
   no changed lines with code`.
 - **The task.** `stlCov` runs `stlCovNewCode` instead of
   `jacocoTestCoverageVerification`, so the overall figure no longer fails the
-  build. Run `jacocoTestCoverageVerification` yourself to check both.
+  build. Run `jacocoTestCoverageVerification` yourself to check both, or set a
+  floor (below).
 - **Failures** name the lines, at most 50, then how many more:
 
   ```text
@@ -165,3 +166,31 @@ both.
 - **No report, no pass.** `-x test` leaves no coverage report. If a changed file is
   one of main's sources, `stlCovNewCode` then fails saying so. With both thresholds
   at 0 there's nothing to enforce, so it passes and says there was no report.
+
+### A floor for the whole project
+
+New-code coverage alone lets the overall figure fall: deleting tests changes no
+line of `main`, so it passes. `coverage.instructionFloor` sets a minimum for the
+whole project's instruction coverage while `newCodeFrom` is set. Set it a little
+under today's figure:
+
+```kotlin
+sterling {
+    coverage {
+        newCodeFrom = "origin/main"
+        instructionFloor = 55
+    }
+}
+```
+
+`stlCovNewCode` then prints the whole project's figure after the new code's, and
+fails when it's below the floor:
+
+```text
+New code since origin/main (merge base 1a2b3c4): no changed lines with code
+Whole project: instruction 48.2% (2410 of 5000; below floor 55%)
+```
+
+Without `newCodeFrom` the floor does nothing, since `coverage.instruction` already
+applies to the whole project. With the tests left out, as with `-x test`, there's
+no report, so the floor isn't checked, as the whole-project thresholds aren't.

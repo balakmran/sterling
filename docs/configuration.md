@@ -104,6 +104,7 @@ sterling {
         instruction = 80                // minimum percent, 0 to 100
         branch = 70                     // minimum percent, 0 to 100
         // newCodeFrom = "origin/main"  // unset: thresholds apply to the whole project; set: to lines changed since this ref
+        // instructionFloor = 55        // with newCodeFrom: the whole project's minimum instruction percent
         testTasks = setOf("test", "integrationTest") // default: every Test task
         excludes.add("com/example/Legacy*") // class files to leave out
     }
@@ -114,7 +115,7 @@ sterling {
 `errorProne.enabled` is false, and `errorProne { disable("RequireExplicitNullMarking") }`
 turns it off while it's true.
 
-A threshold outside 0 to 100, a `coverage.testTasks` name that isn't a
+A threshold or `coverage.instructionFloor` outside 0 to 100, a `coverage.testTasks` name that isn't a
 `Test` task, or an unknown `sterling.profile`, fails the build with a message
 naming the setting.
 
@@ -184,6 +185,7 @@ sterling {
 | `coverage.instruction` | Percent, 0 to 100 | From the profile |
 | `coverage.branch` | Percent, 0 to 100 | From the profile |
 | `coverage.newCodeFrom` | A git reference, such as `origin/main`: the thresholds then apply to the lines changed since its merge base with `HEAD` | The `sterling.coverage.newCodeFrom` Gradle property, else unset: the whole project is measured |
+| `coverage.instructionFloor` | Percent, 0 to 100: with `newCodeFrom` set, the whole project's instruction coverage must also reach it. Without `newCodeFrom` it does nothing | Unset |
 | `coverage.testTasks` | Set of `Test` task names, which `stlCheck` runs even with coverage off | Empty, meaning every `Test` task |
 | `coverage.excludes` | List of class-file patterns | Empty |
 
@@ -194,7 +196,7 @@ JSON per project, for scripts, CI and coding agents. `-q` leaves only the JSON
 lines on standard output:
 
 ```json
-{"schemaVersion":1,"sterling":"0.5.0","consoleFormat":1,"project":":","profile":"STANDARD","profileProperty":"standard","attachToCheck":true,"daemonJvm":25,"javaToolchain":{"active":true,"version":25},"unsupportedPlugins":[],"format":{"enabled":true,"style":"GOOGLE","formatAnnotations":false,"ratchetFrom":null,"versions":{"google-java-format":"2.0.0","spotless":"8.12.0"}},"errorProne":{"enabled":true,"version":"2.53.0","versionSource":"sterling","warningsAsErrors":false,"errorsAsWarnings":false,"disabledChecks":["UnusedVariable"],"warnChecks":[],"errorChecks":[],"patchChecks":["AnnotationPosition","EmptyBlockTag","MissingOverride","OperatorPrecedence","PatternMatchingInstanceof","UnnecessaryParentheses"]},"nullAway":{"enabled":true,"active":true,"version":"0.14.4","versionSource":"sterling","jspecify":"1.0.1","jspecifySource":"sterling","jspecifyMode":false,"requireExplicitNullMarking":false,"packages":{"total":7,"nullMarked":3,"nullUnmarked":0,"unmarked":["app.p4","app.p5","app.p6","app.p7"]}},"spotbugs":{"enabled":true,"version":"4.10.5","versionSource":"sterling","effort":"DEFAULT","reportLevel":"MEDIUM","excludeFilter":null,"baselineFile":null,"reports":{"sarif":"build/reports/spotbugs/main.sarif","xml":"build/reports/spotbugs/main.xml"}},"coverage":{"enabled":true,"version":"0.8.16","versionSource":"sterling","instruction":80,"branch":70,"newCodeFrom":null,"excludes":[],"testTasks":["test"],"testedBy":[],"excludesMainClass":false,"reports":{"xml":"build/reports/jacoco/test/jacocoTestReport.xml"}}}
+{"schemaVersion":1,"sterling":"0.5.0","consoleFormat":1,"project":":","profile":"STANDARD","profileProperty":"standard","attachToCheck":true,"daemonJvm":25,"javaToolchain":{"active":true,"version":25},"unsupportedPlugins":[],"format":{"enabled":true,"style":"GOOGLE","formatAnnotations":false,"ratchetFrom":null,"versions":{"google-java-format":"2.0.0","spotless":"8.12.0"}},"errorProne":{"enabled":true,"version":"2.53.0","versionSource":"sterling","warningsAsErrors":false,"errorsAsWarnings":false,"disabledChecks":["UnusedVariable"],"warnChecks":[],"errorChecks":[],"patchChecks":["AnnotationPosition","EmptyBlockTag","MissingOverride","OperatorPrecedence","PatternMatchingInstanceof","UnnecessaryParentheses"]},"nullAway":{"enabled":true,"active":true,"version":"0.14.4","versionSource":"sterling","jspecify":"1.0.1","jspecifySource":"sterling","jspecifyMode":false,"requireExplicitNullMarking":false,"packages":{"total":7,"nullMarked":3,"nullUnmarked":0,"unmarked":["app.p4","app.p5","app.p6","app.p7"]}},"spotbugs":{"enabled":true,"version":"4.10.5","versionSource":"sterling","effort":"DEFAULT","reportLevel":"MEDIUM","excludeFilter":null,"baselineFile":null,"reports":{"sarif":"build/reports/spotbugs/main.sarif","xml":"build/reports/spotbugs/main.xml"}},"coverage":{"enabled":true,"version":"0.8.16","versionSource":"sterling","instruction":80,"branch":70,"newCodeFrom":null,"instructionFloor":null,"excludes":[],"testTasks":["test"],"testedBy":[],"excludesMainClass":false,"reports":{"xml":"build/reports/jacoco/test/jacocoTestReport.xml"}}}
 ```
 
 Keys are named after the settings above. A version the project overrides
@@ -263,6 +265,7 @@ given as an absolute path.
 | `coverage.instruction` | Percent |
 | `coverage.branch` | Percent |
 | `coverage.newCodeFrom` | The git reference, or `null` |
+| `coverage.instructionFloor` | Percent, or `null` |
 | `coverage.excludes` | Class-file patterns |
 | `coverage.testTasks` | The test tasks that count: the setting, or every `Test` task when it's empty; `[]` without the `java` plugin |
 | `coverage.testedBy` | The paths of the [modules whose tests count here too](coverage.md#tests-in-another-module), sorted |

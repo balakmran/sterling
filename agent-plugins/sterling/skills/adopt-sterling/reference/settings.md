@@ -13,6 +13,7 @@ Every setting below exists in Sterling's DSL (`sterling { }`). Detection and
 | `spotbugs.baselineFile` | Only when the user agrees to baseline SpotBugs's existing findings (commit 7): `sterling { spotbugs { baselineFile = file("config/spotbugs/baseline.xml") } }`, in the module's own build script. The file is a SpotBugs XML report taken without a baseline |
 | `coverage.instruction`, `coverage.branch` | From the measurement, per module, in that module's build script, unless the user chose `coverage.newCodeFrom` |
 | `coverage.newCodeFrom` | Only when the user picks it for a module below the thresholds: `sterling { coverage { newCodeFrom = "origin/main" } }`. The thresholds then apply to the lines changed since the merge base; leave them at the profile's values. The reference must exist locally; CI needs `fetch-depth: 0`. `format.ratchetFrom` doesn't set it |
+| `coverage.instructionFloor` | Only with `coverage.newCodeFrom`, and only when the user picks it: the measured instruction percent, rounded down, in the same `coverage { }` block, so deleting tests can't lower the overall figure. Never above the measurement |
 | `coverage.testTasks` | Leave unset: every `Test` task counts, so an `integrationTest` suite is in the measurement. Set it only if the project's old coverage deliberately counted fewer |
 | `coverage.excludes` | Moves the project's existing excludes. Don't add one for the Spring Boot main class or for generated sources: Sterling leaves both out |
 

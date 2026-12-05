@@ -2,9 +2,13 @@ package dev.balakmran.sterling.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
+import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.jupiter.api.Test;
+import org.w3c.dom.Element;
+import org.xml.sax.InputSource;
 
 class CoverageNewCodeTaskTest {
   private static final String TITLE = "New code since main (merge base 1a2b3c4)";
@@ -54,5 +58,48 @@ class CoverageNewCodeTaskTest {
 
     assertThat(lines.stream().filter(line -> line.contains("[JaCoCo:INSTRUCTION]"))).hasSize(50);
     assertThat(lines).last().isEqualTo("... and 3 more");
+  }
+
+  // A report's root with only its project-wide instruction counter.
+  private static Element report(long missed, long covered) throws Exception {
+    return DocumentBuilderFactory.newInstance()
+        .newDocumentBuilder()
+        .parse(
+            new InputSource(
+                new StringReader(
+                    "<report name=\"app\"><counter type=\"INSTRUCTION\" missed=\""
+                        + missed
+                        + "\" covered=\""
+                        + covered
+                        + "\"/></report>")))
+        .getDocumentElement();
+  }
+
+  @Test
+  void theFloorRoundsDownSoJustUnderItIsBelow() throws Exception {
+    CoverageNewCodeTask.Floor floor = CoverageNewCodeTask.Floor.of(report(2001, 7999), 80);
+
+    assertThat(floor.below()).isTrue();
+    assertThat(floor.line())
+        .isEqualTo("Whole project: instruction 79.9% (7999 of 10000; below floor 80%)");
+    assertThat(floor.message())
+        .isEqualTo(
+            "The whole project's instruction coverage, 79.9%, is below"
+                + " coverage.instructionFloor, 80%.");
+  }
+
+  @Test
+  void theFloorIsMetAtExactlyItsValue() throws Exception {
+    CoverageNewCodeTask.Floor floor = CoverageNewCodeTask.Floor.of(report(1, 3), 75);
+
+    assertThat(floor.below()).isFalse();
+    assertThat(floor.line())
+        .isEqualTo("Whole project: instruction 75.0% (3 of 4; meets floor 75%)");
+  }
+
+  @Test
+  void noFloorOrNoInstructionsMeansNothingToCheck() throws Exception {
+    assertThat(CoverageNewCodeTask.Floor.of(report(1, 3), null)).isNull();
+    assertThat(CoverageNewCodeTask.Floor.of(report(0, 0), 50)).isNull();
   }
 }
