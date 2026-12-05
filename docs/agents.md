@@ -32,16 +32,16 @@ under **User**. The Codex IDE extension doesn't support plugins.
 
 | Skill | What it does |
 |---|---|
-| `adopt-sterling` | Adds Sterling to a new or existing Gradle project as reviewable commits: the plugin, one reformat commit hidden from `git blame`, the old tool config removed, Error Prone's fixes applied with `stlFix`, coverage thresholds set from the measured value (or held to new code only), existing SpotBugs findings baselined when you agree, and a pre-commit hook. Stops when Gradle is below 9.0 or the JDK below 21 |
-| `fix-sterling-findings` | Fixes what `stlCheck` reports, in rounds, one commit per tool, starting with `stlFix`. Suppresses only as a last resort, with a reason |
+| `adopt` | Adds Sterling to a new or existing Gradle project as reviewable commits: the plugin, one reformat commit hidden from `git blame`, the old tool config removed, Error Prone's fixes applied with `stlFix`, coverage thresholds set from the measured value (or held to new code only), existing SpotBugs findings baselined when you agree, and a pre-commit hook. Stops when Gradle is below 9.0 or the JDK below 21 |
+| `fix-findings` | Fixes what `stlCheck` reports, in rounds, one commit per tool, starting with `stlFix`. Suppresses only as a last resort, with a reason |
 | `null-mark-packages` | Marks a batch of up to five unmarked packages `@NullMarked`, leaf packages first, one commit each: swaps legacy `@Nullable` annotations for JSpecify's, keeps Bean Validation's `@NotNull`, and fixes what NullAway then reports. Offers `nullAway.requireExplicitNullMarking` once none are left |
-| `upgrade-sterling` | Moves a project to the Sterling version the plugin shipped with, following [the upgrade notes](upgrading.md) |
-| `sterling-conventions` | Loads automatically while the agent writes Java in a project that applies Sterling, so the code passes the gate the first time |
+| `upgrade` | Moves a project to the Sterling version the plugin shipped with, following [the upgrade notes](upgrading.md) |
+| `conventions` | Loads automatically while the agent writes Java in a project that applies Sterling, so the code passes the gate the first time |
 
 ## Using the skills
 
 Ask the agent in plain words ("add Sterling to this project") or invoke a
-skill by name; in Claude Code it's `/sterling:adopt-sterling`. The skills
+skill by name; in Claude Code it's `/sterling:adopt`. The skills
 never push, never open pull requests and never lower a threshold, and each
 ends with a report of what it ran and committed.
 

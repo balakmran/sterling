@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks an adopt-sterling run: verify/adopt-sterling.sh <project> <fixture> <style> <version>
+# Checks an adopt run: verify/adopt.sh <project> <fixture> <style> <version>
 # shellcheck disable=SC2001,SC2086
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -123,7 +123,7 @@ while IFS= read -r line; do
   dir="${dir//://}"
   report="$(grep -oE '"coverage":\{[^}]*"reports":\{"xml":"[^"]*"' <<<"$line" | grep -oE '"xml":"[^"]*"' | cut -d'"' -f4)"
   [[ -n "$report" ]] || continue
-  measured="$("$here/../../sterling/skills/adopt-sterling/scripts/coverage.sh" "${dir:+$dir/}$report" 2>/dev/null)"
+  measured="$("$here/../../sterling/skills/adopt/scripts/coverage.sh" "${dir:+$dir/}$report" 2>/dev/null)"
   want_i="$(json_number "$measured" instruction)"
   want_b="$(json_number "$measured" branch)"
   check "$module: instruction threshold is $want_i" test "$(json_number "$line" instruction)" = "$want_i"

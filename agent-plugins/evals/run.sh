@@ -7,7 +7,7 @@
 #                       [--model M] [--keep] [--prepare-only]
 #        run.sh --verify <work directory>
 #   agent      claude (copilot and codex have no headless runner here yet)
-#   skill      adopt-sterling | fix-sterling-findings | upgrade-sterling | sterling-conventions |
+#   skill      adopt | fix-findings | upgrade | conventions |
 #              null-mark-packages
 #   fixture    a directory name under fixtures/, e.g. brownfield-service or unsupported/gradle-8,
 #              or the path of any project directory (its settings files may carry the
@@ -120,7 +120,7 @@ if [[ -n "$repo_url" ]]; then
     rm "$settings.bak"
   done < <(find "$project" -name settings.gradle.kts)
 fi
-if [[ "$skill" == sterling-conventions ]]; then
+if [[ "$skill" == conventions ]]; then
   # The skill applies to a project that already has Sterling, here at STRICT.
   perl -pi -e "s|(id\\(\"io.spring.dependency-management\"\\) version \"1.1.7\")|\$1\n    id(\"dev.balakmran.sterling\") version \"$version\"|" "$project/build.gradle.kts"
   echo "sterling.profile=strict" >>"$project/gradle.properties"
@@ -138,23 +138,23 @@ fi
 # --- The prompt pre-approves the plan, as the skills' guardrail 7 allows.
 approval="I approve the plan in advance: go ahead with every step without asking me again. Don't push."
 case "$skill" in
-  adopt-sterling)
-    prompt="Use the adopt-sterling skill to add Sterling to this project. Use format.style $(echo "$style" | tr '[:lower:]' '[:upper:]'). $approval"
-    [[ "$fixture" == greenfield ]] && prompt="Use the adopt-sterling skill to add Sterling to this new project. $approval"
+  adopt)
+    prompt="Use the adopt skill to add Sterling to this project. Use format.style $(echo "$style" | tr '[:lower:]' '[:upper:]'). $approval"
+    [[ "$fixture" == greenfield ]] && prompt="Use the adopt skill to add Sterling to this new project. $approval"
     ;;
-  fix-sterling-findings)
-    prompt="Use the fix-sterling-findings skill to make stlCheck pass. $approval"
-    [[ "$fixture" == findings-new-code ]] && prompt="Use the fix-sterling-findings skill to make stlCheck pass on this branch. $approval"
+  fix-findings)
+    prompt="Use the fix-findings skill to make stlCheck pass. $approval"
+    [[ "$fixture" == findings-new-code ]] && prompt="Use the fix-findings skill to make stlCheck pass on this branch. $approval"
     ;;
-  upgrade-sterling)
-    prompt="Use the upgrade-sterling skill to upgrade Sterling in this project. $approval"
+  upgrade)
+    prompt="Use the upgrade skill to upgrade Sterling in this project. $approval"
     # Before the release there is no v<version> tag to fetch the upgrade notes from.
     $published || prompt="$prompt This release isn't published yet, so read its upgrade notes from $sim/docs/upgrading.md instead of fetching them."
     ;;
   null-mark-packages)
     prompt="Use the null-mark-packages skill to mark this project's unmarked packages @NullMarked. $approval Leave nullAway.requireExplicitNullMarking off; I'll decide that later."
     ;;
-  sterling-conventions)
+  conventions)
     prompt="Add a GET /greetings endpoint that returns a greeting for an optional 'name' query parameter (a service plus a controller, with a test), then run the checks. Keep to this project's conventions."
     ;;
   *) echo "run.sh: unknown skill '$skill'" >&2; exit 2 ;;

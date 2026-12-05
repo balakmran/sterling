@@ -59,6 +59,11 @@ checking anything.
   Coverage can move either way, because those classes leave the total. A workaround
   that moves generated code under `build/generated` still works (see
   [Generated code](error-prone.md#generated-code)).
+- **The agent plugin's skills have shorter names:** `adopt`, `fix-findings`, `upgrade`
+  and `conventions` replace `adopt-sterling`, `fix-sterling-findings`,
+  `upgrade-sterling` and `sterling-conventions`. In Claude Code,
+  `/sterling:adopt-sterling` is now `/sterling:adopt`. Asking in plain words works as
+  before.
 
 **New, and optional:**
 

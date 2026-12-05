@@ -1,5 +1,5 @@
 ---
-name: sterling-conventions
+name: conventions
 description: >-
   Write Java that passes the Sterling quality gate (dev.balakmran.sterling)
   the first time: google-java-format, Error Prone, NullAway with JSpecify,

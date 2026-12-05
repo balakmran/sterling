@@ -1,5 +1,5 @@
 ---
-name: upgrade-sterling
+name: upgrade
 description: >-
   Upgrade Sterling (dev.balakmran.sterling) in a Gradle project to the version
   this skill was released with, following the upgrade notes: the version bump
@@ -24,11 +24,11 @@ Moves a project to the Sterling version in this file's frontmatter
 ## Guardrails
 
 1. Stop on a dirty working tree. If the current branch is the default branch,
-   create `sterling/upgrade-sterling` first. Never push, never open a PR.
+   create `sterling/upgrade` first. Never push, never open a PR.
 2. Change only the Sterling version, the settings the upgrade notes name, and
    what `stlFmt` rewrites. Never change business logic or tests, and never fix
    the findings an upgrade brings: report them and point to the
-   `fix-sterling-findings` skill.
+   `fix-findings` skill.
 3. Never lower a threshold, disable a check, move the profile down, or add a
    suppression or exclude to make the gate pass.
 4. Never upgrade Gradle, the wrapper, the toolchain or the daemon JVM. Never
@@ -51,7 +51,7 @@ the formatter's version.
 
 Stop, changing nothing, when:
 
-- Sterling isn't applied: point to the `adopt-sterling` skill
+- Sterling isn't applied: point to the `adopt` skill
 - the project is already at this skill's version, or newer: say so, and that a
   newer one needs an update of the agent plugin
 - the project is at a version more than one minor release behind: upgrade one
@@ -130,5 +130,5 @@ report lists:
 - whether `stlFmtCheck` failed after the bump, and so whether there is a reformat
   commit, and why (a new formatter version or a changed default)
 - the outcome of `stlCheck`, from the task outcomes, and a pointer to
-  `fix-sterling-findings` when it failed
+  `fix-findings` when it failed
 - the new coverage numbers when they changed

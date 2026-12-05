@@ -178,7 +178,7 @@ class AgentPluginTest {
     List<String> guideItems = firstColumn(read(guide.resolve("migrating.md")), "## What to remove");
     List<String> skillItems =
         firstColumn(
-            read(plugin.resolve("skills/adopt-sterling/reference/duplicate-config.md")),
+            read(plugin.resolve("skills/adopt/reference/duplicate-config.md")),
             "| In your build | What to do |");
 
     assertThat(guideItems).isNotEmpty();

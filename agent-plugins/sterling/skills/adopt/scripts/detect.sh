@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Describes a Gradle project for adopt-sterling, as one JSON document on standard output.
+# Describes a Gradle project for the adopt skill, as one JSON document on standard output.
 #
 # Two phases. The static phase reads files only: the Gradle and daemon JVM versions, git state,
 # hook managers, and where Sterling would go. It stops (exit 3, "supported": false) when there's no
