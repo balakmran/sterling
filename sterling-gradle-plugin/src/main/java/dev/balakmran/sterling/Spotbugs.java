@@ -36,6 +36,10 @@ import org.gradle.language.base.plugins.LifecycleBasePlugin;
  */
 final class Spotbugs {
   static final String TASK = "spotbugsMain";
+
+  /** The JVM argument SpotBugs runs with unless the project sets its own {@code jvmArgs}. */
+  static final String HEADLESS = "-Djava.awt.headless=true";
+
   static final String FILTER_TASK = "stlSpotbugsFilter";
   static final String SUMMARY_TASK = "stlSecSummary";
   static final String DEFAULT_FILTER = "spotbugs-exclude.xml";
@@ -70,6 +74,8 @@ final class Spotbugs {
     extension.getEffort().convention(settings.getEffort().map(Spotbugs::effort));
     extension.getReportLevel().convention(settings.getReportLevel().map(Spotbugs::confidence));
     extension.getBaselineFile().convention(settings.getBaselineFile());
+    // SpotBugs runs in its own JVM, which macOS would otherwise give a Dock icon and focus.
+    extension.getJvmArgs().convention(List.of(HEADLESS));
 
     TaskContainer tasks = project.getTasks();
     SourceSet main = project.getExtensions().getByType(SourceSetContainer.class).getByName("main");

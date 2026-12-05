@@ -21,6 +21,11 @@ for generated code that lives somewhere else:
 </FindBugsFilter>
 ```
 
+SpotBugs runs in its own Java process, started with `-Djava.awt.headless=true` so
+that on macOS it doesn't show a Dock icon and take focus from the window you're
+typing in. Setting `spotbugs { jvmArgs = ... }` replaces that default: add the flag
+to your list to keep it.
+
 ## SpotBugs baseline
 
 `spotbugs.baselineFile` points at a SpotBugs XML report whose findings are
