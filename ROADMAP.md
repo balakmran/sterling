@@ -230,8 +230,9 @@ unmarked, and runs `stlLint` and `stlFix` on an AOT project without
 
 ### v0.6.0 — A green gate means green
 
-In progress. Scope and acceptance criteria:
-[`docs/plans/v0.6.0.md`](docs/plans/v0.6.0.md).
+Released 2026-12-05.
+
+Scope and acceptance criteria: [`docs/plans/v0.6.0.md`](docs/plans/v0.6.0.md).
 
 Close the cases where `stlCheck` passes and shouldn't, and make the breaking
 changes that are cheap only before 1.0.
@@ -249,6 +250,8 @@ changes that are cheap only before 1.0.
   stays.
 - `coverage.instructionFloor`, an optional minimum for the whole project while
   `newCodeFrom` is set. The first to drop if the release runs long.
+- The agent skills drop `sterling` from their names: `adopt`, `fix-findings`,
+  `upgrade` and `conventions`.
 
 **Done when** no known case passes the gate wrongly, and each one found has a
 functional test.
