@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.github.spotbugs.snom.SpotBugsExtension;
+import com.github.spotbugs.snom.SpotBugsTask;
 import dev.balakmran.sterling.internal.SterlingInfoTask;
 import java.io.File;
 import java.util.List;
@@ -40,6 +42,20 @@ class SterlingPluginTest {
         .isEqualTo("config/a.xml");
     assertThat(SterlingPlugin.relativePath(projectDir, new File("/work/shared/a.xml")))
         .isEqualTo("../shared/a.xml");
+  }
+
+  @Test
+  void spotbugsRunsHeadlessUnlessTheProjectSetsItsOwnJvmArgs() {
+    Project project = ProjectBuilder.builder().build();
+    project.getPluginManager().apply("java");
+    project.getPluginManager().apply(SterlingPlugin.class);
+    var spotbugsMain = project.getTasks().named(Spotbugs.TASK, SpotBugsTask.class).get();
+
+    assertThat(spotbugsMain.getJvmArgs().get()).containsExactly(Spotbugs.HEADLESS);
+
+    project.getExtensions().getByType(SpotBugsExtension.class).getJvmArgs().set(List.of("-Xss4m"));
+
+    assertThat(spotbugsMain.getJvmArgs().get()).containsExactly("-Xss4m");
   }
 
   @Test
