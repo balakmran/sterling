@@ -13,7 +13,8 @@ finds installed JDKs, including SDKMAN's, and doesn't download any.
 
 Functional tests run consumer builds on Gradle 9.0.0 and the latest Gradle,
 with Java 21 and 25 toolchains. CI runs Gradle 9.0.0 with Java 25, and
-`functionalTestLocal` runs the other three combinations. Run it before
+`functionalTestLocal` runs the other three combinations, one after another to
+save memory; add `--continue` to run the rest after one fails. Run it before
 opening a pull request that changes the plugin, its functional tests, its
 versions or build scripts, or the agent plugin's scripts; a change to docs,
 unit tests or CI workflows needs only `build`. To run one combination, CI's

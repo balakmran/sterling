@@ -217,6 +217,11 @@ localCells.forEach { (name, cell) ->
     }
 }
 
+// One cell at a time: together they run 12 test forks, each with its own Gradle daemons.
+localCells.keys.zipWithNext { previous, next ->
+    tasks.named(next) { mustRunAfter(previous) }
+}
+
 tasks.register("functionalTestLocal") {
     group = "verification"
     description = "Runs the functional tests in the three cells CI doesn't run."
