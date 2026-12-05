@@ -253,5 +253,5 @@ Only these exist, so only these appear in a plan: `format.style`,
 `spotbugs.effort`, `spotbugs.reportLevel`, `spotbugs.excludeFilter`,
 `spotbugs.baselineFile`,
 `coverage.instruction`, `coverage.branch`, `coverage.newCodeFrom`,
-`coverage.testTasks`, `coverage.excludes`. `reference/settings.md` says when
+`coverage.instructionFloor`, `coverage.testTasks`, `coverage.excludes`. `reference/settings.md` says when
 each applies.

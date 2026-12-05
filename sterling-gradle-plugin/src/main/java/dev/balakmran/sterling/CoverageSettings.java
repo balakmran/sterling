@@ -109,6 +109,32 @@ public abstract class CoverageSettings {
   public abstract Property<String> getNewCodeFrom();
 
   /**
+   * The minimum instruction coverage of the whole project, in percent, while {@link
+   * #getNewCodeFrom()} is set. Unset by default.
+   *
+   * <p>With {@code newCodeFrom} set, the thresholds apply to the changed lines only, so deleting
+   * tests, which changes no line of {@code main}, still passes. The floor catches that: {@code
+   * stlCovNewCode} also fails when the whole project's instruction coverage is below it. Set it a
+   * little under the project's current coverage, so the coverage can't fall far.
+   *
+   * <p>Without {@code newCodeFrom} it does nothing, since {@link #getInstruction()} already applies
+   * to the whole project. A value outside 0 to 100 fails the build either way, with a message
+   * naming this setting.
+   *
+   * <pre>{@code
+   * sterling {
+   *     coverage {
+   *         newCodeFrom = "origin/main"
+   *         instructionFloor = 55
+   *     }
+   * }
+   * }</pre>
+   *
+   * @return the floor property
+   */
+  public abstract Property<Integer> getInstructionFloor();
+
+  /**
    * The names of the test tasks whose runs count towards coverage. Empty by default, meaning every
    * {@code Test} task in the project, including JVM test suites such as {@code integrationTest}.
    *

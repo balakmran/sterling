@@ -56,7 +56,7 @@ format 1, and name the real source path): compile findings
 totals with the classes missing the most coverage. Read the thresholds from
 `scripts/outcomes.sh -q stlInfo --json` (the lines that start with `{`;
 the script adds one `outcomes:` line after them) as `coverage.instruction`,
-`coverage.branch` and `profile`. The tasks in `outcomes.json` are listed
+`coverage.branch`, `coverage.instructionFloor` and `profile`. The tasks in `outcomes.json` are listed
 alphabetically, not in execution order.
 
 Gradle skips what depends on a failed compile, so the first run shows compile
@@ -86,7 +86,8 @@ Commit subjects: `fix:` for code, `test:` for new tests, `style:` for `stlFmt`.
 2. **SpotBugs** (`stlSec`): `reference/spotbugs.md`.
 3. **Coverage** (`stlCov`): `reference/coverage.md`. Write tests for the
    classes `findings.sh` lists; with `coverage.newCodeFrom` set, for the
-   changed lines it lists as `newLine`.
+   changed lines it lists as `newLine`, and for the classes too when the whole
+   project is below `coverage.instructionFloor`.
 4. **Formatting** (`stlFmtCheck`): `scripts/outcomes.sh stlFmt`, commit alone;
    no commit when it changed nothing.
 

@@ -243,6 +243,10 @@ final class Coverage {
                   .set(project.getIsolated().getRootProject().getProjectDirectory());
               task.getProjectName().set(project.getDisplayName());
               task.getNewCodeFrom().set(newCodeFrom);
+              task.getInstructionFloor()
+                  .set(
+                      Validation.percent(
+                          coverage.getInstructionFloor(), "coverage.instructionFloor"));
               task.getInstruction()
                   .set(Validation.percent(coverage.getInstruction(), "coverage.instruction"));
               task.getBranch().set(Validation.percent(coverage.getBranch(), "coverage.branch"));
@@ -361,6 +365,8 @@ final class Coverage {
         && VERIFICATION.equals(task.getName())) {
       int instruction = Validation.percent(coverage.getInstruction(), "coverage.instruction").get();
       int branch = Validation.percent(coverage.getBranch(), "coverage.branch").get();
+      // Unused without newCodeFrom, but a wrong value still fails, as it would once that's set.
+      Validation.percent(coverage.getInstructionFloor(), "coverage.instructionFloor").getOrNull();
       verification
           .getViolationRules()
           .rule(rule -> {

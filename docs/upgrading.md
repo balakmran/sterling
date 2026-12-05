@@ -51,8 +51,8 @@ checking anything.
   `disabledChecks.add("CheckName")` with `disable("CheckName")`. A script that reads
   the property can read `checks` instead, or `errorProne.disabledChecks` in
   `stlInfo --json`, which stays.
-- **`stlInfo --json` has new keys:** `coverage.testedBy`, and `errorProne.warnChecks`
-  and `errorProne.errorChecks`. `schemaVersion` stays 1.
+- **`stlInfo --json` has new keys:** `coverage.testedBy`, `coverage.instructionFloor`,
+  `errorProne.warnChecks` and `errorProne.errorChecks`. `schemaVersion` stays 1.
 - **More generated code is left alone.** Source directories under any `build/generate*`
   directory count as generated, not just `build/generated`: the defaults of OpenAPI
   Generator, jOOQ, Avro and ANTLR. Every tool skips them, which removes findings.
@@ -68,6 +68,9 @@ checking anything.
   doesn't fail a `LENIENT` build. To move such a setting into Sterling, replace
   `options.errorprone.error("CheckName")` in `tasks.withType<JavaCompile>()` with
   `errorProne { error("CheckName") }`.
+- **`coverage.instructionFloor`** sets a minimum for the whole project's instruction
+  coverage while `coverage.newCodeFrom` is set, so deleting tests no longer passes
+  (see [A floor for the whole project](coverage.md#a-floor-for-the-whole-project)).
 
 ## 0.4.0 to 0.5.0
 

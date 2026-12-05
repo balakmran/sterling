@@ -62,6 +62,7 @@ coverage.versionSource
 coverage.instruction
 coverage.branch
 coverage.newCodeFrom
+coverage.instructionFloor
 coverage.excludes
 coverage.testTasks
 coverage.testedBy

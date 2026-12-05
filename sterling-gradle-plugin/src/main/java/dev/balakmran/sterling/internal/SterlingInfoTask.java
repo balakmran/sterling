@@ -365,6 +365,15 @@ public abstract class SterlingInfoTask extends DefaultTask {
   public abstract Property<String> getNewCodeFrom();
 
   /**
+   * The minimum instruction coverage of the whole project while new-code coverage is on, if any.
+   *
+   * @return the floor, in percent
+   */
+  @Input
+  @Optional
+  public abstract Property<Integer> getInstructionFloor();
+
+  /**
    * The IDs of the plugins applied to this project that Sterling doesn't fully support: the Kotlin
    * JVM plugin and the Android plugins.
    *
@@ -526,6 +535,9 @@ public abstract class SterlingInfoTask extends DefaultTask {
         + getBranch().get()
         + "%"
         + (getNewCodeFrom().isPresent() ? "; new code since " + getNewCodeFrom().get() : "")
+        + (getNewCodeFrom().isPresent() && getInstructionFloor().isPresent()
+            ? ", whole project instruction >= " + getInstructionFloor().get() + "%"
+            : "")
         + (getCoverageTestTasks().get().isEmpty()
             ? ""
             : "; " + String.join(", ", getCoverageTestTasks().get()))
@@ -627,6 +639,7 @@ public abstract class SterlingInfoTask extends DefaultTask {
     coverage.put("instruction", getInstruction().get());
     coverage.put("branch", getBranch().get());
     coverage.put("newCodeFrom", getNewCodeFrom().getOrNull());
+    coverage.put("instructionFloor", getInstructionFloor().getOrNull());
     coverage.put("excludes", getCoverageExcludes().get());
     coverage.put("testTasks", getCoverageTestTasks().get());
     coverage.put("testedBy", getTestedBy().get());

@@ -523,6 +523,145 @@ class NewCodeCoverageTest {
         .contains("\"newCodeFrom\":null");
   }
 
+  // CalcTest as two tests, one per sign, so deleting one leaves half the tests.
+  private static final String CALC_TESTS_BY_SIGN =
+      """
+      package app;
+
+      import static org.junit.jupiter.api.Assertions.assertEquals;
+
+      import org.junit.jupiter.api.Test;
+
+      class CalcTest {
+        @Test
+        void negative() {
+          assertEquals(1, new Calc().abs(-1));
+        }
+
+        @Test
+        void positive() {
+          assertEquals(1, new Calc().abs(1));
+        }
+      }
+      """;
+
+  @Test
+  void deletingHalfTheTestsFailsTheInstructionFloorThoughNoSourceChanged() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      // Calc and Legacy hold 21 instructions: 10 are covered with both tests, 7 with one.
+      Fixture fixture =
+          project("sterling { coverage { newCodeFrom = \"main\"; instructionFloor = 40 } }\n", repo)
+              .file(TEST_PATH, CALC_TESTS_BY_SIGN);
+
+      BuildResult both = fixture.build("stlCov");
+
+      assertThat(outcome(both, NEW_CODE)).isEqualTo(TaskOutcome.SUCCESS);
+      assertThat(both.getOutput())
+          .contains("Whole project: instruction 47.6% (10 of 21; meets floor 40%)");
+
+      fixture.file(
+          TEST_PATH,
+          CALC_TESTS_BY_SIGN.replace(
+              """
+                @Test
+                void negative() {
+                  assertEquals(1, new Calc().abs(-1));
+                }
+
+              """,
+              ""));
+      BuildResult half = fixture.buildAndFail("stlCov");
+
+      assertThat(outcome(half, NEW_CODE)).isEqualTo(TaskOutcome.FAILED);
+      assertThat(half.getOutput())
+          .contains("no changed lines with code")
+          .contains("Whole project: instruction 33.3% (7 of 21; below floor 40%)")
+          .contains(
+              "The whole project's instruction coverage, 33.3%, is below"
+                  + " coverage.instructionFloor, 40%.");
+    }
+  }
+
+  @Test
+  void newCodeAndTheFloorBelowTogetherFailWithBothReasons() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture =
+          project(
+              "sterling { coverage { newCodeFrom = \"main\"; instructionFloor = 60 } }\n", repo);
+      repo.write(CALC_PATH, CALC_WITH_UNTESTED).commitAll("add triple");
+      fixture.file(CALC_PATH, CALC_WITH_UNTESTED);
+
+      BuildResult result = fixture.buildAndFail("stlCov");
+
+      assertThat(outcome(result, NEW_CODE)).isEqualTo(TaskOutcome.FAILED);
+      assertThat(result.getOutput())
+          .contains(CALC_PATH + ":" + lineOf(CALC_WITH_UNTESTED, "return 3 * x"))
+          .containsPattern(
+              "Whole project: instruction [0-9.]+% \\([0-9]+ of [0-9]+; below floor 60%\\)")
+          .containsPattern(
+              "is below the thresholds\\. The lines are listed above\\. The whole project's"
+                  + " instruction coverage, [0-9.]+%, is below coverage\\.instructionFloor, 60%\\.");
+    }
+  }
+
+  @Test
+  void codeWithoutTestsAndOnlyAFloorFailsSayingNoTestRan() throws IOException {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture =
+          project(
+              "sterling { coverage { newCodeFrom = \"main\"; instruction = 0; branch = 0;"
+                  + " instructionFloor = 50 } }\n",
+              repo);
+      Files.delete(dir.resolve(TEST_PATH));
+
+      BuildResult result = fixture.buildAndFail("stlCov");
+
+      assertThat(outcome(result, NEW_CODE)).isEqualTo(TaskOutcome.FAILED);
+      assertThat(result.getOutput()).contains("No test ran with coverage.");
+    }
+  }
+
+  @Test
+  void anInstructionFloorOutside0To100FailsWithoutNewCodeFrom() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture = project("sterling { coverage { instructionFloor = 101 } }\n", repo);
+
+      BuildResult result = fixture.buildAndFail("stlCov");
+
+      assertThat(result.getOutput())
+          .contains("sterling.coverage.instructionFloor must be between 0 and 100 (was 101).");
+    }
+  }
+
+  @Test
+  void theInstructionFloorDoesNothingWithoutNewCodeFrom() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture =
+          project(
+              "sterling { coverage { instruction = 0; branch = 0; instructionFloor = 100 } }\n",
+              repo);
+
+      BuildResult result = fixture.build("stlCov");
+
+      assertThat(outcome(result, VERIFY)).isEqualTo(TaskOutcome.SUCCESS);
+      assertThat(outcome(result, NEW_CODE)).isNull();
+    }
+  }
+
+  @Test
+  void stlInfoShowsTheInstructionFloor() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture =
+          project(
+              "sterling { coverage { newCodeFrom = \"main\"; instructionFloor = 60 } }\n", repo);
+
+      assertThat(fixture.build("-q", "stlInfo").getOutput())
+          .contains("; new code since main, whole project instruction >= 60%");
+      assertThat(fixture.build("-q", "stlInfo", "--json").getOutput())
+          .contains("\"newCodeFrom\":\"main\",\"instructionFloor\":60");
+    }
+  }
+
   @Test
   void anEmptyReferenceFailsNamingTheSetting() {
     try (GitRepo repo = new GitRepo(dir)) {
