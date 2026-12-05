@@ -41,9 +41,10 @@ Moves a project to the Sterling version in this file's frontmatter
 ## 1. Read the current version
 
 Run `scripts/outcomes.sh -q stlInfo --json` and read `sterling` (the version
-in use), the formatter's `google-java-format` version, and each tool's `version` and
-`versionSource`. A 0.1.0 project has no `--json`: the run fails (`outcomes.sh` still exits 0
-and records `exitCode` 1), which is the signal to read the version in
+in use), the formatter's `google-java-format` version, each tool's `version` and
+`versionSource`, and each module's `coverage.newCodeFrom`. A 0.1.0 project has
+no `--json`: the run fails (`outcomes.sh` still exits 0 and records `exitCode`
+1), which is the signal to read the version in
 `gradle/libs.versions.toml` or the `plugins { }` block of the build scripts or
 convention plugin, and read the text `scripts/outcomes.sh stlInfo` prints for
 the formatter's version.
@@ -78,16 +79,26 @@ the bump (a changed google-java-format version, or a changed default such as
    `format.formatAnnotations` (it would keep the old layout, which is the
    user's call: name it in the report), and don't touch a project's own
    `formatAnnotations()` step. Keep `format.style` and `format.ratchetFrom` as
-   they are. From 0.4.0, `format.ratchetFrom` also sets `coverage.newCodeFrom`,
-   so a project that sets it is measured on new code only: leave that as it
-   is, and say in the report what changed and that CI needs `fetch-depth: 0`;
-   `newCodeFrom.convention(null)` in `sterling { coverage { } }` keeps
-   whole-project coverage, which is the user's call (`= null` doesn't do it). A tool version override (Error Prone, NullAway, JSpecify,
-   SpotBugs, JaCoCo) that the new Sterling's version meets or exceeds is
-   removed; a newer override stays, reported. When notes name an option or an
-   exclude the new version makes redundant, remove exactly those, and what the
-   removal leaves empty: a `tasks.withType<JavaCompile>` or `sterling { }`
+   they are. A tool version override (Error Prone, NullAway, JSpecify,
+   SpotBugs, JaCoCo) that the new Sterling's version meets or exceeds
+   is removed; a newer override stays, reported. When notes name an option or
+   an exclude the new version makes redundant, remove exactly those, and what
+   the removal leaves empty: a `tasks.withType<JavaCompile>` or `sterling { }`
    block with nothing in it, and an import nothing uses.
+
+   In 0.4.0 and 0.5.0, `format.ratchetFrom` also set `coverage.newCodeFrom`;
+   from 0.6.0 it doesn't. When the project comes from one of those, run
+   `stlInfo --json` again after the bump and compare each module's
+   `coverage.newCodeFrom` with step 1:
+   - a reference before and `null` now: set `coverage.newCodeFrom` to that
+     reference, so the module is still measured on new code only. If CI passes
+     `-Psterling.coverage.newCodeFrom`, set that property in
+     `gradle.properties` instead: a value in the build script wins over it.
+   - `null` before: the module is measured as a whole, so never set it. Remove
+     its `newCodeFrom.convention(null)`, unless `gradle.properties` or CI sets
+     `sterling.coverage.newCodeFrom`, which it still turns off.
+
+   Say in the report what changed.
 2. Decide the reformat from the check, not from the formatter's version: after
    commit 1 run `scripts/outcomes.sh stlFmtCheck`. If it fails (a changed
    google-java-format version, or a changed default such as 0.3.0's

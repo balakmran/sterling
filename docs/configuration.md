@@ -116,23 +116,10 @@ A threshold outside 0 to 100, a `coverage.testTasks` name that isn't a
 `Test` task, or an unknown `sterling.profile`, fails the build with a message
 naming the setting.
 
-An empty `format.ratchetFrom` fails too; leave it unset to format every file.
-
-An empty `coverage.newCodeFrom` fails as well. It defaults to `format.ratchetFrom`,
-so a project that ratchets formatting measures only new code. To measure the whole
-project instead, remove that default (the same line in Groovy):
-
-```kotlin
-sterling {
-    format { ratchetFrom = "origin/main" }
-    coverage { newCodeFrom.convention(null) }
-}
-```
-
-`newCodeFrom = null` doesn't do it: a property set to no value falls back to its
-default. With the default removed, `-Psterling.coverage.newCodeFrom` is ignored too.
-To keep the property but not the ratchet, use
-`newCodeFrom.convention(providers.gradleProperty("sterling.coverage.newCodeFrom"))`.
+An empty `format.ratchetFrom` or `coverage.newCodeFrom` fails too; leave it unset to
+turn it off. `newCodeFrom = null` falls back to the `sterling.coverage.newCodeFrom`
+Gradle property. To ignore that property in one module, use
+`newCodeFrom.convention(null)`.
 
 `format.style`, `format.formatAnnotations` and `format.ratchetFrom` are read once, when Spotless
 configures `spotlessJava`, normally after every build script has run. A
@@ -192,7 +179,7 @@ sterling {
 | `coverage.enabled` | Boolean | From the profile |
 | `coverage.instruction` | Percent, 0 to 100 | From the profile |
 | `coverage.branch` | Percent, 0 to 100 | From the profile |
-| `coverage.newCodeFrom` | A git reference, such as `origin/main`: the thresholds then apply to the lines changed since its merge base with `HEAD` | The `sterling.coverage.newCodeFrom` Gradle property, else `format.ratchetFrom`, else unset: the whole project is measured; `newCodeFrom.convention(null)` removes the default |
+| `coverage.newCodeFrom` | A git reference, such as `origin/main`: the thresholds then apply to the lines changed since its merge base with `HEAD` | The `sterling.coverage.newCodeFrom` Gradle property, else unset: the whole project is measured |
 | `coverage.testTasks` | Set of `Test` task names, which `stlCheck` runs even with coverage off | Empty, meaning every `Test` task |
 | `coverage.excludes` | List of class-file patterns | Empty |
 

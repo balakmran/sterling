@@ -390,7 +390,7 @@ class NewCodeCoverageTest {
       assertThat(outcome(result, NEW_CODE)).isEqualTo(TaskOutcome.FAILED);
       assertThat(result.getOutput())
           .contains("sterling.coverage.newCodeFrom is origin/mian, which git can't find")
-          .contains("newCodeFrom.convention(null)");
+          .contains("To measure the whole project instead, leave it unset.");
     }
   }
 
@@ -434,13 +434,14 @@ class NewCodeCoverageTest {
   }
 
   @Test
-  void theReferenceComesFromTheScriptThenThePropertyThenTheRatchet() {
+  void theReferenceComesFromTheScriptThenThePropertyNeverTheRatchet() {
     try (GitRepo repo = new GitRepo(dir)) {
       String ratchet = "sterling { format { ratchetFrom = \"ratchet-ref\" } }\n";
       Fixture fixture = project(ratchet, repo);
 
       assertThat(fixture.build("-q", "stlInfo", "--json").getOutput())
-          .contains("\"newCodeFrom\":\"ratchet-ref\"");
+          .contains("\"ratchetFrom\":\"ratchet-ref\"")
+          .contains("\"newCodeFrom\":null");
       assertThat(
               fixture
                   .build("-q", "stlInfo", "--json", "-Psterling.coverage.newCodeFrom=from-property")
@@ -461,23 +462,10 @@ class NewCodeCoverageTest {
   }
 
   @Test
-  void removingTheConventionTurnsNewCodeCoverageOffWhileTheFormatRatchetStays() {
+  void aFormatRatchetAloneLeavesTheThresholdsOnTheWholeProject() {
     try (GitRepo repo = new GitRepo(dir)) {
-      Fixture fixture =
-          project(
-              "sterling { format { ratchetFrom = \"main\" }; "
-                  + "coverage { newCodeFrom.convention(null) } }\n",
-              repo);
+      Fixture fixture = project("sterling { format { ratchetFrom = \"main\" } }\n", repo);
 
-      assertThat(fixture.build("-q", "stlInfo", "--json").getOutput())
-          .contains("\"ratchetFrom\":\"main\"")
-          .contains("\"newCodeFrom\":null");
-      // The property is part of the removed default, so it's ignored too.
-      assertThat(
-              fixture
-                  .build("-q", "stlInfo", "--json", "-Psterling.coverage.newCodeFrom=main")
-                  .getOutput())
-          .contains("\"newCodeFrom\":null");
       BuildResult result = fixture.buildAndFail("stlCov");
 
       assertThat(outcome(result, VERIFY)).isEqualTo(TaskOutcome.FAILED);
@@ -486,20 +474,33 @@ class NewCodeCoverageTest {
   }
 
   @Test
-  void settingNoValueFallsBackToTheFormatRatchet() {
+  void settingNullFallsBackToTheProperty() {
     try (GitRepo repo = new GitRepo(dir)) {
-      Fixture fixture =
-          project(
-              "sterling { format { ratchetFrom = \"main\" }; coverage { newCodeFrom = null } }\n",
-              repo);
+      Fixture fixture = project("sterling { coverage { newCodeFrom = null } }\n", repo);
 
-      assertThat(fixture.build("-q", "stlInfo", "--json").getOutput())
+      assertThat(
+              fixture
+                  .build("-q", "stlInfo", "--json", "-Psterling.coverage.newCodeFrom=main")
+                  .getOutput())
           .contains("\"newCodeFrom\":\"main\"");
     }
   }
 
   @Test
-  void theOffSwitchIsTheSameLineInTheGroovyDsl() {
+  void removingTheConventionIgnoresTheProperty() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture = project("sterling { coverage { newCodeFrom.convention(null) } }\n", repo);
+
+      assertThat(
+              fixture
+                  .build("-q", "stlInfo", "--json", "-Psterling.coverage.newCodeFrom=main")
+                  .getOutput())
+          .contains("\"newCodeFrom\":null");
+    }
+  }
+
+  @Test
+  void removingTheConventionWorksInTheGroovyDsl() {
     Fixture fixture =
         new Fixture(dir)
             .file(
@@ -511,13 +512,14 @@ class NewCodeCoverageTest {
                 }
 
                 sterling {
-                    format { ratchetFrom = 'main' }
                     coverage { newCodeFrom.convention(null) }
                 }
                 """);
 
-    assertThat(fixture.build("-q", "stlInfo", "--json").getOutput())
-        .contains("\"ratchetFrom\":\"main\"")
+    assertThat(
+            fixture
+                .build("-q", "stlInfo", "--json", "-Psterling.coverage.newCodeFrom=main")
+                .getOutput())
         .contains("\"newCodeFrom\":null");
   }
 
@@ -529,8 +531,7 @@ class NewCodeCoverageTest {
       BuildResult result = fixture.buildAndFail("stlInfo");
 
       assertThat(result.getOutput())
-          .contains("sterling.coverage.newCodeFrom must not be empty")
-          .contains("newCodeFrom.convention(null)");
+          .contains("sterling.coverage.newCodeFrom must not be empty. Leave it unset");
     }
   }
 

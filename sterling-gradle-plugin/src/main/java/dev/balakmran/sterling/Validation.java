@@ -37,23 +37,10 @@ final class Validation {
    * @return the same value, checked when read
    */
   static Provider<String> notEmpty(Provider<String> value, String setting) {
-    return notEmpty(value, setting, "Leave it unset to turn it off.");
-  }
-
-  /**
-   * Wraps an optional string so reading it fails when it's set but empty, with advice that fits a
-   * setting leaving it unset doesn't turn off.
-   *
-   * @param value the setting's value, possibly unset
-   * @param setting the setting's path under {@code sterling}, used in the error message
-   * @param toTurnOff the sentence that says how to turn the setting off
-   * @return the same value, checked when read
-   */
-  static Provider<String> notEmpty(Provider<String> value, String setting, String toTurnOff) {
     return value.map(v -> {
       if (v.isBlank()) {
         throw new InvalidUserDataException(
-            "sterling." + setting + " must not be empty. " + toTurnOff);
+            "sterling." + setting + " must not be empty. Leave it unset to turn it off.");
       }
       return v;
     });

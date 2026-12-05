@@ -115,10 +115,9 @@ sterling {
 
 CI can pass the pull request's base without a script change:
 `-Psterling.coverage.newCodeFrom=origin/main`.
-The setting defaults to that property, and then to
-[`format.ratchetFrom`](configuration.md#settings), so a project that ratchets
-formatting from a branch measures new code from the same one. A value in the
-build script wins over both.
+The setting defaults to that property; a value in the build script wins over it.
+`format.ratchetFrom` doesn't set it, so a project that ratchets formatting too sets
+both.
 
 - **Which lines are new.** The lines on the new side of a diff from the merge base
   of the reference and `HEAD` to the working tree. That counts commits on this

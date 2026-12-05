@@ -24,6 +24,21 @@ checking anything.
   tests count (see [Tests in another module](coverage.md#tests-in-another-module)).
 - **New-code coverage does the same:** with `coverage.newCodeFrom` set, a module with
   code and no tests fails even when no line of `main` changed.
+- **`format.ratchetFrom` no longer sets `coverage.newCodeFrom`.** A project that set only
+  `ratchetFrom` goes back to thresholds on the whole project, so `stlCov` can newly
+  fail. To keep measuring new code, set the same reference:
+
+  ```kotlin
+  sterling {
+      format { ratchetFrom = "origin/main" }
+      coverage { newCodeFrom = "origin/main" }
+  }
+  ```
+
+  If CI passes `-Psterling.coverage.newCodeFrom`, set that property in
+  `gradle.properties` instead, because a value in the build script wins over it.
+  `newCodeFrom.convention(null)` still works, and you can remove it unless that property
+  is set.
 - **`stlCheck` runs the tests with coverage off,** as on `LENIENT`, so a failing test
   fails it. It runs every `Test` task, including suites such as `integrationTest`;
   `coverage.testTasks = setOf("test")` narrows them. With the gate wired to
