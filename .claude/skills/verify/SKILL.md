@@ -20,7 +20,8 @@ runs the other three. CLAUDE.md ("Commands") says which changes need them.
    unit tests, CI workflows and skill text don't need it. A release PR always
    does. When unsure, it's needed. Say which files decided it.
 
-2. Run, in the background (the three cells take about 15 to 20 minutes):
+2. Run, in the background (the three cells run one after another, in about 10
+   minutes):
 
    ```bash
    ./gradlew build functionalTestLocal --warning-mode=fail
@@ -33,6 +34,8 @@ runs the other three. CLAUDE.md ("Commands") says which changes need them.
    formatting), report that: fix first.
 
 3. On failure, find the cause rather than quoting the log tail:
+   - A failed cell stops the ones after it. Rerun with `--continue` to get
+     results from all three.
    - Failed tests: read
      `sterling-gradle-plugin/build/test-results/<cell task>/*.xml` (or
      `.../test/*.xml`) for the test name and the assertion message, and say
