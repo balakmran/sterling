@@ -47,10 +47,6 @@ final class Fixture {
             project.plugins.withId('java') {
                 project.extensions.getByType(JavaPluginExtension).toolchain
                     .languageVersion.set(JavaLanguageVersion.of(%s))
-                project.tasks.withType(org.gradle.api.tasks.testing.Test).configureEach { test ->
-                    test.maxHeapSize = '256m'
-                    test.jvmArgs('-XX:TieredStopAtLevel=1')
-                }
             }
         }
         """
