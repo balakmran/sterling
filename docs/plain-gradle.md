@@ -21,7 +21,7 @@ spotless {
     lineEndings = com.diffplug.spotless.LineEnding.PRESERVE
     java {
         googleJavaFormat("2.0.0")              // .aosp() for 4-space indentation
-        targetExclude("**/build/generated/**")
+        targetExclude("**/build/generate*/**")
         // ratchetFrom("origin/main")
     }
 }
@@ -47,7 +47,7 @@ sourceSets.configureEach {
 tasks.withType<JavaCompile>().configureEach {
     options.errorprone {
         disableWarningsInGeneratedCode = true
-        excludedPaths = ".*[/\\\\]build[/\\\\]generated[/\\\\].*"
+        excludedPaths = ".*[/\\\\]build[/\\\\]generate[^/\\\\]*[/\\\\].*"
         check("NullAway", net.ltgt.gradle.errorprone.CheckSeverity.ERROR)
         option("NullAway:OnlyNullMarked", "true")
         option("NullAway:CheckContracts", "true")
@@ -116,7 +116,7 @@ why the two can't be applied together. Its default exclude filter:
 ```
 
 Sterling also adds a `<Match>` for every class compiled from generated sources
-(source directories under `build/generated`, and annotation processors'
+(source directories under `build/generate*`, and annotation processors'
 output). Copy that if you use code generators; `stlGeneratedClasses` writes the
 list to `build/sterling/generated-classes.txt`.
 

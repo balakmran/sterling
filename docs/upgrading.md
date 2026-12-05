@@ -17,7 +17,8 @@ checking anything.
 
 - **A module with code and no tests fails `stlCov`** at 0% coverage. It used to pass,
   though adding one empty test made it fail. Add a test, or set
-  `coverage.instruction` and `coverage.branch` to 0.
+  `coverage.instruction` and `coverage.branch` to 0. `-x test` still skips the
+  whole-project check (see [Code without tests](coverage.md#code-without-tests)).
 - **A module tested only from another module fails the same way.** Name the other
   module with `dependencies { sterlingTestedBy(project(":integration-tests")) }` and its
   tests count (see [Tests in another module](coverage.md#tests-in-another-module)).
@@ -31,9 +32,12 @@ checking anything.
 - **A disabled test task counts as no tests.** Coverage data left by an earlier run of a
   test task with `enabled = false` no longer counts.
 - **`stlInfo --json` has a new key,** `coverage.testedBy`. `schemaVersion` stays 1.
-
-`-x test` still skips the whole-project coverage check. See
-[Code without tests](coverage.md#code-without-tests).
+- **More generated code is left alone.** Source directories under any `build/generate*`
+  directory count as generated, not just `build/generated`: the defaults of OpenAPI
+  Generator, jOOQ, Avro and ANTLR. Every tool skips them, which removes findings.
+  Coverage can move either way, because those classes leave the total. A workaround
+  that moves generated code under `build/generated` still works (see
+  [Generated code](error-prone.md#generated-code)).
 
 ## 0.4.0 to 0.5.0
 
@@ -69,11 +73,11 @@ checking anything.
   [Locking `main`](nullaway.md#locking-main-with-requireexplicitnullmarking) and
   [Adopting](adopting.md#a-path-for-an-existing-codebase)). It replaces a
   hand-written `RequireExplicitNullMarking` severity (see
-  [Migrating](migrating.md#from-springs-nullaway-snippet)). Error Prone checks
-  generated code outside `build/generated`, and OpenAPI Generator's Gradle plugin
-  writes to `build/generate-resources/main` by default, so before you turn
-  the setting on,
-  [point its `outputDir` under `build/generated`](error-prone.md#generated-code-outside-buildgenerated).
+  [Migrating](migrating.md#from-springs-nullaway-snippet)). In
+  0.5.0, Error Prone checks generated code outside `build/generated`, and OpenAPI
+  Generator's Gradle plugin writes to `build/generate-resources/main` by default, so
+  before you turn the setting on, point its `outputDir` under `build/generated`. From
+  0.6.0 there's no need.
 
 ## 0.3.0 to 0.4.0
 

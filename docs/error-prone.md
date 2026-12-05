@@ -4,29 +4,21 @@ Error Prone runs inside every Java compilation. Error-level findings fail it
 unless `errorsAsWarnings` is on, as it is in `LENIENT`, where they print as
 warnings and javac's cap of 100 printed warnings is raised to 10,000.
 Warnings fail it only with `warningsAsErrors`; the two settings together are
-rejected while Error Prone is on. Sources under
-`build/generated` are skipped entirely, and warnings in code annotated
+rejected while Error Prone is on. [Generated code](#generated-code) under
+`build/generate*` is skipped entirely, and warnings in code annotated
 `@Generated` are ignored. `stlLint` compiles every source set, except Spring
 Boot's AOT ones (see [Spring Boot AOT](#spring-boot-aot)).
 
-## Generated code outside build/generated
+## Generated code
 
-Error Prone skips only sources under `build/generated`, so code a generator
-writes anywhere else is checked like your own. That matters most with
-[`requireExplicitNullMarking`](nullaway.md#locking-main-with-requireexplicitnullmarking),
-which fails on every generated class that isn't marked. OpenAPI Generator's
-Gradle plugin writes to `build/generate-resources/main` by default; point it
-under `build/generated`:
+Sources in a directory under `build` whose name starts with `generate` count as
+generated: `build/generated`, `build/generate-resources` (OpenAPI Generator's
+default), `build/generated-src` (jOOQ and ANTLR) and
+`build/generated-main-avro-java` (Avro). Error Prone and NullAway skip them, and so
+do formatting, SpotBugs and coverage.
 
-```kotlin
-openApiGenerate {
-    outputDir.set(layout.buildDirectory.dir("generated/openapi"))
-}
-```
-
-Do the same in any task of type `GenerateTask` you register yourself. Formatting,
-SpotBugs and coverage then leave that code alone too. Annotation processors,
-such as MapStruct, already write to `build/generated`.
+Code a generator writes anywhere else is checked like your own. Point the generator
+at a directory under `build/generated`.
 
 ## Lombok
 
@@ -89,8 +81,8 @@ never taken from the build cache. It fixes the checks in `errorProne.patchChecks
 `options.errorprone.error("AnnotationPosition")` to your `JavaCompile` tasks.
 `errorProne.disable(...)` takes a check out of the run as well, and with Error
 Prone off, `stlFix` only formats. It doesn't fail on findings it can't patch:
-run `stlLint` afterwards to see what's left. Sources under `build/generated`
-are never touched.
+run `stlLint` afterwards to see what's left. [Generated code](#generated-code)
+is never touched.
 
 Not every fix keeps behaviour. Removing an unused variable can drop a side
 effect, so those checks aren't in the default list. Read what a check rewrites

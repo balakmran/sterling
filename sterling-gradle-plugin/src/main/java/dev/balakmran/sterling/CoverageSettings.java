@@ -11,7 +11,7 @@ import org.gradle.api.provider.SetProperty;
  * After they run, {@code jacocoTestReport} writes HTML and XML reports, and {@code stlCov} fails
  * when coverage is below either threshold.
  *
- * <p>Classes compiled from generated sources (source directories under {@code build/generated}, and
+ * <p>Classes compiled from generated sources (source directories under {@code build/generate*}, and
  * annotation processors' output) are always left out, with their nested classes. So is a Spring
  * Boot application's main class, the one the {@code org.springframework.boot} plugin's {@code
  * resolveMainClassName} task finds or {@code springBoot.mainClass} names. JaCoCo also ignores

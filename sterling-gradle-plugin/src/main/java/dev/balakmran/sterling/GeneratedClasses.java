@@ -11,7 +11,7 @@ import org.gradle.api.tasks.compile.JavaCompile;
 /**
  * Registers {@code stlGeneratedClasses}, the one list of classes compiled from generated sources.
  *
- * <p>Generated sources are main's Java source directories under a {@code build/generated}
+ * <p>Generated sources are main's Java source directories under a {@code build/generate*}
  * directory, the same rule Spotless and Error Prone apply, plus javac's annotation-processor output
  * directory. SpotBugs and coverage both leave these classes out.
  */
@@ -58,7 +58,7 @@ final class GeneratedClasses {
   }
 
   /**
-   * Whether a source directory holds generated code: whether it's under a {@code build/generated}
+   * Whether a source directory holds generated code: whether it's under a {@code build/generate*}
    * directory, the same rule Spotless and Error Prone apply.
    *
    * @param directory a source directory

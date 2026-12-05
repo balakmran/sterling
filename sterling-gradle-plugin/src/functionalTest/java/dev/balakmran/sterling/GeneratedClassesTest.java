@@ -4,6 +4,7 @@ import static dev.balakmran.sterling.Fixture.outcome;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
+import java.util.List;
 import org.gradle.testkit.runner.BuildResult;
 import org.gradle.testkit.runner.TaskOutcome;
 import org.junit.jupiter.api.Test;
@@ -170,5 +171,59 @@ class GeneratedClassesTest {
     assertThat(outcome(changed, ":stlGeneratedClasses")).isEqualTo(TaskOutcome.SUCCESS);
     assertThat(fixture.read("build/sterling/generated-classes.txt"))
         .contains("gen.api.CustomerDto");
+  }
+
+  // Badly formatted, with an Error Prone error and a SpotBugs finding, and no test covers it.
+  private static final String BAD =
+      """
+      package %s;
+
+      public class Bad {
+          public int length() {
+              new IllegalStateException("never thrown");
+              String text = null;
+              return text.length();
+          }
+      }
+      """;
+
+  @Test
+  void theGatePassesWithBadCodeWhereGeneratorsWriteByDefault() {
+    Fixture fixture =
+        fixture("")
+            .file("src/test/java/app/OrderTest.java", TESTS)
+            // OpenAPI Generator's default, then jOOQ's.
+            .file(
+                "build/generate-resources/main/src/main/java/openapi/Bad.java",
+                BAD.formatted("openapi"))
+            .file("build/generated-src/jooq/main/jooq/Bad.java", BAD.formatted("jooq"));
+    fixture.file(
+        "build.gradle.kts",
+        fixture.read("build.gradle.kts")
+            + """
+            sourceSets {
+                main {
+                    java.srcDir("build/generate-resources/main/src/main/java")
+                    java.srcDir("build/generated-src/jooq/main")
+                }
+            }
+            """);
+
+    BuildResult result = fixture.build("stlCheck");
+
+    for (String task :
+        List.of(
+            ":spotlessJavaCheck",
+            ":compileJava",
+            ":spotbugsMain",
+            ":jacocoTestCoverageVerification",
+            ":stlCheck")) {
+      assertThat(outcome(result, task)).describedAs(task).isEqualTo(TaskOutcome.SUCCESS);
+    }
+    assertThat(fixture.read("build/sterling/generated-classes.txt"))
+        .isEqualTo("app.OrderMapperImpl\ngen.api.OrderDto\njooq.Bad\nopenapi.Bad\n");
+    assertThat(fixture.read("build/reports/jacoco/test/jacocoTestReport.xml"))
+        .contains("app/Order\"")
+        .doesNotContain("Bad");
   }
 }

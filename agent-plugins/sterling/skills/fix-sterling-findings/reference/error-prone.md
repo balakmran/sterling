@@ -16,5 +16,5 @@ compilation in every profile; at `STRICT`, warnings do too, javac's own
 - Never call `errorProne { disable("CheckName") }`: that is a project
   decision, in the build file, which this skill doesn't touch. Say in the
   report which check you'd disable and why.
-- Generated sources under `build/generated` are skipped by Sterling; if a
+- Generated sources under `build/generate*` are skipped by Sterling; if a
   finding names one, the generator's input is the thing to fix, so report it.

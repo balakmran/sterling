@@ -36,7 +36,7 @@ Run, from the project root:
 
 `stlFmt` rewrites files with google-java-format, so never format by hand and
 never argue with its output. `stlLint` compiles with Error Prone and NullAway;
-fix what it reports before moving on. Never edit files under `build/generated`:
+fix what it reports before moving on. Never edit files under `build/generate*`:
 they are regenerated, and Sterling skips them. `stlFmt` formats every source
 file, so on a project that was never formatted it also touches files you didn't
 edit; tell the user, and don't mix that diff into your own change.

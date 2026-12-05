@@ -25,7 +25,7 @@ import org.gradle.api.tasks.TaskAction;
  * The {@code stlGeneratedClasses} task: lists the classes compiled from generated sources.
  *
  * <p>Class files don't record which directory their source came from, so neither SpotBugs nor
- * JaCoCo can leave out {@code build/generated} by path. Instead this task reads the generated
+ * JaCoCo can leave out {@code build/generate*} by path. Instead this task reads the generated
  * source directories, after {@code compileJava} has run the annotation processors, and turns each
  * {@code .java} file's path into a binary class name. It writes one name per line, sorted, such as
  * {@code com.example.api.OrderDto}. {@code stlSpotbugsFilter} and the coverage tasks read the list,

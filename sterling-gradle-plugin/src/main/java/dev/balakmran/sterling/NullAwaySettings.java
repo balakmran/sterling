@@ -45,7 +45,7 @@ public abstract class NullAwaySettings {
    * directly, or its package's {@code package-info.java} or its module's {@code module-info.java}
    * does; the nearest one decides, so a {@code @NullUnmarked} package inside a {@code @NullMarked}
    * module passes. A class in the default package has to carry the annotation itself. Nested
-   * classes, such as Lombok's builders, and sources under {@code build/generated} aren't flagged.
+   * classes, such as Lombok's builders, and sources under {@code build/generate*} aren't flagged.
    * It's an error, or a warning with {@link ErrorProneSettings#getErrorsAsWarnings()}.
    *
    * <p>Defaults to false in every profile, because turning it on fails every class in a package

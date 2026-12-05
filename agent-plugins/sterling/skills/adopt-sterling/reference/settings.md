@@ -21,7 +21,7 @@ Every setting below exists in Sterling's DSL (`sterling { }`). Detection and
 - **Spring Boot:** with `org.springframework.boot` applied, the application's
   main class is left out of coverage. Remove an exclude for it (`Application*`).
 - **Generated sources:** classes compiled from directories under
-  `build/generated` and from annotation processors (OpenAPI, MapStruct) are
+  `build/generate*` and from annotation processors (OpenAPI, MapStruct) are
   left out of coverage and SpotBugs, and not formatted. Remove excludes for
   them.
 - **NullAway:** `OnlyNullMarked`, `CheckContracts` and

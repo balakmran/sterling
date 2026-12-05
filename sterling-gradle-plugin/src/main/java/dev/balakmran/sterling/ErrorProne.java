@@ -24,15 +24,15 @@ import org.gradle.api.tasks.compile.JavaCompile;
  * <p>Sterling applies {@code net.ltgt.errorprone}, which runs Error Prone inside javac and adds the
  * javac flags it needs. {@code errorProne.enabled} turns it on or off per compilation and decides
  * whether {@code error_prone_core} is downloaded at all. NullAway, an Error Prone check, is set up
- * here too ({@link NullAway}). Code under {@code build/generated} is skipped, whichever generator
+ * here too ({@link NullAway}). Code under {@code build/generate*} is skipped, whichever generator
  * wrote it.
  */
 final class ErrorProne {
   /**
-   * Paths Error Prone skips: anything under a {@code build/generated} directory. Either separator,
+   * Paths Error Prone skips: anything under a {@code build/generate*} directory. Either separator,
    * so it also works on Windows.
    */
-  static final String GENERATED_PATHS = ".*[/\\\\]build[/\\\\]generated[/\\\\].*";
+  static final String GENERATED_PATHS = ".*[/\\\\]build[/\\\\]generate[^/\\\\]*[/\\\\].*";
 
   /**
    * A check that only suggests text blocks, and throws on the string literals in the null checks

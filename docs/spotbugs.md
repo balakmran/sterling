@@ -6,7 +6,7 @@ skips three patterns that Spring constructor injection and records trigger
 in ordinary code: `EI_EXPOSE_REP`, `EI_EXPOSE_REP2` and `CT_CONSTRUCTOR_THROW`.
 
 It also skips every class compiled from generated sources: those in source
-directories under `build/generated` (OpenAPI generators and the like) and
+directories under `build/generate*` (OpenAPI generators and the like) and
 annotation processors' output (MapStruct and others). Spring AOT's classes
 aren't analysed at all.
 

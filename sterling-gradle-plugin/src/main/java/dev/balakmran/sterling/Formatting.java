@@ -26,7 +26,7 @@ import org.gradle.api.tasks.SourceSetContainer;
  */
 final class Formatting {
   /** Generated sources, wherever a generator puts them under a build directory. */
-  static final String GENERATED_SOURCES = "**/build/generated/**";
+  static final String GENERATED_SOURCES = "**/build/generate*/**";
 
   // Spotless's message when a format gets a second step of the same name.
   private static final String DUPLICATE_STEP = "Multiple steps with name '";
