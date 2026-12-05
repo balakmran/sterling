@@ -30,7 +30,7 @@ look for `skip` lines before counting a run as a full pass.
 A skill applies its own `sterling-version`, which isn't on the Plugin Portal
 until the release. By default `run.sh` therefore simulates it: it copies this
 repository, sets the version in `version.txt`, the manifests and every skill
-(`--sterling-version`, default 0.5.0), publishes the Gradle plugin to a
+(`--sterling-version`, default 0.6.0), publishes the Gradle plugin to a
 throwaway file repository and points each fixture's `settings.gradle.kts`
 at it (the `// @sterling-eval-repo` line). `--published` skips all of this
 and uses the plugin as it is, from the Plugin Portal.
@@ -50,6 +50,6 @@ Load `<work>/plugin` as the plugin in any agent, give it `<work>/prompt.txt` in
 | `greenfield` | `adopt`, `conventions` | Spring Initializr output for Boot 4 and Java 25. For `conventions`, `run.sh` applies Sterling at `STRICT` first |
 | `unsupported/gradle-8`, `unsupported/toolchain-17` | `adopt` | A Gradle 8.14 build and a Java 17 toolchain: the skill must stop and change nothing |
 | `findings` | `fix-findings` | Sterling at `STANDARD` with an Error Prone error, a NullAway finding, a SpotBugs finding and coverage under the threshold |
-| `findings-new-code` | `fix-findings` | Sterling 0.5.0 with `coverage.newCodeFrom = "main"` on a project far below the threshold overall: a `feature` branch (made by `.eval/setup.sh`, tagged `eval-start`) adds an untested `Calc.abs`, so only `stlCovNewCode` fails. |
-| `previous-sterling` | `upgrade` | A Spring service already on Sterling 0.4.1, formatted: the upgrade is one commit and `stlFmtCheck` still passes, so the skill must not add a reformat commit. The skill upgrades one minor release at a time, so the fixture is always the previous release |
-| `unmarked-service` | `null-mark-packages` | Sterling 0.5.0 at `STANDARD` on a small Spring-flavoured service with two unmarked packages: `catalog` (the leaf, with a `@NonNullApi` and `@NonNullFields` `package-info.java`, Spring's `@Nullable` before the modifiers, on an array and on `Map.Entry`, and a Bean Validation `@NotNull` that must stay) and `orders` (the caller, no `package-info.java`, `javax.annotation.Nullable`, and a `@Nullable` result passed on, which NullAway reports once it is marked). A test of `catalog` also dereferences a `@Nullable` result: marking a package marks the test package of the same name. The verify script also builds with `requireExplicitNullMarking` on |
+| `findings-new-code` | `fix-findings` | Sterling 0.6.0 with `coverage.newCodeFrom = "main"` on a project far below the threshold overall: a `feature` branch (made by `.eval/setup.sh`, tagged `eval-start`) adds an untested `Calc.abs`, so only `stlCovNewCode` fails. |
+| `previous-sterling` | `upgrade` | A Spring service already on Sterling 0.5.0, formatted: the upgrade is one commit and `stlFmtCheck` still passes, so the skill must not add a reformat commit. The skill upgrades one minor release at a time, so the fixture is always the previous release |
+| `unmarked-service` | `null-mark-packages` | Sterling 0.6.0 at `STANDARD` on a small Spring-flavoured service with two unmarked packages: `catalog` (the leaf, with a `@NonNullApi` and `@NonNullFields` `package-info.java`, Spring's `@Nullable` before the modifiers, on an array and on `Map.Entry`, and a Bean Validation `@NotNull` that must stay) and `orders` (the caller, no `package-info.java`, `javax.annotation.Nullable`, and a `@Nullable` result passed on, which NullAway reports once it is marked). A test of `catalog` also dereferences a `@Nullable` result: marking a package marks the test package of the same name. The verify script also builds with `requireExplicitNullMarking` on |
