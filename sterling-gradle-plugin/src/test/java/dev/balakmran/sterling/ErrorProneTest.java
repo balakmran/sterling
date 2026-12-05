@@ -2,6 +2,7 @@ package dev.balakmran.sterling;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import java.util.Set;
 import net.ltgt.gradle.errorprone.CheckSeverity;
 import org.junit.jupiter.api.Test;
@@ -18,11 +19,26 @@ class ErrorProneTest {
   }
 
   @Test
+  void generatedPathsMatchEveryBuildGenerateDirectory() {
+    for (String directory :
+        List.of("generate-resources", "generated-src", "generated-main-avro-java")) {
+      assertThat("/home/ci/app/build/" + directory + "/main/app/Api.java")
+          .matches(ErrorProne.GENERATED_PATHS);
+      assertThat("C:\\work\\app\\build\\" + directory + "\\main\\app\\Api.java")
+          .matches(ErrorProne.GENERATED_PATHS);
+    }
+  }
+
+  @Test
   void generatedPathsLeaveOrdinarySourcesAlone() {
     assertThat("/home/ci/app/src/main/java/app/App.java").doesNotMatch(ErrorProne.GENERATED_PATHS);
     assertThat("/home/ci/app/src/main/java/app/generated/Config.java")
         .doesNotMatch(ErrorProne.GENERATED_PATHS);
     assertThat("/home/ci/rebuild/generated/App.java").doesNotMatch(ErrorProne.GENERATED_PATHS);
+    assertThat("/home/ci/app/src/main/java/generate/App.java")
+        .doesNotMatch(ErrorProne.GENERATED_PATHS);
+    assertThat("/home/ci/app/build/sources/generated/App.java")
+        .doesNotMatch(ErrorProne.GENERATED_PATHS);
   }
 
   @Test

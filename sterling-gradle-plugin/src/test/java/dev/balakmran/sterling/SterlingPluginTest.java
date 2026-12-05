@@ -43,7 +43,7 @@ class SterlingPluginTest {
   }
 
   @Test
-  void stlInfoCountsPackagesOutsideBuildGeneratedOnly() {
+  void stlInfoLeavesOutPackagesInGeneratedSourceDirectories() {
     Project project = ProjectBuilder.builder().build();
     project.getPluginManager().apply("java");
     project.getPluginManager().apply(SterlingPlugin.class);
@@ -52,7 +52,11 @@ class SterlingPluginTest {
         .getByType(SourceSetContainer.class)
         .getByName("main")
         .getJava()
-        .srcDirs("build/generated", "build/generated/sources/openapi", "build/generated-src");
+        .srcDirs(
+            "build/generated",
+            "build/generated/sources/openapi",
+            "build/generated-src",
+            "build/other");
 
     var counted =
         project
@@ -64,7 +68,6 @@ class SterlingPluginTest {
 
     File dir = project.getProjectDir();
     assertThat(counted)
-        .containsExactlyInAnyOrder(
-            new File(dir, "src/main/java"), new File(dir, "build/generated-src"));
+        .containsExactlyInAnyOrder(new File(dir, "src/main/java"), new File(dir, "build/other"));
   }
 }

@@ -6,7 +6,7 @@ import org.gradle.api.provider.Property;
  * Settings for formatting Java sources with google-java-format, through Spotless.
  *
  * <p>{@code stlFmt} rewrites sources in place and {@code stlFmtCheck} fails on any file that isn't
- * formatted. Sources under {@code build/generated} are left alone. Spotless's own tasks, such as
+ * formatted. Sources under {@code build/generate*} are left alone. Spotless's own tasks, such as
  * {@code spotlessApply}, keep working whatever these settings say.
  */
 public abstract class FormatSettings {

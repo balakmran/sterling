@@ -41,7 +41,7 @@ import org.xml.sax.SAXException;
  * generated sources. A project's filter therefore adds exclusions; it can't remove Sterling's.
  *
  * <p>Class files don't record which directory their source came from, so a filter can't match
- * {@code build/generated} by path. The generated classes come from the list {@code
+ * {@code build/generate*} by path. The generated classes come from the list {@code
  * stlGeneratedClasses} writes; each one's {@code <Match>} covers its nested classes too.
  */
 @CacheableTask

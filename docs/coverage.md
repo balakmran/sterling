@@ -58,7 +58,7 @@ in `:core`, beside `:core`'s own tests. New-code coverage counts them too.
 
 Classes compiled from generated sources are always left out of the report
 and the verification: the same classes SpotBugs skips, from source
-directories under `build/generated` (OpenAPI generators and the like) and
+directories under `build/generate*` (OpenAPI generators and the like) and
 annotation processors' output (MapStruct and others), each with its nested
 classes. `stlGeneratedClasses` lists them in
 `build/sterling/generated-classes.txt`. There's no setting for this: JaCoCo

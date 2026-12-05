@@ -187,7 +187,7 @@ public abstract class SterlingInfoTask extends DefaultTask {
   public abstract Property<Boolean> getPackagesCounted();
 
   /**
-   * Main's source directories outside {@code build/generated}, whose packages are counted.
+   * Main's source directories outside {@code build/generate*}, whose packages are counted.
    *
    * @return the source directories
    */

@@ -250,7 +250,7 @@ given as an absolute path.
 | `nullAway.jspecifyMode` | Boolean |
 | `nullAway.requireExplicitNullMarking` | Boolean: the setting's value |
 | `nullAway.packages` | Main's packages and how many are marked, as `{"total": 7, "nullMarked": 3, "nullUnmarked": 0, "unmarked": [...]}`; left out without the `java` plugin or while NullAway is inactive |
-| `nullAway.packages.total` | Main's packages: directories under main's source directories, outside `build/generated`, that hold a `.java` file |
+| `nullAway.packages.total` | Main's packages: directories under main's source directories, outside `build/generate*`, that hold a `.java` file |
 | `nullAway.packages.nullMarked` | Those whose `package-info.java` has `@NullMarked`; all of them when `module-info.java` has it, except the `@NullUnmarked` ones |
 | `nullAway.packages.nullUnmarked` | Those whose `package-info.java` has `@NullUnmarked`, which wins over a `@NullMarked` module |
 | `nullAway.packages.unmarked` | The sorted dotted names of the packages with neither annotation (`""` is the default package); empty when `module-info.java` has `@NullMarked` |

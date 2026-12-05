@@ -16,7 +16,7 @@ and NullAway fails compilation where such a value is used without a check.
 
 `stlInfo` shows how far along you are: `3 of 7 main packages @NullMarked`
 counts the directories under main's source directories (outside
-`build/generated`) that hold Java files, and those whose `package-info.java`
+`build/generate*`) that hold Java files, and those whose `package-info.java`
 carries `@NullMarked`; a `@NullMarked` module (in `module-info.java`) marks
 them all. Classes marked one by one aren't counted.
 
@@ -63,7 +63,7 @@ sterling {
   skips it.
 - **`main` only.** The check runs on `compileJava`. `test`, `integrationTest`
   and test fixtures need no `package-info.java`. Nested classes, such as
-  Lombok's builders, and sources under `build/generated` aren't flagged.
+  Lombok's builders, and sources under `build/generate*` aren't flagged.
 - **The default package** can't have a `package-info.java`, so each class in
   it needs the annotation itself.
 - **Severity.** An error, or a warning on `LENIENT`, where

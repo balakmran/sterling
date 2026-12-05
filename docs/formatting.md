@@ -1,7 +1,7 @@
 # Formatting
 
 `stlFmt` and `stlFmtCheck` cover every source set. Sources under any
-`build/generated` directory (OpenAPI generators, annotation processors,
+`build/generate*` directory (OpenAPI generators, annotation processors,
 Spring AOT) are left alone, and with Spring Boot's AOT plugin the `aot` and
 `aotTest` source sets are left out (see [Spring Boot AOT](error-prone.md#spring-boot-aot)).
 Each file keeps the line endings it has; enforce those with `.gitattributes`
