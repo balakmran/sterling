@@ -1,11 +1,12 @@
 package dev.balakmran.sterling;
 
+import dev.balakmran.sterling.ErrorProneSettings.Severity;
 import dev.balakmran.sterling.internal.ErrorsAsWarnings;
 import dev.balakmran.sterling.internal.WarningsAsErrors;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 import net.ltgt.gradle.errorprone.CheckSeverity;
 import net.ltgt.gradle.errorprone.ErrorProneOptions;
@@ -50,6 +51,9 @@ final class ErrorProne {
           "PatternMatchingInstanceof",
           "UnnecessaryParentheses");
 
+  private static final Set<String> NULL_AWAY_CHECKS =
+      Set.of(NullAway.CHECK, NullAway.REQUIRE_EXPLICIT_NULL_MARKING);
+
   private ErrorProne() {}
 
   /**
@@ -73,8 +77,11 @@ final class ErrorProne {
     Provider<Boolean> nullAway = NullAway.active(sterling);
     NullAway.addDependencies(project, nullAway);
 
-    Provider<Map<String, CheckSeverity>> disabled =
-        settings.getDisabledChecks().zip(nullAway, ErrorProne::off);
+    Provider<Map<String, CheckSeverity>> configured =
+        settings
+            .getChecks()
+            .zip(nullAway, ErrorProne::known)
+            .zip(settings.getErrorsAsWarnings(), ErrorProne::severities);
     Provider<Map<String, String>> nullAwayOptions =
         NullAway.checkOptions(nullAway, sterling.getNullAway().getJspecifyMode());
     Provider<Map<String, CheckSeverity>> requireExplicitNullMarking =
@@ -98,12 +105,12 @@ final class ErrorProne {
           options.getAllErrorsAsWarnings().convention(settings.getErrorsAsWarnings());
           // First, so a project's own severity for the check still wins.
           options.getChecks().put(LOMBOK_CRASH, CheckSeverity.OFF);
-          // NullAway next, so errorProne.disable("NullAway") can still turn it off.
+          // NullAway next, so errorProne's own checks can still change its severity.
           options.getChecks().putAll(NullAway.checks(nullAway, settings.getErrorsAsWarnings()));
           if (compile.getName().equals(mainCompile)) {
             options.getChecks().putAll(requireExplicitNullMarking);
           }
-          options.getChecks().putAll(disabled);
+          options.getChecks().putAll(configured);
           options.getCheckOptions().putAll(nullAwayOptions);
           compile
               .getOptions()
@@ -146,22 +153,46 @@ final class ErrorProne {
   }
 
   /**
-   * The checks a set of names turns off, in the form Error Prone's options take.
+   * The checks Error Prone knows of, from those the build sets.
    *
    * <p>{@code NullAway} and {@code RequireExplicitNullMarking} are left out while NullAway isn't
    * running: both live in its jar, which isn't on Error Prone's path then, and Error Prone rejects
    * a check name it doesn't know, even to turn it off.
    *
-   * @param checks the check names
+   * @param checks the severity of each check the build sets
    * @param nullAwayActive whether NullAway runs
-   * @return each name mapped to {@link CheckSeverity#OFF}
+   * @return the checks, without NullAway's while it doesn't run
    */
-  static Map<String, CheckSeverity> off(Set<String> checks, boolean nullAwayActive) {
-    return checks.stream()
-        .filter(check ->
-            nullAwayActive
-                || !(NullAway.CHECK.equals(check)
-                    || NullAway.REQUIRE_EXPLICIT_NULL_MARKING.equals(check)))
-        .collect(Collectors.toMap(Function.identity(), check -> CheckSeverity.OFF));
+  static Map<String, Severity> known(Map<String, Severity> checks, boolean nullAwayActive) {
+    return checks.entrySet().stream()
+        .filter(check -> nullAwayActive || !NULL_AWAY_CHECKS.contains(check.getKey()))
+        .collect(
+            Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, b) -> b, TreeMap::new));
+  }
+
+  /**
+   * Sterling's severities in the form Error Prone's options take.
+   *
+   * <p>An error is a warning while {@code errorsAsWarnings} is on: Error Prone's own demotion
+   * doesn't reach a severity set explicitly.
+   *
+   * @param checks the severity of each check
+   * @param errorsAsWarnings whether errors are reported as warnings
+   * @return each check's severity for Error Prone
+   */
+  static Map<String, CheckSeverity> severities(
+      Map<String, Severity> checks, boolean errorsAsWarnings) {
+    return checks.entrySet().stream()
+        .collect(
+            Collectors.toMap(
+                Map.Entry::getKey,
+                check ->
+                    switch (check.getValue()) {
+                      case OFF -> CheckSeverity.OFF;
+                      case WARN -> CheckSeverity.WARN;
+                      case ERROR -> errorsAsWarnings ? CheckSeverity.WARN : CheckSeverity.ERROR;
+                    },
+                (a, b) -> b,
+                TreeMap::new));
   }
 }

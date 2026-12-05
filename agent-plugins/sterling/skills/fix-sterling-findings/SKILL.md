@@ -32,7 +32,8 @@ Code: `${CLAUDE_SKILL_DIR}/scripts/outcomes.sh`) from the project root.
    SpotBugs exclude filter the project already has, for a last-resort
    suppression.
 3. Never lower a coverage threshold, add to `coverage.excludes`, call
-   `errorProne { disable(...) }`, switch a tool off or move the profile down.
+   `errorProne { disable(...) }` or `warn(...)`, switch a tool off or move the
+   profile down.
    Never mark a package `@NullMarked` or remove it to make findings go away,
    and never add a `@Generated` annotation to dodge coverage.
 4. Never change an existing test to make it pass; a failing existing test is

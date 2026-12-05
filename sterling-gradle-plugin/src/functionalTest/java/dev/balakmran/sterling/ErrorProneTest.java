@@ -67,6 +67,32 @@ class ErrorProneTest {
   private static final String LENIENT =
       "sterling { profile = dev.balakmran.sterling.Profile.LENIENT }\n";
 
+  // java.util.Date: JavaUtilDate, a warning-level check.
+  private static final String USES_DATE =
+      """
+      package app;
+
+      import java.util.Date;
+
+      public class App {
+        public long now() {
+          return new Date().getTime();
+        }
+      }
+      """;
+
+  // Printing to standard output: SystemOut, a check that is off by default.
+  private static final String PRINTS =
+      """
+      package app;
+
+      public class App {
+        public void run() {
+          System.out.println("app");
+        }
+      }
+      """;
+
   // An integrationTest suite and test fixtures beside main and test.
   private static final String EXTRA_SOURCE_SETS =
       """
@@ -240,6 +266,114 @@ class ErrorProneTest {
             .build("compileJava");
 
     assertThat(outcome(result, COMPILE)).isEqualTo(TaskOutcome.SUCCESS);
+  }
+
+  @Test
+  void errorMakesACheckFailCompilationExceptOnLenient() {
+    Fixture fixture =
+        fixture("sterling { errorProne { error(\"JavaUtilDate\") } }\n")
+            .file("src/main/java/app/App.java", USES_DATE);
+
+    BuildResult standard = fixture.buildAndFail("compileJava");
+
+    assertThat(outcome(standard, COMPILE)).isEqualTo(TaskOutcome.FAILED);
+    assertThat(standard.getOutput()).contains("error: [JavaUtilDate]");
+
+    fixture.file("build.gradle.kts", fixture.read("build.gradle.kts") + LENIENT);
+    BuildResult lenient = fixture.build("compileJava");
+
+    assertThat(outcome(lenient, COMPILE)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(lenient.getOutput()).contains("warning: [JavaUtilDate]");
+  }
+
+  @Test
+  void warnTurnsACheckOnAsAWarningThatFailsOnlyOnStrict() {
+    Fixture fixture =
+        fixture("sterling { errorProne { warn(\"SystemOut\") } }\n")
+            .file("src/main/java/app/App.java", PRINTS);
+
+    BuildResult standard = fixture.build("compileJava");
+
+    assertThat(outcome(standard, COMPILE)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(standard.getOutput()).contains("warning: [SystemOut]");
+
+    fixture.file(
+        "build.gradle.kts",
+        fixture.read("build.gradle.kts")
+            + "sterling { profile = dev.balakmran.sterling.Profile.STRICT }\n");
+    BuildResult strict = fixture.buildAndFail("compileJava");
+
+    assertThat(outcome(strict, COMPILE)).isEqualTo(TaskOutcome.FAILED);
+    assertThat(strict.getOutput()).contains("[SystemOut]");
+  }
+
+  @Test
+  void nullAwayChecksAreLeftOutWhileNullAwayIsOff() {
+    BuildResult result =
+        fixture(
+                """
+                sterling {
+                    nullAway { enabled = false }
+                    errorProne {
+                        error("NullAway")
+                        warn("RequireExplicitNullMarking")
+                    }
+                }
+                """)
+            .file("src/main/java/app/App.java", CLEAN)
+            .build("compileJava");
+
+    assertThat(outcome(result, COMPILE)).isEqualTo(TaskOutcome.SUCCESS);
+  }
+
+  @Test
+  void aModuleCanEnforceACheckItsConventionTurnedOff() {
+    BuildResult result =
+        new Fixture(dir)
+            .file("settings.gradle.kts", "rootProject.name = \"consumer\"\ninclude(\"app\")\n")
+            .file(
+                "build.gradle.kts",
+                """
+                plugins { id("dev.balakmran.sterling") apply false }
+
+                subprojects {
+                    apply(plugin = "java")
+                    apply(plugin = "dev.balakmran.sterling")
+                    repositories { mavenCentral() }
+                    configure<dev.balakmran.sterling.SterlingExtension> {
+                        errorProne { disable("JavaUtilDate") }
+                    }
+                }
+                """)
+            .file("app/build.gradle.kts", "sterling { errorProne { error(\"JavaUtilDate\") } }\n")
+            .file("app/src/main/java/app/App.java", USES_DATE)
+            .buildAndFail("stlLint");
+
+    assertThat(outcome(result, ":app:compileJava")).isEqualTo(TaskOutcome.FAILED);
+    assertThat(result.getOutput()).contains("error: [JavaUtilDate]");
+  }
+
+  @Test
+  void aSeverityOnOptionsErrorproneWinsOverSterlings() {
+    Fixture fixture =
+        fixture(
+                """
+                sterling { errorProne { error("JavaUtilDate") } }
+
+                tasks.withType<JavaCompile>().configureEach {
+                    options.errorprone.warn("JavaUtilDate")
+                }
+                """)
+            .file("src/main/java/app/App.java", USES_DATE);
+    // The Kotlin extension's import, for options.errorprone.
+    fixture.file(
+        "build.gradle.kts",
+        "import net.ltgt.gradle.errorprone.errorprone\n\n" + fixture.read("build.gradle.kts"));
+
+    BuildResult result = fixture.build("compileJava");
+
+    assertThat(outcome(result, COMPILE)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(result.getOutput()).contains("warning: [JavaUtilDate]");
   }
 
   @Test

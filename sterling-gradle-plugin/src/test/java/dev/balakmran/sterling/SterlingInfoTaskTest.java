@@ -84,6 +84,18 @@ class SterlingInfoTaskTest {
   }
 
   @Test
+  void rendersHowManyChecksAreSetToEachSeverity() {
+    sterling.getErrorProne().disable("UnusedVariable");
+    sterling.getErrorProne().warn("SystemOut", "DefaultCharset");
+    sterling.getErrorProne().error("JavaUtilDate");
+
+    assertThat(render())
+        .contains(
+            "warnings are not errors; 1 check disabled; 2 checks set to warn;"
+                + " 1 check set to error)");
+  }
+
+  @Test
   void rendersCountsOffStatesAndTheConsumerFilter() {
     sterling.getErrorProne().disable("UnusedVariable");
     sterling.getSpotbugs().getExcludeFilter().set(project.file("exclude.xml"));
@@ -323,6 +335,8 @@ class SterlingInfoTaskTest {
   @Test
   void jsonIsOneLineWithTheResolvedValues() {
     sterling.getErrorProne().disable("UnusedVariable", "MissingSummary");
+    sterling.getErrorProne().warn("SystemOut");
+    sterling.getErrorProne().error("JavaUtilDate", "DefaultCharset");
     sterling.getCoverage().getInstruction().set(90);
 
     String json = task().renderJson("25");
@@ -332,7 +346,10 @@ class SterlingInfoTaskTest {
         .startsWith("{\"schemaVersion\":1,\"sterling\":\"" + ToolVersions.get("sterling") + "\"")
         .contains("\"project\":\":\",\"profile\":\"STANDARD\",\"profileProperty\":null")
         .contains("\"daemonJvm\":25")
-        .contains("\"disabledChecks\":[\"MissingSummary\",\"UnusedVariable\"]")
+        .contains(
+            "\"disabledChecks\":[\"MissingSummary\",\"UnusedVariable\"],"
+                + "\"warnChecks\":[\"SystemOut\"],"
+                + "\"errorChecks\":[\"DefaultCharset\",\"JavaUtilDate\"]")
         .contains("\"instruction\":90,\"branch\":70,\"newCodeFrom\":null,\"excludes\":[]")
         .contains("\"excludeFilter\":null");
   }

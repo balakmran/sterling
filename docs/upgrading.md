@@ -46,13 +46,28 @@ checking anything.
 - **`stlCov` writes a 0% report** when there is code and no tests, where it wrote none.
 - **A disabled test task counts as no tests.** Coverage data left by an earlier run of a
   test task with `enabled = false` no longer counts.
-- **`stlInfo --json` has a new key,** `coverage.testedBy`. `schemaVersion` stays 1.
+- **`errorProne.disabledChecks` is gone.** `errorProne.checks`, a map from check name
+  to severity, replaces it, and `disable(...)` works as before. Replace
+  `disabledChecks.add("CheckName")` with `disable("CheckName")`. A script that reads
+  the property can read `checks` instead, or `errorProne.disabledChecks` in
+  `stlInfo --json`, which stays.
+- **`stlInfo --json` has new keys:** `coverage.testedBy`, and `errorProne.warnChecks`
+  and `errorProne.errorChecks`. `schemaVersion` stays 1.
 - **More generated code is left alone.** Source directories under any `build/generate*`
   directory count as generated, not just `build/generated`: the defaults of OpenAPI
   Generator, jOOQ, Avro and ANTLR. Every tool skips them, which removes findings.
   Coverage can move either way, because those classes leave the total. A workaround
   that moves generated code under `build/generated` still works (see
   [Generated code](error-prone.md#generated-code)).
+
+**New, and optional:**
+
+- **`errorProne { warn(...) }` and `error(...)`** set a check's severity, beside
+  `disable(...)` (see [Check severities](error-prone.md#check-severities)). Unlike a
+  severity set on `options.errorprone`, `error(...)` follows `errorsAsWarnings`, so it
+  doesn't fail a `LENIENT` build. To move such a setting into Sterling, replace
+  `options.errorprone.error("CheckName")` in `tasks.withType<JavaCompile>()` with
+  `errorProne { error("CheckName") }`.
 
 ## 0.4.0 to 0.5.0
 

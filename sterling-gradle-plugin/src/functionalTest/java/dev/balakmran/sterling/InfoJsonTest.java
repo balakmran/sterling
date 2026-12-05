@@ -71,7 +71,11 @@ class InfoJsonTest {
                 JAVA_AND_STERLING
                     + """
                     sterling {
-                        errorProne { disable("UnusedVariable") }
+                        errorProne {
+                            disable("UnusedVariable")
+                            warn("SystemOut")
+                            error("JavaUtilDate")
+                        }
                         spotbugs { excludeFilter = file("config/spotbugs-exclude.xml") }
                         coverage { instruction = 60 }
                     }
@@ -82,9 +86,41 @@ class InfoJsonTest {
         .singleElement()
         .asString()
         .contains("\"profile\":\"LENIENT\",\"profileProperty\":\"lenient\",\"attachToCheck\":false")
-        .contains("\"disabledChecks\":[\"UnusedVariable\"]")
+        .contains(
+            "\"disabledChecks\":[\"UnusedVariable\"],\"warnChecks\":[\"SystemOut\"],"
+                + "\"errorChecks\":[\"JavaUtilDate\"]")
         .contains("\"excludeFilter\":\"config/spotbugs-exclude.xml\"")
         .contains("\"instruction\":60,\"branch\":0");
+  }
+
+  @Test
+  void theGroovyDslSetsCheckSeverities() {
+    BuildResult result =
+        new Fixture(dir)
+            .file(
+                "build.gradle",
+                """
+                plugins {
+                    id 'java'
+                    id 'dev.balakmran.sterling'
+                }
+
+                sterling {
+                    errorProne {
+                        disable 'UnusedVariable'
+                        warn 'SystemOut'
+                        error 'JavaUtilDate'
+                    }
+                }
+                """)
+            .build("-q", "stlInfo", "--json");
+
+    assertThat(json(result))
+        .singleElement()
+        .asString()
+        .contains(
+            "\"disabledChecks\":[\"UnusedVariable\"],\"warnChecks\":[\"SystemOut\"],"
+                + "\"errorChecks\":[\"JavaUtilDate\"]");
   }
 
   @Test

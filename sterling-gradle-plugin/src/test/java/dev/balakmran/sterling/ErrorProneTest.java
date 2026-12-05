@@ -2,8 +2,8 @@ package dev.balakmran.sterling;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.balakmran.sterling.ErrorProneSettings.Severity;
 import java.util.List;
-import java.util.Set;
 import net.ltgt.gradle.errorprone.CheckSeverity;
 import org.junit.jupiter.api.Test;
 
@@ -42,10 +42,39 @@ class ErrorProneTest {
   }
 
   @Test
-  void offTurnsEachNamedCheckOff() {
-    assertThat(ErrorProne.off(Set.of("UnusedVariable", "NullAway"), true))
+  void severitiesKeepOffAndWarnAndMakeErrorAWarningOnlyWithErrorsAsWarnings() {
+    java.util.Map<String, Severity> checks =
+        java.util.Map.of(
+            "UnusedVariable",
+            Severity.OFF,
+            "SystemOut",
+            Severity.WARN,
+            "JavaUtilDate",
+            Severity.ERROR);
+
+    assertThat(ErrorProne.severities(checks, false))
         .containsExactlyInAnyOrderEntriesOf(
-            java.util.Map.of("UnusedVariable", CheckSeverity.OFF, "NullAway", CheckSeverity.OFF));
+            java.util.Map.of(
+                "UnusedVariable", CheckSeverity.OFF,
+                "SystemOut", CheckSeverity.WARN,
+                "JavaUtilDate", CheckSeverity.ERROR));
+    assertThat(ErrorProne.severities(checks, true))
+        .containsExactlyInAnyOrderEntriesOf(
+            java.util.Map.of(
+                "UnusedVariable", CheckSeverity.OFF,
+                "SystemOut", CheckSeverity.WARN,
+                "JavaUtilDate", CheckSeverity.WARN));
+  }
+
+  @Test
+  void knownKeepsEveryCheckWhileNullAwayRuns() {
+    java.util.Map<String, Severity> checks =
+        java.util.Map.of(
+            "UnusedVariable", Severity.OFF,
+            "NullAway", Severity.ERROR,
+            "RequireExplicitNullMarking", Severity.OFF);
+
+    assertThat(ErrorProne.known(checks, true)).containsExactlyInAnyOrderEntriesOf(checks);
   }
 
   @Test
@@ -69,22 +98,15 @@ class ErrorProneTest {
   }
 
   @Test
-  void offLeavesNullAwayOutWhileItIsntRunning() {
-    assertThat(ErrorProne.off(Set.of("UnusedVariable", "NullAway"), false))
-        .containsExactlyEntriesOf(java.util.Map.of("UnusedVariable", CheckSeverity.OFF));
-  }
+  void knownLeavesNullAwaysChecksOutWhileItIsntRunning() {
+    java.util.Map<String, Severity> checks =
+        java.util.Map.of(
+            "UnusedVariable", Severity.OFF,
+            "NullAway", Severity.ERROR,
+            "RequireExplicitNullMarking", Severity.WARN);
 
-  @Test
-  void offLeavesRequireExplicitNullMarkingOutWhileNullAwayIsntRunning() {
-    assertThat(ErrorProne.off(Set.of("UnusedVariable", "RequireExplicitNullMarking"), false))
-        .containsExactlyEntriesOf(java.util.Map.of("UnusedVariable", CheckSeverity.OFF));
-  }
-
-  @Test
-  void offKeepsRequireExplicitNullMarkingWhileNullAwayRuns() {
-    assertThat(ErrorProne.off(Set.of("RequireExplicitNullMarking"), true))
-        .containsExactlyEntriesOf(
-            java.util.Map.of("RequireExplicitNullMarking", CheckSeverity.OFF));
+    assertThat(ErrorProne.known(checks, false))
+        .containsExactlyEntriesOf(java.util.Map.of("UnusedVariable", Severity.OFF));
   }
 
   @Test
