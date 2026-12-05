@@ -270,6 +270,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: windows-latest
+    env:
+      # Release PRs run everything, as nothing waits for the run on main before publishing.
+      SMOKE: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -288,22 +291,25 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with: *testkit-cache
 
-      # Git Bash runs ./gradlew here as it does on Linux. PRs run unit tests and Windows-sensitive
-      # functional smoke tests; pushes to main run the full suite and warm the cache PRs read.
-      - if: github.event_name == 'pull_request'
+      # Git Bash runs ./gradlew here as it does on Linux. PRs run unit tests and the functional tests
+      # most likely to differ on Windows; pushes to main run them all and warm the cache PRs read.
+      - if: env.SMOKE == 'true'
         name: Unit tests and Windows smoke functional tests
         shell: bash
         run: >-
           ./gradlew :sterling-gradle-plugin:test functionalTest --warning-mode=fail
           --tests dev.balakmran.sterling.CompatibilityTest
           --tests dev.balakmran.sterling.GeneratedClassesTest
-          --tests dev.balakmran.sterling.ProblemsTest
+          --tests dev.balakmran.sterling.JavaPluginTest
           --tests dev.balakmran.sterling.NewCodeCoverageTest
+          --tests dev.balakmran.sterling.NullAwayTest
+          --tests dev.balakmran.sterling.ProblemsTest
+          --tests dev.balakmran.sterling.VersionOverridesTest
           -Psterling.test.gradle=9.0.0
           -Psterling.test.java=25
           -Psterling.test.parallelism=2
 
-      - if: github.event_name != 'pull_request'
+      - if: env.SMOKE != 'true'
         name: Build and full functional tests
         shell: bash
         run: >-
