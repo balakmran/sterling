@@ -17,8 +17,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Classifies PR changes so docs-only PRs skip unrelated jobs. A job skipped by its `if:` passes a
-  # required check, except a matrix job, which then reports under its unexpanded name.
+  # Classifies PR changes so docs-only PRs skip unrelated jobs. A skipped job passes a required
+  # check, except a matrix job, so the sharded Linux matrix reports through one gate job below.
   changes:
     name: Detect changes
     runs-on: ubuntu-latest
@@ -121,14 +121,11 @@ jobs:
       - name: Build
         run: ./gradlew build --warning-mode=fail
 
-  functional-test:
-    name: Functional tests (Gradle ${{ matrix.gradle-name }}, Java ${{ matrix.java }})
+  functional-test-shard:
+    name: Functional tests (Gradle ${{ matrix.gradle-name }}, Java ${{ matrix.java }}, ${{ matrix.shard }}/5)
     needs: changes
-    # A required check, so the job always runs and its steps skip; see the changes job.
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
-    env:
-      CODE: ${{ needs.changes.outputs.code }}
-      AGENT_PLUGIN: ${{ needs.changes.outputs.agent_plugin }}
 
     strategy:
       fail-fast: false
@@ -138,19 +135,18 @@ jobs:
         # an include of gradle: '' with gradle-name: latest (the wrapper's).
         gradle: ['9.0.0']
         java: [25]
+        shard: [1, 2, 3, 4, 5]
         include:
           - gradle: '9.0.0'
             gradle-name: '9.0.0'
 
     steps:
-      - if: env.CODE == 'true' || env.AGENT_PLUGIN == 'true'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       # 17 checks the below-21 failures, 25 is a consumer toolchain; 21, last, runs the build.
-      - if: env.CODE == 'true' || env.AGENT_PLUGIN == 'true'
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: |
@@ -159,8 +155,7 @@ jobs:
             21
 
       # Also caches TestKit's Gradle home, which the build puts under Gradle User Home.
-      - if: env.CODE == 'true' || env.AGENT_PLUGIN == 'true'
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with: &testkit-cache
           gradle-home-cache-includes: |
             caches
@@ -173,21 +168,72 @@ jobs:
             testkit/**/*.lock
             testkit/**/*.gc.properties
 
-      - if: env.CODE == 'true'
-        name: Functional tests
+      - name: Functional tests
         run: >-
           ./gradlew functionalTest --warning-mode=fail
           -Psterling.test.gradle=${{ matrix.gradle }}
           -Psterling.test.java=${{ matrix.java }}
+          -Psterling.test.shard=${{ matrix.shard }}/5
+          -Psterling.test.parallelism=3
 
-      # Agent-plugin-only PRs only need the script functional tests, not the full plugin suite.
-      - if: env.CODE != 'true' && env.AGENT_PLUGIN == 'true'
-        name: Agent script functional tests
+  # Agent-plugin-only PRs only need the script functional tests, not the full sharded plugin suite.
+  functional-test-agent-scripts:
+    name: Agent script functional tests (Gradle 9.0.0, Java 25)
+    needs: changes
+    if: needs.changes.outputs.code != 'true' && needs.changes.outputs.agent_plugin == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            25
+            21
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with: *testkit-cache
+
+      - name: Agent script functional tests
         run: >-
           ./gradlew functionalTest --warning-mode=fail
           --tests dev.balakmran.sterling.AgentScriptsTest
-          -Psterling.test.gradle=${{ matrix.gradle }}
-          -Psterling.test.java=${{ matrix.java }}
+          -Psterling.test.gradle=9.0.0
+          -Psterling.test.java=25
+          -Psterling.test.parallelism=3
+
+  # One stable required check for the branch ruleset, aggregating the sharded or agent-only runs.
+  functional-test:
+    name: Functional tests (Gradle 9.0.0, Java 25)
+    needs: [changes, functional-test-shard, functional-test-agent-scripts]
+    if: always()
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check functional test results
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          SHARDS: ${{ needs.functional-test-shard.result }}
+          AGENT_SCRIPTS: ${{ needs.functional-test-agent-scripts.result }}
+        run: |
+          if [ "$CHANGES" != "success" ]; then
+            echo "Detect changes did not succeed ($CHANGES)"
+            exit 1
+          fi
+          for result in "$SHARDS" "$AGENT_SCRIPTS"; do
+            case "$result" in
+              success|skipped) ;;
+              *)
+                echo "Functional tests did not succeed (shards=$SHARDS, agent-scripts=$AGENT_SCRIPTS)"
+                exit 1
+                ;;
+            esac
+          done
 
   isolated-projects:
     name: Isolated Projects (latest Gradle, Java 25)
@@ -224,6 +270,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: windows-latest
+    env:
+      # Release PRs run everything, as nothing waits for the run on main before publishing.
+      SMOKE: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -242,13 +291,32 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with: *testkit-cache
 
-      # Git Bash runs ./gradlew here as it does on Linux.
-      - name: Build and functional tests
+      # Git Bash runs ./gradlew here as it does on Linux. PRs run unit tests and the functional tests
+      # most likely to differ on Windows; pushes to main run them all and warm the cache PRs read.
+      - if: env.SMOKE == 'true'
+        name: Unit tests and Windows smoke functional tests
+        shell: bash
+        run: >-
+          ./gradlew :sterling-gradle-plugin:test functionalTest --warning-mode=fail
+          --tests dev.balakmran.sterling.CompatibilityTest
+          --tests dev.balakmran.sterling.GeneratedClassesTest
+          --tests dev.balakmran.sterling.JavaPluginTest
+          --tests dev.balakmran.sterling.NewCodeCoverageTest
+          --tests dev.balakmran.sterling.NullAwayTest
+          --tests dev.balakmran.sterling.ProblemsTest
+          --tests dev.balakmran.sterling.VersionOverridesTest
+          -Psterling.test.gradle=9.0.0
+          -Psterling.test.java=25
+          -Psterling.test.parallelism=2
+
+      - if: env.SMOKE != 'true'
+        name: Build and full functional tests
         shell: bash
         run: >-
           ./gradlew build functionalTest --warning-mode=fail
           -Psterling.test.gradle=9.0.0
           -Psterling.test.java=25
+          -Psterling.test.parallelism=2
 
   agent-plugin:
     name: Agent plugin

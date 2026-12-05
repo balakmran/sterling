@@ -141,6 +141,10 @@ testing {
                         providers.gradleProperty("sterling.test.gradle").getOrElse(""),
                         providers.gradleProperty("sterling.test.java").getOrElse("21"),
                     )
+                    val shard = providers.gradleProperty("sterling.test.shard").orNull
+                    if (!shard.isNullOrBlank()) {
+                        applyShard(shard, sourceSets["functionalTest"].java.srcDirs)
+                    }
                 }
             }
         }
@@ -151,8 +155,27 @@ testing {
 // consumer toolchain.
 fun Test.functionalTestCell(gradle: String, java: String) {
     shouldRunAfter(tasks.test)
-    // Run test classes across parallel forks; capped so TestKit daemons fit in CI runner memory.
-    maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)
+    val parallelism =
+        providers
+            .gradleProperty("sterling.test.parallelism")
+            .map {
+                requireNotNull(it.toIntOrNull()) {
+                    "sterling.test.parallelism must be an integer (was $it)."
+                }
+            }
+            .getOrElse((Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4))
+    require(parallelism >= 1) { "sterling.test.parallelism must be >= 1 (was $parallelism)." }
+    // One fork with parallel JUnit execution keeps TestKit daemons bounded and splits large
+    // classes; maxParallelForks only splits by class.
+    maxParallelForks = 1
+    if (parallelism > 1) {
+        systemProperty("junit.jupiter.execution.parallel.enabled", "true")
+        systemProperty("junit.jupiter.execution.parallel.mode.default", "concurrent")
+        systemProperty("junit.jupiter.execution.parallel.mode.classes.default", "concurrent")
+        systemProperty("junit.jupiter.execution.parallel.config.strategy", "fixed")
+        systemProperty("junit.jupiter.execution.parallel.config.fixed.parallelism", parallelism)
+        systemProperty("junit.jupiter.execution.parallel.config.fixed.max-pool-size", parallelism)
+    }
     // CI logs show the assertion, not just the exception type.
     testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     systemProperty("sterling.gradleVersion", gradle)
@@ -196,6 +219,60 @@ fun Test.functionalTestCell(gradle: String, java: String) {
     )
 }
 
+// Splits *Test.java across shards, balancing by test-annotation count.
+fun Test.applyShard(shardSpec: String, srcDirs: Set<File>) {
+    val parts = shardSpec.split("/")
+    require(parts.size == 2) {
+        "sterling.test.shard must be <index>/<total> (was $shardSpec)."
+    }
+    val index =
+        requireNotNull(parts[0].toIntOrNull()) {
+            "sterling.test.shard index must be an integer (was ${parts[0]})."
+        }
+    val total =
+        requireNotNull(parts[1].toIntOrNull()) {
+            "sterling.test.shard total must be an integer (was ${parts[1]})."
+        }
+    require(total >= 1 && index in 1..total) {
+        "sterling.test.shard must have 1 <= index <= total (was $shardSpec)."
+    }
+    val testAnnotation = Regex("@(?:Test|ParameterizedTest|RepeatedTest|TestFactory)\\b")
+    val weighted =
+        srcDirs
+            .filter { it.isDirectory }
+            .flatMap { root ->
+                root
+                    .walkTopDown()
+                    .filter { it.isFile && it.name.endsWith("Test.java") }
+                    .map { file ->
+                        val className =
+                            root
+                                .toPath()
+                                .relativize(file.toPath())
+                                .toString()
+                                .replace(File.separatorChar, '.')
+                                .removeSuffix(".java")
+                        val count = testAnnotation.findAll(file.readText()).count().coerceAtLeast(1)
+                        count to className
+                    }
+                    .toList()
+            }
+            .sortedWith(compareByDescending<Pair<Int, String>> { it.first }.thenBy { it.second })
+
+    val buckets = Array(total) { mutableListOf<String>() }
+    val weights = IntArray(total)
+    for ((weight, className) in weighted) {
+        val lightest = weights.indices.minBy { weights[it] }
+        buckets[lightest].add(className)
+        weights[lightest] += weight
+    }
+    val chosen = buckets[index - 1]
+    require(chosen.isNotEmpty()) {
+        "sterling.test.shard $shardSpec has no test classes (total classes: ${weighted.size})."
+    }
+    filter { chosen.forEach { includeTestsMatching(it) } }
+}
+
 // The three cells CI skips, run locally by functionalTestLocal; CI runs Gradle 9.0.0 with Java 25.
 val localCells =
     mapOf(
@@ -217,7 +294,7 @@ localCells.forEach { (name, cell) ->
     }
 }
 
-// One cell at a time: together they run 12 test forks, each with its own Gradle daemons.
+// One cell at a time: together they run up to 12 parallel workers, each with Gradle daemons.
 localCells.keys.zipWithNext { previous, next ->
     tasks.named(next) { mustRunAfter(previous) }
 }

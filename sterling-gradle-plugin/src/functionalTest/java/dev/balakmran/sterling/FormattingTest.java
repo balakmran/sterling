@@ -295,6 +295,9 @@ class FormattingTest {
     fixture.file("src/main/java/Old.java", UNFORMATTED.replace("App", "Older"));
     git("commit", "-q", "-am", "change Old.java");
 
+    // On a new machine, JGit's first run writes ~/.config/jgit/config, a configuration cache input.
+    fixture.buildAndFail("stlFmtCheck");
+
     BuildResult first = fixture.buildAndFail("stlFmtCheck");
     assertThat(outcome(first, ":spotlessJavaCheck")).isEqualTo(TaskOutcome.FAILED);
 
