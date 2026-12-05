@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.6.0](https://github.com/balakmran/sterling/compare/v0.5.0...v0.6.0) (2026-12-05)
+
+
+### ⚠ BREAKING CHANGES
+
+* **skills:** the agent skills are now adopt, fix-findings, upgrade and conventions. Invoke them by these names, for example /sterling:adopt in place of /sterling:adopt-sterling.
+* errorProne.disabledChecks is replaced by errorProne.checks, a map from check name to severity. disable(...) works as before, and stlInfo --json keeps its disabledChecks key.
+* format.ratchetFrom no longer sets coverage.newCodeFrom. To keep measuring new code only, set newCodeFrom to the same reference.
+* stlCheck now fails for a module with code and no tests, including one tested only from another module, unless its thresholds are 0 or coverage is off. It also runs the tests, and fails with them, when coverage is off.
+
+### Features
+
+* count tests from another module in coverage ([45104be](https://github.com/balakmran/sterling/commit/45104be86812e24e23af9a32aa5204b1818a7aa7))
+* coverage.instructionFloor ([#103](https://github.com/balakmran/sterling/issues/103)) ([4386cb8](https://github.com/balakmran/sterling/commit/4386cb8505870ff22390486567db1a8430fa52dc))
+* errorProne error and warn ([#101](https://github.com/balakmran/sterling/issues/101)) ([981cb55](https://github.com/balakmran/sterling/commit/981cb5557675a6a2ed3edfb307876ddd96b753ec))
+* **skills:** shorter skill names ([bb0a0a6](https://github.com/balakmran/sterling/commit/bb0a0a6b01fd70682cf60eb1230471d5026a56f6))
+* stop newCodeFrom defaulting to ratchetFrom ([b63fe7a](https://github.com/balakmran/sterling/commit/b63fe7aa30d446024ee29ed4b8f5c759716e5242))
+* treat build/generate* as generated code ([feee731](https://github.com/balakmran/sterling/commit/feee731caa1ba55e8ddc4a331a6f8b583b29ea94))
+
+
+### Bug Fixes
+
+* fail the gate when code has no tests, and always run the tests ([#93](https://github.com/balakmran/sterling/issues/93)) ([eb454b9](https://github.com/balakmran/sterling/commit/eb454b9096f41a2cec907c722ce9b840200435f7))
+* run SpotBugs headless ([#102](https://github.com/balakmran/sterling/issues/102)) ([3749b83](https://github.com/balakmran/sterling/commit/3749b83dbc95a3d824ee50f7f5a0f98bdb6f28cf))
+
 ## [0.5.0](https://github.com/balakmran/sterling/compare/v0.4.1...v0.5.0) (2026-12-03)
 
 
