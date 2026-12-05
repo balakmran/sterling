@@ -27,6 +27,8 @@ errorProne.versionSource
 errorProne.warningsAsErrors
 errorProne.errorsAsWarnings
 errorProne.disabledChecks
+errorProne.warnChecks
+errorProne.errorChecks
 errorProne.patchChecks
 nullAway
 nullAway.enabled

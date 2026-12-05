@@ -84,12 +84,17 @@ class SterlingExtensionTest {
   }
 
   @Test
-  void disableAddsToTheDisabledChecks() {
-    sterling.errorProne(errorProne -> errorProne.disable("UnusedVariable", "DeadException"));
-    sterling.errorProne(errorProne -> errorProne.disable("MissingOverride"));
+  void disableWarnAndErrorAddToTheChecksAndTheLastCallWins() {
+    sterling.errorProne(errorProne -> errorProne.disable("UnusedVariable", "JavaUtilDate"));
+    sterling.errorProne(errorProne -> errorProne.warn("SystemOut"));
+    sterling.errorProne(errorProne -> errorProne.error("JavaUtilDate"));
 
-    assertThat(sterling.getErrorProne().getDisabledChecks().get())
-        .containsExactlyInAnyOrder("UnusedVariable", "DeadException", "MissingOverride");
+    assertThat(sterling.getErrorProne().getChecks().get())
+        .containsExactlyInAnyOrderEntriesOf(
+            Map.of(
+                "UnusedVariable", ErrorProneSettings.Severity.OFF,
+                "SystemOut", ErrorProneSettings.Severity.WARN,
+                "JavaUtilDate", ErrorProneSettings.Severity.ERROR));
   }
 
   @Test

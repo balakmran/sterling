@@ -248,7 +248,8 @@ Finish with:
 ## Sterling settings this skill uses
 
 Only these exist, so only these appear in a plan: `format.style`,
-`format.ratchetFrom`, `errorProne.disable(...)`, `nullAway.jspecifyMode`,
+`format.ratchetFrom`, `errorProne.disable(...)`, `errorProne.warn(...)`,
+`errorProne.error(...)`, `nullAway.jspecifyMode`,
 `spotbugs.effort`, `spotbugs.reportLevel`, `spotbugs.excludeFilter`,
 `spotbugs.baselineFile`,
 `coverage.instruction`, `coverage.branch`, `coverage.newCodeFrom`,

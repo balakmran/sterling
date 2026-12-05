@@ -9,6 +9,32 @@ rejected while Error Prone is on. [Generated code](#generated-code) under
 `@Generated` are ignored. `stlLint` compiles every source set, except Spring
 Boot's AOT ones (see [Spring Boot AOT](#spring-boot-aot)).
 
+## Check severities
+
+`errorProne { }` sets a check's severity, by the name Error Prone prints with each
+finding:
+
+```kotlin
+sterling {
+    errorProne {
+        disable("UnusedVariable")                // off
+        warn("SystemOut")                        // a warning, even for a check that's off by default
+        error("JavaUtilDate", "DefaultCharset")  // fails compilation
+    }
+}
+```
+
+An `error` check is a warning while `errorsAsWarnings` is on, as in `LENIENT`, and a
+`warn` check fails compilation only with `warningsAsErrors`, as in `STRICT`. On
+`STANDARD`, only `error` enforces a rule.
+
+The last setting for a check wins, so a module can enforce a check its convention
+plugin turned off. A severity set on `options.errorprone` in your own `JavaCompile`
+configuration wins over Sterling's, but doesn't follow `errorsAsWarnings`. `NullAway`
+and `RequireExplicitNullMarking` are ignored while NullAway is off. `stlInfo` counts
+the checks at each severity, and `stlInfo --json` lists them in `disabledChecks`,
+`warnChecks` and `errorChecks`.
+
 ## Generated code
 
 Sources in a directory under `build` whose name starts with `generate` count as
@@ -28,10 +54,8 @@ Lombok generates for `@NonNull`, which fails the compilation in every profile.
 To turn it back on in a project without Lombok:
 
 ```kotlin
-import net.ltgt.gradle.errorprone.errorprone
-
-tasks.withType<JavaCompile>().configureEach {
-    options.errorprone.warn("StringConcatToTextBlock")
+sterling {
+    errorProne { warn("StringConcatToTextBlock") }
 }
 ```
 
@@ -78,7 +102,7 @@ never taken from the build cache. It fixes the checks in `errorProne.patchChecks
 
 `stlFix` turns each of these on, as a warning, for its own run only, so
 `AnnotationPosition` isn't enforced afterwards. To enforce it, add
-`options.errorprone.error("AnnotationPosition")` to your `JavaCompile` tasks.
+`errorProne { error("AnnotationPosition") }`.
 `errorProne.disable(...)` takes a check out of the run as well, and with Error
 Prone off, `stlFix` only formats. It doesn't fail on findings it can't patch:
 run `stlLint` afterwards to see what's left. [Generated code](#generated-code)

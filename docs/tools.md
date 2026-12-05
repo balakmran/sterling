@@ -156,5 +156,5 @@ the change, suppress that one finding rather than turning a check off:
 | Coverage | An annotation of your own whose name contains `Generated`, kept in the class file (`@Retention(CLASS)`); or `coverage.excludes` for whole classes |
 
 To turn a check off everywhere, see
-[Settings](configuration.md#settings): `errorProne { disable("CheckName") }`,
+[Check severities](error-prone.md#check-severities): `errorProne { disable("CheckName") }`,
 or `spotbugs.excludeFilter` for a SpotBugs pattern.

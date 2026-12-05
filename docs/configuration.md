@@ -83,6 +83,8 @@ sterling {
         warningsAsErrors = false        // adds -Werror to javac
         errorsAsWarnings = false        // reports Error Prone's errors as warnings; true in LENIENT
         disable("UnusedVariable")       // turns checks off by name
+        warn("SystemOut")               // turns checks on as warnings
+        error("JavaUtilDate")           // makes checks fail compilation
         // patchChecks.add("UnusedMethod") // stlFix patches these as well as the defaults
     }
     nullAway {
@@ -165,8 +167,10 @@ sterling {
 | `errorProne.enabled` | Boolean | true |
 | `errorProne.warningsAsErrors` | Boolean | From the profile |
 | `errorProne.errorsAsWarnings` | Boolean | From the profile |
-| `errorProne.disabledChecks` | Set of check names | Empty |
-| `errorProne.disable(...)` | Adds check names to `disabledChecks` | |
+| `errorProne.checks` | Map of check name to `ErrorProneSettings.Severity`: `OFF`, `WARN` or `ERROR`. The last setting for a check wins | Empty: Error Prone's own severities |
+| `errorProne.disable(...)` | Sets checks to `OFF` | |
+| `errorProne.warn(...)` | Sets checks to `WARN` | |
+| `errorProne.error(...)` | Sets checks to `ERROR`, which is a warning while `errorsAsWarnings` is on | |
 | `errorProne.patchChecks` | Set of check names `stlFix` patches; `add` appends to the defaults | `AnnotationPosition`, `EmptyBlockTag`, `MissingOverride`, `OperatorPrecedence`, `PatternMatchingInstanceof`, `UnnecessaryParentheses` |
 | `nullAway.enabled` | Boolean | true (needs Error Prone) |
 | `nullAway.jspecifyMode` | Boolean | From the profile |
@@ -190,7 +194,7 @@ JSON per project, for scripts, CI and coding agents. `-q` leaves only the JSON
 lines on standard output:
 
 ```json
-{"schemaVersion":1,"sterling":"0.5.0","consoleFormat":1,"project":":","profile":"STANDARD","profileProperty":"standard","attachToCheck":true,"daemonJvm":25,"javaToolchain":{"active":true,"version":25},"unsupportedPlugins":[],"format":{"enabled":true,"style":"GOOGLE","formatAnnotations":false,"ratchetFrom":null,"versions":{"google-java-format":"2.0.0","spotless":"8.12.0"}},"errorProne":{"enabled":true,"version":"2.53.0","versionSource":"sterling","warningsAsErrors":false,"errorsAsWarnings":false,"disabledChecks":["UnusedVariable"],"patchChecks":["AnnotationPosition","EmptyBlockTag","MissingOverride","OperatorPrecedence","PatternMatchingInstanceof","UnnecessaryParentheses"]},"nullAway":{"enabled":true,"active":true,"version":"0.14.4","versionSource":"sterling","jspecify":"1.0.1","jspecifySource":"sterling","jspecifyMode":false,"requireExplicitNullMarking":false,"packages":{"total":7,"nullMarked":3,"nullUnmarked":0,"unmarked":["app.p4","app.p5","app.p6","app.p7"]}},"spotbugs":{"enabled":true,"version":"4.10.5","versionSource":"sterling","effort":"DEFAULT","reportLevel":"MEDIUM","excludeFilter":null,"baselineFile":null,"reports":{"sarif":"build/reports/spotbugs/main.sarif","xml":"build/reports/spotbugs/main.xml"}},"coverage":{"enabled":true,"version":"0.8.16","versionSource":"sterling","instruction":80,"branch":70,"newCodeFrom":null,"excludes":[],"testTasks":["test"],"testedBy":[],"excludesMainClass":false,"reports":{"xml":"build/reports/jacoco/test/jacocoTestReport.xml"}}}
+{"schemaVersion":1,"sterling":"0.5.0","consoleFormat":1,"project":":","profile":"STANDARD","profileProperty":"standard","attachToCheck":true,"daemonJvm":25,"javaToolchain":{"active":true,"version":25},"unsupportedPlugins":[],"format":{"enabled":true,"style":"GOOGLE","formatAnnotations":false,"ratchetFrom":null,"versions":{"google-java-format":"2.0.0","spotless":"8.12.0"}},"errorProne":{"enabled":true,"version":"2.53.0","versionSource":"sterling","warningsAsErrors":false,"errorsAsWarnings":false,"disabledChecks":["UnusedVariable"],"warnChecks":[],"errorChecks":[],"patchChecks":["AnnotationPosition","EmptyBlockTag","MissingOverride","OperatorPrecedence","PatternMatchingInstanceof","UnnecessaryParentheses"]},"nullAway":{"enabled":true,"active":true,"version":"0.14.4","versionSource":"sterling","jspecify":"1.0.1","jspecifySource":"sterling","jspecifyMode":false,"requireExplicitNullMarking":false,"packages":{"total":7,"nullMarked":3,"nullUnmarked":0,"unmarked":["app.p4","app.p5","app.p6","app.p7"]}},"spotbugs":{"enabled":true,"version":"4.10.5","versionSource":"sterling","effort":"DEFAULT","reportLevel":"MEDIUM","excludeFilter":null,"baselineFile":null,"reports":{"sarif":"build/reports/spotbugs/main.sarif","xml":"build/reports/spotbugs/main.xml"}},"coverage":{"enabled":true,"version":"0.8.16","versionSource":"sterling","instruction":80,"branch":70,"newCodeFrom":null,"excludes":[],"testTasks":["test"],"testedBy":[],"excludesMainClass":false,"reports":{"xml":"build/reports/jacoco/test/jacocoTestReport.xml"}}}
 ```
 
 Keys are named after the settings above. A version the project overrides
@@ -226,7 +230,9 @@ given as an absolute path.
 | `errorProne.versionSource` | `"sterling"` for Sterling's pin, `"project"` for a [project override](tools.md#using-a-different-tool-version) |
 | `errorProne.warningsAsErrors` | Boolean |
 | `errorProne.errorsAsWarnings` | Boolean |
-| `errorProne.disabledChecks` | Check names, sorted |
+| `errorProne.disabledChecks` | Check names set to `OFF`, sorted |
+| `errorProne.warnChecks` | Check names set to `WARN`, sorted |
+| `errorProne.errorChecks` | Check names set to `ERROR`, sorted |
 | `errorProne.patchChecks` | Check names, sorted |
 | `nullAway.enabled` | Boolean |
 | `nullAway.active` | Whether NullAway runs: `enabled` and Error Prone on |
@@ -294,10 +300,10 @@ spotless {
     }
 }
 
-// Error Prone: make a warning-level check fail compilation.
+// NullAway: an option Sterling doesn't set, for fields a framework initialises.
 tasks.withType<JavaCompile>().configureEach {
     options.errorprone {
-        error("MissingOverride")
+        option("NullAway:ExcludedFieldAnnotations", "org.mockito.Mock")
     }
 }
 

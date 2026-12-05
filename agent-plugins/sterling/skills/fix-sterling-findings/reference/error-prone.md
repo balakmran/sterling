@@ -13,8 +13,8 @@ compilation in every profile; at `STRICT`, warnings do too, javac's own
   a `final` field: the checks name what to change.
 - Never `@SuppressWarnings` a check to move on. Do it only when the code is
   right and the check is wrong, with a comment that says why.
-- Never call `errorProne { disable("CheckName") }`: that is a project
-  decision, in the build file, which this skill doesn't touch. Say in the
-  report which check you'd disable and why.
+- Never call `errorProne { disable("CheckName") }` or `warn("CheckName")`:
+  that is a project decision, in the build file, which this skill doesn't
+  touch. Say in the report which check you'd disable and why.
 - Generated sources under `build/generate*` are skipped by Sterling; if a
   finding names one, the generator's input is the thing to fix, so report it.

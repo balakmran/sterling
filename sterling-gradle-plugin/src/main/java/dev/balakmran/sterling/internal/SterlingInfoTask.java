@@ -1,5 +1,6 @@
 package dev.balakmran.sterling.internal;
 
+import dev.balakmran.sterling.ErrorProneSettings;
 import dev.balakmran.sterling.FormatSettings;
 import dev.balakmran.sterling.Profile;
 import dev.balakmran.sterling.SpotbugsSettings;
@@ -211,12 +212,12 @@ public abstract class SterlingInfoTask extends DefaultTask {
   public abstract Property<Boolean> getWarningsAsErrors();
 
   /**
-   * The Error Prone checks the build turned off.
+   * The severity of each Error Prone check the build sets.
    *
-   * @return the disabled check names
+   * @return the checks' severities, by check name
    */
   @Input
-  public abstract SetProperty<String> getDisabledChecks();
+  public abstract MapProperty<String, ErrorProneSettings.Severity> getChecks();
 
   /**
    * Whether NullAway is on. It's reported off while Error Prone is off.
@@ -455,7 +456,18 @@ public abstract class SterlingInfoTask extends DefaultTask {
         + "; "
         + warnings
         + (getErrorsAsWarnings().get() ? "; errors are warnings" : "")
-        + count(getDisabledChecks().get().size(), "check", "disabled");
+        + count(checks(ErrorProneSettings.Severity.OFF).size(), "check", "disabled")
+        + count(checks(ErrorProneSettings.Severity.WARN).size(), "check", "set to warn")
+        + count(checks(ErrorProneSettings.Severity.ERROR).size(), "check", "set to error");
+  }
+
+  // The checks the build sets to a severity, sorted.
+  private List<String> checks(ErrorProneSettings.Severity severity) {
+    return getChecks().get().entrySet().stream()
+        .filter(check -> check.getValue() == severity)
+        .map(Map.Entry::getKey)
+        .sorted()
+        .toList();
   }
 
   // The packages marked @NullMarked, when NullAway is active and the sources are known.
@@ -573,9 +585,9 @@ public abstract class SterlingInfoTask extends DefaultTask {
     putVersion(errorProne, "version", versions, "errorprone");
     errorProne.put("warningsAsErrors", getWarningsAsErrors().get());
     errorProne.put("errorsAsWarnings", getErrorsAsWarnings().get());
-    List<String> disabled = new ArrayList<>(getDisabledChecks().get());
-    disabled.sort(null);
-    errorProne.put("disabledChecks", disabled);
+    errorProne.put("disabledChecks", checks(ErrorProneSettings.Severity.OFF));
+    errorProne.put("warnChecks", checks(ErrorProneSettings.Severity.WARN));
+    errorProne.put("errorChecks", checks(ErrorProneSettings.Severity.ERROR));
     List<String> patched = new ArrayList<>(getPatchChecks().get());
     patched.sort(null);
     errorProne.put("patchChecks", patched);

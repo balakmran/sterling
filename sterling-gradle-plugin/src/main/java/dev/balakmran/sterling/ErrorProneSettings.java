@@ -1,6 +1,6 @@
 package dev.balakmran.sterling;
 
-import java.util.List;
+import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.SetProperty;
 
@@ -13,6 +13,22 @@ import org.gradle.api.provider.SetProperty;
  * JavaCompile} tasks directly.
  */
 public abstract class ErrorProneSettings {
+  /** The severity {@link #getChecks()} gives a check. */
+  public enum Severity {
+    /** The check doesn't run. */
+    OFF,
+    /**
+     * The check's findings are warnings, which fail compilation only while {@link
+     * #getWarningsAsErrors()} is on.
+     */
+    WARN,
+    /**
+     * The check's findings are errors, which fail compilation. They're warnings instead while
+     * {@link #getErrorsAsWarnings()} is on.
+     */
+    ERROR
+  }
+
   /** Creates the settings. Gradle instantiates this class for the {@code sterling} extension. */
   public ErrorProneSettings() {}
 
@@ -38,8 +54,8 @@ public abstract class ErrorProneSettings {
   public abstract Property<Boolean> getWarningsAsErrors();
 
   /**
-   * Whether Error Prone's error-level findings, NullAway's included, are reported as warnings
-   * instead of failing compilation, by passing {@code -XepAllErrorsAsWarnings}.
+   * Whether Error Prone's error-level findings, NullAway's and those of checks set by {@link
+   * #error(String...)} included, are reported as warnings instead of failing compilation.
    *
    * <p>Defaults to true for {@link Profile#LENIENT} and false otherwise, so adding Sterling to an
    * existing codebase doesn't break compilation. A package marked {@code @NullMarked} while on
@@ -50,10 +66,13 @@ public abstract class ErrorProneSettings {
    * <p>Setting it together with {@link #getWarningsAsErrors()} while Error Prone is on fails
    * compilation with a message naming both: {@code -Werror} would turn the demoted errors back into
    * failures. With Error Prone off it does nothing, so {@code LENIENT} with {@code
-   * warningsAsErrors} is allowed then. A project's own {@code
-   * options.errorprone.allErrorsAsWarnings} wins for Error Prone's own checks, but NullAway's
-   * severity follows this setting: Sterling sets it explicitly, and an explicit severity outranks
-   * the blanket demotion.
+   * warningsAsErrors} is allowed then.
+   *
+   * <p>Sterling passes {@code -XepAllErrorsAsWarnings} for Error Prone's own severities, and a
+   * project's own {@code options.errorprone.allErrorsAsWarnings} wins for those. That flag doesn't
+   * reach a severity set explicitly, so for the checks Sterling sets one for ({@code NullAway},
+   * {@code RequireExplicitNullMarking} and those set by {@link #error(String...)}) it makes them
+   * warnings itself, following this setting.
    *
    * @return the errors-as-warnings property
    */
@@ -78,16 +97,21 @@ public abstract class ErrorProneSettings {
   public abstract SetProperty<String> getPatchChecks();
 
   /**
-   * The Error Prone checks turned off, by check name. Empty by default.
+   * The severity of each Error Prone check the build sets, by check name. Empty by default, which
+   * leaves every check at Error Prone's own severity.
    *
-   * <p>{@link #disable(String...)} is the usual way to add to it.
+   * <p>{@link #disable(String...)}, {@link #warn(String...)} and {@link #error(String...)} are the
+   * usual way to add to it. The last setting for a check wins, so a module can enforce a check that
+   * its convention plugin turned off. A severity a project sets itself on {@code
+   * options.errorprone} wins over this one. {@code NullAway} and {@code RequireExplicitNullMarking}
+   * are left out while NullAway is off, since Error Prone rejects names it doesn't know.
    *
-   * @return the disabled checks
+   * @return the checks' severities
    */
-  public abstract SetProperty<String> getDisabledChecks();
+  public abstract MapProperty<String, Severity> getChecks();
 
   /**
-   * Turns off Error Prone checks by name, adding to any already turned off.
+   * Turns off Error Prone checks by name.
    *
    * <p>Names are the check names Error Prone prints with each finding, for example {@code
    * disable("UnusedVariable", "MissingSummary")}.
@@ -95,6 +119,36 @@ public abstract class ErrorProneSettings {
    * @param checks the names of the checks to turn off
    */
   public void disable(String... checks) {
-    getDisabledChecks().addAll(List.of(checks));
+    set(checks, Severity.OFF);
+  }
+
+  /**
+   * Makes Error Prone checks report warnings, turning on any that are off by default.
+   *
+   * <p>A warning fails compilation only while {@link #getWarningsAsErrors()} is on, as it is in
+   * {@link Profile#STRICT}. For example, {@code warn("SystemOut")}.
+   *
+   * @param checks the names of the checks
+   */
+  public void warn(String... checks) {
+    set(checks, Severity.WARN);
+  }
+
+  /**
+   * Makes Error Prone checks fail compilation, turning on any that are off by default.
+   *
+   * <p>While {@link #getErrorsAsWarnings()} is on, as it is in {@link Profile#LENIENT}, the
+   * findings are warnings instead. For example, {@code error("JavaUtilDate", "DefaultCharset")}.
+   *
+   * @param checks the names of the checks
+   */
+  public void error(String... checks) {
+    set(checks, Severity.ERROR);
+  }
+
+  private void set(String[] checks, Severity severity) {
+    for (String check : checks) {
+      getChecks().put(check, severity);
+    }
   }
 }

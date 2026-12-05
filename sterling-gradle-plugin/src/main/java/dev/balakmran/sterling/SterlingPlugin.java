@@ -206,7 +206,7 @@ public class SterlingPlugin implements Plugin<Project> {
               task.getErrorProneEnabled().set(sterling.getErrorProne().getEnabled());
               task.getWarningsAsErrors().set(sterling.getErrorProne().getWarningsAsErrors());
               task.getErrorsAsWarnings().set(sterling.getErrorProne().getErrorsAsWarnings());
-              task.getDisabledChecks().set(sterling.getErrorProne().getDisabledChecks());
+              task.getChecks().set(sterling.getErrorProne().getChecks());
               task.getPatchChecks().set(sterling.getErrorProne().getPatchChecks());
               task.getNullAwayEnabled().set(sterling.getNullAway().getEnabled());
               task.getJspecifyMode().set(sterling.getNullAway().getJspecifyMode());
