@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks a sterling-conventions run: verify/sterling-conventions.sh <project> <fixture> <style> <version>
+# Checks a conventions run: verify/conventions.sh <project> <fixture> <style> <version>
 # The fixture is greenfield with Sterling at STRICT, and the agent adds a small feature.
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

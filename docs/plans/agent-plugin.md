@@ -295,6 +295,7 @@ left to the plan.
 | Commit messages | Conventional Commits, `build:`/`style:`/`fix:`/`test:` as fits | Most consumers of this kind use them; harmless otherwise |
 | `RestTemplate` in conventions | Not included | Sterling doesn't enforce it; `sterling-conventions` lists only what the gate can fail on. Spring advice belongs elsewhere |
 | Eval fixtures | `agent-plugins/evals/`, outside the plugin directory | Nothing under it is installed by any agent |
+| Skill names (2026-12-05, 0.6.0) | `adopt`, `fix-findings`, `upgrade`, `conventions`; `null-mark-packages` unchanged | Claude Code already shows them as `/sterling:<name>`, so the `sterling` in each name was said twice. Not a bare `fix`, which reads as `stlFix`. This plan keeps the old names where it records earlier work |
 
 ### Release
 

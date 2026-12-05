@@ -29,8 +29,8 @@ import org.junit.jupiter.api.io.TempDir;
 class AgentScriptsTest {
   private static final Path SKILLS =
       Path.of(System.getProperty("sterling.agentPlugins"), "sterling/skills");
-  private static final Path SCRIPTS = SKILLS.resolve("adopt-sterling/scripts");
-  private static final Path FINDINGS = SKILLS.resolve("fix-sterling-findings/scripts");
+  private static final Path SCRIPTS = SKILLS.resolve("adopt/scripts");
+  private static final Path FINDINGS = SKILLS.resolve("fix-findings/scripts");
   private static final Path WRAPPER = Path.of(System.getProperty("sterling.wrapper"));
 
   @TempDir Path dir;

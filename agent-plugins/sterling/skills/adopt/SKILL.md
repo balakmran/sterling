@@ -1,5 +1,5 @@
 ---
-name: adopt-sterling
+name: adopt
 description: >-
   Add Sterling (dev.balakmran.sterling), the Java 21+ Gradle quality gate
   (google-java-format, Error Prone, NullAway with JSpecify, SpotBugs, JaCoCo),
@@ -33,12 +33,12 @@ in `reference/`.
 These hold for the whole run.
 
 1. Stop on a dirty working tree. If the current branch is the default branch,
-   create `sterling/adopt-sterling` first. Never push, never open a PR.
+   create `sterling/adopt` first. Never push, never open a PR.
 2. Change build files, `gradle.properties`, `.git-blame-ignore-revs`, hook
    config, a SpotBugs baseline file, and what `stlFmt` and `stlFix` rewrite,
    and nothing else. Never change business
    logic or tests. If a step needs that, stop and point to the
-   `fix-sterling-findings` skill.
+   `fix-findings` skill.
 3. Never lower a threshold below the measured value, never switch a check or
    tool off, and never add a suppression or exclude without saying which,
    where and why in the report.
@@ -68,7 +68,7 @@ applied?), and per project in `projects`: `plugins`, `toolchain`,
 `generatedSourceDirs`, `javaSources`, `nullMarkedPackages`,
 `fourSpaceIndentShare`, `jacocoRules`. If `git.clean` is false, stop and ask
 the user to commit or stash. If Sterling is already applied, stop and point
-to `upgrade-sterling`. Also read the build scripts for what detection can't
+to the `upgrade` skill. Also read the build scripts for what detection can't
 see: Spotless steps, SpotBugs settings, `options.errorprone` options and
 JaCoCo excludes.
 
@@ -114,7 +114,7 @@ show it, and wait for confirmation (guardrail 7). It names:
    `build: add Sterling <version>`. No `sterling.profile`: the default is
    `STANDARD`. There is no separate reformat or blame commit.
 2. `scripts/outcomes.sh stlCheck`. If it fails, report the failing tasks and
-   point to `fix-sterling-findings`; don't lower anything.
+   point to `fix-findings`; don't lower anything.
 3. Add the hook (`reference/hooks.md`) and commit it as
    `chore: check formatting before every commit`.
 
@@ -139,7 +139,7 @@ After each, `git status` is clean.
    `scripts/outcomes.sh compileJava compileTestJava` must succeed: `LENIENT`
    reports Error Prone's and NullAway's errors as warnings, so it does unless
    the project fails to compile for another reason. If it fails, stop and
-   hand over to `fix-sterling-findings` (with the user's go-ahead).
+   hand over to `fix-findings` (with the user's go-ahead).
 2. **`style: reformat with google-java-format <version>`** (skip this and
    commit 3 when `stlFmt` changes nothing: the sources were already formatted,
    and the report says so and leaves out the `blame.ignoreRevsFile` step) (the version is
@@ -162,7 +162,7 @@ After each, `git status` is clean.
    `scripts/outcomes.sh -q stlInfo --json` must show what you moved. With the
    project's own `disableAllChecks` gone, Error Prone runs, but `LENIENT`
    reports its errors as warnings; if compilation fails anyway, stop and hand
-   over to `fix-sterling-findings`.
+   over to `fix-findings`.
 5. **`fix: apply Error Prone's fixes with stlFix`** (with the go-ahead; skip
    when `scripts/outcomes.sh stlFix` changes nothing). Run `scripts/outcomes.sh
    stlFix` on its own: it changes sources, so it never shares a Gradle run with
@@ -217,7 +217,7 @@ After each, `git status` is clean.
    -Psterling.profile=standard` succeeds: remove `sterling.profile` from
    `gradle.properties` (delete the file if it's empty and new). Otherwise stay
    on `LENIENT` and list in the report each failing task, with its findings'
-   count, and point to `fix-sterling-findings`. With `coverage.newCodeFrom`
+   count, and point to `fix-findings`. With `coverage.newCodeFrom`
    set, a failing `stlCovNewCode` is this branch's own changes (step 6), not
    findings to fix: when it is the only failure, stay on `LENIENT` and say in
    the report to remove `sterling.profile` in a change after this branch is
@@ -243,7 +243,7 @@ Finish with:
   the hook runs; mark the packages `@NullMarked` with the `null-mark-packages`
   skill, a few per run (`nullAway.packages.unmarked` in `stlInfo --json` lists
   what's left); run `STRICT` in CI with `-Psterling.profile=strict`; and, if
-  the profile is `LENIENT`, run the `fix-sterling-findings` skill
+  the profile is `LENIENT`, run the `fix-findings` skill
 
 ## Sterling settings this skill uses
 

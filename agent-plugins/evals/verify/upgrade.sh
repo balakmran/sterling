@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks an upgrade-sterling run: verify/upgrade-sterling.sh <project> <fixture> <style> <version>
+# Checks an upgrade run: verify/upgrade.sh <project> <fixture> <style> <version>
 # shellcheck disable=SC2001,SC2086
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

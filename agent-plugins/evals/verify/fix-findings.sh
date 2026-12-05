@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks a fix-sterling-findings run: verify/fix-sterling-findings.sh <project> <fixture> <style> <version>
+# Checks a fix-findings run: verify/fix-findings.sh <project> <fixture> <style> <version>
 # shellcheck disable=SC2001,SC2086
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
