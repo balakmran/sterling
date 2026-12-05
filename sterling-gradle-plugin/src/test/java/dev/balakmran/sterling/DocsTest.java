@@ -319,12 +319,6 @@ class DocsTest {
   }
 
   @Test
-  void theOffSwitchForNewCodeCoverageIsDocumented() {
-    assertThat(configuration).contains("newCodeFrom.convention(null)");
-    assertThat(guide("upgrading.md")).contains("newCodeFrom.convention(null)");
-  }
-
-  @Test
   void upgradingHasASectionForTheCurrentMinorRelease() {
     String upgrading = guide("upgrading.md");
     Matcher heading =

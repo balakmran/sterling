@@ -91,22 +91,10 @@ public abstract class CoverageSettings {
    * message that says so.
    *
    * <p>Defaults to the {@code sterling.coverage.newCodeFrom} Gradle property, so CI can pass {@code
-   * -Psterling.coverage.newCodeFrom=origin/main}, and otherwise to {@code format.ratchetFrom}. A
-   * value set here wins over both. An empty value fails the build with a message naming this
-   * setting.
-   *
-   * <p>To measure the whole project while {@code format.ratchetFrom} is set, remove the default
-   * with {@code newCodeFrom.convention(null)}, the same line in the Kotlin and Groovy DSLs. Setting
-   * no value, with {@code newCodeFrom = null}, {@code set(null)} or {@code unset()}, doesn't turn
-   * it off: Gradle falls back to the default. With the default removed, the {@code
-   * sterling.coverage.newCodeFrom} Gradle property is ignored too.
-   *
-   * <pre>{@code
-   * sterling {
-   *     format { ratchetFrom = "origin/main" }
-   *     coverage { newCodeFrom.convention(null) } // whole-project coverage
-   * }
-   * }</pre>
+   * -Psterling.coverage.newCodeFrom=origin/main}. A value set here wins over it. Unset, the
+   * thresholds apply to the whole project. An empty value fails the build with a message naming
+   * this setting. {@code newCodeFrom = null} falls back to the property; {@code
+   * newCodeFrom.convention(null)} ignores it.
    *
    * <pre>{@code
    * sterling {

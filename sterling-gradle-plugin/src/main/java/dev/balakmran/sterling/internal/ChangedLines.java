@@ -53,11 +53,8 @@ final class ChangedLines {
    */
   record Result(String mergeBase, File workTree, Map<String, SortedSet<Integer>> lines) {}
 
-  // Unsetting isn't enough: coverage.newCodeFrom falls back to format.ratchetFrom.
   private static final String WHOLE_PROJECT =
-      " To measure the whole project instead, remove the reference; when it comes from"
-          + " format.ratchetFrom, the default, add newCodeFrom.convention(null) to"
-          + " sterling { coverage { } }.";
+      " To measure the whole project instead, leave it unset.";
 
   private ChangedLines() {}
 
