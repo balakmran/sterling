@@ -424,7 +424,7 @@ Then ask in plain words, in this project:
 
 > Fix the Sterling findings.
 
-The `fix-sterling-findings` skill runs `stlCheck`, applies `stlFix` first,
+The `fix-findings` skill runs `stlCheck`, applies `stlFix` first,
 then works through the rest in rounds: the NullAway and Error Prone errors,
 the SpotBugs finding, tests until coverage passes, then formatting. Each tool
 gets its own commit, so the history reads like a review. It suppresses a
@@ -434,14 +434,14 @@ In a project that doesn't use Sterling yet:
 
 > Add Sterling to this project.
 
-The `adopt-sterling` skill adds the plugin, makes one reformat commit hidden
+The `adopt` skill adds the plugin, makes one reformat commit hidden
 from `git blame`, removes the project's own Spotless, SpotBugs or NullAway
 setup, sets coverage thresholds from what the tests measure today, and adds a
 pre-commit hook. It stops with a clear message on Gradle below 9.0 or a JDK
 below 21.
 
-While the agent writes new Java in a Sterling project, `sterling-conventions`
-loads on its own, so the code passes the gate the first time. None of the
+While the agent writes new Java in a Sterling project, the `conventions`
+skill loads on its own, so the code passes the gate the first time. None of the
 skills push or open pull requests: each ends with a report of what it ran
 and committed.
 
@@ -451,7 +451,7 @@ On a real codebase, the first run reports hundreds of findings, not eight.
 That's expected, and none of them has to block anyone on day one.
 
 **With an agent,** ask it to "add Sterling to this project". The
-`adopt-sterling` skill does the steps below as reviewable commits.
+`adopt` skill does the steps below as reviewable commits.
 
 **By hand,** one pull request per step, with `main` green throughout:
 

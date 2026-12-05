@@ -61,12 +61,12 @@ Stop, changing nothing, when:
 - `nullAway` is missing, or `active` is false: NullAway is off, and the user
   decides whether to turn it on
 - the line has no `unmarked` list under its `packages`: the project's Sterling
-  is older than 0.5.0; point to the `upgrade-sterling` skill
+  is older than 0.5.0; point to the `upgrade` skill
 - every `unmarked` list is empty: nothing to mark. Go to step 5
 
 Then run `scripts/outcomes.sh stlLint stlFmtCheck test --continue`. A batch
 starts from a green build, because a failure later has to be this skill's. If
-anything failed, stop and point to `fix-sterling-findings`.
+anything failed, stop and point to `fix-findings`.
 
 ## 2. Choose the batch and confirm
 
@@ -160,6 +160,6 @@ Finish with:
 - when `coverage.newCodeFrom` is set in `stlInfo --json`: run
   `scripts/outcomes.sh stlCov --continue` once and `scripts/findings.sh`, and
   note the changed lines without a test (the `newLine` entries). They aren't
-  fixed here; the `fix-sterling-findings` skill does that. Say that the
+  fixed here; the `fix-findings` skill does that. Say that the
   annotation-only commits are not what failed
 - whether `nullAway.requireExplicitNullMarking` was turned on, or is on offer

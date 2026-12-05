@@ -1,5 +1,5 @@
 ---
-name: fix-sterling-findings
+name: fix-findings
 description: >-
   Fix what Sterling's quality gate (dev.balakmran.sterling) reports: Error
   Prone and NullAway compile errors, SpotBugs findings, coverage below the
