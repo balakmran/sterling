@@ -162,7 +162,6 @@ jobs:
             notifications
             testkit/caches
             testkit/native
-            testkit/wrapper
           gradle-home-cache-excludes: |
             testkit/caches/journal-1
             testkit/caches/build-cache-1
