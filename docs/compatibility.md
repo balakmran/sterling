@@ -23,7 +23,8 @@ Every release since 0.1.0:
 | Gradle daemon JVM | Java 21 or later | 21 |
 
 The Linux build runs one cell of this matrix on every pull request that changes
-the plugin; the Windows build runs the same cell, and the other three run locally
+the plugin; the Windows build runs unit and smoke functional tests on pull
+requests and the full cell on `main`, and the other three cells run locally
 before each release.
 
 **Isolated Projects.** From 0.4.0, Sterling is tested in a multi-module build with
