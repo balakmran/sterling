@@ -31,7 +31,7 @@ isn't shown, except a tool version the project chose, which is marked
 `(project override)`:
 
 ```
-Sterling 0.5.0
+Sterling 0.6.0
 Profile:              STANDARD
 Gate wired to check:  yes
 Daemon JVM:           25
