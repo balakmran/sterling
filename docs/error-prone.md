@@ -62,6 +62,25 @@ sterling {
 The check arrived in Error Prone 2.37.0. A project that overrides Error Prone
 with an older version also needs `options.errorprone.ignoreUnknownCheckNames = true`.
 
+## Gradle plugins
+
+With the `java-gradle-plugin` plugin applied, Sterling turns off
+`JavaxInjectOnAbstractMethod` and `InjectOnConstructorOfAbstractClass`. Gradle
+injects services into abstract `@Inject` getters and through `@Inject`
+constructors of abstract classes, as its documentation shows, and both checks
+reject that: the first is an error, the second a warning that fails under
+`warningsAsErrors`. The order the two plugins are applied in doesn't matter,
+and a severity you set still wins:
+
+```kotlin
+sterling {
+    errorProne { error("JavaxInjectOnAbstractMethod") }
+}
+```
+
+A `buildSrc` or `build-logic` build that applies only `java` keeps both checks;
+apply `java-gradle-plugin` there, as Gradle recommends for plugins.
+
 ## Spring Boot AOT
 
 With the `org.springframework.boot.aot` plugin applied, `stlLint` and `stlFix`
