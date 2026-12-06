@@ -283,8 +283,7 @@ gating Sterling's own build:
   Sterling's own build is gated by the previous release, so it drops its
   `disable(...)` and `ProblemsReporter`'s suppression in the bump after the
   release that has the fix. Merged in
-  [#116](https://github.com/balakmran/sterling/pull/116), to ship as 0.6.1 with
-  the fixes the outside projects bring.
+  [#116](https://github.com/balakmran/sterling/pull/116), to ship with 0.7.0.
 
 **Done when** the agent skills read findings from the file on `LENIENT` and
 `STANDARD`, on Linux and Windows, and a refreshed baseline loses no known finding.
@@ -410,3 +409,4 @@ across a minor using only the upgrade notes.
 | 2026-12-06 | `stlSecBaseline` needs `spotbugs.baselineFile` set, and writes the baseline without timestamps or absolute paths | A default path would hide which baseline is in use. SpotBugs matches a finding by what it is, so the stripped file works, and a refresh then changes only where a finding changed or moved |
 | 2026-12-06 | `fix-findings` and `null-mark-packages` need Sterling 0.7.0 | Keeping `findings.sh` for older projects would keep the parser the file replaces; the `upgrade` skill gets them there |
 | 2026-12-06 | The findings file's schema joins the 1.0 stability list | Agents and CI read it as they read `stlInfo --json` |
+| 2026-12-06 | No 0.6.1: the `@Inject` fix and the Conductor fix ship with 0.7.0 | The maintainer's call. Sterling's own build drops its two `@Inject` workarounds in the bump after 0.7.0 |
