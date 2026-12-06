@@ -5,7 +5,13 @@
 Spring AOT) are left alone, and with Spring Boot's AOT plugin the `aot` and
 `aotTest` source sets are left out (see [Spring Boot AOT](error-prone.md#spring-boot-aot)).
 Neither task runs a generator that writes into a source set, such as
-protobuf's `generateProto`, or compiles anything.
+protobuf's `generateProto`, or compiles anything: Sterling sets Spotless's
+Java target to the source directories themselves. A `target(...)` in your
+build script's `spotless { java { } }` still wins, since Spotless runs those
+actions in order and Sterling's comes first; one set before Sterling is
+applied, as in a convention plugin, is replaced. A generator that writes
+outside `build/generate*` has its output formatted, and runs only when the
+build needs it for something else.
 Each file keeps the line endings it has; enforce those with `.gitattributes`
 or Spotless's own `lineEndings` setting.
 

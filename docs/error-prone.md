@@ -95,13 +95,9 @@ is built, so the plugin can be applied before or after Sterling.
 `compileAotJava`, `compileAotTestJava` and `nativeCompile` still compile them
 when a build asks for them, and pass under `STRICT`.
 
-Spotless's default target reaches `processAot` through the generated source
-directory, so on these projects Sterling sets the Java target to the other
-source sets' sources, and a hand-written `src/aot/java` isn't formatted. A
-`target(...)` in your build script's `spotless { java { } }` still wins, since
-Spotless runs those actions in order and Sterling's comes first; leave the AOT
-source directories out of it, or `stlFmt` runs `processAot` again. Only a target
-set before Sterling is applied, as in a convention plugin, is replaced.
+Formatting leaves these source sets out too, so a hand-written `src/aot/java`
+isn't formatted, and `stlFmt` never runs `processAot` (see
+[Formatting](formatting.md)).
 
 ## Fixing with stlFix
 

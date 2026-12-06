@@ -112,26 +112,39 @@ class FormattingTest {
     assertThat(outcome(result, ":spotlessJavaCheck")).isEqualTo(TaskOutcome.SUCCESS);
   }
 
+  // As protobuf's generateProto does: the source set's directory is the task's output.
+  private static final String GENERATOR =
+      """
+      val generate = tasks.register("generate") {
+          val out = layout.buildDirectory.dir("generate-proto")
+          outputs.dir(out)
+          doLast { out.get().file("Gen.java").asFile.writeText("public class Gen {   }") }
+      }
+      sourceSets.main { java.srcDir(generate) }
+      """;
+
   @Test
   void aGeneratorThatWritesIntoASourceSetDoesNotRunToCheckFormatting() {
-    // As protobuf's generateProto does: the source set's directory is the task's output.
     BuildResult result =
-        fixture(
-                """
-                val generate = tasks.register("generate") {
-                    val out = layout.buildDirectory.dir("generate-proto")
-                    outputs.dir(out)
-                    doLast { out.get().file("Gen.java").asFile.writeText("public class Gen {   }") }
-                }
-                sourceSets.main { java.srcDir(generate) }
-                """)
-            .file("src/main/java/App.java", UNFORMATTED)
-            .buildAndFail("stlFmtCheck");
+        fixture(GENERATOR).file("src/main/java/App.java", UNFORMATTED).buildAndFail("stlFmtCheck");
 
     assertThat(outcome(result, ":generate")).isNull();
     assertThat(outcome(result, ":compileJava")).isNull();
     assertThat(outcome(result, ":spotlessJavaCheck")).isEqualTo(TaskOutcome.FAILED);
     assertThat(result.getOutput()).contains("App.java").doesNotContain("Gen.java");
+  }
+
+  @Test
+  void formattingAndAGeneratorInOneBuildNeedNoDependencyBetweenThem() {
+    // Gradle fails a task that reads another's output without depending on it.
+    BuildResult result =
+        fixture(GENERATOR)
+            .file("src/main/java/App.java", FORMATTED)
+            .build("stlFmtCheck", "stlFmt", "compileJava");
+
+    assertThat(outcome(result, ":generate")).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(outcome(result, ":spotlessJavaCheck")).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(outcome(result, ":spotlessJava")).isIn(TaskOutcome.SUCCESS, TaskOutcome.UP_TO_DATE);
   }
 
   private static final String STACKED_FIELD =
