@@ -2,6 +2,7 @@ package dev.balakmran.sterling;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.File;
 import java.util.List;
 import org.gradle.api.Project;
 import org.gradle.api.tasks.SourceSetContainer;
@@ -46,14 +47,27 @@ class SpringAotTest {
   }
 
   @Test
-  void formattedSourcesLeaveOutTheAotSourceSets() {
+  void formattedSourcesLeaveOutTheAotSourceSetsWhenSkipped() {
     var sourceSets = projectWithAotSourceSets().getExtensions().getByType(SourceSetContainer.class);
 
-    assertThat(SpringAot.allJava(sourceSets))
+    assertThat(SpringAot.javaSourceDirectories(sourceSets, true))
         .containsExactlyInAnyOrder(
-            sourceSets.getByName("main").getAllJava(),
-            sourceSets.getByName("test").getAllJava(),
-            sourceSets.getByName("integration").getAllJava());
+            srcDir(sourceSets, "main"),
+            srcDir(sourceSets, "test"),
+            srcDir(sourceSets, "integration"));
+  }
+
+  @Test
+  void formattedSourcesAreEverySourceSetsDirectoriesWhenAotIsNotSkipped() {
+    var sourceSets = projectWithAotSourceSets().getExtensions().getByType(SourceSetContainer.class);
+
+    assertThat(SpringAot.javaSourceDirectories(sourceSets, false))
+        .contains(srcDir(sourceSets, "aot"), srcDir(sourceSets, "aotTest"))
+        .hasSize(5);
+  }
+
+  private static File srcDir(SourceSetContainer sourceSets, String name) {
+    return sourceSets.getByName(name).getJava().getSrcDirs().iterator().next();
   }
 
   @Test

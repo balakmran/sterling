@@ -112,6 +112,28 @@ class FormattingTest {
     assertThat(outcome(result, ":spotlessJavaCheck")).isEqualTo(TaskOutcome.SUCCESS);
   }
 
+  @Test
+  void aGeneratorThatWritesIntoASourceSetDoesNotRunToCheckFormatting() {
+    // As protobuf's generateProto does: the source set's directory is the task's output.
+    BuildResult result =
+        fixture(
+                """
+                val generate = tasks.register("generate") {
+                    val out = layout.buildDirectory.dir("generate-proto")
+                    outputs.dir(out)
+                    doLast { out.get().file("Gen.java").asFile.writeText("public class Gen {   }") }
+                }
+                sourceSets.main { java.srcDir(generate) }
+                """)
+            .file("src/main/java/App.java", UNFORMATTED)
+            .buildAndFail("stlFmtCheck");
+
+    assertThat(outcome(result, ":generate")).isNull();
+    assertThat(outcome(result, ":compileJava")).isNull();
+    assertThat(outcome(result, ":spotlessJavaCheck")).isEqualTo(TaskOutcome.FAILED);
+    assertThat(result.getOutput()).contains("App.java").doesNotContain("Gen.java");
+  }
+
   private static final String STACKED_FIELD =
       """
       import jakarta.validation.constraints.NotBlank;

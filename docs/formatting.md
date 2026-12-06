@@ -4,6 +4,8 @@
 `build/generate*` directory (OpenAPI generators, annotation processors,
 Spring AOT) are left alone, and with Spring Boot's AOT plugin the `aot` and
 `aotTest` source sets are left out (see [Spring Boot AOT](error-prone.md#spring-boot-aot)).
+Neither task runs a generator that writes into a source set, such as
+protobuf's `generateProto`, or compiles anything.
 Each file keeps the line endings it has; enforce those with `.gitattributes`
 or Spotless's own `lineEndings` setting.
 
