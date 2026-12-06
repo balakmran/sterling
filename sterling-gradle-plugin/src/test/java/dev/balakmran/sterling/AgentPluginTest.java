@@ -102,7 +102,7 @@ class AgentPluginTest {
       if (rules == null) {
         continue;
       }
-      for (String rule : rules.trim().split(" +")) {
+      for (String rule : rules.trim().split(" +", -1)) {
         Matcher matcher = SCRIPT_RULE.matcher(rule);
         assertThat(matcher.matches()).describedAs(skill.getFileName() + ": " + rule).isTrue();
         assertThat(skill.resolve("scripts").resolve(matcher.group(1)))
