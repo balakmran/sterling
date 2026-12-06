@@ -35,7 +35,8 @@ final class CoverageExclusion implements Spec<FileTreeElement> {
   /**
    * Creates the exclusion.
    *
-   * @param generatedClasses the list {@code stlGeneratedClasses} writes; missing reads as empty
+   * @param generatedClasses the class list the stlGeneratedClasses task writes; missing reads as
+   *     empty
    * @param mainClassName the file {@code resolveMainClassName} writes, holding one class name, or
    *     null without Spring Boot; missing or blank means no main class
    */

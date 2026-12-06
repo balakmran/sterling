@@ -86,7 +86,7 @@ public abstract class GeneratedClassesTask extends DefaultTask {
       }
       try (Stream<Path> files = Files.walk(root)) {
         files
-            .filter(file -> file.getFileName().toString().endsWith(".java"))
+            .filter(file -> file.toString().endsWith(".java") && Files.isRegularFile(file))
             .map(file -> root.relativize(file).toString())
             .filter(path -> !path.endsWith("package-info.java"))
             .filter(path -> !path.endsWith("module-info.java"))

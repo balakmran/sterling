@@ -6,6 +6,7 @@ import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -399,7 +400,10 @@ public abstract class CoverageSummaryTask extends DefaultTask {
       File file = marker.get().getAsFile();
       try {
         if (write) {
-          Files.createDirectories(file.toPath().getParent());
+          Path parent = file.toPath().getParent();
+          if (parent != null) {
+            Files.createDirectories(parent);
+          }
           Files.writeString(file.toPath(), task.getPath() + " failed\n");
         } else {
           Files.deleteIfExists(file.toPath());
