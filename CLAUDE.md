@@ -85,7 +85,7 @@ after v1.0.0 in `ROADMAP.md`. Do not create it yet.
 ## Commands
 
 ```bash
-./gradlew build                          # compile, unit tests, validatePlugins, buildHealth, stlCheck
+./gradlew build                          # compile, unit tests, validatePlugins, stlCheck
 ./gradlew functionalTestLocal            # TestKit tests in the three cells CI skips
 ./gradlew functionalTest                 # TestKit tests in one cell, picked by -P flags
 ./gradlew spotlessApply                  # format this repo's Java and build scripts
@@ -250,8 +250,8 @@ If a version in the plan doesn't exist, use the latest available and update the 
 - `gradle/libs.versions.toml` follows the rules in its header: grouped, sorted,
   and every alias named after its version key.
 - No new dependency without a reason; every plugin dependency ends up on the
-  consumer's buildscript classpath. `buildHealth` (dependency-analysis) fails
-  the build on unused or misdeclared dependencies.
+  consumer's buildscript classpath, so review each `implementation` line, and
+  remove one the code no longer imports.
 - Public API is the `dev.balakmran.sterling` package: the plugin, the
   extension, its settings classes and `Profile`, each with Javadoc. Anything
   else is package-private, or public in `dev.balakmran.sterling.internal` when

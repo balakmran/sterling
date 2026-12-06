@@ -30,7 +30,7 @@ runs the other three. CLAUDE.md ("Commands") says which changes need them.
    or `./gradlew build --warning-mode=fail` when step 1 found it isn't
    needed. `functionalTestLocal` runs `functionalTestLatestJava21`,
    `functionalTestLatestJava25` and `functionalTestGradle90Java21`. If it
-   fails at `build` (compile, Javadoc, `validatePlugins`, `buildHealth`,
+   fails at `build` (compile, Javadoc, `validatePlugins`, `stlCheck`,
    formatting), report that: fix first.
 
 3. On failure, find the cause rather than quoting the log tail:

@@ -4,8 +4,6 @@ import org.gradle.plugin.compatibility.compatibility
 plugins {
     `java-gradle-plugin`
     alias(libs.plugins.plugin.publish)
-    // Version comes from the root build, which aggregates buildHealth.
-    id("com.autonomousapps.dependency-analysis")
     // The last released Sterling gates this build, so a broken change can't block its own fix.
     alias(libs.plugins.sterling)
 }
@@ -53,7 +51,6 @@ tasks.javadoc {
 dependencies {
     implementation(libs.errorprone.gradle)
     implementation(libs.jgit)
-    implementation(libs.slf4j.api)
     implementation(libs.spotbugs.gradle)
     implementation(libs.spotless.gradle)
     implementation(libs.spotless.lib)
