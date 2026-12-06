@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.Project;
 import org.gradle.testfixtures.ProjectBuilder;
@@ -124,12 +125,12 @@ class SterlingInfoTaskTest {
   @Test
   void reportsTheSpotbugsBaselineInTextAndJson() {
     assertThat(render()).doesNotContain("baseline");
-    assertThat(((Map<?, ?>) task().jsonModel("25").get("spotbugs")).get("baselineFile")).isNull();
+    assertThat(section(task().jsonModel("25"), "spotbugs").get("baselineFile")).isNull();
 
     sterling.getSpotbugs().getBaselineFile().set(project.file("config/spotbugs/baseline.xml"));
 
     assertThat(render()).contains("; baseline config/spotbugs/baseline.xml)");
-    assertThat(((Map<?, ?>) task().jsonModel("25").get("spotbugs")).get("baselineFile"))
+    assertThat(section(task().jsonModel("25"), "spotbugs").get("baselineFile"))
         .isEqualTo("config/spotbugs/baseline.xml");
   }
 
@@ -148,7 +149,7 @@ class SterlingInfoTaskTest {
     task().getTestedBy().set(List.of(":e2e", ":it"));
 
     assertThat(render()).contains("branch >= 70%; tested by :e2e, :it)");
-    assertThat(((Map<?, ?>) task().jsonModel("25").get("coverage")).get("testedBy"))
+    assertThat(section(task().jsonModel("25"), "coverage").get("testedBy"))
         .isEqualTo(List.of(":e2e", ":it"));
 
     sterling.getCoverage().getEnabled().set(false);
@@ -181,7 +182,7 @@ class SterlingInfoTaskTest {
   void formattingReportsFormatAnnotationsOnlyWhenOn() {
     assertThat(render()).doesNotContain("formatAnnotations");
     assertThat(task().jsonModel("25"))
-        .extracting(model -> ((Map<?, ?>) model.get("format")).get("formatAnnotations"))
+        .extracting(model -> section(model, "format").get("formatAnnotations"))
         .isEqualTo(false);
 
     sterling.getFormat().getFormatAnnotations().set(true);
@@ -206,7 +207,7 @@ class SterlingInfoTaskTest {
     sterling.getProfile().set(Profile.LENIENT);
 
     assertThat(render()).contains("; warnings are not errors; errors are warnings");
-    assertThat(((Map<?, ?>) task().jsonModel("25").get("errorProne")).get("errorsAsWarnings"))
+    assertThat(section(task().jsonModel("25"), "errorProne").get("errorsAsWarnings"))
         .isEqualTo(true);
   }
 
@@ -234,16 +235,14 @@ class SterlingInfoTaskTest {
   @Test
   void nullSafetyProgressIsLeftOutWithoutJavaAndWhileNullAwayIsInactive() {
     assertThat(render()).doesNotContain("main packages");
-    assertThat(((Map<?, ?>) task().jsonModel("25").get("nullAway")).containsKey("packages"))
-        .isFalse();
+    assertThat(section(task().jsonModel("25"), "nullAway").containsKey("packages")).isFalse();
 
     SterlingInfoTask task = task();
     task.getPackagesCounted().set(true);
     sterling.getErrorProne().getEnabled().set(false);
 
     assertThat(task.render("25")).doesNotContain("main packages");
-    assertThat(((Map<?, ?>) task.jsonModel("25").get("nullAway")).containsKey("packages"))
-        .isFalse();
+    assertThat(section(task.jsonModel("25"), "nullAway").containsKey("packages")).isFalse();
   }
 
   @Test
@@ -259,7 +258,7 @@ class SterlingInfoTaskTest {
     task.getMainSourceDirectories().from(source.toFile());
 
     assertThat(task.render("25")).contains("; 1 of 2 main packages @NullMarked)");
-    assertThat(((Map<?, ?>) ((Map<?, ?>) task.jsonModel("25").get("nullAway")).get("packages")))
+    assertThat(section(section(task.jsonModel("25"), "nullAway"), "packages"))
         .isEqualTo(
             Map.of("total", 2, "nullMarked", 1, "nullUnmarked", 0, "unmarked", List.of("app")));
   }
@@ -280,8 +279,7 @@ class SterlingInfoTaskTest {
     task.getMainSourceDirectories().from(source.toFile());
 
     assertThat(task.render("25")).contains("; 1 of 3 main packages @NullMarked, 1 @NullUnmarked)");
-    Map<?, ?> packages =
-        (Map<?, ?>) ((Map<?, ?>) task.jsonModel("25").get("nullAway")).get("packages");
+    Map<?, ?> packages = section(section(task.jsonModel("25"), "nullAway"), "packages");
     assertThat(packages.get("nullUnmarked")).isEqualTo(1);
     assertThat(packages.get("unmarked")).isEqualTo(List.of("app.other"));
   }
@@ -289,15 +287,13 @@ class SterlingInfoTaskTest {
   @Test
   void requireExplicitNullMarkingIsShownInTextAndJsonOnlyWhileOn() {
     assertThat(render()).doesNotContain("explicit null marking");
-    assertThat(
-            ((Map<?, ?>) task().jsonModel("25").get("nullAway")).get("requireExplicitNullMarking"))
+    assertThat(section(task().jsonModel("25"), "nullAway").get("requireExplicitNullMarking"))
         .isEqualTo(false);
 
     sterling.getNullAway().getRequireExplicitNullMarking().set(true);
 
     assertThat(render()).contains("; @NullMarked code only; explicit null marking required)");
-    assertThat(
-            ((Map<?, ?>) task().jsonModel("25").get("nullAway")).get("requireExplicitNullMarking"))
+    assertThat(section(task().jsonModel("25"), "nullAway").get("requireExplicitNullMarking"))
         .isEqualTo(true);
   }
 
@@ -374,15 +370,15 @@ class SterlingInfoTaskTest {
 
     assertThat(model.get("javaToolchain"))
         .isEqualTo(Map.of("active", false, "reason", "java plugin not applied"));
-    assertThat(((Map<?, ?>) model.get("spotbugs")).containsKey("reports")).isFalse();
-    assertThat(((Map<?, ?>) model.get("coverage")).containsKey("reports")).isFalse();
+    assertThat(section(model, "spotbugs").containsKey("reports")).isFalse();
+    assertThat(section(model, "coverage").containsKey("reports")).isFalse();
   }
 
   @Test
   void jsonReportsNullAwayInactiveWhileErrorProneIsOff() {
     sterling.getErrorProne().getEnabled().set(false);
 
-    Map<?, ?> nullAway = (Map<?, ?>) task().jsonModel("25").get("nullAway");
+    Map<?, ?> nullAway = section(task().jsonModel("25"), "nullAway");
 
     assertThat(nullAway.get("enabled")).isEqualTo(true);
     assertThat(nullAway.get("active")).isEqualTo(false);
@@ -390,7 +386,7 @@ class SterlingInfoTaskTest {
 
   @Test
   void jsonReportsTheFormatStyleAndRatchet() {
-    Map<?, ?> defaults = (Map<?, ?>) task().jsonModel("25").get("format");
+    Map<?, ?> defaults = section(task().jsonModel("25"), "format");
     assertThat(defaults.get("style")).isEqualTo("GOOGLE");
     assertThat(defaults.containsKey("ratchetFrom")).isTrue();
     assertThat(defaults.get("ratchetFrom")).isNull();
@@ -401,7 +397,7 @@ class SterlingInfoTaskTest {
     sterling.getFormat().getStyle().set(FormatSettings.Style.AOSP);
     sterling.getFormat().getRatchetFrom().set("origin/main");
 
-    Map<?, ?> format = (Map<?, ?>) task().jsonModel("25").get("format");
+    Map<?, ?> format = section(task().jsonModel("25"), "format");
 
     assertThat(format.get("style")).isEqualTo("AOSP");
     assertThat(format.get("ratchetFrom")).isEqualTo("origin/main");
@@ -414,9 +410,9 @@ class SterlingInfoTaskTest {
         .set(Map.of("errorprone", "9.9.9", "jspecify", SterlingInfoTask.MANAGED));
 
     Map<String, Object> model = task.jsonModel("25");
-    Map<?, ?> errorProne = (Map<?, ?>) model.get("errorProne");
-    Map<?, ?> nullAway = (Map<?, ?>) model.get("nullAway");
-    Map<?, ?> coverage = (Map<?, ?>) model.get("coverage");
+    Map<?, ?> errorProne = section(model, "errorProne");
+    Map<?, ?> nullAway = section(model, "nullAway");
+    Map<?, ?> coverage = section(model, "coverage");
 
     assertThat(errorProne.get("version")).isEqualTo("9.9.9");
     assertThat(errorProne.get("versionSource")).isEqualTo("project");
@@ -429,6 +425,11 @@ class SterlingInfoTaskTest {
   }
 
   // Dotted key paths in output order: "format.versions.spotless".
+  // A nested object of stlInfo's JSON model, which must be there.
+  private static Map<?, ?> section(Map<?, ?> model, String key) {
+    return (Map<?, ?>) Objects.requireNonNull(model.get(key), key);
+  }
+
   private static void collectKeys(String prefix, Map<?, ?> map, List<String> keys) {
     map.forEach((key, value) -> {
       String path = prefix + key;

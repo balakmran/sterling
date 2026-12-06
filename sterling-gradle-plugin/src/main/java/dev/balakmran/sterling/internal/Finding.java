@@ -1,5 +1,7 @@
 package dev.balakmran.sterling.internal;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * One finding or shortfall, as reported through Gradle's Problems API.
  *
@@ -15,7 +17,7 @@ record Finding(
     String name,
     String displayName,
     String message,
-    String file,
+    @Nullable String file,
     int line,
-    String details,
+    @Nullable String details,
     boolean error) {}

@@ -5,4 +5,7 @@
  * use the tasks by name ({@code stlInfo}, {@code stlToolchainCheck}) rather than these classes,
  * which can change in any release.
  */
+@NullMarked
 package dev.balakmran.sterling.internal;
+
+import org.jspecify.annotations.NullMarked;

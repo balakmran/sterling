@@ -2,6 +2,7 @@ package dev.balakmran.sterling.internal;
 
 import java.util.Collection;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Writes JSON on one line, for {@code stlInfo --json}.
@@ -21,13 +22,13 @@ final class Json {
    * @return the JSON text, without whitespace between tokens
    * @throws IllegalArgumentException if the value, or anything inside it, has another type
    */
-  static String write(Object value) {
+  static String write(@Nullable Object value) {
     StringBuilder out = new StringBuilder();
     append(out, value);
     return out.toString();
   }
 
-  private static void append(StringBuilder out, Object value) {
+  private static void append(StringBuilder out, @Nullable Object value) {
     if (value == null) {
       out.append("null");
     } else if (value instanceof String string) {

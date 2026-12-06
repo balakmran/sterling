@@ -16,12 +16,14 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.gradle.api.Project;
 import org.gradle.testfixtures.ProjectBuilder;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -357,7 +359,7 @@ class DocsTest {
         Path target =
             matcher.group(1) == null
                 ? page
-                : page.getParent().resolve(matcher.group(1)).normalize();
+                : Objects.requireNonNull(page.getParent()).resolve(matcher.group(1)).normalize();
         if (matcher.group(1) == null && matcher.group(2) == null) {
           continue;
         }
@@ -483,7 +485,7 @@ class DocsTest {
     return settings;
   }
 
-  private static String propertyName(Method method) {
+  private static @Nullable String propertyName(Method method) {
     boolean getter =
         method.getName().startsWith("get")
             && method.getParameterCount() == 0

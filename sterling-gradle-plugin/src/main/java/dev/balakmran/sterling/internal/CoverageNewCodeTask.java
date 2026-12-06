@@ -20,6 +20,7 @@ import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.api.tasks.UntrackedTask;
+import org.jspecify.annotations.Nullable;
 import org.w3c.dom.Element;
 
 /**
@@ -221,7 +222,7 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
               + ref
               + " is below the thresholds. The lines are listed above.");
     }
-    if (floorBelow) {
+    if (floor != null && floorBelow) {
       reasons.add(floor.message());
     }
     throw new GradleException(String.join(" ", reasons));
@@ -243,16 +244,14 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
      * @param minimum the floor, or null when it isn't set
      * @return the measurement, or null when there's no floor or no instruction to cover
      */
-    static Floor of(Element report, Integer minimum) {
+    static @Nullable Floor of(Element report, @Nullable Integer minimum) {
       if (minimum == null) {
         return null;
       }
       long[] counter = CoverageSummaryTask.counter(report, "INSTRUCTION");
       long total = counter[0] + counter[1];
-      return total == 0
-          ? null
-          : new Floor(
-              NewCodeCoverage.Result.percent(counter[1], total), counter[1], total, minimum);
+      BigDecimal percent = NewCodeCoverage.Result.percent(counter[1], total);
+      return percent == null ? null : new Floor(percent, counter[1], total, minimum);
     }
 
     boolean below() {
@@ -398,7 +397,12 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
   }
 
   private static String measurement(
-      String name, BigDecimal percent, long covered, long total, int minimum, boolean below) {
+      String name,
+      @Nullable BigDecimal percent,
+      long covered,
+      long total,
+      int minimum,
+      boolean below) {
     if (percent == null) {
       return "  " + name + ": nothing to cover (minimum " + minimum + "%)";
     }
@@ -434,7 +438,7 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
   }
 
   private static String part(
-      String name, String plural, BigDecimal percent, long covered, long total) {
+      String name, String plural, @Nullable BigDecimal percent, long covered, long total) {
     return percent == null
         ? "no " + plural
         : name + " " + percent + "% (" + covered + " of " + total + ")";
