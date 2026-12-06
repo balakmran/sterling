@@ -7,13 +7,11 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.w3c.dom.Element;
 
 class SpotbugsSummaryTaskTest {
-  private static final Function<String, String> UNDER_SRC = path -> "src/main/java/" + path;
 
   @TempDir Path dir;
 
@@ -25,6 +23,10 @@ class SpotbugsSummaryTaskTest {
             + bugs
             + "</BugCollection>");
     return Xml.parseReport(xml, "SpotBugs").getDocumentElement();
+  }
+
+  private static String underSrc(String path) {
+    return "src/main/java/" + path;
   }
 
   private static String bug(String type, int line) {
@@ -46,7 +48,9 @@ class SpotbugsSummaryTaskTest {
   void printsPathLinePatternAndMessage() throws IOException {
     assertThat(
             SpotbugsSummaryTask.render(
-                report(bug("NP_ALWAYS_NULL", 42)), UNDER_SRC, "build/reports/spotbugs/main.html"))
+                report(bug("NP_ALWAYS_NULL", 42)),
+                SpotbugsSummaryTaskTest::underSrc,
+                "build/reports/spotbugs/main.html"))
         .containsExactly(
             "src/main/java/com/example/Foo.java:42 [SpotBugs:NP_ALWAYS_NULL] Null pointer"
                 + " dereference of text in com.example.Foo.length()");
@@ -62,7 +66,7 @@ class SpotbugsSummaryTaskTest {
         SpotbugsSummaryTask.findings(
             report(
                 bug("NP_ALWAYS_NULL", 42).replace("priority=\"1\"", "priority=\"1\" rank=\"5\"")),
-            UNDER_SRC,
+            SpotbugsSummaryTaskTest::underSrc,
             dir.toFile());
 
     assertThat(findings)
@@ -81,7 +85,9 @@ class SpotbugsSummaryTaskTest {
   void aFindingWhoseSourceIsntFoundHasNoLocationAndAMildRankIsAWarning() throws IOException {
     String bug = bug("SE_BAD_FIELD", 7).replace("priority=\"1\"", "priority=\"2\" rank=\"12\"");
 
-    Finding finding = SpotbugsSummaryTask.findings(report(bug), UNDER_SRC, dir.toFile()).get(0);
+    Finding finding =
+        SpotbugsSummaryTask.findings(report(bug), SpotbugsSummaryTaskTest::underSrc, dir.toFile())
+            .get(0);
 
     assertThat(finding.file()).isNull();
     assertThat(finding.line()).isZero();
@@ -100,7 +106,8 @@ class SpotbugsSummaryTaskTest {
         </BugInstance>
         """;
 
-    assertThat(SpotbugsSummaryTask.render(report(bug), UNDER_SRC, "main.html"))
+    assertThat(
+            SpotbugsSummaryTask.render(report(bug), SpotbugsSummaryTaskTest::underSrc, "main.html"))
         .containsExactly(
             "src/main/java/com/example/Foo.java:3 [SpotBugs:SE_BAD_FIELD] Non-serializable field");
   }
@@ -114,7 +121,9 @@ class SpotbugsSummaryTaskTest {
 
     List<String> lines =
         SpotbugsSummaryTask.render(
-            report(bugs.toString()), UNDER_SRC, "build/reports/spotbugs/main.html");
+            report(bugs.toString()),
+            SpotbugsSummaryTaskTest::underSrc,
+            "build/reports/spotbugs/main.html");
 
     assertThat(lines).hasSize(SpotbugsSummaryTask.LIMIT + 1);
     assertThat(lines.get(SpotbugsSummaryTask.LIMIT))
@@ -123,6 +132,8 @@ class SpotbugsSummaryTaskTest {
 
   @Test
   void noFindingsPrintNothing() throws IOException {
-    assertThat(SpotbugsSummaryTask.render(report(""), UNDER_SRC, "main.html")).isEmpty();
+    assertThat(
+            SpotbugsSummaryTask.render(report(""), SpotbugsSummaryTaskTest::underSrc, "main.html"))
+        .isEmpty();
   }
 }

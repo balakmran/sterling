@@ -80,15 +80,13 @@ record NullMarkedPackages(int total, int nullMarked, int nullUnmarked, List<Stri
       }
       for (Path file : files) {
         Path relative = root.relativize(file);
-        String fileName = relative.getFileName().toString();
-        if (relative.getParent() == null && fileName.equals("module-info.java")) {
+        String fileName = relative.toFile().getName();
+        Path parent = relative.getParent();
+        if (parent == null && fileName.equals("module-info.java")) {
           moduleMarked |= annotatedIn(file, MODULE, NULL_MARKED);
           continue;
         }
-        String name =
-            relative.getParent() == null
-                ? ""
-                : relative.getParent().toString().replace(File.separatorChar, '.');
+        String name = parent == null ? "" : parent.toString().replace(File.separatorChar, '.');
         packages.add(name);
         if (fileName.equals("package-info.java")) {
           if (annotatedIn(file, PACKAGE, NULL_UNMARKED)) {

@@ -191,9 +191,11 @@ class DocsTest {
     List<String> checked = new ArrayList<>();
     while (row.find()) {
       String setting = row.group(1);
-      for (Profile profile : Profile.values()) {
+      List<Profile> columns = List.of(Profile.LENIENT, Profile.STANDARD, Profile.STRICT);
+      for (int column = 0; column < columns.size(); column++) {
+        Profile profile = columns.get(column);
         sterling.getProfile().set(profile);
-        assertThat(row.group(profile.ordinal() + 2).trim())
+        assertThat(row.group(column + 2).trim())
             .describedAs(setting + " in " + profile)
             .isEqualTo(asDocumented(value(sterling, setting)));
       }
@@ -465,7 +467,7 @@ class DocsTest {
         continue;
       }
       Class<?> type = method.getReturnType();
-      if (type.getPackage() == SterlingExtension.class.getPackage()) {
+      if (SterlingExtension.class.getPackage().equals(type.getPackage())) {
         for (Method nested : type.getMethods()) {
           String leaf = propertyName(nested);
           if (leaf != null) {
@@ -490,14 +492,14 @@ class DocsTest {
   }
 
   private static boolean isOwnAction(Method method) {
-    return method.getDeclaringClass().getPackage() == SterlingExtension.class.getPackage()
+    return SterlingExtension.class.getPackage().equals(method.getDeclaringClass().getPackage())
         && !Modifier.isStatic(method.getModifiers());
   }
 
   // A setting's value through its getters: "coverage.branch" is getCoverage().getBranch().get().
   private static Object value(Object target, String setting) {
     Object current = target;
-    for (String part : setting.split("\\.")) {
+    for (String part : setting.split("\\.", -1)) {
       try {
         current =
             current

@@ -20,12 +20,8 @@ dependencyAnalysis {
 
 tasks.named("check") { dependsOn(tasks.named("buildHealth")) }
 
-// Sterling's own code: Java in the style Sterling enforces, build scripts with ktfmt.
+// Build scripts with ktfmt; Sterling formats its own Java.
 spotless {
-    java {
-        target("sterling-gradle-plugin/src/**/*.java")
-        googleJavaFormat(libs.versions.google.java.format.get())
-    }
     kotlinGradle {
         target("*.gradle.kts", "sterling-gradle-plugin/*.gradle.kts")
         ktfmt(libs.versions.ktfmt.get()).kotlinlangStyle()

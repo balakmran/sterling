@@ -118,7 +118,7 @@ final class Fixture {
     if (version.isBlank()) {
       return true;
     }
-    String[] parts = version.split("\\.");
+    String[] parts = version.split("\\.", -1);
     int major = Integer.parseInt(parts[0]);
     int minor = Integer.parseInt(parts[1]);
     return major > 9 || (major == 9 && minor >= 7);
