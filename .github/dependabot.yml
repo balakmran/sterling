@@ -23,11 +23,10 @@ updates:
         - "net.ltgt.gradle:*"
         - "org.jacoco:*"
         - "org.jspecify:*"
-    # JGit and its slf4j-api are the versions spotless-lib brings, declared so Sterling can read
-    # git itself. Only a Spotless bump moves them, by hand, so they never disagree with it.
+    # JGit is the version spotless-lib brings, declared so Sterling can read git itself. Only a
+    # Spotless bump moves it, by hand, so they never disagree.
     ignore:
       - dependency-name: "org.eclipse.jgit:*"
-      - dependency-name: "org.slf4j:*"
       # The release that gates this build. A fix(deps) bump would cut a release, whose bump would
       # cut the next; it's bumped by hand after each release instead (CONTRIBUTING.md).
       - dependency-name: "dev.balakmran.sterling*"
@@ -41,7 +40,6 @@ updates:
         patterns:
           - "org.junit*"
           - "org.assertj:*"
-          - "com.autonomousapps*"
           - "com.gradle.plugin-publish*"
           - "com.gradle.publish:*"
           - "com.facebook:ktfmt"

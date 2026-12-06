@@ -16,7 +16,6 @@ jacoco = "0.8.16"
 jgit = "7.8.1.202611041320-r" # What spotless-lib above depends on; bump them together.
 jspecify = "1.0.1"
 nullaway = "0.14.4"
-slf4j = "2.0.18" # JGit's logging API, which Sterling's classes reach through JGit; bump with jgit.
 spotbugs = "4.10.5"
 spotbugs-gradle = "6.5.15"
 spotless = "8.12.0"
@@ -24,7 +23,6 @@ spotless-lib = "4.12.0" # What the Spotless plugin above depends on; bump them t
 
 # --- Sterling build: never shipped ---
 assertj = "3.27.7"
-dependency-analysis = "3.21.0"
 junit = "6.1.3"
 ktfmt = "0.64"
 plugin-publish = "2.2.1"
@@ -39,7 +37,6 @@ jacoco-agent = { module = "org.jacoco:org.jacoco.agent", version.ref = "jacoco" 
 jgit = { module = "org.eclipse.jgit:org.eclipse.jgit", version.ref = "jgit" }
 jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
 nullaway = { module = "com.uber.nullaway:nullaway", version.ref = "nullaway" }
-slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
 spotbugs = { module = "com.github.spotbugs:spotbugs", version.ref = "spotbugs" }
 spotbugs-gradle = { module = "com.github.spotbugs.snom:spotbugs-gradle-plugin", version.ref = "spotbugs-gradle" }
 spotless-gradle = { module = "com.diffplug.spotless:spotless-plugin-gradle", version.ref = "spotless" }
@@ -54,6 +51,5 @@ junit-jupiter-api = { module = "org.junit.jupiter:junit-jupiter-api", version.re
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 
 # --- Sterling build ---
-dependency-analysis = { id = "com.autonomousapps.dependency-analysis", version.ref = "dependency-analysis" }
 plugin-publish = { id = "com.gradle.plugin-publish", version.ref = "plugin-publish" }
 sterling = { id = "dev.balakmran.sterling", version.ref = "sterling" }
