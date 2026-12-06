@@ -1,10 +1,9 @@
 package dev.balakmran.sterling;
 
+import java.io.File;
 import java.util.List;
 import java.util.Set;
-import org.gradle.api.file.SourceDirectorySet;
 import org.gradle.api.plugins.PluginManager;
-import org.gradle.api.tasks.SourceSet;
 import org.gradle.api.tasks.SourceSetContainer;
 import org.gradle.api.tasks.TaskContainer;
 import org.gradle.api.tasks.TaskProvider;
@@ -64,19 +63,21 @@ final class SpringAot {
   }
 
   /**
-   * The Java sources of every source set but the AOT ones.
+   * The Java source directories of every source set, as plain files.
    *
-   * <p>Spotless formats these when the AOT plugin is applied. Its default is every source set's
-   * sources, whose {@code build/generated/aotSources} directory is {@code processAot}'s output, so
-   * even {@code stlFmt} would run it.
+   * <p>Spotless formats what's in them. A source set's own directory collection carries a
+   * dependency on each task that generates into it, such as {@code processAot} or protobuf's {@code
+   * generateProto}, so even {@code stlFmt} would run those and the compilations they need. The
+   * plain files carry none.
    *
    * @param sourceSets the project's source sets
-   * @return each source set's Java sources, as a list Gradle takes as a file collection
+   * @param skipAot whether to leave out the AOT source sets
+   * @return each source set's Java source directories
    */
-  static List<SourceDirectorySet> allJava(SourceSetContainer sourceSets) {
+  static List<File> javaSourceDirectories(SourceSetContainer sourceSets, boolean skipAot) {
     return sourceSets.stream()
-        .filter(set -> !SOURCE_SETS.contains(set.getName()))
-        .map(SourceSet::getAllJava)
+        .filter(set -> !(skipAot && SOURCE_SETS.contains(set.getName())))
+        .flatMap(set -> set.getAllJava().getSrcDirs().stream())
         .toList();
   }
 }

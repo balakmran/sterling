@@ -20,9 +20,10 @@ import org.gradle.api.tasks.SourceSetContainer;
  * the {@code spotless { java { } }} action, which Spotless runs in its {@code afterEvaluate} or
  * when {@code spotlessJava} is realised, whichever is later, and are final from then on.
  *
- * <p>With Spring Boot's AOT plugin applied, the sources Spotless formats leave out its AOT source
- * sets ({@link SpringAot}), which hold generated code that {@code processAot} writes, so formatting
- * doesn't run it.
+ * <p>Spotless formats the Java files in every source set's directories, taken as plain directories
+ * so that no generator that writes into a source set, such as {@code processAot} or protobuf's
+ * {@code generateProto}, runs to format or check them. Generated sources, under {@code
+ * build/generate*}, are left out, and so are Spring Boot's AOT source sets ({@link SpringAot}).
  */
 final class Formatting {
   /** Generated sources, wherever a generator puts them under a build directory. */
@@ -73,11 +74,16 @@ final class Formatting {
         }
         throw e;
       }
-      // Spotless's default target brings processAot in, as its sources are generated there.
-      if (SpringAot.applied(project.getPluginManager())) {
-        var sourceSets = project.getExtensions().getByType(SourceSetContainer.class);
-        java.target(project.files((Callable<?>) () -> SpringAot.allJava(sourceSets)));
-      }
+      // Plain directories: Spotless's default target runs every generator that writes a source set.
+      var sourceSets = project.getExtensions().getByType(SourceSetContainer.class);
+      var plugins = project.getPluginManager();
+      java.target(
+          project
+              .files(
+                  (Callable<?>)
+                      () -> SpringAot.javaSourceDirectories(sourceSets, SpringAot.applied(plugins)))
+              .getAsFileTree()
+              .matching(files -> files.include("**/*.java")));
       java.targetExclude(GENERATED_SOURCES);
       // On this format only, so the project's other Spotless formats keep their own ratchet.
       if (ratchetFrom.isPresent()) {
