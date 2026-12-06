@@ -68,16 +68,17 @@ final class SpringAot {
    * <p>Spotless formats what's in them. A source set's own directory collection carries a
    * dependency on each task that generates into it, such as {@code processAot} or protobuf's {@code
    * generateProto}, so even {@code stlFmt} would run those and the compilations they need. The
-   * plain files carry none.
+   * plain files carry none, and directories under {@code build/generate*} are left out.
    *
    * @param sourceSets the project's source sets
    * @param skipAot whether to leave out the AOT source sets
-   * @return each source set's Java source directories
+   * @return each source set's Java source directories, without generated ones
    */
   static List<File> javaSourceDirectories(SourceSetContainer sourceSets, boolean skipAot) {
     return sourceSets.stream()
         .filter(set -> !(skipAot && SOURCE_SETS.contains(set.getName())))
         .flatMap(set -> set.getAllJava().getSrcDirs().stream())
+        .filter(directory -> !GeneratedClasses.isGenerated(directory))
         .toList();
   }
 }

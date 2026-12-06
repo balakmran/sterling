@@ -66,6 +66,19 @@ class SpringAotTest {
         .hasSize(5);
   }
 
+  @Test
+  void formattedSourcesLeaveOutGeneratedDirectories() {
+    Project project = projectWithAotSourceSets();
+    var sourceSets = project.getExtensions().getByType(SourceSetContainer.class);
+    File generated =
+        project.getLayout().getBuildDirectory().dir("generate-proto").get().getAsFile();
+    sourceSets.getByName("main").getJava().srcDir(generated);
+
+    assertThat(SpringAot.javaSourceDirectories(sourceSets, true))
+        .doesNotContain(generated)
+        .contains(srcDir(sourceSets, "main"));
+  }
+
   private static File srcDir(SourceSetContainer sourceSets, String name) {
     return sourceSets.getByName(name).getJava().getSrcDirs().iterator().next();
   }
