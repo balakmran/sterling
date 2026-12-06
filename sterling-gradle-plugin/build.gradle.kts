@@ -1,4 +1,5 @@
 // Adds compatibility { } to plugin declarations; applied by plugin-publish.
+import dev.balakmran.sterling.Profile
 import org.gradle.plugin.compatibility.compatibility
 
 plugins {
@@ -6,6 +7,8 @@ plugins {
     alias(libs.plugins.plugin.publish)
     // Version comes from the root build, which aggregates buildHealth.
     id("com.autonomousapps.dependency-analysis")
+    // The last released Sterling gates this build, so a broken change can't block its own fix.
+    alias(libs.plugins.sterling)
 }
 
 group = "dev.balakmran.sterling"
@@ -18,10 +21,26 @@ java {
     withJavadocJar()
 }
 
+sterling {
+    // Explicit, so -Psterling.profile from a build that includes this one doesn't apply here.
+    profile = Profile.STANDARD
+    errorProne {
+        // Fails on warnings too, as -Werror did before Sterling gated this build.
+        warningsAsErrors = true
+        // Gradle injects services into abstract @Inject getters, which this check rejects.
+        disable("JavaxInjectOnAbstractMethod")
+    }
+    // TestKit runs the plugin in other daemons, so JaCoCo can't see what functionalTest covers.
+    coverage {
+        enabled = false
+        testTasks = setOf("test")
+    }
+}
+
 tasks.withType<JavaCompile>().configureEach {
     // JVM 17 bytecode loads on a JDK 17 daemon, so Sterling can fail with a clear message.
     options.release = 17
-    options.compilerArgs.addAll(listOf("-Xlint:all", "-Werror"))
+    options.compilerArgs.add("-Xlint:all")
 }
 
 tasks.javadoc {

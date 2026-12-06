@@ -96,3 +96,7 @@ rebuild its PR, and CI doesn't run on it, after every change that lands on
 6. Check that the `Docs` run for the release passed and that the site shows
    the new version. If it didn't run, start it as described under
    [Docs site](#docs-site).
+7. Once the Plugin Portal serves the new version, bump `sterling` in
+   `gradle/libs.versions.toml`, the release that gates Sterling's own build,
+   in a `build:` pull request. Dependabot ignores it: as a `fix(deps):` bump
+   it would cut another release.

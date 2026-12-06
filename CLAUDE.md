@@ -229,8 +229,11 @@ If a version in the plan doesn't exist, use the latest available and update the 
   `feat(deps):` with a note on what may newly fail (`ROADMAP.md` rule 7). No
   release PR merges itself: run the release checklist in `CONTRIBUTING.md`,
   then merge by hand.
-- Sterling's own Java is formatted with google-java-format, and build scripts
-  with ktfmt, both via Spotless. javac runs with `-Xlint:all -Werror`.
+- Sterling's own code is gated by the previous Sterling release (`sterling` in
+  `gradle/libs.versions.toml`, bumped by hand after each release): its Java is
+  formatted with google-java-format and checked by Error Prone and SpotBugs,
+  with warnings as errors and coverage off. Build scripts are formatted with
+  ktfmt through Spotless. javac also runs with `-Xlint:all`.
 - Code comments (`//` and `/* */` inside method bodies, fields and build
   scripts) are concise and direct: one line, two at most. Say why, not what.
   This limit doesn't apply to Javadoc.
