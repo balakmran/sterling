@@ -258,6 +258,8 @@ functional test.
 
 ### v0.7.0 — One findings file
 
+Scope and acceptance criteria: [`docs/plans/v0.7.0.md`](docs/plans/v0.7.0.md).
+
 - A findings file per module, with the tool, rule, file, line and message,
   written even when the gate fails. It replaces the shell parser two agent
   skills each carry a copy of.
@@ -280,7 +282,9 @@ gating Sterling's own build:
   severity still wins; the test covers both orders and turning a check back on.
   Sterling's own build is gated by the previous release, so it drops its
   `disable(...)` and `ProblemsReporter`'s suppression in the bump after the
-  release that has the fix.
+  release that has the fix. Merged in
+  [#116](https://github.com/balakmran/sterling/pull/116), to ship as 0.6.1 with
+  the fixes the outside projects bring.
 
 **Done when** the agent skills read findings from the file on `LENIENT` and
 `STANDARD`, on Linux and Windows, and a refreshed baseline loses no known finding.
@@ -295,8 +299,8 @@ No features: fixes from outside projects, then the DSL freeze.
 
 From 1.0 these change only in a major release: the plugin ID, the
 `sterling { }` DSL, the `stl*` task names, the `sterling.profile` property,
-the `stlInfo --json` schema, the console line format, and the Gradle and Java
-floors. A setting is deprecated with a warning for at least one minor before
+the `stlInfo --json` schema, the findings file's schema, the console line
+format, and the Gradle and Java floors. A setting is deprecated with a warning for at least one minor before
 it is removed. Findings are not part of the promise: a minor release may
 raise a tool and fail a build that changed nothing (rule 7). Fixes go to the
 latest minor only.
@@ -402,3 +406,7 @@ across a minor using only the upgrade notes.
 | 2026-12-04 | `coverage.instructionFloor` planned for 0.6.0 | Narrows 2026-11-28's one pair of thresholds. With `newCodeFrom` set, deleting some of the tests still passes |
 | 2026-12-04 | 1.0 no longer waits three months without a breaking change | The maintainer's call. Two minor releases without one, and two outside projects upgrading, still apply |
 | 2026-12-06 | Error Prone's two `@Inject` checks are off when `java-gradle-plugin` is applied | Both reject Gradle's own service injection (abstract `@Inject` getters, an `@Inject` constructor on an abstract class), which is how Gradle documents it: the first is an error, so any Java plugin or `build-logic` failed `stlLint` out of the box, and the second fails it under `warningsAsErrors`. Reacting to the plugin follows rule 6 and the Lombok precedent. Off everywhere would hide a real finding in Dagger or Guice code. No setting, so the DSL freeze doesn't apply; it removes findings, so it can ship as a patch |
+| 2026-12-06 | 0.7.0 reads javac's findings from the lines it prints, through the compile task's logging, and merges incremental compiles by the class files each one rewrote | Gradle has no in-build way to read the problems it reports, and the printed lines are the one source that worked both in the Gradle process and in a compiler daemon, with the configuration cache. An incremental compile reports only what it recompiles, and in a parallel build every listener sees every module's lines, so each compile keeps its own sources' findings and merges the rest |
+| 2026-12-06 | `stlSecBaseline` needs `spotbugs.baselineFile` set, and writes the baseline without timestamps or absolute paths | A default path would hide which baseline is in use. SpotBugs matches a finding by what it is, so the stripped file works, and a refresh then changes only where a finding changed or moved |
+| 2026-12-06 | `fix-findings` and `null-mark-packages` need Sterling 0.7.0 | Keeping `findings.sh` for older projects would keep the parser the file replaces; the `upgrade` skill gets them there |
+| 2026-12-06 | The findings file's schema joins the 1.0 stability list | Agents and CI read it as they read `stlInfo --json` |

@@ -4,7 +4,7 @@ One code-quality gate for Java 21+ Gradle builds: google-java-format, Error Pron
 Published as a Gradle plugin under `dev.balakmran.sterling`.
 
 v0.6.0, a green gate means green, was released on 2026-12-05. The next
-milestone, v0.7.0 (one findings file), has no plan yet. Work before v1.0.0 is listed in `ROADMAP.md`: read
+milestone, v0.7.0 (one findings file), is planned in `docs/plans/v0.7.0.md`. Work before v1.0.0 is listed in `ROADMAP.md`: read
 it before starting work, and do not build anything it puts after 1.0. The agent
 plugin has its own plan, `docs/plans/agent-plugin.md`. The milestone plans,
 `docs/plans/v0.1.0.md` to `docs/plans/v0.6.0.md`, record what each release
