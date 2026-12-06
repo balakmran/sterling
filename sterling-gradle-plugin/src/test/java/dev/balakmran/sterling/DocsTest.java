@@ -191,9 +191,9 @@ class DocsTest {
     List<String> checked = new ArrayList<>();
     while (row.find()) {
       String setting = row.group(1);
-      Profile[] profiles = Profile.values();
-      for (int column = 0; column < profiles.length; column++) {
-        Profile profile = profiles[column];
+      List<Profile> columns = List.of(Profile.LENIENT, Profile.STANDARD, Profile.STRICT);
+      for (int column = 0; column < columns.size(); column++) {
+        Profile profile = columns.get(column);
         sterling.getProfile().set(profile);
         assertThat(row.group(column + 2).trim())
             .describedAs(setting + " in " + profile)
