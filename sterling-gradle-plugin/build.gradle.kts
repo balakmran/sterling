@@ -1,4 +1,3 @@
-// Adds compatibility { } to plugin declarations; applied by plugin-publish.
 import dev.balakmran.sterling.Profile
 import org.gradle.plugin.compatibility.compatibility
 
@@ -352,8 +351,8 @@ gradlePlugin {
             id = "dev.balakmran.sterling"
             implementationClass = "dev.balakmran.sterling.SterlingPlugin"
             displayName = "Sterling"
-            // Functional tests run with --configuration-cache-problems=fail, and a multi-module
-            // test runs the gate with --isolated-projects on Gradle 9.7 and later.
+            // From plugin-publish. Functional tests run with --configuration-cache-problems=fail,
+            // and a multi-module test runs the gate with --isolated-projects on Gradle 9.7+.
             compatibility {
                 features {
                     configurationCache = true
