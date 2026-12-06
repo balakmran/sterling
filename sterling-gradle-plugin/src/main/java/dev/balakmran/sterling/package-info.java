@@ -11,4 +11,7 @@
  *
  * <p>This package is Sterling's public API. {@code dev.balakmran.sterling.internal} is not.
  */
+@NullMarked
 package dev.balakmran.sterling;
+
+import org.jspecify.annotations.NullMarked;

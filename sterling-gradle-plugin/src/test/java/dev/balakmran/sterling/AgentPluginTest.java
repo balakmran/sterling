@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -137,7 +138,8 @@ class AgentPluginTest {
 
   @Test
   void releasePleaseBumpsEveryManifestAndSkill() {
-    String config = read(root.getParent().resolve("release-please-config.json"));
+    String config =
+        read(Objects.requireNonNull(root.getParent()).resolve("release-please-config.json"));
 
     for (String manifest :
         List.of("plugin.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json")) {

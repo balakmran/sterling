@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.JavaVersion;
@@ -435,7 +436,9 @@ public abstract class SterlingInfoTask extends DefaultTask {
   // A tool's version as the project gets it: Sterling's pin, or the project's own choice.
   private String version(Map<String, String> versions, String tool) {
     String override = getVersionOverrides().get().get(tool);
-    return override == null ? versions.get(tool) : override + " (project override)";
+    return override == null
+        ? Objects.requireNonNull(versions.get(tool), tool)
+        : override + " (project override)";
   }
 
   private static String onOff(boolean on, String detail) {

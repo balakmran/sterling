@@ -19,6 +19,7 @@ import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.api.tasks.UntrackedTask;
+import org.jspecify.annotations.Nullable;
 import org.w3c.dom.Element;
 
 /**
@@ -121,7 +122,7 @@ public abstract class SpotbugsSummaryTask extends DefaultTask {
               : null;
       // A path the lookup couldn't place is still package-relative: no file to point at.
       File file = shown == null ? null : SourcePaths.file(root, shown);
-      boolean placed = file != null && file.isFile();
+      String placedFile = file != null && file.isFile() ? file.getAbsolutePath() : null;
       int start =
           line != null && line.hasAttribute("start") ? parseLine(line.getAttribute("start")) : 0;
       int rank = parseLine(bug.getAttribute("rank"));
@@ -130,8 +131,8 @@ public abstract class SpotbugsSummaryTask extends DefaultTask {
               type.toLowerCase(Locale.ROOT).replace('_', '-'),
               type,
               message(bug),
-              placed ? file.getAbsolutePath() : null,
-              placed ? start : 0,
+              placedFile,
+              placedFile == null ? 0 : start,
               "SpotBugs rank "
                   + bug.getAttribute("rank")
                   + ", priority "
@@ -173,7 +174,7 @@ public abstract class SpotbugsSummaryTask extends DefaultTask {
   }
 
   // The bug's own source line, else its class's.
-  private static Element sourceLine(Element bug) {
+  private static @Nullable Element sourceLine(Element bug) {
     List<Element> lines = Xml.children(bug, "SourceLine");
     Element line =
         lines.stream()
@@ -218,7 +219,7 @@ public abstract class SpotbugsSummaryTask extends DefaultTask {
     }
   }
 
-  private static Element first(List<Element> elements) {
+  private static @Nullable Element first(List<Element> elements) {
     return elements.isEmpty() ? null : elements.get(0);
   }
 }

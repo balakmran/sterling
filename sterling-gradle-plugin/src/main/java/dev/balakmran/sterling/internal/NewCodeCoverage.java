@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.SortedSet;
 import java.util.function.Function;
+import org.jspecify.annotations.Nullable;
 import org.w3c.dom.Element;
 
 /**
@@ -58,7 +59,7 @@ final class NewCodeCoverage {
      *
      * @return the percentage, or null when there are no instructions
      */
-    BigDecimal instructionPercent() {
+    @Nullable BigDecimal instructionPercent() {
       return percent(coveredInstructions, totalInstructions);
     }
 
@@ -67,7 +68,7 @@ final class NewCodeCoverage {
      *
      * @return the percentage, or null when there are no branches
      */
-    BigDecimal branchPercent() {
+    @Nullable BigDecimal branchPercent() {
       return percent(coveredBranches, totalBranches);
     }
 
@@ -91,7 +92,7 @@ final class NewCodeCoverage {
       return below(branchPercent(), minimum);
     }
 
-    private static boolean below(BigDecimal percent, int minimum) {
+    private static boolean below(@Nullable BigDecimal percent, int minimum) {
       return percent != null && percent.compareTo(BigDecimal.valueOf(minimum)) < 0;
     }
 
@@ -102,7 +103,7 @@ final class NewCodeCoverage {
      * @param total all the units
      * @return the percentage, or null when there are no units
      */
-    static BigDecimal percent(long covered, long total) {
+    static @Nullable BigDecimal percent(long covered, long total) {
       return total == 0
           ? null
           : BigDecimal.valueOf(covered * 100)

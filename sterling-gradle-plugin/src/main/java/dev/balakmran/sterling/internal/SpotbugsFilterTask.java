@@ -26,6 +26,7 @@ import org.gradle.api.tasks.OutputFile;
 import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.api.tasks.TaskAction;
+import org.jspecify.annotations.Nullable;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -126,7 +127,7 @@ public abstract class SpotbugsFilterTask extends DefaultTask {
    * @throws GradleException if either filter can't be parsed or has another root element
    */
   public static String merge(
-      String sterlingFilter, String consumerFilter, List<String> generatedClasses) {
+      String sterlingFilter, @Nullable String consumerFilter, List<String> generatedClasses) {
     DocumentBuilder builder = Xml.strictBuilder();
     Document merged = builder.newDocument();
     Element root = merged.createElement(ROOT);

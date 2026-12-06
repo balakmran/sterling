@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Set;
 import org.gradle.api.file.FileTreeElement;
 import org.gradle.api.specs.Spec;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Class files Sterling always leaves out of coverage: those compiled from generated sources, and
@@ -26,11 +27,11 @@ import org.gradle.api.specs.Spec;
  */
 final class CoverageExclusion implements Spec<FileTreeElement> {
   private final File generatedClasses;
-  private final File mainClassName;
+  private final @Nullable File mainClassName;
 
   // Not stored by the configuration cache: re-read after a cache hit.
-  private transient Set<String> names;
-  private transient List<Long> namesStamp;
+  private transient @Nullable Set<String> names;
+  private transient @Nullable List<Long> namesStamp;
 
   /**
    * Creates the exclusion.
@@ -40,7 +41,7 @@ final class CoverageExclusion implements Spec<FileTreeElement> {
    * @param mainClassName the file {@code resolveMainClassName} writes, holding one class name, or
    *     null without Spring Boot; missing or blank means no main class
    */
-  CoverageExclusion(File generatedClasses, File mainClassName) {
+  CoverageExclusion(File generatedClasses, @Nullable File mainClassName) {
     this.generatedClasses = generatedClasses;
     this.mainClassName = mainClassName;
   }

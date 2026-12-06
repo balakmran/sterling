@@ -30,6 +30,7 @@ import org.eclipse.jgit.treewalk.FileTreeIterator;
 import org.eclipse.jgit.treewalk.filter.PathSuffixFilter;
 import org.eclipse.jgit.util.io.DisabledOutputStream;
 import org.gradle.api.GradleException;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The lines changed since a git reference, for new-code coverage.
@@ -94,7 +95,7 @@ final class ChangedLines {
   }
 
   // Null when git doesn't know the reference; an ambiguous or malformed one is reported the same.
-  private static ObjectId resolve(Repository repository, String ref) throws IOException {
+  private static @Nullable ObjectId resolve(Repository repository, String ref) throws IOException {
     try {
       return repository.resolve(ref + "^{commit}");
     } catch (AmbiguousObjectException | RevisionSyntaxException e) {

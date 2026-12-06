@@ -79,6 +79,7 @@ class CoverageNewCodeTaskTest {
   void theFloorRoundsDownSoJustUnderItIsBelow() throws Exception {
     CoverageNewCodeTask.Floor floor = CoverageNewCodeTask.Floor.of(report(2001, 7999), 80);
 
+    assertThat(floor).isNotNull();
     assertThat(floor.below()).isTrue();
     assertThat(floor.line())
         .isEqualTo("Whole project: instruction 79.9% (7999 of 10000; below floor 80%)");
@@ -92,6 +93,7 @@ class CoverageNewCodeTaskTest {
   void theFloorIsMetAtExactlyItsValue() throws Exception {
     CoverageNewCodeTask.Floor floor = CoverageNewCodeTask.Floor.of(report(1, 3), 75);
 
+    assertThat(floor).isNotNull();
     assertThat(floor.below()).isFalse();
     assertThat(floor.line())
         .isEqualTo("Whole project: instruction 75.0% (3 of 4; meets floor 75%)");

@@ -11,6 +11,7 @@ import org.gradle.api.artifacts.ConfigurationContainer;
 import org.gradle.api.artifacts.Dependency;
 import org.gradle.api.provider.Provider;
 import org.gradle.testing.jacoco.plugins.JacocoPluginExtension;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Finds the tools whose version a project chose instead of Sterling's pin.
@@ -64,13 +65,13 @@ final class VersionOverrides {
   }
 
   private static Map<String, String> withExtension(
-      Map<String, String> overrides, String tool, String version) {
+      Map<String, String> overrides, String tool, @Nullable String version) {
     Map<String, String> result = new HashMap<>(overrides);
     put(result, tool, extensionOverride(tool, version));
     return Map.copyOf(result);
   }
 
-  private static void put(Map<String, String> overrides, String tool, String version) {
+  private static void put(Map<String, String> overrides, String tool, @Nullable String version) {
     if (version != null) {
       overrides.put(tool, version);
     }
@@ -85,7 +86,8 @@ final class VersionOverrides {
    * @return the declared version, {@link #MANAGED} when declared without one, or null when the
    *     module isn't declared
    */
-  static String declaredVersion(Collection<Dependency> dependencies, String group, String name) {
+  static @Nullable String declaredVersion(
+      Collection<Dependency> dependencies, String group, String name) {
     for (Dependency dependency : dependencies) {
       if (group.equals(dependency.getGroup()) && name.equals(dependency.getName())) {
         String version = dependency.getVersion();
@@ -102,7 +104,7 @@ final class VersionOverrides {
    * @param version the extension's {@code toolVersion}
    * @return the version, or null when it's Sterling's pin
    */
-  static String extensionOverride(String tool, String version) {
+  static @Nullable String extensionOverride(String tool, @Nullable String version) {
     return version == null || version.equals(ToolVersions.get(tool)) ? null : version;
   }
 }
