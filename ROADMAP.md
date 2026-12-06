@@ -270,10 +270,17 @@ gating Sterling's own build:
 
 - Turn off Error Prone's `JavaxInjectOnAbstractMethod` and
   `InjectOnConstructorOfAbstractClass` when `java-gradle-plugin` is applied.
-  Gradle injects services into abstract `@Inject` getters, so both fail every
-  plugin written in Java.
-  A `fix:`, with a functional test and a line in `docs/`; then Sterling's own
-  build drops its `disable(...)` and `ProblemsReporter`'s suppression.
+  Gradle injects services into abstract `@Inject` getters and through `@Inject`
+  constructors on abstract classes. The first check is an error on every
+  plugin written in Java; the second is a warning, which fails under
+  `warningsAsErrors`. A `fix:`, with a functional test and a line in
+  `docs/error-prone.md`, which also says a `buildSrc` applying only `java` isn't
+  covered. The switch is a convention set by `withPlugin` and put before the
+  project's own checks, so it works in either plugin order and an explicit
+  severity still wins; the test covers both orders and turning a check back on.
+  Sterling's own build is gated by the previous release, so it drops its
+  `disable(...)` and `ProblemsReporter`'s suppression in the bump after the
+  release that has the fix.
 
 **Done when** the agent skills read findings from the file on `LENIENT` and
 `STANDARD`, on Linux and Windows, and a refreshed baseline loses no known finding.
@@ -394,4 +401,4 @@ across a minor using only the upgrade notes.
 | 2026-12-04 | `coverage.newCodeFrom` stops defaulting to `format.ratchetFrom`; the Gradle property stays | Reverses 2026-11-28. Formatting only changed files says nothing about coverage, and separating the two needed `newCodeFrom.convention(null)` |
 | 2026-12-04 | `coverage.instructionFloor` planned for 0.6.0 | Narrows 2026-11-28's one pair of thresholds. With `newCodeFrom` set, deleting some of the tests still passes |
 | 2026-12-04 | 1.0 no longer waits three months without a breaking change | The maintainer's call. Two minor releases without one, and two outside projects upgrading, still apply |
-| 2026-12-06 | Error Prone's two `@Inject` checks are off when `java-gradle-plugin` is applied | Both fail Gradle's own service injection (abstract `@Inject` getters, an `@Inject` constructor on an abstract class), which is how Gradle documents it, so any Java plugin or `build-logic` failed `stlLint` out of the box. Reacting to the plugin follows rule 6 and the Lombok precedent. Off everywhere would hide a real finding in Dagger or Guice code. No setting, so the DSL freeze doesn't apply; it removes findings, so it can ship as a patch |
+| 2026-12-06 | Error Prone's two `@Inject` checks are off when `java-gradle-plugin` is applied | Both reject Gradle's own service injection (abstract `@Inject` getters, an `@Inject` constructor on an abstract class), which is how Gradle documents it: the first is an error, so any Java plugin or `build-logic` failed `stlLint` out of the box, and the second fails it under `warningsAsErrors`. Reacting to the plugin follows rule 6 and the Lombok precedent. Off everywhere would hide a real finding in Dagger or Guice code. No setting, so the DSL freeze doesn't apply; it removes findings, so it can ship as a patch |
