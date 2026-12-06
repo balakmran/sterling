@@ -85,7 +85,7 @@ after v1.0.0 in `ROADMAP.md`. Do not create it yet.
 ## Commands
 
 ```bash
-./gradlew build                          # compile, unit tests, validatePlugins, buildHealth
+./gradlew build                          # compile, unit tests, validatePlugins, buildHealth, stlCheck
 ./gradlew functionalTestLocal            # TestKit tests in the three cells CI skips
 ./gradlew functionalTest                 # TestKit tests in one cell, picked by -P flags
 ./gradlew spotlessApply                  # format this repo's Java and build scripts
