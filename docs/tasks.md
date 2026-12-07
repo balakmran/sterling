@@ -35,6 +35,7 @@ isn't shown, except a tool version the project chose, which is marked
 
 ```
 Sterling 0.6.0
+Project:              orders
 Profile:              STANDARD
 Gate wired to check:  yes
 Daemon JVM:           25

@@ -101,6 +101,14 @@ public abstract class SterlingInfoTask extends DefaultTask {
   public abstract Property<String> getFindingsFile();
 
   /**
+   * The project's name, shown in place of the root project's path {@code :}.
+   *
+   * @return the name
+   */
+  @Input
+  public abstract Property<String> getProjectName();
+
+  /**
    * The {@code sterling.profile} Gradle property as given, if set.
    *
    * @return the raw property value
@@ -422,7 +430,8 @@ public abstract class SterlingInfoTask extends DefaultTask {
   }
 
   /**
-   * Builds the report: a version line, then one aligned line per setting.
+   * Builds the report: a version line, the project's path, or the root project's name, then one
+   * aligned line per setting.
    *
    * @param daemonJvm the Java version the Gradle daemon runs on, such as {@code 25}
    * @return the report, without a trailing newline
@@ -431,6 +440,8 @@ public abstract class SterlingInfoTask extends DefaultTask {
     Map<String, String> versions = getToolVersions().get();
     List<List<String>> rows =
         List.of(
+            // With -q in a multi-module build, the blocks are told apart by this line.
+            List.of("Project", projectShown()),
             List.of("Profile", getProfile().get().name()),
             List.of("Gate wired to check", getAttachToCheck().get() ? "yes" : "no"),
             List.of("Daemon JVM", daemonJvm),
@@ -450,6 +461,12 @@ public abstract class SterlingInfoTask extends DefaultTask {
       report.append('\n').append(String.format("%-22s%s", row.get(0) + ":", row.get(1)));
     }
     return report.toString();
+  }
+
+  // The root's path, ":", reads as a missing value; its name doesn't.
+  private String projectShown() {
+    String path = getProjectPath().get();
+    return path.equals(":") ? getProjectName().get() : path;
   }
 
   // A tool's version as the project gets it: Sterling's pin, or the project's own choice.

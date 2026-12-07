@@ -63,7 +63,9 @@ class LifecycleTasksTest {
 
     BuildResult strict = fixture.build("stlInfo");
     assertThat(outcome(strict, ":stlInfo")).isEqualTo(TaskOutcome.SUCCESS);
-    assertThat(strict.getOutput()).contains("Profile:              STRICT");
+    // The root project shows its name, not its path ":".
+    assertThat(strict.getOutput())
+        .contains("Project:              consumer\nProfile:              STRICT");
 
     BuildResult lenient = fixture.build("stlInfo", "-Psterling.profile=lenient");
     assertThat(lenient.getOutput()).contains("Profile:              LENIENT");

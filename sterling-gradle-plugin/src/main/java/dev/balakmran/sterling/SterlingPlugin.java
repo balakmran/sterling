@@ -179,6 +179,7 @@ public class SterlingPlugin implements Plugin<Project> {
   private static void registerInfoTask(Project project, SterlingExtension sterling) {
     File projectDir = project.getProjectDir();
     String projectPath = project.getPath();
+    String projectName = project.getName();
     Provider<String> profileProperty = project.getProviders().gradleProperty(Profile.PROPERTY);
     project
         .getTasks()
@@ -190,6 +191,7 @@ public class SterlingPlugin implements Plugin<Project> {
               task.setDescription("Prints Sterling's resolved configuration.");
               task.getJson().convention(false);
               task.getProjectPath().set(projectPath);
+              task.getProjectName().set(projectName);
               task.getProfileProperty().set(profileProperty);
               task.getToolVersions().set(ToolVersions.all());
               task.getVersionOverrides().convention(Map.of());

@@ -22,6 +22,9 @@ run `./gradlew build`, and fix or disable what newly fails.
   build that failed with more than 100 errors now prints all of them.
 - **`stlFindings` runs after every compile task** and writes
   `build/sterling/findings.json` (see [The findings file](tools.md#the-findings-file)).
+- **`stlInfo`'s text names the project** on a new `Project:` line under the version: its
+  path, such as `:api`, or the root project's name. `-q` output from a multi-module build
+  then tells the modules apart.
 - **`stlInfo --json` has new keys:** `projectDir` and `findings`, in a project that
   applies `java`. `schemaVersion` stays 1.
 
