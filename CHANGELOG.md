@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.7.0](https://github.com/balakmran/sterling/compare/v0.6.0...v0.7.0) (2026-12-07)
+
+
+### ⚠ BREAKING CHANGES
+
+* **skills:** fix-findings and null-mark-packages need Sterling 0.7.0 or later, and point to the upgrade skill on an older one.
+
+### ⚠ Can change findings
+
+* No new findings: the tool versions are unchanged. `stlFmt` and `stlFmtCheck` no longer run generators that write into a source set, so files a generator would have written before the check no longer count.
+
+See [Upgrading Sterling](docs/upgrading.md#060-to-070).
+
+### Features
+
+* add SpotBugs and coverage findings to the findings file ([f2cfdda](https://github.com/balakmran/sterling/commit/f2cfddabb62d3b0a1233ad53409eccc7f7086847))
+* add stlSecBaseline to write the SpotBugs baseline ([#122](https://github.com/balakmran/sterling/issues/122)) ([99e8099](https://github.com/balakmran/sterling/commit/99e8099dfc82a1559db64bdb18e80cf6c8203a93))
+* **skills:** read the findings file instead of Gradle's log ([#123](https://github.com/balakmran/sterling/issues/123)) ([92b0130](https://github.com/balakmran/sterling/commit/92b0130c3e79ec61a8b5c21b26b1f32af25f8392))
+* write compile findings to build/sterling/findings.json ([e53e32c](https://github.com/balakmran/sterling/commit/e53e32c12c8e2e1b1ecead610b99857ec9b228a2))
+
+
+### Bug Fixes
+
+* don't run generators to format or check formatting ([3f25fc0](https://github.com/balakmran/sterling/commit/3f25fc020555231b6449c9d306e06e28802b47eb))
+* leave generated directories out of Spotless's target ([2ca839a](https://github.com/balakmran/sterling/commit/2ca839a40f5ced099c43edd84fcfcb2a7fbc129b))
+* name the project in stlInfo's text ([d47e8da](https://github.com/balakmran/sterling/commit/d47e8da0199890ba00861d86939648385f4cd5ac))
+* replace stale compile findings when a failed compile was a full one ([03e40c9](https://github.com/balakmran/sterling/commit/03e40c9c3833f9bc4b10ee5a660e6bcaf58bf577))
+* turn off the @Inject checks Gradle plugins can't pass ([10a57c8](https://github.com/balakmran/sterling/commit/10a57c8145305280f3ce7d593b50dde80ab07fba))
+
 ## [0.6.0](https://github.com/balakmran/sterling/compare/v0.5.0...v0.6.0) (2026-12-05)
 
 
