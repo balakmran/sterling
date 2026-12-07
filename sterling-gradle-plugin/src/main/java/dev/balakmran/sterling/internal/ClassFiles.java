@@ -120,7 +120,7 @@ final class ClassFiles {
           int slash = className.lastIndexOf('/');
           return Optional.of(slash < 0 ? source : className.substring(0, slash + 1) + source);
         }
-        in.skipNBytes(length);
+        in.skipNBytes(Integer.toUnsignedLong(length));
       }
       return Optional.empty();
     } catch (IOException | RuntimeException e) {

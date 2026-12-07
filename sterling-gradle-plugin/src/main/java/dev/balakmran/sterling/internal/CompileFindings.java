@@ -43,15 +43,16 @@ import org.jspecify.annotations.Nullable;
  *   <li>{@code classless.tsv}: the hash of each source that compiles to no class, such as a {@code
  *       package-info.java} without annotations;
  *   <li>{@code arguments.txt}: the hash of the compiler arguments;
- *   <li>{@code run/}: the running or failed compile's diagnostics and its class files' stamps
- *       before it ran. A successful compile empties it.
+ *   <li>{@code run/}: the running or failed compile's diagnostics, the hash of its arguments and
+ *       its class files' stamps before it ran. A successful compile empties it.
  * </ul>
  *
  * <p>An incremental compile reports only the sources it recompiles. A source's findings are
  * replaced when the compile reported one in it, when a class file it compiles to was written or
  * deleted, or when it has no class and its content changed. A compile whose arguments changed is a
- * full one, as it is for Gradle, and replaces them all. Nothing is recorded while {@code stlFix}
- * patches: its compile adds {@code -nowarn}.
+ * full one, as it is for Gradle, and replaces them all; so does a failed one, since Error Prone
+ * stops only after flow analysis of every source. Nothing is recorded while {@code stlFix} patches:
+ * its compile adds {@code -nowarn}.
  */
 public final class CompileFindings {
   static final String FINDINGS = "findings.tsv";
@@ -70,6 +71,7 @@ public final class CompileFindings {
   /** Starts listening before the compilation runs; a {@code doFirst} action. */
   public static final class Start implements Action<Task> {
     private final File projectDir;
+    private final File rootDir;
     private final Provider<Directory> stateDir;
     private final Provider<Boolean> warningsAsErrors;
 
@@ -77,12 +79,17 @@ public final class CompileFindings {
      * Creates the action.
      *
      * @param projectDir the project's directory, which findings' paths are relative to
+     * @param rootDir the root project's directory
      * @param stateDir the compile task's directory under {@code build/sterling/compile/}
      * @param warningsAsErrors the {@code errorProne.warningsAsErrors} setting
      */
     public Start(
-        File projectDir, Provider<Directory> stateDir, Provider<Boolean> warningsAsErrors) {
+        File projectDir,
+        File rootDir,
+        Provider<Directory> stateDir,
+        Provider<Boolean> warningsAsErrors) {
       this.projectDir = projectDir;
+      this.rootDir = rootDir;
       this.stateDir = stateDir;
       this.warningsAsErrors = warningsAsErrors;
     }
@@ -98,6 +105,10 @@ public final class CompileFindings {
         deleteContents(run);
         Files.createDirectories(run);
         Files.writeString(run.resolve(DIAGNOSTICS), "", StandardCharsets.UTF_8);
+        Files.writeString(
+            run.resolve(ARGUMENTS),
+            arguments(compile, projectDir.toPath(), rootDir.toPath()),
+            StandardCharsets.UTF_8);
       } catch (IOException e) {
         throw new UncheckedIOException(e);
       }
@@ -122,16 +133,19 @@ public final class CompileFindings {
   /** Merges what the compilation reported once it succeeded; a {@code doLast} action. */
   public static final class Finish implements Action<Task> {
     private final File projectDir;
+    private final File rootDir;
     private final Provider<Directory> stateDir;
 
     /**
      * Creates the action.
      *
      * @param projectDir the project's directory, which findings' paths are relative to
+     * @param rootDir the root project's directory
      * @param stateDir the compile task's directory under {@code build/sterling/compile/}
      */
-    public Finish(File projectDir, Provider<Directory> stateDir) {
+    public Finish(File projectDir, File rootDir, Provider<Directory> stateDir) {
       this.projectDir = projectDir;
+      this.rootDir = rootDir;
       this.stateDir = stateDir;
     }
 
@@ -158,7 +172,7 @@ public final class CompileFindings {
           base,
           compile.getDestinationDirectory().get().getAsFile().toPath(),
           sources,
-          arguments(compile, base));
+          arguments(compile, base, rootDir.toPath()));
     }
   }
 
@@ -253,19 +267,30 @@ public final class CompileFindings {
    * A compile's findings as they stand: the last successful compile's, with a failed or unfinished
    * compile's in place of the same files' findings.
    *
+   * <p>A failed compile whose arguments changed, as when the profile did, was a full one: its
+   * findings replace all of the last ones, whose severities may no longer hold. Last findings in a
+   * file that no longer exists are dropped.
+   *
    * @param state the compile task's directory under {@code build/sterling/compile/}
+   * @param base the project directory, which findings' paths are relative to
    * @return the findings
    */
-  static List<FileFinding> current(Path state) {
+  static List<FileFinding> current(Path state, Path base) {
     List<FileFinding> last = FileFinding.read(state.resolve(FINDINGS));
-    Path diagnostics = state.resolve(RUN).resolve(DIAGNOSTICS);
+    Path run = state.resolve(RUN);
+    Path diagnostics = run.resolve(DIAGNOSTICS);
     if (!Files.isRegularFile(diagnostics)) {
       return last;
     }
-    List<FileFinding> failed = FileFinding.read(diagnostics);
-    Set<String> files = failed.stream().map(FileFinding::file).collect(Collectors.toSet());
-    List<FileFinding> current = new ArrayList<>(failed);
-    last.stream().filter(finding -> !files.contains(finding.file())).forEach(current::add);
+    List<FileFinding> current = new ArrayList<>(FileFinding.read(diagnostics));
+    if (!readString(run.resolve(ARGUMENTS)).equals(readString(state.resolve(ARGUMENTS)))) {
+      return current;
+    }
+    Set<String> files = current.stream().map(FileFinding::file).collect(Collectors.toSet());
+    last.stream()
+        .filter(finding -> !files.contains(finding.file()))
+        .filter(finding -> Files.exists(base.resolve(finding.file())))
+        .forEach(current::add);
     return current;
   }
 
@@ -282,10 +307,27 @@ public final class CompileFindings {
     return byName.getOrDefault(packagePath.substring(packagePath.lastIndexOf('/') + 1), List.of());
   }
 
-  // Relative to the project, so the hash is the same in another checkout.
-  private static String arguments(JavaCompile compile, Path base) {
-    String all = String.join("\n", compile.getOptions().getAllCompilerArgs());
-    return ClassFiles.hash(all.replace(base.toString(), "").getBytes(StandardCharsets.UTF_8));
+  private static String arguments(JavaCompile compile, Path base, Path root) {
+    return arguments(compile.getOptions().getAllCompilerArgs(), base, root);
+  }
+
+  /**
+   * The hash of a compile's arguments, the same in another checkout: without the project's and the
+   * root project's directories, and with {@code /} separators.
+   *
+   * @param arguments the compiler arguments
+   * @param base the project directory
+   * @param root the root project's directory
+   * @return the hash
+   */
+  static String arguments(List<String> arguments, Path base, Path root) {
+    String all = String.join("\n", arguments).replace('\\', '/');
+    // The project's first: it's usually inside the root's.
+    for (Path directory : List.of(base, root)) {
+      String prefix = directory.toAbsolutePath().normalize().toString().replace('\\', '/');
+      all = all.replace(prefix, "");
+    }
+    return ClassFiles.hash(all.getBytes(StandardCharsets.UTF_8));
   }
 
   private static String readString(Path file) {
