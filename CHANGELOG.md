@@ -7,6 +7,12 @@
 
 * **skills:** fix-findings and null-mark-packages need Sterling 0.7.0 or later, and point to the upgrade skill on an older one.
 
+### ⚠ Can change findings
+
+* No new findings: the tool versions are unchanged. `stlFmt` and `stlFmtCheck` no longer run generators that write into a source set, so files a generator would have written before the check no longer count.
+
+See [Upgrading Sterling](docs/upgrading.md#060-to-070).
+
 ### Features
 
 * add SpotBugs and coverage findings to the findings file ([f2cfdda](https://github.com/balakmran/sterling/commit/f2cfddabb62d3b0a1233ad53409eccc7f7086847))
