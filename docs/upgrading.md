@@ -8,6 +8,23 @@ in [What an upgrade can change](tools.md#what-an-upgrade-can-change).
 Move one minor release at a time, in its own pull request: bump the version,
 run `./gradlew build`, and fix or disable what newly fails.
 
+## 0.6.0 to 0.7.0
+
+**Can add findings:** no.
+
+**Behaviour changes.**
+
+- **Every module recompiles once.** Sterling keeps each compile's findings as one of its
+  outputs, which changes the compile tasks' cache key, so the first build on 0.7.0
+  compiles every source set again and the build cache holds new entries.
+- **javac prints every warning and error** on every profile: Sterling passes
+  `-Xmaxwarns 10000 -Xmaxerrs 10000`, where only `LENIENT` raised the warning cap. A
+  build that failed with more than 100 errors now prints all of them.
+- **`stlFindings` runs after every compile task** and writes
+  `build/sterling/findings.json` (see [The findings file](tools.md#the-findings-file)).
+- **`stlInfo --json` has new keys:** `projectDir` and `findings`, in a project that
+  applies `java`. `schemaVersion` stays 1.
+
 ## 0.5.0 to 0.6.0
 
 **Can add findings:** no, but `stlCheck` can newly fail where it passed without

@@ -76,7 +76,7 @@ release's changes are in [Upgrading Sterling](upgrading.md).
 | Tool | Output |
 |---|---|
 | google-java-format | `stlFmtCheck` lists the unformatted files; `stlFmt` fixes them |
-| Error Prone and NullAway | The compiler output of every source set's compile task, with no report file |
+| Error Prone and NullAway | The compiler output of every source set's compile task, and the [findings file](#the-findings-file) |
 | SpotBugs | `build/reports/spotbugs/main.html`, `main.xml` and `main.sarif` |
 | JaCoCo | `build/reports/jacoco/test/html/index.html` and `jacocoTestReport.xml` |
 
@@ -142,6 +142,56 @@ to be opened first:
 
 Neither changes the outcome: `spotbugsMain` and the verification fail as
 they always did.
+
+## The findings file
+
+Each module that applies `java` gets `build/sterling/findings.json`, what the
+gate found, for a coding agent or a CI step to read without parsing the
+console. `stlInfo --json` names it in its `findings` key.
+
+```json
+{"schemaVersion":1,"sterling":"0.7.0","project":":core","findings":[
+{"tool":"NullAway","rule":"NullAway","severity":"error","file":"src/main/java/app/U.java","line":5,"message":"dereferenced expression 'g.get()' is @Nullable","task":":core:compileJava"}
+]}
+```
+
+- `tool` is `ErrorProne`, `NullAway` (its `RequireExplicitNullMarking` too) or
+  `javac`. `rule` is the check or lint key, such as `removal`; null for a javac
+  error or warning without one, such as a missing symbol or an annotation
+  processor's warning.
+- `severity` is `error` when the finding fails the gate and `warning` when it
+  doesn't. On `LENIENT` every compile finding is a warning; with
+  `errorProne.warningsAsErrors` on, every one is an error.
+- `file` is relative to the module's directory, with `/` separators, like the
+  report paths in `stlInfo --json`; `projectDir` there is the module's
+  directory relative to the root. A file outside the module is absolute.
+  `line` is 1-based.
+- `message` is the first line of javac's diagnostic, and `task` the compile
+  task that reported it.
+- Generated code under `build/generate*` adds its compile errors, not its
+  warnings. A tool that's off adds nothing.
+- Findings are sorted by file, line, tool, rule and message, one per line, so
+  two runs that find the same things write the same file. A run that finds
+  nothing writes `"findings":[]`.
+
+`stlFindings`, an internal task, writes it after every source set's compile
+task and after `stlLint`, `stlSec`, `stlCov` and `stlCheck`, also when one fails, with or without `--continue`. A compile that
+didn't run keeps its last run's findings. Sterling keeps each compile's
+findings as one of its outputs, so an up-to-date compile, or one from the
+build cache, keeps them. An incremental compile reports only the sources it
+recompiles, and Sterling keeps the other sources' findings, so the file
+matches what a full compile would report. After a failed compile the file
+lists what it reported in place of the same files' earlier findings, and
+fixing or reverting the change brings back what a successful compile reports.
+`stlFix`'s compile records nothing, since it patches the code and hides
+warnings.
+
+Sterling reads javac's English output, so run Gradle with an English locale,
+such as `LANG=en_US.UTF-8`, for the file. A compiler in another locale prints
+its own words for `error` and `warning`, which Sterling doesn't recognise.
+
+javac stops printing after 100 errors and 100 warnings; Sterling raises both
+caps to 10,000, so the console and the file list them all.
 
 ## Suppressing one finding
 

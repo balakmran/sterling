@@ -349,6 +349,7 @@ public class SterlingPlugin implements Plugin<Project> {
     Spotbugs.configure(project, sterling, generated);
     ErrorProne.configure(project, sterling);
     Fix.configure(project, sterling);
+    Findings.configure(project, sterling);
     project
         .getTasks()
         .named(INFO, SterlingInfoTask.class)

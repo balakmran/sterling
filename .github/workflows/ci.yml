@@ -300,6 +300,7 @@ jobs:
         run: >-
           ./gradlew functionalTest --warning-mode=fail
           --tests dev.balakmran.sterling.CompatibilityTest
+          --tests dev.balakmran.sterling.FindingsTest
           --tests dev.balakmran.sterling.GeneratedClassesTest
           --tests dev.balakmran.sterling.JavaPluginTest
           --tests dev.balakmran.sterling.NewCodeCoverageTest

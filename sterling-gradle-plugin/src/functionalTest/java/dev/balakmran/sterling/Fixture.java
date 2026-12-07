@@ -160,6 +160,8 @@ final class Fixture {
             .getOutput()
             .lines()
             .filter(line -> line.contains("has been deprecated"))
+            // javac's own [removal] warnings, which tests compile on purpose.
+            .filter(line -> !line.contains(": warning: [removal] "))
             .filter(line -> KNOWN_DEPRECATIONS.stream().noneMatch(line::startsWith))
             .toList();
     if (!unexpected.isEmpty()) {

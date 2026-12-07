@@ -58,7 +58,8 @@ class InfoJsonTest {
                 + "\"xml\":\"build/reports/spotbugs/main.xml\"}")
         .contains("\"reports\":{\"xml\":\"build/reports/jacoco/test/jacocoTestReport.xml\"}")
         .contains(
-            "\"excludes\":[],\"testTasks\":[\"test\"],\"testedBy\":[],\"excludesMainClass\":false");
+            "\"excludes\":[],\"testTasks\":[\"test\"],\"testedBy\":[],\"excludesMainClass\":false")
+        .contains("\"projectDir\":\".\",\"findings\":\"build/sterling/findings.json\"");
     assertThat(result.getOutput()).doesNotContain("Profile:");
   }
 
@@ -135,12 +136,14 @@ class InfoJsonTest {
 
     assertThat(json(result))
         .hasSize(2)
-        .anySatisfy(line -> assertThat(line).contains("\"project\":\":a\""))
-        .anySatisfy(line -> assertThat(line).contains("\"project\":\":b\""));
+        .anySatisfy(line ->
+            assertThat(line).contains("\"project\":\":a\"").contains("\"projectDir\":\"a\""))
+        .anySatisfy(line ->
+            assertThat(line).contains("\"project\":\":b\"").contains("\"projectDir\":\"b\""));
   }
 
   @Test
-  void withoutJavaTheToolchainIsInactiveAndThereAreNoReports() {
+  void withoutJavaTheToolchainIsInactiveAndThereAreNoReportsOrFindings() {
     BuildResult result =
         new Fixture(dir)
             .file("build.gradle.kts", "plugins { id(\"dev.balakmran.sterling\") }\n")
@@ -150,7 +153,9 @@ class InfoJsonTest {
         .singleElement()
         .asString()
         .contains("\"javaToolchain\":{\"active\":false,\"reason\":\"java plugin not applied\"}")
-        .doesNotContain("\"reports\"");
+        .doesNotContain("\"reports\"")
+        .doesNotContain("\"projectDir\"")
+        .doesNotContain("\"findings\"");
   }
 
   @Test

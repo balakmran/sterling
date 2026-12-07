@@ -1,0 +1,70 @@
+package dev.balakmran.sterling.internal;
+
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * The first line of a diagnostic javac prints, such as {@code /src/A.java:5: warning: [NullAway]
+ * dereferenced expression}.
+ *
+ * <p>The lines below it, the source line and the caret, carry no path. Sterling reads javac's
+ * English output: another locale's words for {@code error} and {@code warning} aren't recognised.
+ *
+ * @param path the source file as javac printed it
+ * @param line the 1-based line
+ * @param error whether javac called it an error rather than a warning
+ * @param key the bracketed key that starts the message, such as {@code NullAway} or {@code
+ *     removal}, or null when there is none
+ * @param message the rest of the line, without the key
+ */
+record JavacDiagnostic(String path, int line, boolean error, @Nullable String key, String message) {
+
+  // Anchored on the ".java:<line>: " part, so a Windows drive letter doesn't end the path.
+  private static final Pattern LINE =
+      Pattern.compile("^(.+?\\.java):(\\d+): (error|warning): (.*)$");
+  private static final Pattern KEY = Pattern.compile("^\\[([A-Za-z][A-Za-z0-9_.-]*)\\] (.*)$");
+  private static final Pattern JAVAC_KEY = Pattern.compile("[a-z][a-z0-9-]*");
+
+  /**
+   * Reads one printed line.
+   *
+   * @param text the line, without its line break
+   * @return the diagnostic, or empty when the line isn't the first of one
+   */
+  static Optional<JavacDiagnostic> parse(String text) {
+    Matcher matcher = LINE.matcher(text);
+    if (!matcher.matches()) {
+      return Optional.empty();
+    }
+    String rest = matcher.group(4);
+    Matcher key = KEY.matcher(rest);
+    boolean keyed = key.matches();
+    return Optional.of(
+        new JavacDiagnostic(
+            matcher.group(1),
+            Integer.parseInt(matcher.group(2)),
+            matcher.group(3).equals("error"),
+            keyed ? key.group(1) : null,
+            keyed ? key.group(2) : rest));
+  }
+
+  /**
+   * The tool that reported it, from its key.
+   *
+   * <p>A lowercase key such as {@code removal} is a javac lint key, and no key at all is javac's
+   * own; NullAway's two checks are NullAway's; any other key is an Error Prone check.
+   *
+   * @return {@code javac}, {@code NullAway} or {@code ErrorProne}
+   */
+  String tool() {
+    if (key == null || JAVAC_KEY.matcher(key).matches()) {
+      return "javac";
+    }
+    if (key.equals("NullAway") || key.equals("RequireExplicitNullMarking")) {
+      return "NullAway";
+    }
+    return "ErrorProne";
+  }
+}

@@ -7,17 +7,13 @@ import org.gradle.api.tasks.Input;
 import org.gradle.process.CommandLineArgumentProvider;
 
 /**
- * Raises javac's warning cap while {@code sterling.errorProne.errorsAsWarnings} is on, and rejects
- * it beside {@code warningsAsErrors} while Error Prone runs.
+ * Rejects {@code sterling.errorProne.errorsAsWarnings} beside {@code warningsAsErrors} while Error
+ * Prone runs.
  *
- * <p>javac stops printing after 100 warnings by default, which would hide most of a brownfield
- * codebase's findings once Error Prone's errors are demoted. An argument provider rather than a
- * plain compiler argument, so the settings are task inputs.
+ * <p>It adds no argument: {@link DiagnosticCaps} raises javac's caps on every profile. An argument
+ * provider, so the check runs when the compile task's inputs are read and the settings are inputs.
  */
 public final class ErrorsAsWarnings implements CommandLineArgumentProvider {
-  /** The warning cap passed to javac as {@code -Xmaxwarns}, in place of its default of 100. */
-  public static final int MAX_WARNINGS = 10_000;
-
   private final Provider<Boolean> errorsAsWarnings;
   private final Provider<Boolean> warningsAsErrors;
   private final Provider<Boolean> errorProneEnabled;
@@ -61,6 +57,7 @@ public final class ErrorsAsWarnings implements CommandLineArgumentProvider {
 
   @Override
   public Iterable<String> asArguments() {
-    return isEnabled() ? List.of("-Xmaxwarns", String.valueOf(MAX_WARNINGS)) : List.of();
+    isEnabled();
+    return List.of();
   }
 }
