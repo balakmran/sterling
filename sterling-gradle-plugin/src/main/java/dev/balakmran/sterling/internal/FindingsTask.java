@@ -174,7 +174,9 @@ public abstract class FindingsTask extends DefaultTask {
       File[] compiles = directory.listFiles(File::isDirectory);
       if (compiles != null) {
         for (File compile : compiles) {
-          findings.addAll(CompileFindings.current(compile.toPath()));
+          findings.addAll(
+              CompileFindings.current(
+                  compile.toPath(), getProjectDirectory().get().getAsFile().toPath()));
         }
       }
     }

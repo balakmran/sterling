@@ -198,8 +198,10 @@ findings as one of its outputs, so an up-to-date compile, or one from the
 build cache, keeps them. An incremental compile reports only the sources it
 recompiles, and Sterling keeps the other sources' findings, so the file
 matches what a full compile would report. After a failed compile the file
-lists what it reported in place of the same files' earlier findings, and
-fixing or reverting the change brings back what a successful compile reports.
+lists what it reported in place of the same files' earlier findings, or in
+place of all of them when its compiler arguments changed, as with the profile;
+a deleted file's findings go. Fixing or reverting the change brings back what
+a successful compile reports.
 `stlFix`'s compile records nothing, since it patches the code and hides
 warnings.
 

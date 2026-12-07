@@ -69,18 +69,71 @@ class CompileFindingsTest {
     assertThat(ClassFiles.sourcePath(new byte[] {1, 2, 3})).isEmpty();
   }
 
+  private static final FileFinding KEPT =
+      new FileFinding("javac", "removal", "warning", "A.java", 1, "m", ":c");
+  private static final FileFinding REPLACED =
+      new FileFinding("ErrorProne", "X", "warning", "B.java", 2, "m", ":c");
+  private static final FileFinding FAILED =
+      new FileFinding("javac", null, "error", "B.java", 5, "missing", ":c");
+
+  // The last compile's findings, both sources, and a failed compile with these arguments.
+  private Path failedCompile(String lastArguments, String runArguments) throws IOException {
+    Path state = Files.createDirectories(dir.resolve("state"));
+    Files.writeString(dir.resolve("A.java"), "class A {}");
+    Files.writeString(dir.resolve("B.java"), "class B {}");
+    FileFinding.write(state.resolve(CompileFindings.FINDINGS), List.of(KEPT, REPLACED));
+    Files.writeString(state.resolve(CompileFindings.ARGUMENTS), lastArguments);
+    assertThat(CompileFindings.current(state, dir)).containsExactly(KEPT, REPLACED);
+
+    Path run = Files.createDirectories(state.resolve(CompileFindings.RUN));
+    FileFinding.write(run.resolve(CompileFindings.DIAGNOSTICS), List.of(FAILED));
+    Files.writeString(run.resolve(CompileFindings.ARGUMENTS), runArguments);
+    return state;
+  }
+
   @Test
   void aFailedCompilesFindingsReplaceOnlyTheirFilesFindings() throws IOException {
-    FileFinding kept = new FileFinding("javac", "removal", "warning", "A.java", 1, "m", ":c");
-    FileFinding replaced = new FileFinding("ErrorProne", "X", "warning", "B.java", 2, "m", ":c");
-    FileFinding failed = new FileFinding("javac", null, "error", "B.java", 5, "missing", ":c");
-    FileFinding.write(dir.resolve(CompileFindings.FINDINGS), List.of(kept, replaced));
-    assertThat(CompileFindings.current(dir)).containsExactly(kept, replaced);
+    Path state = failedCompile("same", "same");
 
-    Files.createDirectories(dir.resolve(CompileFindings.RUN));
-    FileFinding.write(
-        dir.resolve(CompileFindings.RUN).resolve(CompileFindings.DIAGNOSTICS), List.of(failed));
+    assertThat(CompileFindings.current(state, dir)).containsExactlyInAnyOrder(KEPT, FAILED);
+  }
 
-    assertThat(CompileFindings.current(dir)).containsExactlyInAnyOrder(kept, failed);
+  @Test
+  void aFailedCompileWithOtherArgumentsReplacesEveryFinding() throws IOException {
+    Path state = failedCompile("lenient", "strict");
+
+    assertThat(CompileFindings.current(state, dir)).containsExactly(FAILED);
+  }
+
+  @Test
+  void aDeletedSourcesFindingsGoWhileACompileFails() throws IOException {
+    Path state = failedCompile("same", "same");
+    Files.delete(dir.resolve("A.java"));
+
+    assertThat(CompileFindings.current(state, dir)).containsExactly(FAILED);
+  }
+
+  @Test
+  void theArgumentsHashIsTheSameInAnotherCheckout() {
+    Path one = dir.resolve("one");
+    Path two = dir.resolve("other/two");
+    // The root's directory is outside the project's, and the second checkout writes \.
+    String backslashed = two.toString().replace('/', '\\');
+
+    String here =
+        CompileFindings.arguments(
+            List.of("-Xplugin:x " + one + "/app/x.jar", "-Apath=" + one + "/config/p.txt"),
+            one.resolve("app"),
+            one);
+    String there =
+        CompileFindings.arguments(
+            List.of(
+                "-Xplugin:x " + two + "/app/x.jar", "-Apath=" + backslashed + "\\config\\p.txt"),
+            two.resolve("app"),
+            two);
+
+    assertThat(here).isEqualTo(there);
+    assertThat(CompileFindings.arguments(List.of("-Werror"), one.resolve("app"), one))
+        .isNotEqualTo(here);
   }
 }

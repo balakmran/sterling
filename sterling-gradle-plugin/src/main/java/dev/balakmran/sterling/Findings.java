@@ -49,6 +49,7 @@ final class Findings {
     var tasks = project.getTasks();
     var layout = project.getLayout();
     File projectDir = project.getProjectDir();
+    File rootDir = project.getIsolated().getRootProject().getProjectDirectory().getAsFile();
     Provider<Directory> compileFindings = layout.getBuildDirectory().dir("sterling/compile");
     var sourceSets = project.getExtensions().getByType(SourceSetContainer.class);
     var mainSources = sourceSets.getByName("main").getJava().getSourceDirectories();
@@ -122,8 +123,9 @@ final class Findings {
           .named(name, JavaCompile.class)
           .configure(compile -> {
             compile.getOutputs().dir(state).withPropertyName("sterlingFindings");
-            compile.doFirst(new CompileFindings.Start(projectDir, state, warningsAsErrors));
-            compile.doLast(new CompileFindings.Finish(projectDir, state));
+            compile.doFirst(
+                new CompileFindings.Start(projectDir, rootDir, state, warningsAsErrors));
+            compile.doLast(new CompileFindings.Finish(projectDir, rootDir, state));
             compile.finalizedBy(findings);
           });
     });
@@ -135,7 +137,6 @@ final class Findings {
       tasks.named(aggregate).configure(task -> task.finalizedBy(findings));
     }
 
-    File rootDir = project.getIsolated().getRootProject().getProjectDirectory().getAsFile();
     Provider<String> findingsFile =
         project
             .getProviders()
