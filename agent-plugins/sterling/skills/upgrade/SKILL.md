@@ -113,7 +113,8 @@ the bump (a changed google-java-format version, or a changed default such as
 3. If the notes say coverage's counted tasks or excluded classes changed
    (0.2.0 to 0.3.0 doesn't change what is counted; the `coverage` block of
    `stlInfo --json` shows what applies), re-measure: `scripts/outcomes.sh test jacocoTestReport`, then for each
-   module run `scripts/coverage.sh <coverage.reports.xml from stlInfo --json>`.
+   module run `scripts/coverage.sh <projectDir>/<coverage.reports.xml>`, both from
+   that module's line of `stlInfo --json`, from the project root.
    Report the new numbers against the thresholds, and say when they are now
    well above them: raising a threshold is the user's call, so leave it. Never
    lower one, even when the measurement is below it.

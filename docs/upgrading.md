@@ -23,6 +23,13 @@ run `./gradlew build`, and fix or disable what newly fails.
 - **`stlFindings` runs after every compile task, `spotbugsMain` and the coverage
   tasks**, and writes `build/sterling/findings.json` with what they found (see
   [The findings file](tools.md#the-findings-file)).
+- **`stlFmt` and `stlFmtCheck` no longer run generators.** Sterling sets Spotless's
+  Java target to the source directories on every project, where 0.5.0 did only with
+  Spring Boot's AOT plugin, so a generator that writes into a source set, such as
+  protobuf's `generateProto`, no longer runs to format or check formatting, and
+  sources under `build/generate*` are left alone. A `target(...)` in your build
+  script still wins; one set before Sterling is applied, as in a convention plugin,
+  is replaced (see [Formatting](formatting.md)).
 - **`stlInfo`'s text names the project** on a new `Project:` line under the version: its
   path, such as `:api`, or the root project's name. `-q` output from a multi-module build
   then tells the modules apart.
