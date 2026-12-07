@@ -132,9 +132,36 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
   @Inject
   protected abstract ObjectFactory getObjects();
 
-  /** Verifies the coverage of the changed lines. */
+  /**
+   * Where the findings go for the findings file: rewritten on every run, empty when it passes.
+   *
+   * @return the part file
+   */
+  @Internal
+  public abstract RegularFileProperty getFindingsPart();
+
+  /**
+   * Verifies the coverage of the changed lines, and writes what fell short for the findings file.
+   */
   @TaskAction
   public void verify() {
+    List<FileFinding> part = new ArrayList<>();
+    try {
+      verify(part);
+    } catch (GradleException e) {
+      // No test, no report or a reference git can't find: unmeasured coverage is a finding too.
+      if (part.isEmpty()) {
+        part.add(
+            new FileFinding(
+                "JaCoCo", null, "error", null, null, String.valueOf(e.getMessage()), getPath()));
+      }
+      throw e;
+    } finally {
+      FileFinding.write(getFindingsPart().get().getAsFile().toPath(), part);
+    }
+  }
+
+  private void verify(List<FileFinding> part) {
     String ref = getNewCodeFrom().get();
     ChangedLines.Result changed = ChangedLines.since(getProjectDirectory().get().getAsFile(), ref);
     String title =
@@ -196,6 +223,19 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
               instructionBelow,
               branchBelow,
               changed));
+      Path projectDir = real(getProjectDirectory().get().getAsFile().toPath());
+      part.addAll(
+          fileFindings(
+              title,
+              result,
+              instruction,
+              branch,
+              instructionBelow,
+              branchBelow,
+              line ->
+                  SourcePaths.relative(
+                      projectDir, real(changed.workTree().toPath().resolve(line.path())).toFile()),
+              getPath()));
     } else {
       getLogger()
           .lifecycle(
@@ -207,6 +247,17 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
       if (floorBelow) {
         getLogger().error(floor.line());
         findings.add(floor.finding(getProjectName().get()));
+        File projectDir = getProjectDirectory().get().getAsFile();
+        part.add(
+            new FileFinding("JaCoCo", "INSTRUCTION", "error", null, null, floor.line(), getPath()));
+        // Changed lines may all be covered: these files say where tests would raise the floor.
+        part.addAll(
+            CoverageSummaryTask.missedFiles(
+                report,
+                "INSTRUCTION",
+                SourcePaths.resolver(projectDir, List.copyOf(getSourceDirectories().getFiles())),
+                projectDir,
+                getPath()));
       } else {
         getLogger().lifecycle(floor.line());
       }
@@ -442,6 +493,78 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
     return percent == null
         ? "no " + plural
         : name + " " + percent + "% (" + covered + " of " + total + ")";
+  }
+
+  /**
+   * New code's shortfall for the findings file: each measurement below its threshold, then every
+   * uncovered line, not only those printed.
+   *
+   * @param title the first words of the report, naming the reference and the merge base
+   * @param result what the changed lines cover
+   * @param instruction the instruction threshold, in percent
+   * @param branch the branch threshold, in percent
+   * @param instructionBelow whether instruction coverage is below its threshold
+   * @param branchBelow whether branch coverage is below its threshold
+   * @param shown the path of an uncovered line's file, relative to the module
+   * @param task the path of this task
+   * @return the findings
+   */
+  static List<FileFinding> fileFindings(
+      String title,
+      NewCodeCoverage.Result result,
+      int instruction,
+      int branch,
+      boolean instructionBelow,
+      boolean branchBelow,
+      Function<NewCodeCoverage.Uncovered, String> shown,
+      String task) {
+    List<FileFinding> findings = new ArrayList<>();
+    if (instructionBelow) {
+      findings.add(
+          new FileFinding(
+              "JaCoCo",
+              "INSTRUCTION",
+              "error",
+              null,
+              null,
+              title
+                  + ": instruction "
+                  + result.instructionPercent()
+                  + "% (below minimum "
+                  + instruction
+                  + "%)",
+              task));
+    }
+    if (branchBelow) {
+      findings.add(
+          new FileFinding(
+              "JaCoCo",
+              "BRANCH",
+              "error",
+              null,
+              null,
+              title + ": branch " + result.branchPercent() + "% (below minimum " + branch + "%)",
+              task));
+    }
+    for (Listed entry : listed(result, instructionBelow, branchBelow)) {
+      NewCodeCoverage.Uncovered line = entry.line();
+      findings.add(
+          new FileFinding(
+              "JaCoCo",
+              entry.branches() ? "BRANCH" : "INSTRUCTION",
+              "error",
+              shown.apply(line),
+              line.line(),
+              entry.branches()
+                  ? "new line: "
+                      + line.missedBranches()
+                      + " of "
+                      + line.branches()
+                      + " branches missed"
+                  : "new line not covered",
+              task));
+    }
+    return findings;
   }
 
   private static List<Finding> findings(

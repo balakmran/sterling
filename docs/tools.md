@@ -77,8 +77,8 @@ release's changes are in [Upgrading Sterling](upgrading.md).
 |---|---|
 | google-java-format | `stlFmtCheck` lists the unformatted files; `stlFmt` fixes them |
 | Error Prone and NullAway | The compiler output of every source set's compile task, and the [findings file](#the-findings-file) |
-| SpotBugs | `build/reports/spotbugs/main.html`, `main.xml` and `main.sarif` |
-| JaCoCo | `build/reports/jacoco/test/html/index.html` and `jacocoTestReport.xml` |
+| SpotBugs | `build/reports/spotbugs/main.html`, `main.xml` and `main.sarif`, and the [findings file](#the-findings-file) |
+| JaCoCo | `build/reports/jacoco/test/html/index.html` and `jacocoTestReport.xml`, and the [findings file](#the-findings-file) |
 
 ## Reading Sterling's output
 
@@ -155,27 +155,44 @@ console. `stlInfo --json` names it in its `findings` key.
 ]}
 ```
 
-- `tool` is `ErrorProne`, `NullAway` (its `RequireExplicitNullMarking` too) or
-  `javac`. `rule` is the check or lint key, such as `removal`; null for a javac
+- `tool` is `ErrorProne`, `NullAway` (its `RequireExplicitNullMarking` too),
+  `javac`, `SpotBugs` or `JaCoCo`. `rule` is the check, lint key, bug pattern
+  or counter, such as `removal`, `NP_ALWAYS_NULL` or `BRANCH`; null for a javac
   error or warning without one, such as a missing symbol or an annotation
   processor's warning.
 - `severity` is `error` when the finding fails the gate and `warning` when it
   doesn't. On `LENIENT` every compile finding is a warning; with
-  `errorProne.warningsAsErrors` on, every one is an error.
+  `errorProne.warningsAsErrors` on, every one is an error. SpotBugs and
+  coverage findings are always errors.
 - `file` is relative to the module's directory, with `/` separators, like the
   report paths in `stlInfo --json`; `projectDir` there is the module's
-  directory relative to the root. A file outside the module is absolute.
-  `line` is 1-based.
-- `message` is the first line of javac's diagnostic, and `task` the compile
-  task that reported it.
+  directory relative to the root. A file outside the module is absolute. The
+  console's SpotBugs and coverage lines are relative to the root instead.
+  `line` is 1-based. Both are null for a coverage total, and for a SpotBugs
+  finding or a coverage file whose source isn't found (a coverage file's
+  message then starts with its package path); `line` is null for a coverage
+  file.
+- `message` is the first line of javac's diagnostic, and the console line's
+  message for SpotBugs and coverage. `task` is the task that ran the tool: the
+  compile task, `spotbugsMain`, `jacocoTestCoverageVerification`, or
+  `stlCovNewCode` while `coverage.newCodeFrom` is set.
+- Nothing is capped: the file has every SpotBugs finding and every uncovered
+  new line, where the console prints 50. Whole-project coverage lists the same
+  ten files as the console. Whenever `coverage.instructionFloor` fails,
+  `stlCovNewCode` adds the ten files with the most missed instructions, which
+  the console doesn't print. Coverage that couldn't be measured,
+  because no test ran, the report is missing or git can't find
+  `coverage.newCodeFrom`, is a `JaCoCo` finding with no rule, file or line.
 - Generated code under `build/generate*` adds its compile errors, not its
-  warnings. A tool that's off adds nothing.
+  warnings. A tool that's off adds nothing, even when its old report is still
+  in `build/`.
 - Findings are sorted by file, line, tool, rule and message, one per line, so
   two runs that find the same things write the same file. A run that finds
   nothing writes `"findings":[]`.
 
 `stlFindings`, an internal task, writes it after every source set's compile
-task and after `stlLint`, `stlSec`, `stlCov` and `stlCheck`, also when one fails, with or without `--continue`. A compile that
+task, `spotbugsMain`, the coverage tasks, and `stlLint`, `stlSec`, `stlCov`
+and `stlCheck`, also when one fails, with or without `--continue`. A task that
 didn't run keeps its last run's findings. Sterling keeps each compile's
 findings as one of its outputs, so an up-to-date compile, or one from the
 build cache, keeps them. An incremental compile reports only the sources it

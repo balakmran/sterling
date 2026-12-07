@@ -167,6 +167,51 @@ class CoverageSummaryTaskTest {
   }
 
   @Test
+  void fileFindingsNameEachShortfallThenTheFilesRelativeToTheModule() throws IOException {
+    Path source = dir.resolve("src/main/java/com/example/Big.java");
+    Files.createDirectories(source.getParent());
+    Files.writeString(source, "class Big {}\n");
+    Element report =
+        report(
+            "<package name=\"com/example\">"
+                + sourceFile("Big.java", 30, 10)
+                + sourceFile("Lost.java", 5, 5)
+                + "</package>",
+            "<counter type=\"INSTRUCTION\" missed=\"35\" covered=\"15\"/>");
+    Function<String, String> path =
+        sourcePath -> sourcePath.endsWith("Big.java") ? "src/main/java/" + sourcePath : sourcePath;
+
+    assertThat(CoverageSummaryTask.fileFindings(report, 80, 70, path, dir.toFile(), ":verify"))
+        .containsExactly(
+            new FileFinding(
+                "JaCoCo",
+                "INSTRUCTION",
+                "error",
+                null,
+                null,
+                "instruction: 30.0% (below minimum 80%)",
+                ":verify"),
+            new FileFinding(
+                "JaCoCo",
+                "INSTRUCTION",
+                "error",
+                "src/main/java/com/example/Big.java",
+                null,
+                "30 of 40 instructions missed",
+                ":verify"),
+            new FileFinding(
+                "JaCoCo",
+                "INSTRUCTION",
+                "error",
+                null,
+                null,
+                "com/example/Lost.java: 5 of 10 instructions missed",
+                ":verify"),
+            new FileFinding(
+                "JaCoCo", null, "error", null, null, CoverageSummaryTask.NO_TESTS, ":verify"));
+  }
+
+  @Test
   void noFindingsWhenBothMeasurementsMeetTheirThresholds() throws IOException {
     Element report =
         report(

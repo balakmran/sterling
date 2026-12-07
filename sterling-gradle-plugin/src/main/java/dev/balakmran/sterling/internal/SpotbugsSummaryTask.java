@@ -142,6 +142,42 @@ public abstract class SpotbugsSummaryTask extends DefaultTask {
     return findings;
   }
 
+  /**
+   * The findings of a report for the findings file: all of them, with paths relative to the module.
+   *
+   * @param bugCollection the report's {@code <BugCollection>} element
+   * @param projectDir the module's directory
+   * @param sourceDirectories main's source directories
+   * @param task the path of the task that wrote the report
+   * @return one finding per {@code <BugInstance>}; a file and line only where the source was found
+   */
+  static List<FileFinding> fileFindings(
+      Element bugCollection, File projectDir, List<File> sourceDirectories, String task) {
+    Function<String, String> path = SourcePaths.resolver(projectDir, sourceDirectories);
+    List<FileFinding> findings = new ArrayList<>();
+    for (Element bug : Xml.children(bugCollection, "BugInstance")) {
+      Element line = sourceLine(bug);
+      String shown =
+          line != null && line.hasAttribute("sourcepath")
+              ? path.apply(line.getAttribute("sourcepath"))
+              : null;
+      // A path the lookup couldn't place is still package-relative: no file to point at.
+      String file = shown != null && SourcePaths.file(projectDir, shown).isFile() ? shown : null;
+      int start =
+          line != null && line.hasAttribute("start") ? parseLine(line.getAttribute("start")) : 0;
+      findings.add(
+          new FileFinding(
+              "SpotBugs",
+              bug.getAttribute("type"),
+              "error",
+              file,
+              file == null || start <= 0 ? null : start,
+              message(bug),
+              task));
+    }
+    return findings;
+  }
+
   private static int parseLine(String value) {
     try {
       return Integer.parseInt(value);

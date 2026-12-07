@@ -60,6 +60,51 @@ class CoverageNewCodeTaskTest {
     assertThat(lines).last().isEqualTo("... and 3 more");
   }
 
+  @Test
+  void fileFindingsListEveryUncoveredLineAfterTheMeasurements() {
+    List<FileFinding> findings =
+        CoverageNewCodeTask.fileFindings(
+            TITLE, missed(53, 1), 80, 70, true, true, line -> "src/Foo.java", ":stlCovNewCode");
+
+    assertThat(findings).hasSize(2 + 2 * 53);
+    assertThat(findings.subList(0, 3))
+        .containsExactly(
+            new FileFinding(
+                "JaCoCo",
+                "INSTRUCTION",
+                "error",
+                null,
+                null,
+                TITLE + ": instruction 0.0% (below minimum 80%)",
+                ":stlCovNewCode"),
+            new FileFinding(
+                "JaCoCo",
+                "BRANCH",
+                "error",
+                null,
+                null,
+                TITLE + ": branch 0.0% (below minimum 70%)",
+                ":stlCovNewCode"),
+            new FileFinding(
+                "JaCoCo",
+                "INSTRUCTION",
+                "error",
+                "src/Foo.java",
+                1,
+                "new line not covered",
+                ":stlCovNewCode"));
+    assertThat(findings)
+        .contains(
+            new FileFinding(
+                "JaCoCo",
+                "BRANCH",
+                "error",
+                "src/Foo.java",
+                53,
+                "new line: 1 of 2 branches missed",
+                ":stlCovNewCode"));
+  }
+
   // A report's root with only its project-wide instruction counter.
   private static Element report(long missed, long covered) throws Exception {
     return DocumentBuilderFactory.newInstance()

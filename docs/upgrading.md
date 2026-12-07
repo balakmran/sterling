@@ -20,8 +20,9 @@ run `./gradlew build`, and fix or disable what newly fails.
 - **javac prints every warning and error** on every profile: Sterling passes
   `-Xmaxwarns 10000 -Xmaxerrs 10000`, where only `LENIENT` raised the warning cap. A
   build that failed with more than 100 errors now prints all of them.
-- **`stlFindings` runs after every compile task** and writes
-  `build/sterling/findings.json` (see [The findings file](tools.md#the-findings-file)).
+- **`stlFindings` runs after every compile task, `spotbugsMain` and the coverage
+  tasks**, and writes `build/sterling/findings.json` with what they found (see
+  [The findings file](tools.md#the-findings-file)).
 - **`stlInfo`'s text names the project** on a new `Project:` line under the version: its
   path, such as `:api`, or the root project's name. `-q` output from a multi-module build
   then tells the modules apart.

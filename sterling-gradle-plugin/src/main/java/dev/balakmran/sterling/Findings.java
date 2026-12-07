@@ -1,6 +1,9 @@
 package dev.balakmran.sterling;
 
+import com.github.spotbugs.snom.SpotBugsTask;
 import dev.balakmran.sterling.internal.CompileFindings;
+import dev.balakmran.sterling.internal.CoverageNewCodeTask;
+import dev.balakmran.sterling.internal.CoverageSummaryTask;
 import dev.balakmran.sterling.internal.DiagnosticCaps;
 import dev.balakmran.sterling.internal.FindingsTask;
 import dev.balakmran.sterling.internal.SterlingInfoTask;
@@ -8,6 +11,7 @@ import java.io.File;
 import java.util.List;
 import org.gradle.api.Project;
 import org.gradle.api.file.Directory;
+import org.gradle.api.file.RegularFile;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.SourceSet;
 import org.gradle.api.tasks.SourceSetContainer;
@@ -20,6 +24,11 @@ import org.gradle.api.tasks.compile.JavaCompile;
  * <p>Each source set's compile task keeps the diagnostics javac prints as one of its outputs
  * ({@link CompileFindings}), and {@code stlFindings}, which finalizes it, writes the file. javac's
  * caps on printed warnings and errors are raised on every compilation ({@link DiagnosticCaps}).
+ *
+ * <p>{@code stlFindings} reads SpotBugs' XML report itself. The coverage tasks write their findings
+ * to {@code build/sterling/coverage.tsv} and {@code coverage-new-code.tsv}, and it takes the one of
+ * the task that verifies coverage: {@code stlCovNewCode} while {@code coverage.newCodeFrom} is set,
+ * {@code stlCovSummary} otherwise. It finalizes each of those tools' tasks and runs after them.
  */
 final class Findings {
   /** The internal task that writes the findings file. */
@@ -42,6 +51,12 @@ final class Findings {
     File projectDir = project.getProjectDir();
     Provider<Directory> compileFindings = layout.getBuildDirectory().dir("sterling/compile");
     var sourceSets = project.getExtensions().getByType(SourceSetContainer.class);
+    var mainSources = sourceSets.getByName("main").getJava().getSourceDirectories();
+    var spotbugsMain = tasks.named(Spotbugs.TASK, SpotBugsTask.class);
+    Provider<RegularFile> coveragePart = layout.getBuildDirectory().file("sterling/coverage.tsv");
+    Provider<RegularFile> newCodePart =
+        layout.getBuildDirectory().file("sterling/coverage-new-code.tsv");
+    var coverage = sterling.getCoverage();
     var findings =
         tasks.register(
             TASK,
@@ -56,12 +71,43 @@ final class Findings {
               task.getOutput().set(layout.getBuildDirectory().file(FILE));
               task.getErrorProneEnabled().set(sterling.getErrorProne().getEnabled());
               task.getNullAwayActive().set(NullAway.active(sterling));
+              // A plain provider, so the report doesn't make stlFindings run spotbugsMain.
+              task.getSpotbugsReport()
+                  .from(project.provider(() -> Spotbugs.report(spotbugsMain, "xml")));
+              task.getSourceDirectories().from(mainSources);
+              task.getProjectDirectory().set(layout.getProjectDirectory());
+              task.getSpotbugsTask().set(taskPath(project, Spotbugs.TASK));
+              task.getSpotbugsEnabled().set(sterling.getSpotbugs().getEnabled());
+              task.getCoverageFindings().from(project.files(coveragePart));
+              task.getNewCodeFindings().from(project.files(newCodePart));
+              task.getCoverageEnabled().set(coverage.getEnabled());
+              task.getNewCodeOnly().set(coverage.getNewCodeFrom().map(ref -> true).orElse(false));
               task.mustRunAfter(
                   project
                       .getProviders()
                       .provider(() ->
                           sourceSets.stream().map(SourceSet::getCompileJavaTaskName).toList()));
+              task.mustRunAfter(
+                  Spotbugs.TASK,
+                  Spotbugs.SUMMARY_TASK,
+                  Coverage.VERIFICATION,
+                  Coverage.SUMMARY,
+                  Coverage.NEW_CODE);
             });
+
+    tasks
+        .named(Coverage.SUMMARY, CoverageSummaryTask.class)
+        .configure(task -> {
+          task.getFindingsPart().set(coveragePart);
+          task.getProjectDirectory().set(layout.getProjectDirectory());
+          task.getVerificationPath().set(taskPath(project, Coverage.VERIFICATION));
+        });
+    tasks
+        .named(Coverage.NEW_CODE, CoverageNewCodeTask.class)
+        .configure(task -> task.getFindingsPart().set(newCodePart));
+    for (String tool : List.of(Spotbugs.TASK, Coverage.VERIFICATION, Coverage.NEW_CODE)) {
+      tasks.named(tool).configure(task -> task.finalizedBy(findings));
+    }
 
     tasks
         .withType(JavaCompile.class)
@@ -103,5 +149,16 @@ final class Findings {
           task.getProjectDirectory().set(directory.isEmpty() ? "." : directory);
           task.getFindingsFile().set(findingsFile);
         });
+  }
+
+  /**
+   * The path of one of the project's tasks, such as {@code :core:spotbugsMain}.
+   *
+   * @param project the project
+   * @param name the task's name
+   * @return its path
+   */
+  static String taskPath(Project project, String name) {
+    return (project.getPath().equals(":") ? "" : project.getPath()) + ":" + name;
   }
 }

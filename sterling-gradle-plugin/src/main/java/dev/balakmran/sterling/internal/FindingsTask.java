@@ -12,10 +12,12 @@ import java.util.List;
 import java.util.Map;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.file.ConfigurableFileCollection;
+import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.InputFiles;
+import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.OutputFile;
 import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
@@ -24,7 +26,7 @@ import org.gradle.work.DisableCachingByDefault;
 
 /**
  * Writes a module's findings file, {@code build/sterling/findings.json}, from what each tool's task
- * kept under {@code build/sterling/}.
+ * kept under {@code build/sterling/} and from SpotBugs' XML report.
  *
  * <p>It finalizes every task that finds something, so the file is written when the gate fails, with
  * or without {@code --continue}. A task that didn't run keeps its last run's findings.
@@ -81,6 +83,82 @@ public abstract class FindingsTask extends DefaultTask {
   public abstract Property<Boolean> getNullAwayActive();
 
   /**
+   * {@code spotbugsMain}'s XML report, which may not exist.
+   *
+   * @return the report
+   */
+  @InputFiles
+  @PathSensitive(PathSensitivity.NONE)
+  public abstract ConfigurableFileCollection getSpotbugsReport();
+
+  /**
+   * Main's source directories, to find the file a SpotBugs finding's source path names.
+   *
+   * @return the source directories
+   */
+  @Internal
+  public abstract ConfigurableFileCollection getSourceDirectories();
+
+  /**
+   * The project's directory, which the file's paths are relative to.
+   *
+   * @return the project directory
+   */
+  @Internal
+  public abstract DirectoryProperty getProjectDirectory();
+
+  /**
+   * The path of {@code spotbugsMain}, such as {@code :core:spotbugsMain}.
+   *
+   * @return the task path
+   */
+  @Input
+  public abstract Property<String> getSpotbugsTask();
+
+  /**
+   * Whether SpotBugs runs: while it's off, the file holds none of its findings.
+   *
+   * @return the {@code spotbugs.enabled} setting
+   */
+  @Input
+  public abstract Property<Boolean> getSpotbugsEnabled();
+
+  /**
+   * The whole project's coverage findings, which {@code stlCovSummary} writes.
+   *
+   * @return the part file, which may not exist
+   */
+  @InputFiles
+  @PathSensitive(PathSensitivity.NONE)
+  public abstract ConfigurableFileCollection getCoverageFindings();
+
+  /**
+   * New code's coverage findings, which {@code stlCovNewCode} writes.
+   *
+   * @return the part file, which may not exist
+   */
+  @InputFiles
+  @PathSensitive(PathSensitivity.NONE)
+  public abstract ConfigurableFileCollection getNewCodeFindings();
+
+  /**
+   * Whether coverage is verified: while it's off, the file holds none of its findings.
+   *
+   * @return the {@code coverage.enabled} setting
+   */
+  @Input
+  public abstract Property<Boolean> getCoverageEnabled();
+
+  /**
+   * Whether coverage is verified on new code, which takes the findings of {@code stlCovNewCode}
+   * rather than the whole project's.
+   *
+   * @return true while {@code coverage.newCodeFrom} is set
+   */
+  @Input
+  public abstract Property<Boolean> getNewCodeOnly();
+
+  /**
    * The findings file.
    *
    * @return the file
@@ -98,6 +176,25 @@ public abstract class FindingsTask extends DefaultTask {
         for (File compile : compiles) {
           findings.addAll(CompileFindings.current(compile.toPath()));
         }
+      }
+    }
+    if (getSpotbugsEnabled().get()) {
+      for (File report : getSpotbugsReport().getFiles()) {
+        if (report.isFile()) {
+          findings.addAll(
+              SpotbugsSummaryTask.fileFindings(
+                  Xml.parseReport(report, "SpotBugs").getDocumentElement(),
+                  getProjectDirectory().get().getAsFile(),
+                  List.copyOf(getSourceDirectories().getFiles()),
+                  getSpotbugsTask().get()));
+        }
+      }
+    }
+    if (getCoverageEnabled().get()) {
+      // Only the task that verifies coverage now: the other's part is from before the switch.
+      var parts = getNewCodeOnly().get() ? getNewCodeFindings() : getCoverageFindings();
+      for (File part : parts.getFiles()) {
+        findings.addAll(FileFinding.read(part.toPath()));
       }
     }
     // A compile that didn't run since the tool was turned off still holds its findings.

@@ -4,6 +4,8 @@ import static dev.balakmran.sterling.Fixture.outcome;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import org.gradle.testkit.runner.BuildResult;
 import org.gradle.testkit.runner.TaskOutcome;
@@ -128,7 +130,7 @@ class IsolatedProjectsTest {
   }
 
   @Test
-  void coverageAndSpotbugsFailuresAreReportedFromTheRootProject() {
+  void coverageAndSpotbugsFailuresAreReportedFromTheRootProject() throws IOException {
     BuildResult result =
         twoModules("").buildIsolatedAndFail(":weak:stlCov", ":weak:stlSec", "--continue");
 
@@ -139,6 +141,17 @@ class IsolatedProjectsTest {
         .contains("weak/src/main/java/app/Calc.java [JaCoCo:")
         .contains("weak/src/main/java/app/Bad.java:6 [SpotBugs:")
         .doesNotContain("Configuration cache problems found");
+    // The console's paths are relative to the root, the findings file's to the module.
+    assertThat(
+            FindingsTest.findings(
+                Files.readString(dir.resolve("weak/build/sterling/findings.json"))))
+        .anyMatch(row ->
+            row.matches(
+                "JaCoCo INSTRUCTION error src/main/java/app/Calc\\.java:null"
+                    + " :weak:jacocoTestCoverageVerification"))
+        .anyMatch(row ->
+            row.matches(
+                "SpotBugs [A-Z_]+ error src/main/java/app/Bad\\.java:6 :weak:spotbugsMain"));
   }
 
   @Test
