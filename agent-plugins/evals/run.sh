@@ -3,8 +3,8 @@
 # result with verify/<skill>.sh. The agent's prose is never the evidence: the verify script reads
 # git history, files and Gradle task outcomes.
 #
-# Usage: run.sh <agent> <skill> <fixture> [--style google|aosp] [--published] [--sterling-version V]
-#                       [--model M] [--keep] [--prepare-only]
+# Usage: run.sh <agent> <skill> <fixture> [--style google|aosp] [--profile lenient|standard|strict]
+#                       [--published] [--sterling-version V] [--model M] [--keep] [--prepare-only]
 #        run.sh --verify <work directory>
 #   agent      claude (copilot and codex have no headless runner here yet)
 #   skill      adopt | fix-findings | upgrade | conventions |
@@ -13,8 +13,11 @@
 #              or the path of any project directory (its settings files may carry the
 #              `// @sterling-eval-repo` marker in a plugin repositories block)
 #
+# --profile sets sterling.profile in the fixture's gradle.properties, for fix-findings and
+# null-mark-packages; without it the fixture's own profile applies.
+#
 # By default the run simulates the release: the repository is copied, its version bumped to
-# --sterling-version (default 0.6.0) in version.txt, the three manifests and every skill, and the
+# --sterling-version (default 0.7.0) in version.txt, the three manifests and every skill, and the
 # Gradle plugin is published to a throwaway file repository the fixture's settings point to. That
 # lets a skill apply "its" Sterling version before it is on the Plugin Portal. --published skips
 # this and uses the plugin as it is, from the Plugin Portal.
@@ -38,17 +41,18 @@ if [[ "${1:-}" == --verify ]]; then
   [[ -f "${2:-}/meta.env" ]] || usage
   # shellcheck source=/dev/null
   source "$2/meta.env"
-  "$here/verify/$skill.sh" "$2/project" "$fixture" "$style" "$version" | tee "$2/verify.txt"
+  "$here/verify/$skill.sh" "$2/project" "$fixture" "$style" "$version" "${profile:-}" | tee "$2/verify.txt"
   exit "${PIPESTATUS[0]}"
 fi
 [[ $# -ge 3 ]] || usage
 agent=$1 skill=$2 fixture=$3
 shift 3
 
-style="google" published=false version="0.6.0" model="" keep=false prepare_only=false
+style="google" profile="" published=false version="0.7.0" model="" keep=false prepare_only=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --style) style=$2; shift 2 ;;
+    --profile) profile=$2; shift 2 ;;
     --published) published=true; shift ;;
     --sterling-version) version=$2; shift 2 ;;
     --model) model=$2; shift 2 ;;
@@ -58,6 +62,15 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+case "$profile" in
+  "") ;;
+  lenient | standard | strict)
+    [[ "$skill" == fix-findings || "$skill" == null-mark-packages ]] ||
+      { echo "run.sh: --profile is for fix-findings and null-mark-packages." >&2; exit 2; }
+    [[ "$profile" != lenient || "$fixture" != findings-new-code ]] ||
+      { echo "run.sh: coverage is off at LENIENT, so findings-new-code has nothing to fix." >&2; exit 2; } ;;
+  *) usage ;;
+esac
 [[ "$agent" == claude || $prepare_only == true ]] || { echo "run.sh: no headless runner for '$agent' yet; only claude." >&2; exit 2; }
 if [[ -d "$here/fixtures/$fixture" ]]; then
   fixture_dir="$here/fixtures/$fixture"
@@ -125,6 +138,7 @@ if [[ "$skill" == conventions ]]; then
   perl -pi -e "s|(id\\(\"io.spring.dependency-management\"\\) version \"1.1.7\")|\$1\n    id(\"dev.balakmran.sterling\") version \"$version\"|" "$project/build.gradle.kts"
   echo "sterling.profile=strict" >>"$project/gradle.properties"
 fi
+[[ -z "$profile" ]] || echo "sterling.profile=$profile" >>"$project/gradle.properties"
 (
   cd "$project"
   git init -q -b main
@@ -160,7 +174,7 @@ case "$skill" in
   *) echo "run.sh: unknown skill '$skill'" >&2; exit 2 ;;
 esac
 
-printf 'skill=%s\nfixture=%s\nstyle=%s\nversion=%s\n' "$skill" "$fixture" "$style" "$version" >"$work/meta.env"
+printf 'skill=%s\nfixture=%s\nstyle=%s\nversion=%s\nprofile=%s\n' "$skill" "$fixture" "$style" "$version" "$profile" >"$work/meta.env"
 printf '%s\n' "$prompt" >"$work/prompt.txt"
 ln -sfn "$plugin" "$work/plugin"
 if $prepare_only; then
@@ -184,7 +198,7 @@ echo "agent exit code: $agent_code (transcript: $work/transcript.jsonl)"
 
 # --- Verify.
 set +e
-"$here/verify/$skill.sh" "$project" "$fixture" "$style" "$version" | tee "$work/verify.txt"
+"$here/verify/$skill.sh" "$project" "$fixture" "$style" "$version" "$profile" | tee "$work/verify.txt"
 verify_code=${PIPESTATUS[0]}
 set -e
 if ((verify_code == 0)) && ! $keep; then

@@ -45,6 +45,11 @@ skill by name; in Claude Code it's `/sterling:adopt`. The skills
 never push, never open pull requests and never lower a threshold, and each
 ends with a report of what it ran and committed.
 
+`fix-findings` and `null-mark-packages` read each module's
+[findings file](tools.md#the-findings-file), which Sterling writes from 0.7.0,
+rather than Gradle's console. On a project with an older Sterling they stop and
+point to `upgrade`.
+
 ## Updating the plugin
 
 Each skill applies the Sterling version it was released with, never "latest",

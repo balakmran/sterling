@@ -45,8 +45,9 @@ the modifiers (`@Nullable private String note`).
 
 ## Resolving NullAway findings
 
-Run `scripts/findings.sh` after `scripts/outcomes.sh stlLint --continue`; each
-`NullAway` finding names the file and line. The usual causes after marking:
+After `scripts/outcomes.sh stlLint --continue`, read the module's findings
+file; each `NullAway` finding names the file, relative to the module, and the
+line. The usual causes after marking:
 
 - A method returns null on some path, or a field starts null: make the return
   type or field `@Nullable`, then check the callers. That is a signature change

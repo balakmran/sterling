@@ -1,7 +1,18 @@
 # Coverage below the threshold
 
-`findings.sh` prints a `total` line per module (instruction and branch
-percentages) and up to ten `class` lines with the most missed instructions.
+Coverage findings are the `JaCoCo` ones in the module's findings file, with
+`rule` the counter, `INSTRUCTION` or `BRANCH`, and `task` the task that
+verified it:
+
+- a total, with no `file`, per counter below its threshold, such as
+  `instruction: 52.3% (below minimum 80%)`
+- up to ten files with the most missed, with a `file` and no `line`, such as
+  `12 of 40 instructions missed`. A file whose source wasn't found has no
+  `file`, and its message starts with the package path
+- a finding with no `rule`, when coverage couldn't be measured: no test ran,
+  there's no report, or git can't find `coverage.newCodeFrom`. The message
+  says what to do; tests are the fix only for the first
+
 Compare the totals with `coverage.instruction` and `coverage.branch` from
 `stlInfo --json`; each module has its own thresholds. Coverage counts every
 `Test` task, such as `integrationTest`, and leaves out generated classes and
@@ -9,19 +20,19 @@ the Spring Boot main class.
 
 - With `coverage.newCodeFrom` set (`stlInfo --json` shows `coverage.newCodeFrom`
   as a reference rather than `null`), the thresholds apply only to the lines
-  changed since the merge base with it, and `findings.sh` prints each uncovered
-  one as `{"kind":"newLine","file":..,"line":..,"counter":"INSTRUCTION"|"BRANCH"}`.
-  It still prints the `total` and `class` lines, which measure the whole
-  project: work from the `newLine` ones. Write tests that run exactly those
-  lines: a `BRANCH` line needs a test for each side of the condition. Don't
-  touch the code around them.
+  changed since the merge base with it, and the findings come from
+  `stlCovNewCode`: each uncovered changed line, with its `file` and `line`,
+  `new line not covered` (`INSTRUCTION`) or `new line: 1 of 2 branches missed`
+  (`BRANCH`), all of them, where the console prints 50. Write tests that run
+  exactly those lines: a `BRANCH` line needs a test for each side of the
+  condition. Don't touch the code around them.
 - With `coverage.instructionFloor` set too (a number rather than `null` in
   `stlInfo --json`), the whole project's instruction coverage must also reach
-  it, even when no line changed: `stlCovNewCode` prints `Whole project:
-  instruction 48.2% (...; below floor 55%)`. When the `total` line's
-  instruction percentage is below the floor, write tests for the `class` lines
-  as well, most missed first, until it reaches the floor.
-- Write tests for the listed classes, most missed first. Test behaviour:
+  it, even when no line changed. Below it, `stlCovNewCode` adds a finding
+  `Whole project: instruction 48.2% (...; below floor 55%)` and the ten files
+  with the most missed instructions: write tests for those as well, most
+  missed first, until it reaches the floor.
+- Write tests for the listed files, most missed first. Test behaviour:
   public methods, both sides of each branch, the error paths. A test that runs
   code without asserting anything is not a fix.
 - Put tests beside the existing ones, in the same style and framework.

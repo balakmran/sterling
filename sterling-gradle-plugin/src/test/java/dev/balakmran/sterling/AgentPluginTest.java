@@ -44,6 +44,7 @@ class AgentPluginTest {
           SterlingPlugin.FMT_CHECK,
           SterlingPlugin.LINT,
           SterlingPlugin.SEC,
+          SterlingPlugin.SEC_BASELINE,
           SterlingPlugin.COV,
           Coverage.NEW_CODE,
           SterlingPlugin.CHECK,

@@ -10,7 +10,7 @@ description: >-
   asked to mark packages @NullMarked, migrate to JSpecify, get from "N of M main
   packages @NullMarked" to all of them, or turn on explicit null marking.
 license: Apache-2.0
-allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/outcomes.sh:*) Bash(${CLAUDE_SKILL_DIR}/scripts/findings.sh)
+allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/outcomes.sh:*)
 metadata:
   sterling-version: "0.6.0" # x-release-please-version
 ---
@@ -54,19 +54,23 @@ Run `scripts/outcomes.sh -q stlInfo --json` and read the lines that start with
 `nullAway.packages.unmarked` lists the dotted names of the main packages with
 neither `@NullMarked` nor `@NullUnmarked`; `total`, `nullMarked` and
 `nullUnmarked` beside it say how far along the module is; `""` is the default
-package.
+package. `findings` names the module's findings file, relative to the module's
+directory, `projectDir`, which is relative to the project root: what NullAway
+reports is read from `<projectDir>/<findings>`.
 
 Stop, changing nothing, when:
 
 - `nullAway` is missing, or `active` is false: NullAway is off, and the user
   decides whether to turn it on
-- the line has no `unmarked` list under its `packages`: the project's Sterling
-  is older than 0.5.0; point to the `upgrade` skill
+- the line's `sterling` version is older than 0.7.0, which wrote no findings
+  file: point to the `upgrade` skill
 - every `unmarked` list is empty: nothing to mark. Go to step 5
 
 Then run `scripts/outcomes.sh stlLint stlFmtCheck test --continue`. A batch
 starts from a green build, because a failure later has to be this skill's. If
-anything failed, stop and point to `fix-findings`.
+anything failed, stop and point to `fix-findings`. On `LENIENT`, NullAway's
+findings are warnings and `stlLint` succeeds with them, so a `NullAway` finding
+in a findings file counts as a failure too.
 
 ## 2. Choose the batch and confirm
 
@@ -103,15 +107,17 @@ set; a sub-package is a package of its own.
    a verification task. If it changed a file outside this package, restore that
    file with `git restore <file>` and say so in the report.
 4. **Fix what NullAway reports.** Run `scripts/outcomes.sh stlLint --continue`
-   and `scripts/findings.sh`. Resolve each finding with `@Nullable` where null
+   and read each module's findings file: the `NullAway` findings, with `file`
+   relative to the module's directory. Resolve each finding with `@Nullable` where null
    is a real value, a null check, or a narrow `@SuppressWarnings` with a reason
    comment, as `reference/annotations.md` says. Findings in an already marked
-   package that calls this one are fixed there. Repeat until `stlLint` succeeds,
-   at most 3 rounds.
+   package that calls this one are fixed there. Repeat until `stlLint` succeeds
+   and the findings files list no `NullAway` finding (on `LENIENT` they are
+   warnings, so `stlLint` succeeds with them), at most 3 rounds.
 5. **Verify**: `scripts/outcomes.sh stlLint stlFmtCheck test --continue`. When
    `stlFmtCheck` fails, run `scripts/outcomes.sh stlFmt` on its own and verify
    again; restore any file outside the package that it changed. Success means
-   all three tasks succeed. Don't run `stlCheck` here: with
+   all three tasks succeed and no `NullAway` finding is left. Don't run `stlCheck` here: with
    `coverage.newCodeFrom` set, `stlCovNewCode` would fail an annotation-only
    diff, which is no reason to stop; step 6 reports it.
 
@@ -138,7 +144,8 @@ unmarked. It needs the user's yes, or the request's. Put
 `sterling { nullAway { requireExplicitNullMarking = true } }` in the build
 script (or the convention plugin) where Sterling's other settings are, commit
 it as `build: require explicit null marking` after
-`scripts/outcomes.sh stlLint` succeeds and `stlInfo --json` shows the setting
+`scripts/outcomes.sh stlLint` succeeds with no `NullAway` finding left and
+`stlInfo --json` shows the setting
 as `true`. A `@NullUnmarked` package, or a `@NullMarked` module, counts as
 marked; a failing `[RequireExplicitNullMarking]` finding names the class that
 isn't.
@@ -158,8 +165,9 @@ Finish with:
   signature, and every behaviour change
 - anything about `@NullUnmarked` that the user has to decide
 - when `coverage.newCodeFrom` is set in `stlInfo --json`: run
-  `scripts/outcomes.sh stlCov --continue` once and `scripts/findings.sh`, and
-  note the changed lines without a test (the `newLine` entries). They aren't
+  `scripts/outcomes.sh stlCov --continue` once, read the findings file, and
+  note the changed lines without a test (the `JaCoCo` findings of
+  `stlCovNewCode` with a `line`). They aren't
   fixed here; the `fix-findings` skill does that. Say that the
   annotation-only commits are not what failed
 - whether `nullAway.requireExplicitNullMarking` was turned on, or is on offer

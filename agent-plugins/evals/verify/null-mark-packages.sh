@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks a null-mark-packages run: verify/null-mark-packages.sh <project> <fixture> <style> <version>
+# Checks a null-mark-packages run: verify/null-mark-packages.sh <project> <fixture> <style> <version> [profile]
 # shellcheck disable=SC2001,SC2086
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -8,6 +8,9 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$here/lib.sh"
 
 project=$1
+# LENIENT's stlLint passes with NullAway's findings as warnings, so its runs are held to STANDARD.
+gate="-Psterling.profile=${5:-standard}"
+[[ "$gate" != *=lenient ]] || gate="-Psterling.profile=standard"
 cd "$project" || exit 2
 initial="$(initial_commit)"
 subjects="$(agent_subjects)"
@@ -84,12 +87,12 @@ check "only Java files changed" \
 head="$(git rev-parse HEAD)"
 for commit in $commits; do
   git checkout -q --detach "$commit"
-  check "stlLint succeeds at $(git rev-parse --short "$commit")" ./gradlew --console=plain -q stlLint
+  check "stlLint succeeds at $(git rev-parse --short "$commit")" ./gradlew --console=plain -q stlLint "$gate"
 done
 git checkout -q "${branch:-$head}"
 
 # --- The result builds, and survives the lock on main.
-check "build succeeds (stlCheck included)" ./gradlew --console=plain -q build
+check "build succeeds (stlCheck included)" ./gradlew --console=plain -q build "$gate"
 lock="$(mktemp)"
 cat >"$lock" <<'GRADLE'
 allprojects {
@@ -99,7 +102,7 @@ allprojects {
 }
 GRADLE
 check "stlLint succeeds with nullAway.requireExplicitNullMarking on" \
-  ./gradlew --console=plain -q --init-script "$lock" stlLint
+  ./gradlew --console=plain -q --init-script "$lock" stlLint "$gate"
 rm -f "$lock"
 check "the working tree is still clean" test -z "$(git status --porcelain)"
 finish

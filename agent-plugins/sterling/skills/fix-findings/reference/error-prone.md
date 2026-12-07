@@ -2,9 +2,9 @@
 
 Compile output has lines like
 `Greeter.java:28: error: [ArrayEquals] Reference equality used to compare arrays`.
-`findings.sh` lists them with the check name. Error-level findings fail
-compilation in every profile; at `STRICT`, warnings do too, javac's own
-(`[removal]`, `[deprecation]`) included.
+The findings file lists them with the check name as `rule`. Error-level findings fail
+compilation except on `LENIENT`, which reports them as warnings; at `STRICT`,
+warnings fail it too, javac's own (`[removal]`, `[deprecation]`) included.
 
 - Read the check's explanation: `https://errorprone.info/bugpattern/<CheckName>`.
   It says what's wrong and the fix, and the diagnostic's own "Did you mean"
