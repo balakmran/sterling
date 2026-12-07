@@ -28,16 +28,11 @@ to your list to keep it.
 
 ## SpotBugs baseline
 
-`spotbugs.baselineFile` points at a SpotBugs XML report whose findings are
-known: `stlSec` fails only on findings that aren't in it, and the console
-summary and reports leave the known ones out. Take one when you adopt SpotBugs
-on a codebase with many findings:
-
-```bash
-./gradlew spotbugsMain --continue
-mkdir -p config/spotbugs
-cp build/reports/spotbugs/main.xml config/spotbugs/baseline.xml
-```
+`spotbugs.baselineFile` points at a file of known SpotBugs findings: `stlSec`
+fails only on findings that aren't in it, and the console summary, the reports
+and the [findings file](tools.md#the-findings-file) leave the known ones out.
+Take one when you adopt SpotBugs on a codebase with many findings. Set the
+file, then let `stlSecBaseline` write it:
 
 ```kotlin
 sterling {
@@ -45,18 +40,37 @@ sterling {
 }
 ```
 
+```bash
+./gradlew stlSecBaseline
+```
+
 Commit the file, then fix findings and shrink it over time. A few things to
 know:
 
+- `stlSecBaseline` runs SpotBugs on the main classes with the project's
+  settings but without the baseline, and writes every finding to it: the known
+  ones still there, and the new ones, which it accepts. Findings fixed since
+  drop out. Run it again after fixing findings, or to accept new ones on
+  purpose. It logs how many it wrote; with none, the setting can go.
+- The file is sorted and holds no timestamps or absolute paths, so a refresh
+  changes it only where a finding changed or moved. It's SpotBugs' XML report
+  format, kept to the findings.
+- It changes a file in the project, so `stlCheck` never runs it and it never
+  counts as up to date. In one build, `spotbugsMain` runs after it:
+  `./gradlew stlSecBaseline stlSec` checks the new baseline. With
+  `spotbugs.enabled = false`, or in a module without `java`, it's skipped.
+- Without `spotbugs.baselineFile` it fails at once, before anything compiles,
+  naming the setting. Each module has its own baseline: from the root, a bare
+  `./gradlew stlSecBaseline` fails in every module without one, so run
+  `./gradlew :<module>:stlSecBaseline` for the modules that need one.
 - Findings are matched by what they are (the pattern, the class, the method
   and its signature, the field), not by line number, so edits above a known
   finding don't bring it back. Renaming or moving the class, method or field,
   or changing the method's signature, does.
 - SpotBugs reports repeats of one pattern in one method as a single finding,
   so a second one added to a baselined method stays hidden.
-- Refresh the file only to accept findings on purpose, and from a run
-  *without* the baseline set: a run with it writes only the new findings, so
-  copying that report would drop the known ones. The XML holds absolute paths
-  and timestamps, so every refresh shows as a diff.
+- Don't copy `build/reports/spotbugs/main.xml` over it: a run with the
+  baseline set reports only the new findings, so the copy would drop the known
+  ones.
 - A SpotBugs upgrade that changes what a detector records can bring known
   findings back, so a bump is reviewed like any other change in findings.

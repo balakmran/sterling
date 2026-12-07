@@ -180,7 +180,7 @@ sterling {
 | `spotbugs.effort` | `SpotbugsSettings.Effort`: `MIN`, `LESS`, `DEFAULT`, `MORE` or `MAX` | From the profile |
 | `spotbugs.reportLevel` | `SpotbugsSettings.Confidence`: `LOW`, `MEDIUM` or `HIGH` | From the profile |
 | `spotbugs.excludeFilter` | File | None |
-| `spotbugs.baselineFile` | File: a SpotBugs XML report whose findings don't fail `stlSec` | None |
+| `spotbugs.baselineFile` | File: the known SpotBugs findings, which `stlSecBaseline` writes and `stlSec` doesn't fail on | None |
 | `coverage.enabled` | Boolean | From the profile |
 | `coverage.instruction` | Percent, 0 to 100 | From the profile |
 | `coverage.branch` | Percent, 0 to 100 | From the profile |
