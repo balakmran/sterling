@@ -24,8 +24,6 @@ sterling {
     errorProne {
         // Fails on warnings too, as -Werror did before Sterling gated this build.
         warningsAsErrors = true
-        // Gradle injects services into abstract @Inject getters, which this check rejects.
-        disable("JavaxInjectOnAbstractMethod")
     }
     // TestKit runs the plugin in other daemons, so JaCoCo can't see what functionalTest covers.
     coverage {

@@ -26,7 +26,7 @@ assertj = "3.27.7"
 junit = "6.1.3"
 ktfmt = "0.64"
 plugin-publish = "2.2.1"
-sterling = "0.6.0" # The released Sterling that gates this build; bumped after each release.
+sterling = "0.7.0" # The released Sterling that gates this build; bumped after each release.
 
 [libraries]
 # --- Consumer tools ---
