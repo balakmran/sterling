@@ -71,8 +71,8 @@ import org.gradle.testing.jacoco.tasks.rules.JacocoLimit;
  */
 final class Coverage {
   private static final String REPORT = "jacocoTestReport";
-  private static final String VERIFICATION = "jacocoTestCoverageVerification";
-  private static final String SUMMARY = "stlCovSummary";
+  static final String VERIFICATION = "jacocoTestCoverageVerification";
+  static final String SUMMARY = "stlCovSummary";
   static final String NEW_CODE = "stlCovNewCode";
   private static final String SPRING_BOOT = "org.springframework.boot";
   // Spring Boot's task, which writes the main class's name to its one output file.

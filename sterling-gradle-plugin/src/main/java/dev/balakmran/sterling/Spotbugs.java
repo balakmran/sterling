@@ -149,7 +149,14 @@ final class Spotbugs {
                 whenOn(project.getProviders(), sterling.getSpotbugs().getEnabled(), spotbugsMain)));
   }
 
-  private static RegularFile report(TaskProvider<SpotBugsTask> task, String format) {
+  /**
+   * One of {@code spotbugsMain}'s report locations, read without making the reader depend on it.
+   *
+   * @param task {@code spotbugsMain}
+   * @param format the report's format, such as {@code xml}
+   * @return the report's location
+   */
+  static RegularFile report(TaskProvider<SpotBugsTask> task, String format) {
     return task.get().getReports().getByName(format).getOutputLocation().get();
   }
 

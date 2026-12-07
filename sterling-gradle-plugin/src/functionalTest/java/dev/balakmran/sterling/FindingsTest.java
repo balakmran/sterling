@@ -113,7 +113,8 @@ class FindingsTest {
     return findings(fixture.read(FILE));
   }
 
-  private static List<String> findings(String json) {
+  /** Each finding of a findings file as {@code tool rule severity file:line task}. */
+  static List<String> findings(String json) {
     return json.lines()
         .filter(line -> line.startsWith("{\"tool\""))
         .map(line -> {

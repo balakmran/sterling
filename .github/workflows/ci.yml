@@ -306,6 +306,7 @@ jobs:
           --tests dev.balakmran.sterling.NewCodeCoverageTest
           --tests dev.balakmran.sterling.NullAwayTest
           --tests dev.balakmran.sterling.ProblemsTest
+          --tests dev.balakmran.sterling.ToolFindingsTest
           --tests dev.balakmran.sterling.VersionOverridesTest
           -Psterling.test.gradle=9.0.0
           -Psterling.test.java=25

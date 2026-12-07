@@ -95,6 +95,40 @@ class SpotbugsSummaryTaskTest {
   }
 
   @Test
+  void fileFindingsAreRelativeToTheModuleOrHaveNoFileWhenTheSourceIsntFound() throws IOException {
+    Path source = dir.resolve("src/main/java/com/example/Foo.java");
+    Files.createDirectories(source.getParent());
+    Files.writeString(source, "class Foo {}\n");
+    String lost = bug("SE_BAD_FIELD", 7).replace("com/example/Foo.java", "com/example/Lost.java");
+
+    List<FileFinding> findings =
+        SpotbugsSummaryTask.fileFindings(
+            report(bug("NP_ALWAYS_NULL", 42) + lost),
+            dir.toFile(),
+            List.of(dir.resolve("src/main/java").toFile()),
+            ":spotbugsMain");
+
+    assertThat(findings)
+        .containsExactly(
+            new FileFinding(
+                "SpotBugs",
+                "NP_ALWAYS_NULL",
+                "error",
+                "src/main/java/com/example/Foo.java",
+                42,
+                "Null pointer dereference of text in com.example.Foo.length()",
+                ":spotbugsMain"),
+            new FileFinding(
+                "SpotBugs",
+                "SE_BAD_FIELD",
+                "error",
+                null,
+                null,
+                "Null pointer dereference of text in com.example.Foo.length()",
+                ":spotbugsMain"));
+  }
+
+  @Test
   void fallsBackToTheClassLocationAndTheShortMessage() throws IOException {
     String bug =
         """

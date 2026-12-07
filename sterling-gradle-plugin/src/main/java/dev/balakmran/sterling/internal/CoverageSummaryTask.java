@@ -138,6 +138,31 @@ public abstract class CoverageSummaryTask extends DefaultTask {
   protected abstract ObjectFactory getObjects();
 
   /**
+   * Where the shortfall goes for the findings file: rewritten on every run, empty when the
+   * verification passed.
+   *
+   * @return the part file
+   */
+  @Internal
+  public abstract RegularFileProperty getFindingsPart();
+
+  /**
+   * The module's directory, which the findings file's paths are relative to.
+   *
+   * @return the project directory
+   */
+  @Internal
+  public abstract DirectoryProperty getProjectDirectory();
+
+  /**
+   * The path of the verification task, which the findings name as the task that found them.
+   *
+   * @return the task path
+   */
+  @Input
+  public abstract Property<String> getVerificationPath();
+
+  /**
    * Prints the summary if the verification failed, reports it through Gradle's Problems API, and
    * removes its marker.
    */
@@ -145,6 +170,7 @@ public abstract class CoverageSummaryTask extends DefaultTask {
   public void print() {
     File marker = getFailedMarker().get().getAsFile();
     if (!marker.exists()) {
+      FileFinding.write(getFindingsPart().get().getAsFile().toPath(), List.of());
       return;
     }
     // Consumed here, so a later run where the verification doesn't run prints nothing.
@@ -162,6 +188,17 @@ public abstract class CoverageSummaryTask extends DefaultTask {
     if (untested(report, getInstruction().get(), getBranch().get())) {
       getLogger().error(NO_TESTS);
     }
+    FileFinding.write(
+        getFindingsPart().get().getAsFile().toPath(),
+        fileFindings(
+            report,
+            getInstruction().get(),
+            getBranch().get(),
+            SourcePaths.resolver(
+                getProjectDirectory().get().getAsFile(),
+                List.copyOf(getSourceDirectories().getFiles())),
+            getProjectDirectory().get().getAsFile(),
+            getVerificationPath().get()));
     ProblemReports.report(
         getObjects(),
         getLogger(),
@@ -326,6 +363,79 @@ public abstract class CoverageSummaryTask extends DefaultTask {
                 null,
                 false));
       }
+    }
+    return findings;
+  }
+
+  /**
+   * The shortfall of a report for the findings file.
+   *
+   * @param report the report's {@code <report>} element
+   * @param instruction the instruction threshold, in percent
+   * @param branch the branch threshold, in percent
+   * @param path turns a package-relative source path into one relative to the module
+   * @param projectDir the module's directory
+   * @param task the path of the verification task
+   * @return each measurement below its threshold, then the files {@link #render} lists, then one
+   *     with no rule when no test ran; nothing when neither measurement is below its threshold
+   */
+  static List<FileFinding> fileFindings(
+      Element report,
+      int instruction,
+      int branch,
+      Function<String, String> path,
+      File projectDir,
+      String task) {
+    String instructionLine = measurement(report, "INSTRUCTION", "instruction", instruction);
+    String branchLine = measurement(report, "BRANCH", "branch", branch);
+    List<String> types = shortfalls(instructionLine, branchLine);
+    List<FileFinding> findings = new ArrayList<>();
+    for (String type : types) {
+      String line = type.equals("BRANCH") ? branchLine : instructionLine;
+      findings.add(new FileFinding("JaCoCo", type, "error", null, null, line.strip(), task));
+    }
+    for (String type : types) {
+      findings.addAll(missedFiles(report, type, path, projectDir, task));
+    }
+    if (!types.isEmpty() && Xml.children(report, "sessioninfo").isEmpty()) {
+      findings.add(new FileFinding("JaCoCo", null, "error", null, null, NO_TESTS, task));
+    }
+    return findings;
+  }
+
+  /**
+   * The {@value #TOP} source files with the most missed units of one counter, for the findings
+   * file.
+   *
+   * @param report the report's {@code <report>} element
+   * @param type {@code INSTRUCTION} or {@code BRANCH}
+   * @param path turns a package-relative source path into one relative to the module
+   * @param projectDir the module's directory
+   * @param task the path of the task that found them
+   * @return one finding per file, most missed first; a file whose source isn't found has none
+   */
+  static List<FileFinding> missedFiles(
+      Element report, String type, Function<String, String> path, File projectDir, String task) {
+    String units = type.equals("BRANCH") ? "branches" : "instructions";
+    List<FileFinding> findings = new ArrayList<>();
+    for (Missed file : topMissed(report, type)) {
+      String shown = path.apply(file.file());
+      boolean found = SourcePaths.file(projectDir, shown).isFile();
+      findings.add(
+          new FileFinding(
+              "JaCoCo",
+              type,
+              "error",
+              found ? shown : null,
+              null,
+              (found ? "" : file.file() + ": ")
+                  + file.missed()
+                  + " of "
+                  + file.total()
+                  + " "
+                  + units
+                  + " missed",
+              task));
     }
     return findings;
   }
