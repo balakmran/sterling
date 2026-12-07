@@ -92,6 +92,28 @@ class IsolatedProjectsTest {
       }
       """;
 
+  // Old.gone() is deprecated for removal, so calling it is a javac [removal] warning on line 5.
+  private static final String OLD =
+      """
+      package app;
+
+      public class Old {
+        @Deprecated(forRemoval = true)
+        public static void gone() {}
+      }
+      """;
+
+  private static final String USE =
+      """
+      package app;
+
+      public class Use {
+        public void call() {
+          Old.gone();
+        }
+      }
+      """;
+
   @TempDir Path dir;
 
   @BeforeEach
@@ -152,6 +174,43 @@ class IsolatedProjectsTest {
         .anyMatch(row ->
             row.matches(
                 "SpotBugs [A-Z_]+ error src/main/java/app/Bad\\.java:6 :weak:spotbugsMain"));
+  }
+
+  @Test
+  void eachModuleWritesItsOwnCompileFindingsAndTheCacheIsReused() throws IOException {
+    Fixture fixture =
+        twoModules("")
+            .file("weak/src/main/java/app/Old.java", OLD)
+            .file("weak/src/main/java/app/Use.java", USE);
+
+    fixture.buildIsolated("compileJava");
+    BuildResult second = fixture.buildIsolated("compileJava");
+
+    assertThat(second.getOutput()).contains("Reusing configuration cache.");
+    assertThat(
+            FindingsTest.findings(
+                Files.readString(dir.resolve("weak/build/sterling/findings.json"))))
+        .containsExactly("javac removal warning src/main/java/app/Use.java:5 :weak:compileJava");
+    assertThat(
+            FindingsTest.findings(
+                Files.readString(dir.resolve("clean/build/sterling/findings.json"))))
+        .isEmpty();
+  }
+
+  @Test
+  void stlSecBaselineWritesEachModulesBaseline() {
+    Fixture fixture =
+        twoModules("")
+            .file(
+                "weak/build.gradle.kts",
+                MODULE
+                    + "sterling { spotbugs { baselineFile = file(\"config/spotbugs/baseline.xml\") } }\n");
+
+    BuildResult result = fixture.buildIsolated(":weak:stlSecBaseline", ":weak:stlSec");
+
+    assertThat(outcome(result, ":weak:stlSecBaseline")).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(outcome(result, ":weak:spotbugsMain")).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(fixture.read("weak/config/spotbugs/baseline.xml")).contains("<BugInstance ");
   }
 
   @Test
