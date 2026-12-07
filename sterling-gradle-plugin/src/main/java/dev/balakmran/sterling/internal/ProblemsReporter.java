@@ -24,8 +24,6 @@ abstract class ProblemsReporter {
 
   /** Creates the reporter. Gradle instantiates it and injects the services. */
   @Inject
-  @SuppressWarnings(
-      "InjectOnConstructorOfAbstractClass") // Gradle injects into the subclass it generates.
   public ProblemsReporter() {}
 
   @Inject
