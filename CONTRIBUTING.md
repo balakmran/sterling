@@ -89,8 +89,9 @@ rebuild its PR, and CI doesn't run on it, after every change that lands on
 4. Dogfood `../blade-svc-java-webmvc` as `CLAUDE.md` describes, and run the
    agent plugin's evals if the release changes a skill. Set the version in the
    sample `stlInfo` output in `docs/tasks.md` and `docs/configuration.md`,
-   and add the release's row to `docs/compatibility.md`, which release-please
-   doesn't bump.
+   update `docs/tour.md`'s output where the release changed it, and add the
+   release's row to `docs/compatibility.md`, which release-please doesn't
+   bump.
 5. Merge the release PR, then run `gh workflow run release.yml --ref main`
    again. That run tags the release and creates it, and the `publish` job
    uploads to the Plugin Portal and attests the jars' build provenance; then
