@@ -19,7 +19,7 @@ import org.gradle.testfixtures.ProjectBuilder;
 import org.junit.jupiter.api.Test;
 
 class SterlingInfoTaskTest {
-  private final Project project = ProjectBuilder.builder().build();
+  private final Project project = ProjectBuilder.builder().withName("orders").build();
   private final SterlingExtension sterling;
 
   SterlingInfoTaskTest() {
@@ -57,6 +57,7 @@ class SterlingInfoTaskTest {
         String.join(
             "\n",
             "Sterling " + ToolVersions.get("sterling"),
+            "Project:              orders",
             "Profile:              STANDARD",
             "Gate wired to check:  yes",
             "Daemon JVM:           25",

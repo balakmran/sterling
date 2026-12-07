@@ -209,7 +209,7 @@ class DocsTest {
 
   @Test
   void stlInfoSampleMatchesWhatStlInfoPrints() throws IOException {
-    Project project = ProjectBuilder.builder().build();
+    Project project = ProjectBuilder.builder().withName("orders").build();
     project.getPluginManager().apply(SterlingPlugin.class);
     SterlingExtension sterling = project.getExtensions().getByType(SterlingExtension.class);
     // The sample is a Spring Boot service with an integration test suite, one disabled check, one

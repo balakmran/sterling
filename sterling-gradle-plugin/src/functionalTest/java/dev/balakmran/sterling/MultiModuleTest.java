@@ -75,6 +75,10 @@ class MultiModuleTest {
         .contains("instruction >= 80%, branch >= 70%");
     assertThat(fixture.build("-q", ":b:stlInfo").getOutput())
         .contains("instruction >= 50%, branch >= 70%");
+    // With -q, each module's block names its project.
+    assertThat(fixture.build("-q", "stlInfo").getOutput())
+        .contains("Project:              :a\n")
+        .contains("Project:              :b\n");
   }
 
   // TestKit's classpath for the plugin under test, as Kotlin string literals. TestKit injects it
