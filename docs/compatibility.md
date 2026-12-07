@@ -6,6 +6,7 @@ the ones Sterling pins (see [the tools](tools.md#pinned-tool-versions)), and
 
 | Sterling | Error Prone | NullAway | JSpecify | SpotBugs | JaCoCo | google-java-format | Spotless |
 |---|---|---|---|---|---|---|---|
+| 0.7.0 | 2.53.0 | 0.14.4 | 1.0.1 | 4.10.5 | 0.8.16 | 2.0.0 | 8.12.0 |
 | 0.6.0 | 2.53.0 | 0.14.4 | 1.0.1 | 4.10.5 | 0.8.16 | 2.0.0 | 8.12.0 |
 | 0.5.0 | 2.53.0 | 0.14.4 | 1.0.1 | 4.10.5 | 0.8.16 | 2.0.0 | 8.12.0 |
 | 0.4.0 | 2.53.0 | 0.14.4 | 1.0.1 | 4.10.5 | 0.8.16 | 2.0.0 | 8.12.0 |
