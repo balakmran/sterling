@@ -453,7 +453,7 @@ agent-plugins/
 │       ├── fix-sterling-findings/
 │       │   ├── SKILL.md
 │       │   ├── reference/            # per-tool fix guidance
-│       │   └── scripts/              # outcomes.*, findings.sh
+│       │   └── scripts/              # outcomes.*; findings.sh until v0.7.0
 │       ├── upgrade-sterling/
 │       │   ├── SKILL.md
 │       │   └── scripts/              # outcomes.*
@@ -461,7 +461,7 @@ agent-plugins/
 │       │   └── SKILL.md
 │       └── null-mark-packages/       # added in v0.5.0
 │           ├── SKILL.md
-│           └── scripts/              # outcomes.*, findings.sh
+│           └── scripts/              # outcomes.*; findings.sh until v0.7.0
 └── evals/                            # not installed; see Testing
     ├── fixtures/
     ├── verify/

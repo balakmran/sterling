@@ -28,6 +28,9 @@ run `./gradlew build`, and fix or disable what newly fails.
   then tells the modules apart.
 - **`stlInfo --json` has new keys:** `projectDir` and `findings`, in a project that
   applies `java`. `schemaVersion` stays 1.
+- **The agent skills need 0.7.0.** `fix-findings` and `null-mark-packages` read the
+  findings file; on an older Sterling they stop and point to `upgrade`. `adopt` writes
+  a SpotBugs baseline with `stlSecBaseline`.
 - **`stlSecBaseline` writes the SpotBugs baseline** that `spotbugs.baselineFile` names
   (see [SpotBugs baseline](spotbugs.md#spotbugs-baseline)). A baseline copied from
   `main.xml` keeps working; run `stlSecBaseline` once to replace it with a file that

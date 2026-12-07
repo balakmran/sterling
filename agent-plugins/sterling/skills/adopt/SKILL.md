@@ -177,7 +177,8 @@ After each, `git status` is clean.
    which runs every `Test` task with the agent on. For each module, take
    `coverage.reports.xml` from `scripts/outcomes.sh -q stlInfo --json` (one
    line per module, `project` names it). The path is relative to that module's
-   directory, so prefix the module's directory, and run
+   directory, which the same line's `projectDir` gives relative to the project
+   root (it needn't match the project's name), so prefix `projectDir`, and run
    `scripts/coverage.sh <that file>` from the project root. Put the rounded-down values in that
    module's own build script: `sterling { coverage { instruction = N; branch = M } }`,
    even when a convention plugin applies Sterling. A module with `branches` of 0
@@ -204,15 +205,20 @@ After each, `git status` is clean.
 7. **`build: baseline the existing SpotBugs findings`**, only when `stlSec` is
    the one task that fails at `STANDARD` (run `scripts/outcomes.sh stlCheck
    -Psterling.profile=standard --continue` and read the outcomes) and the user
-   agrees: run `scripts/outcomes.sh stlSec
-   -Psterling.profile=standard --continue`, copy each failing module's
-   `build/reports/spotbugs/main.xml` to `config/spotbugs/baseline.xml` in that
-   module, and set `sterling { spotbugs { baselineFile =
-   file("config/spotbugs/baseline.xml") } }` in its build script. Only new
-   findings then fail. Report the number of findings baselined per module and
-   that the baseline is a debt to pay down; never baseline to hide a finding
-   in code you changed. Never refresh a baseline from a run that already uses
-   it: that report holds only the new findings.
+   agrees: in each module whose `spotbugsMain` failed, set `sterling {
+   spotbugs { baselineFile = file("config/spotbugs/baseline.xml") } }` in its
+   build script, then run that module's `stlSecBaseline` at `STANDARD`, which
+   writes the file: `scripts/outcomes.sh stlSecBaseline
+   -Psterling.profile=standard` in a single-module build, the module's own
+   task in a multi-module one, such as `scripts/outcomes.sh
+   :billing:stlSecBaseline -Psterling.profile=standard`. Never run a bare
+   `stlSecBaseline` from the root of a multi-module build: it fails in every
+   module without a baseline. It logs how many findings it wrote; commit the
+   files with the build scripts. Only new findings then fail. Report the
+   number of findings baselined per module and that the baseline is a debt to
+   pay down; never baseline to hide a finding in code you changed. Never copy
+   `build/reports/spotbugs/main.xml` over a baseline: a run with one reports
+   only the new findings.
 8. **`build: move to STANDARD`**, only if `scripts/outcomes.sh stlCheck
    -Psterling.profile=standard` succeeds: remove `sterling.profile` from
    `gradle.properties` (delete the file if it's empty and new). Otherwise stay

@@ -9,7 +9,7 @@ description: >-
   Error Prone's automatic fixes first, then fixes code and writes tests;
   suppresses only as a last resort, with a reason.
 license: Apache-2.0
-allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/outcomes.sh:*) Bash(${CLAUDE_SKILL_DIR}/scripts/findings.sh)
+allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/outcomes.sh:*)
 metadata:
   sterling-version: "0.6.0" # x-release-please-version
 ---
@@ -46,18 +46,38 @@ Code: `${CLAUDE_SKILL_DIR}/scripts/outcomes.sh`) from the project root.
 
 ## 1. Find what fails
 
-Run `scripts/outcomes.sh stlCheck --continue` and read
-`build/sterling-agent/outcomes.json`: which tasks are `FAILED`. Then
-`scripts/findings.sh` prints every finding as one JSON line (from javac's
-diagnostics and the tools' reports; the console lines Sterling prints for
-SpotBugs and JaCoCo are `<path>[:<line>] [<Tool>:<Rule>] <message>`, console
-format 1, and name the real source path): compile findings
-(`ErrorProne`, `NullAway`, `javac`), `SpotBugs` findings, and `JaCoCo`
-totals with the classes missing the most coverage. Read the thresholds from
-`scripts/outcomes.sh -q stlInfo --json` (the lines that start with `{`;
-the script adds one `outcomes:` line after them) as `coverage.instruction`,
-`coverage.branch`, `coverage.instructionFloor` and `profile`. The tasks in `outcomes.json` are listed
-alphabetically, not in execution order.
+Run `scripts/outcomes.sh -q stlInfo --json` once and read the lines that start
+with `{`, one per module (the script adds one `outcomes:` line after them).
+Each names the module's findings file in `findings`, relative to the module's
+directory, `projectDir`, which is relative to the project root. Read the
+thresholds there too: `coverage.instruction`, `coverage.branch`,
+`coverage.instructionFloor`, and `profile`. When the lines' `sterling` version
+is older than 0.7.0, which wrote no findings file, stop, changing nothing, and
+point to the `upgrade` skill. A module without `java`, such as a root that only
+groups others, has no `findings` key and nothing to fix.
+
+Then run `scripts/outcomes.sh stlCheck --continue` and read
+`build/sterling-agent/outcomes.json`: which tasks are `FAILED`. The tasks are
+listed alphabetically, not in execution order. Then read each module's
+findings file, `<projectDir>/<findings>`. It's JSON: a first line naming the
+project, then one finding per line, each like:
+
+```json
+{"tool":"NullAway","rule":"NullAway","severity":"error","file":"src/main/java/app/U.java","line":5,"message":"dereferenced expression 'g.get()' is @Nullable","task":":core:compileJava"}
+```
+
+- `tool` is `ErrorProne`, `NullAway`, `javac`, `SpotBugs` or `JaCoCo`, and
+  `rule` the check, bug pattern or coverage counter, or null.
+- `file` is relative to the module's directory: open
+  `<projectDir>/<file>`. `file` and `line` are null where there is no place,
+  such as a coverage total.
+- `severity` is `error` when the finding fails the gate. On `LENIENT` every
+  compile finding is a `warning` and nothing fails: there, the warnings are the
+  list to fix. Elsewhere fix the errors first.
+- `task` is the task that found it. The file keeps each task's last result, so
+  a finding whose task isn't in this run's `outcomes.json` is from an earlier
+  run: Gradle skipped the task because one it depends on failed. Leave those
+  for the next round.
 
 Gradle skips what depends on a failed compile, so the first run shows compile
 findings only. Each round runs the gate again and finds the next layer.
@@ -71,23 +91,23 @@ Commit subjects: `fix:` for code, `test:` for new tests, `style:` for `stlFmt`.
 0. **Automatic fixes** (once, in round 1, before the numbered steps): run
    `scripts/outcomes.sh stlFix` on its own. It changes sources, so it never
    shares a Gradle run with `stlCheck` or another verification task, and it
-   also formats what it touches. When the project's Sterling has no `stlFix`
-   task (older than 0.3.0), skip it. If it changed files, commit them alone as
+   also formats what it touches. If it changed files, commit them alone as
    `fix: apply Error Prone's fixes with stlFix`, after checking
    `git diff --cached --name-only` lists only `.java` files, then run
    `scripts/outcomes.sh stlCheck --continue` again: what's left is yours to
    fix. It patches only `errorProne.patchChecks`, so most findings remain.
 1. **Compile findings** (`ErrorProne`, `NullAway`, `javac`): `reference/error-prone.md`
    and `reference/nullaway.md`. Re-run `scripts/outcomes.sh stlLint` until
-   `compileJava` and `compileTestJava` succeed. A `RequireExplicitNullMarking`
+   `compileJava` and `compileTestJava` succeed and, on `LENIENT`, where they
+   succeed anyway, the findings files list no compile finding. A `RequireExplicitNullMarking`
    finding is the exception: its fix is marking the package `@NullMarked`, which
    guardrail 3 forbids here. Leave it, and report it with a pointer to the
    `null-mark-packages` skill.
 2. **SpotBugs** (`stlSec`): `reference/spotbugs.md`.
 3. **Coverage** (`stlCov`): `reference/coverage.md`. Write tests for the
-   classes `findings.sh` lists; with `coverage.newCodeFrom` set, for the
-   changed lines it lists as `newLine`, and for the classes too when the whole
-   project is below `coverage.instructionFloor`.
+   files the `JaCoCo` findings list; with `coverage.newCodeFrom` set, for the
+   changed lines they list, and for the files too when the whole project is
+   below `coverage.instructionFloor`.
 4. **Formatting** (`stlFmtCheck`): `scripts/outcomes.sh stlFmt`, commit alone;
    no commit when it changed nothing.
 
@@ -112,7 +132,9 @@ Every suppression is listed in the report: file, check, reason.
 ## 4. Repeat, then report
 
 Run `scripts/outcomes.sh stlCheck --continue` again after each round, until
-`stlCheck` succeeds or round 5 ends. The report lists:
+`stlCheck` succeeds or round 5 ends. On `LENIENT`, `stlCheck` succeeds while
+compile warnings remain, so there it's done when the findings files list no
+compile finding either. The report lists:
 
 - the rounds: what failed, what was fixed, the commits (SHA and subject)
 - the final outcome of `stlCheck`, from the task outcomes

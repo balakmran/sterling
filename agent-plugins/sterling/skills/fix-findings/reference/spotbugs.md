@@ -1,6 +1,8 @@
 # SpotBugs findings
 
-`findings.sh` prints each as `{"tool":"SpotBugs","check":"<PATTERN>",...}`. The
+The findings file lists each as `{"tool":"SpotBugs","rule":"<PATTERN>",...}`, with
+the `file` and `line` of the bug; a finding whose source wasn't found has
+neither, and its message names the class. The
 pattern's explanation is at `https://spotbugs.readthedocs.io/en/stable/bugDescriptions.html`.
 Sterling's default filter already skips `EI_EXPOSE_REP`, `EI_EXPOSE_REP2` and
 `CT_CONSTRUCTOR_THROW`, which Spring constructor injection and records trigger.

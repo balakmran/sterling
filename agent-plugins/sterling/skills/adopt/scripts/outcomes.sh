@@ -13,7 +13,7 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 allowed() {
   case "$1" in
-    stlFmt | stlFix | stlFmtCheck | stlLint | stlSec | stlCov | stlCheck | stlInfo | --json) return 0 ;;
+    stlFmt | stlFix | stlFmtCheck | stlLint | stlSec | stlSecBaseline | stlCov | stlCheck | stlInfo | --json) return 0 ;;
     compileJava | compileTestJava | test | jacocoTestReport | --continue | -q) return 0 ;;
     -Psterling.profile=lenient | -Psterling.profile=standard | -Psterling.profile=strict) return 0 ;;
     :*:stl* | :*:compileJava | :*:compileTestJava | :*:test | :*:jacocoTestReport)
@@ -43,7 +43,7 @@ log="build/sterling-agent/gradle.log"
 mkdir -p build/sterling-agent
 rm -f "$out"
 set +e
-# The log is for findings.sh, which reads javac's diagnostics from it.
+# The log is for reading what failed beyond the findings file, such as a build script error.
 ./gradlew --init-script "$script_dir/outcomes.init.gradle.kts" "$@" 2>&1 | tee "$log"
 code=${PIPESTATUS[0]}
 set -e
