@@ -1,0 +1,220 @@
+package dev.balakmran.sterling;
+
+import static dev.balakmran.sterling.Fixture.outcome;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.gradle.testkit.runner.BuildResult;
+import org.gradle.testkit.runner.TaskOutcome;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** {@code stlSecBaseline}, which writes SpotBugs' findings to the baseline {@code stlSec} reads. */
+class SecBaselineTest {
+  private static final String BASELINE_TASK = ":stlSecBaseline";
+  private static final String SCAN = ":stlSecBaselineScan";
+  private static final String SPOTBUGS = ":spotbugsMain";
+  private static final String BASELINE = "config/spotbugs/baseline.xml";
+  private static final String BASELINE_SETTING =
+      "sterling { spotbugs { baselineFile = file(\"" + BASELINE + "\") } }\n";
+
+  // Dereferences a value that is always null, on line 6.
+  private static final String BAD =
+      """
+      package app;
+
+      public class Bad {
+        public int length() {
+          String text = null;
+          return text.length();
+        }
+      }
+      """;
+
+  private static final String PLUGINS =
+      """
+      plugins {
+          java
+          id("dev.balakmran.sterling")
+      }
+
+      repositories { mavenCentral() }
+
+      sterling { coverage { enabled = false } }
+      """;
+
+  @TempDir Path dir;
+
+  private Fixture fixture(String sterling) {
+    return new Fixture(dir).file("build.gradle.kts", PLUGINS + sterling);
+  }
+
+  private static String bad(String name) {
+    return BAD.replace("Bad", name);
+  }
+
+  private static long bugs(String baseline) {
+    return baseline.lines().filter(line -> line.strip().startsWith("<BugInstance ")).count();
+  }
+
+  @Test
+  void theBaselineAcceptsTodaysFindingsSoOnlyANewOneFailsAndARefreshFollowsTheCode()
+      throws IOException {
+    Fixture fixture =
+        fixture(BASELINE_SETTING)
+            .file("src/main/java/app/One.java", bad("One"))
+            .file("src/main/java/app/Two.java", bad("Two"));
+
+    BuildResult written = fixture.build("stlSecBaseline");
+
+    assertThat(outcome(written, BASELINE_TASK)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(written.getOutput())
+        .contains("Wrote 2 SpotBugs findings to config/spotbugs/baseline.xml.")
+        .doesNotContain("[SpotBugs:");
+    assertThat(bugs(fixture.read(BASELINE))).isEqualTo(2);
+    // Its scan has no summary, writes none of spotbugsMain's reports and adds nothing to findings.
+    assertThat(dir.resolve("build/reports/spotbugs/main.xml")).doesNotExist();
+    assertThat(FindingsTest.findings(fixture.read("build/sterling/findings.json")))
+        .noneMatch(row -> row.startsWith("SpotBugs "));
+    assertThat(outcome(fixture.build("stlSec"), SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
+
+    fixture.file("src/main/java/app/Three.java", bad("Three"));
+    BuildResult added = fixture.buildAndFail("stlSec");
+
+    assertThat(outcome(added, SPOTBUGS)).isEqualTo(TaskOutcome.FAILED);
+    assertThat(added.getOutput())
+        .contains("src/main/java/app/Three.java:6 [SpotBugs:")
+        .doesNotContain("app/One.java")
+        .doesNotContain("app/Two.java");
+
+    fixture.build("stlSecBaseline");
+    assertThat(bugs(fixture.read(BASELINE))).isEqualTo(3);
+    assertThat(outcome(fixture.build("stlSec"), SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
+
+    Files.delete(dir.resolve("src/main/java/app/One.java"));
+    fixture.build("stlSecBaseline");
+
+    assertThat(bugs(fixture.read(BASELINE))).isEqualTo(2);
+    assertThat(fixture.read(BASELINE)).doesNotContain("app.One").contains("app.Three");
+  }
+
+  @Test
+  void aRefreshWithNothingChangedRewritesTheSameBytes() throws IOException {
+    Fixture fixture =
+        fixture(BASELINE_SETTING)
+            .file("src/main/java/app/One.java", bad("One"))
+            .file("src/main/java/app/Two.java", bad("Two"));
+    fixture.build("stlSecBaseline");
+    byte[] first = Files.readAllBytes(dir.resolve(BASELINE));
+
+    BuildResult second = fixture.build("stlSecBaseline");
+
+    assertThat(outcome(second, BASELINE_TASK)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(Files.readAllBytes(dir.resolve(BASELINE))).isEqualTo(first);
+    String baseline = fixture.read(BASELINE);
+    assertThat(baseline)
+        .startsWith("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<BugCollection>\n")
+        .doesNotContain("\r")
+        .doesNotContain("timestamp")
+        .doesNotContain("<Project")
+        .doesNotContain("<FindBugsSummary")
+        .doesNotContain(dir.toRealPath().toString())
+        .doesNotContain(dir.toString());
+    assertThat(baseline.indexOf("app.One")).isLessThan(baseline.indexOf("app.Two"));
+  }
+
+  @Test
+  void withoutABaselineSettingItFailsBeforeAnythingCompilesNamingTheSetting() {
+    BuildResult result =
+        fixture("").file("src/main/java/app/Bad.java", BAD).buildAndFail("stlSecBaseline");
+
+    assertThat(outcome(result, BASELINE_TASK)).isEqualTo(TaskOutcome.FAILED);
+    assertThat(outcome(result, SCAN)).isNull();
+    assertThat(outcome(result, ":compileJava")).isNull();
+    assertThat(result.getOutput())
+        .contains(
+            "sterling { spotbugs { baselineFile = file(\"config/spotbugs/baseline.xml\") } }");
+    assertThat(dir.resolve("build/sterling/spotbugs-baseline.xml")).doesNotExist();
+  }
+
+  @Test
+  void aBaselineSetOnTheSpotbugsExtensionIsTheOneWritten() {
+    Fixture fixture =
+        fixture("spotbugs { baselineFile = file(\"spotbugs-known.xml\") }\n")
+            .file("src/main/java/app/Bad.java", BAD);
+
+    BuildResult result = fixture.build("stlSecBaseline", "stlSec");
+
+    assertThat(outcome(result, BASELINE_TASK)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(outcome(result, SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(bugs(fixture.read("spotbugs-known.xml"))).isEqualTo(1);
+  }
+
+  @Test
+  void withSpotbugsOffItIsSkipped() {
+    BuildResult result =
+        fixture(BASELINE_SETTING + "sterling { spotbugs { enabled = false } }\n")
+            .file("src/main/java/app/Bad.java", BAD)
+            .build("stlSecBaseline");
+
+    assertThat(outcome(result, BASELINE_TASK)).isEqualTo(TaskOutcome.SKIPPED);
+    assertThat(outcome(result, SCAN)).isNull();
+    assertThat(dir.resolve(BASELINE)).doesNotExist();
+  }
+
+  @Test
+  void stlCheckNeverRunsIt() {
+    Fixture fixture = fixture(BASELINE_SETTING).file("src/main/java/app/Bad.java", BAD);
+    fixture.build("stlSecBaseline");
+
+    BuildResult result = fixture.build("stlCheck");
+
+    assertThat(outcome(result, BASELINE_TASK)).isNull();
+    assertThat(outcome(result, SCAN)).isNull();
+    assertThat(outcome(result, SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
+  }
+
+  @Test
+  void inOneBuildTheNewBaselineIsCheckedAndEachKindOfModuleIsHandled() {
+    Fixture fixture =
+        new Fixture(dir)
+            .file(
+                "settings.gradle.kts",
+                """
+                rootProject.name = "consumer"
+                include("app", "empty", "docs")
+                """)
+            .file("app/build.gradle.kts", PLUGINS + BASELINE_SETTING)
+            .file("app/src/main/java/app/Bad.java", BAD)
+            .file("empty/build.gradle.kts", PLUGINS + BASELINE_SETTING)
+            .file("docs/build.gradle.kts", "plugins { id(\"dev.balakmran.sterling\") }\n");
+
+    BuildResult result = fixture.build("stlSecBaseline", "stlSec");
+
+    assertThat(outcome(result, ":app" + BASELINE_TASK)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(outcome(result, ":app" + SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(bugs(fixture.read("app/" + BASELINE))).isEqualTo(1);
+    assertThat(outcome(result, ":empty" + BASELINE_TASK)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(fixture.read("empty/" + BASELINE))
+        .isEqualTo("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<BugCollection/>\n");
+    assertThat(result.getOutput())
+        .contains(
+            "SpotBugs found nothing: wrote an empty baseline to empty/"
+                + BASELINE
+                + ". spotbugs.baselineFile can go.");
+    assertThat(outcome(result, ":docs" + BASELINE_TASK)).isEqualTo(TaskOutcome.SKIPPED);
+  }
+
+  @Test
+  void theConfigurationCacheIsReused() {
+    Fixture fixture = fixture(BASELINE_SETTING).file("src/main/java/app/Bad.java", BAD);
+    fixture.build("stlSecBaseline");
+
+    BuildResult second = fixture.build("stlSecBaseline");
+
+    assertThat(second.getOutput()).contains("Reusing configuration cache.");
+    assertThat(outcome(second, BASELINE_TASK)).isEqualTo(TaskOutcome.SUCCESS);
+  }
+}

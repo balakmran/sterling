@@ -28,6 +28,10 @@ run `./gradlew build`, and fix or disable what newly fails.
   then tells the modules apart.
 - **`stlInfo --json` has new keys:** `projectDir` and `findings`, in a project that
   applies `java`. `schemaVersion` stays 1.
+- **`stlSecBaseline` writes the SpotBugs baseline** that `spotbugs.baselineFile` names
+  (see [SpotBugs baseline](spotbugs.md#spotbugs-baseline)). A baseline copied from
+  `main.xml` keeps working; run `stlSecBaseline` once to replace it with a file that
+  changes only where a finding does.
 
 ## 0.5.0 to 0.6.0
 

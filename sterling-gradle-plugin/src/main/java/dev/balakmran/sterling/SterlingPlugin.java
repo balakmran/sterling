@@ -2,6 +2,7 @@ package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.internal.ToolchainCheckTask.MIN_JAVA;
 
+import dev.balakmran.sterling.internal.SpotbugsBaselineTask;
 import dev.balakmran.sterling.internal.SterlingInfoTask;
 import dev.balakmran.sterling.internal.ToolchainCheckTask;
 import java.io.File;
@@ -65,6 +66,7 @@ public class SterlingPlugin implements Plugin<Project> {
   static final String FMT_CHECK = "stlFmtCheck";
   static final String LINT = "stlLint";
   static final String SEC = "stlSec";
+  static final String SEC_BASELINE = "stlSecBaseline";
   static final String COV = "stlCov";
   static final String CHECK = "stlCheck";
   static final String INFO = "stlInfo";
@@ -91,6 +93,7 @@ public class SterlingPlugin implements Plugin<Project> {
     SterlingExtension sterling = project.getExtensions().create(EXTENSION, SterlingExtension.class);
     applyConventions(sterling, project.getProviders());
     var stlCheck = registerLifecycleTasks(project.getTasks());
+    registerSecBaseline(project.getTasks(), sterling);
     registerInfoTask(project, sterling);
     UnsupportedModules.warn(project);
     // Sterling owns check: only the gate attaches to it, and only while attachToCheck is on.
@@ -164,6 +167,21 @@ public class SterlingPlugin implements Plugin<Project> {
     var check = lifecycle(tasks, CHECK, "Runs the tests and every enabled Sterling verification.");
     check.configure(task -> task.dependsOn(fmtCheck, lint, sec, cov));
     return check;
+  }
+
+  // Registered without java too, so a bare stlSecBaseline from the root skips such modules.
+  private static void registerSecBaseline(TaskContainer tasks, SterlingExtension sterling) {
+    tasks.register(
+        SEC_BASELINE,
+        SpotbugsBaselineTask.class,
+        task -> {
+          task.setGroup(GROUP);
+          task.setDescription(
+              "Writes every SpotBugs finding to spotbugs.baselineFile. Changes a file.");
+          task.getJavaApplied().convention(false);
+          task.onlyIf("the java plugin is applied", Flags.onlyIf(task.getJavaApplied()));
+          task.onlyIf("SpotBugs is enabled", Flags.onlyIf(sterling.getSpotbugs().getEnabled()));
+        });
   }
 
   private static TaskProvider<Task> lifecycle(

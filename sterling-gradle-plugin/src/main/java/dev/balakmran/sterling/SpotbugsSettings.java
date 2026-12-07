@@ -52,9 +52,9 @@ public abstract class SpotbugsSettings {
    *
    * <p>It's a convention on the SpotBugs extension's {@code baselineFile}, so a project's own
    * {@code spotbugs { baselineFile }} or task setting wins. Only findings missing from the file are
-   * reported, so a codebase can adopt SpotBugs at once and pay its findings down over time. The
-   * file is a SpotBugs XML report; a file that doesn't exist fails {@code spotbugsMain} with
-   * SpotBugs's own message.
+   * reported, so a codebase can adopt SpotBugs at once and pay its findings down over time. {@code
+   * stlSecBaseline} writes it, in SpotBugs's XML report format; a file that doesn't exist fails
+   * {@code spotbugsMain} with SpotBugs's own message.
    *
    * @return the baseline file
    */

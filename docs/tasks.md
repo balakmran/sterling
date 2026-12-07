@@ -11,6 +11,7 @@ All in the `sterling` group:
 | `stlFmtCheck` | Fails if any source isn't formatted. |
 | `stlLint` | Compiles every source set (main, test, and any others such as `integrationTest`) with Error Prone and NullAway. |
 | `stlSec` | Runs SpotBugs on the main classes. |
+| `stlSecBaseline` | Writes every SpotBugs finding to `spotbugs.baselineFile`, the [baseline](spotbugs.md#spotbugs-baseline) `stlSec` reads. Changes a file, so `stlCheck` never runs it. |
 | `stlCov` | Runs the tests and fails if coverage is below the thresholds, of the whole project or, with `coverage.newCodeFrom` set, of the lines changed since a git reference. |
 | `stlCheck` | Runs the tests, `stlFmtCheck`, `stlLint`, `stlSec` and `stlCov`. `check` depends on it unless `attachToCheck` is off. |
 | `stlInfo` | Prints Sterling's resolved settings; `--json` prints them as one line of JSON per project. |

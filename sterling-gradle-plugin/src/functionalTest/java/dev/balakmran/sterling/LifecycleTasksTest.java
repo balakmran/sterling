@@ -32,7 +32,15 @@ class LifecycleTasksTest {
     BuildResult result = fixture("").build("tasks", "--group", "sterling");
 
     String section = result.getOutput().split("Sterling tasks", 2)[1];
-    List.of("stlFmt", "stlFmtCheck", "stlLint", "stlSec", "stlCov", "stlCheck", "stlInfo")
+    List.of(
+            "stlFmt",
+            "stlFmtCheck",
+            "stlLint",
+            "stlSec",
+            "stlSecBaseline",
+            "stlCov",
+            "stlCheck",
+            "stlInfo")
         .forEach(task -> assertThat(section).containsPattern("(?m)^" + task + " - \\S.+$"));
   }
 
