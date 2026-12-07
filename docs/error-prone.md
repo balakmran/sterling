@@ -2,7 +2,8 @@
 
 Error Prone runs inside every Java compilation. Error-level findings fail it
 unless `errorsAsWarnings` is on, as it is in `LENIENT`, where they print as
-warnings and javac's cap of 100 printed warnings is raised to 10,000.
+warnings. On every profile javac's caps of 100 printed warnings and errors are
+raised to 10,000.
 Warnings fail it only with `warningsAsErrors`; the two settings together are
 rejected while Error Prone is on. [Generated code](#generated-code) under
 `build/generate*` is skipped entirely, and warnings in code annotated

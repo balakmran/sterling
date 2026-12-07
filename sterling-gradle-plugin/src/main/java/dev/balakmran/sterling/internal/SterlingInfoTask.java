@@ -82,6 +82,25 @@ public abstract class SterlingInfoTask extends DefaultTask {
   public abstract Property<String> getProjectPath();
 
   /**
+   * The project's directory relative to the root project's, with {@code /} separators, or {@code .}
+   * for the root. Set once {@code java} is applied.
+   *
+   * @return the directory
+   */
+  @Input
+  @Optional
+  public abstract Property<String> getProjectDirectory();
+
+  /**
+   * The findings file relative to the project directory. Set once {@code java} is applied.
+   *
+   * @return the file's path
+   */
+  @Input
+  @Optional
+  public abstract Property<String> getFindingsFile();
+
+  /**
    * The {@code sterling.profile} Gradle property as given, if set.
    *
    * @return the raw property value
@@ -583,6 +602,12 @@ public abstract class SterlingInfoTask extends DefaultTask {
     root.put("daemonJvm", Integer.parseInt(daemonJvm));
     root.put("javaToolchain", toolchainJson());
     root.put("unsupportedPlugins", getUnsupportedPlugins().get());
+    if (getProjectDirectory().isPresent()) {
+      root.put("projectDir", getProjectDirectory().get());
+    }
+    if (getFindingsFile().isPresent()) {
+      root.put("findings", getFindingsFile().get());
+    }
 
     Map<String, Object> format = new LinkedHashMap<>();
     format.put("enabled", getFormatEnabled().get());

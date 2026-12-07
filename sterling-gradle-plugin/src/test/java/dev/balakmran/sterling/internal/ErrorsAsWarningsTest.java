@@ -9,7 +9,7 @@ import org.gradle.api.provider.Provider;
 import org.gradle.testfixtures.ProjectBuilder;
 import org.junit.jupiter.api.Test;
 
-/** The javac warning cap and the conflict check for errorsAsWarnings. */
+/** The conflict check for errorsAsWarnings, and javac's caps. */
 class ErrorsAsWarningsTest {
   private static Provider<Boolean> of(boolean value) {
     return ProjectBuilder.builder().build().getProviders().provider(() -> value);
@@ -20,9 +20,18 @@ class ErrorsAsWarningsTest {
   }
 
   @Test
-  void raisesTheWarningCapWhileOnWithErrorProne() {
-    assertThat(provider(true, false, true).asArguments())
-        .containsExactly("-Xmaxwarns", String.valueOf(ErrorsAsWarnings.MAX_WARNINGS));
+  void addsNoArgumentWhileOn() {
+    assertThat(provider(true, false, true).asArguments()).isEqualTo(List.of());
+  }
+
+  @Test
+  void javacCapsAreRaisedForWarningsAndErrors() {
+    assertThat(new DiagnosticCaps().asArguments())
+        .containsExactly(
+            "-Xmaxwarns",
+            String.valueOf(DiagnosticCaps.MAX),
+            "-Xmaxerrs",
+            String.valueOf(DiagnosticCaps.MAX));
   }
 
   @Test

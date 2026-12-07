@@ -75,8 +75,9 @@ plugin it leaves out `aot` and `aotTest`, which compile code that `processAot` g
 Error Prone skips: an aggregate that lists their compile tasks runs `processAot` and
 `processTestAot`. `stlFmt` leaves them out of Spotless's `target` for the same reason.
 
-`LENIENT` also sets NullAway to a warning (an explicit `ERROR` overrides `allErrorsAsWarnings`)
-and passes `-Xmaxwarns 10000`, since javac stops printing after 100 warnings.
+`LENIENT` also sets NullAway to a warning (an explicit `ERROR` overrides `allErrorsAsWarnings`).
+Every profile passes `-Xmaxwarns 10000 -Xmaxerrs 10000`, since javac stops printing after 100
+of each.
 
 ## SpotBugs
 
