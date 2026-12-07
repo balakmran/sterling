@@ -12,6 +12,8 @@ javaToolchain
 javaToolchain.active
 javaToolchain.version
 unsupportedPlugins
+projectDir
+findings
 format
 format.enabled
 format.style

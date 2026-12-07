@@ -332,6 +332,8 @@ class SterlingInfoTaskTest {
     task.getSpotbugsReports().put("xml", "build/reports/spotbugs/main.xml");
     task.getSpotbugsReports().put("sarif", "build/reports/spotbugs/main.sarif");
     task.getCoverageReports().put("xml", "build/reports/jacoco/test/jacocoTestReport.xml");
+    task.getProjectDirectory().set(".");
+    task.getFindingsFile().set("build/sterling/findings.json");
 
     List<String> keys = new ArrayList<>();
     collectKeys("", task.jsonModel("25"), keys);

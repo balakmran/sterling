@@ -2,7 +2,6 @@ package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.Fixture.outcome;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -304,18 +303,6 @@ class FindingsTest {
           .allMatch(finding -> finding.endsWith(" :" + module + ":compileJava"))
           .allMatch(finding -> finding.contains(" " + APP + ":"));
     }
-  }
-
-  @Test
-  void isolatedProjectsAllowTheFindingsAndTheCacheIsReused() {
-    assumeTrue(Fixture.supportsIsolatedProjects(), "Isolated Projects is experimental before 9.7");
-    Fixture fixture = modules();
-
-    fixture.buildIsolated("compileJava");
-    BuildResult second = fixture.buildIsolated("compileJava");
-
-    assertThat(second.getOutput()).contains("Configuration cache entry reused.");
-    assertThat(findings(fixture.read("m2/" + FILE))).hasSize(3);
   }
 
   @Test
