@@ -38,6 +38,8 @@ on a javac warning now also lists Error Prone's and NullAway's findings.
   `schemaVersion` stays 1 (see [The findings file](tools.md#the-findings-file)).
 - **With `--continue`, `stlFindings` also runs in a module whose compile was
   skipped** because another module failed, so its file says which entries are stale.
+  A compile that has never run is named in the new `notCompiled` key, so an empty
+  file doesn't read as a clean module.
 - **`stlSecBaseline` writes no file in a module without classes,** where
   `spotbugsMain` has nothing to analyse, and says to run it again once the
   module has some. A module with classes and no findings still gets an empty

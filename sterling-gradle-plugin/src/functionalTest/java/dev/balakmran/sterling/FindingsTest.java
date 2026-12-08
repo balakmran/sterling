@@ -690,6 +690,31 @@ class FindingsTest {
     assertThat(fixture.read("m2/" + FILE)).isEqualTo(fresh);
   }
 
+  @Test
+  void aModuleWhoseCompileNeverRanSaysSoRatherThanLookingClean() {
+    Fixture fixture = modules();
+    fixture.file("m1/build.gradle.kts", script(""));
+    fixture.file(
+        "m2/build.gradle.kts", script("dependencies { implementation(project(\":m1\")) }\n"));
+
+    // m1's errors fail it in the first build, so m2's compile has never run.
+    BuildResult result = fixture.buildAndFail(":m2:compileJava", "--continue");
+
+    assertThat(outcome(result, ":m2:compileJava")).isNull();
+    assertThat(fixture.read("m2/" + FILE))
+        .contains("\"notCompiled\":[\":m2:compileJava\"],\"findings\":[]");
+    assertThat(fixture.read("m1/" + FILE)).contains("\"notCompiled\":[]");
+
+    for (String module : List.of("m1", "m2")) {
+      fixture.file(module + "/" + APP, ONLY_REMOVAL);
+    }
+    fixture.build(":m2:compileJava");
+
+    assertThat(fixture.read("m2/" + FILE)).contains("\"notCompiled\":[]");
+    assertThat(findings(fixture.read("m2/" + FILE)))
+        .containsExactly("javac removal warning " + APP + ":5 :m2:compileJava");
+  }
+
   private Fixture modules() {
     Fixture fixture =
         new Fixture(dir)

@@ -12,10 +12,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.stream.Stream;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.RegularFileProperty;
+import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.InputFiles;
@@ -36,6 +39,10 @@ import org.gradle.work.DisableCachingByDefault;
  * a compile's are marked {@code stale} when it ran under other severity settings, as after a change
  * of profile: {@code warningsAsErrors} for every finding, {@code errorsAsWarnings} for Error
  * Prone's and NullAway's, since it doesn't change javac's own. Identical findings are written once.
+ *
+ * <p>A source set's compile that has sources but has never run, as when another module's failure
+ * skipped it in the first build, is listed in {@code notCompiled}: its findings aren't known, which
+ * an empty list alone wouldn't say.
  */
 @DisableCachingByDefault(because = "Merging a few small files is faster than the cache")
 public abstract class FindingsTask extends DefaultTask {
@@ -87,6 +94,17 @@ public abstract class FindingsTask extends DefaultTask {
   @InputFiles
   @PathSensitive(PathSensitivity.RELATIVE)
   public abstract ConfigurableFileCollection getCompileFindings();
+
+  /**
+   * Each source set's compile task, by name, with its Java source directories.
+   *
+   * <p>Internal: read only for a compile with no state under {@link #getCompileFindings()}, which
+   * the task's inputs already track, to tell whether it has sources at all.
+   *
+   * @return the source directories by compile task name
+   */
+  @Internal
+  public abstract MapProperty<String, List<File>> getCompileSources();
 
   /**
    * Whether Error Prone runs: while it's off, the file holds none of its findings, nor NullAway's,
@@ -244,15 +262,44 @@ public abstract class FindingsTask extends DefaultTask {
             || (finding.tool().equals("NullAway") && !nullAway));
     // javac prints some diagnostics more than once, such as a [removal] in an annotated class.
     List<FileFinding> unique = findings.stream().distinct().sorted(FileFinding.ORDER).toList();
-    write(getOutput().get().getAsFile().toPath(), unique, stale);
+    write(getOutput().get().getAsFile().toPath(), unique, stale, notCompiled());
   }
 
-  private void write(Path file, List<FileFinding> findings, Set<FileFinding> stale) {
+  // Compile tasks with sources and no state: they never ran, so their findings aren't known.
+  private List<String> notCompiled() {
+    String project = getProjectPath().get();
+    List<String> tasks = new ArrayList<>();
+    new TreeMap<>(getCompileSources().get())
+        .forEach((name, directories) -> {
+          boolean ran =
+              getCompileFindings().getFiles().stream()
+                  .anyMatch(directory -> new File(directory, name).isDirectory());
+          if (!ran && directories.stream().anyMatch(FindingsTask::hasJava)) {
+            tasks.add((project.equals(":") ? "" : project) + ":" + name);
+          }
+        });
+    return tasks;
+  }
+
+  private static boolean hasJava(File directory) {
+    if (!directory.isDirectory()) {
+      return false;
+    }
+    try (Stream<Path> files = Files.walk(directory.toPath())) {
+      return files.anyMatch(file -> file.toString().endsWith(".java") && Files.isRegularFile(file));
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+
+  private void write(
+      Path file, List<FileFinding> findings, Set<FileFinding> stale, List<String> notCompiled) {
     Map<String, Object> header = new LinkedHashMap<>();
     header.put("schemaVersion", SCHEMA_VERSION);
     header.put("sterling", getSterlingVersion().get());
     header.put("project", getProjectPath().get());
     header.put("profile", getProfile().get());
+    header.put("notCompiled", notCompiled);
     String json = Json.write(header);
     // One finding per line, so a reader that cuts long lines still sees each one.
     StringBuilder text = new StringBuilder(json.substring(0, json.length() - 1));

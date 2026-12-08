@@ -9,6 +9,7 @@ import dev.balakmran.sterling.internal.FindingsTask;
 import dev.balakmran.sterling.internal.SterlingInfoTask;
 import java.io.File;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.gradle.api.Project;
 import org.gradle.api.file.Directory;
 import org.gradle.api.file.RegularFile;
@@ -88,6 +89,17 @@ final class Findings {
               // A plain file collection: the compile tasks write there, and stlFindings must not
               // run them. It runs after them instead.
               task.getCompileFindings().from(project.files(compileFindings));
+              task.getCompileSources()
+                  .set(
+                      project
+                          .getProviders()
+                          .provider(() ->
+                              sourceSets.stream()
+                                  .collect(
+                                      Collectors.toMap(
+                                          SourceSet::getCompileJavaTaskName,
+                                          sourceSet ->
+                                              List.copyOf(sourceSet.getJava().getSrcDirs())))));
               task.getOutput().set(layout.getBuildDirectory().file(FILE));
               task.getErrorProneEnabled().set(sterling.getErrorProne().getEnabled());
               task.getNullAwayActive().set(NullAway.active(sterling));
