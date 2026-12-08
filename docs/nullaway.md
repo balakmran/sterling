@@ -139,3 +139,45 @@ null elements, `Object @Nullable []` a null array, and both together allow
 both. NullAway checks array elements only in JSpecify mode. For a nested or
 qualified type, the annotation goes after the last dot:
 `Cache.@Nullable ValueWrapper`.
+
+## Test code
+
+NullAway checks every source set's compilation, tests included. A test class in
+a package that main marks `@NullMarked` is `@NullMarked` too, because the
+package's annotation comes from main's `package-info.java`. What NullAway
+reports there is mostly one of these:
+
+| Case | Fix |
+|---|---|
+| A test passes `null` on purpose, to check what the code does with it | `@SuppressWarnings("NullAway") // Test passes null on purpose` on the test method |
+| A field set reflectively, such as by `JacksonTester.initFields(this, ...)` | `@SuppressWarnings("NullAway.Init")` on the field or class |
+| A field injected through an annotation NullAway doesn't know, such as Spring's `@Value` | List the annotation in `NullAway:ExcludedFieldAnnotations` on `compileTestJava` (below) |
+| A lookup the test knows succeeds, such as `body.get("id")` | `Objects.requireNonNull(body.get("id"))`, which also fails the test clearly if it doesn't |
+| A whole test class not worth annotating yet | `@NullUnmarked` on the class |
+
+AssertJ's and JUnit's assertions already count as null checks
+(`HandleTestAssertionLibraries`). NullAway already skips fields that Mockito,
+Spring and JUnit inject, such as `@Mock`, `@Autowired`, `@MockitoBean` and
+`@TempDir` ones, and fields a `@BeforeEach` method sets. To skip another
+annotation's fields on tests only, add it to NullAway's list:
+
+```kotlin
+import net.ltgt.gradle.errorprone.errorprone
+
+tasks.named<JavaCompile>("compileTestJava") {
+    options.errorprone.option(
+        "NullAway:ExcludedFieldAnnotations",
+        "org.springframework.beans.factory.annotation.Value",
+    )
+}
+```
+
+## Lombok
+
+Lombok's generated code is left out: NullAway skips classes marked
+`@lombok.Generated`. A builder class you write yourself, such as a
+`public static class Builder {}` declared for its Javadoc, isn't marked, so
+NullAway checks the fields Lombok adds to it and reports "initializer method
+does not guarantee @NonNull fields" on the `@Builder` annotation. Put
+`@NullUnmarked` on that class. [Coverage](coverage.md#lombok) has the rest of
+Sterling's Lombok setup.

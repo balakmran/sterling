@@ -123,6 +123,58 @@ class LombokTest {
     assertThat(outcome(result, ":jacocoTestCoverageVerification")).isEqualTo(TaskOutcome.FAILED);
   }
 
+  // A builder class written by hand, for its Javadoc, which Lombok fills in; named in full, as
+  // the nested Builder would shadow an import.
+  private static final String HAND_WRITTEN_BUILDER =
+      """
+      package app;
+
+      import java.util.List;
+      import lombok.Singular;
+      %s
+      public class Shipment {
+        private final String id;
+        private final List<String> items;
+
+        @lombok.Builder(builderClassName = "Builder")
+        Shipment(String id, @Singular List<String> items) {
+          this.id = id;
+          this.items = items;
+        }
+
+        public String id() {
+          return id;
+        }
+
+        public List<String> items() {
+          return items;
+        }
+
+        /** Builds a shipment. */
+        %spublic static class Builder {}
+      }
+      """;
+
+  @Test
+  void aHandWrittenBuilderClassFailsNullAwayUntilItIsNullUnmarked() {
+    Fixture fixture =
+        lombokProject()
+            .file("src/main/java/app/Shipment.java", HAND_WRITTEN_BUILDER.formatted("", ""));
+
+    BuildResult failed = fixture.buildAndFail("stlLint");
+
+    assertThat(outcome(failed, ":compileJava")).isEqualTo(TaskOutcome.FAILED);
+    assertThat(failed.getOutput()).contains("initializer method does not guarantee @NonNull field");
+
+    fixture.file(
+        "src/main/java/app/Shipment.java",
+        HAND_WRITTEN_BUILDER.formatted(
+            "import org.jspecify.annotations.NullUnmarked;\n", "@NullUnmarked\n  "));
+    BuildResult passed = fixture.build("stlLint");
+
+    assertThat(outcome(passed, ":compileJava")).isEqualTo(TaskOutcome.SUCCESS);
+  }
+
   @Test
   void aNonNullParameterCompiles() {
     BuildResult result = nonNullParameter().build("stlLint");

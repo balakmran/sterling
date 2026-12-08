@@ -96,7 +96,9 @@ lombok.addLombokGeneratedAnnotation = true
 ```
 
 NullAway's Lombok support is best effort: `@Builder`, `@Data`, `@Value` and
-`@Builder.Default` on a `@Nullable` field work in `@NullMarked` code.
+`@Builder.Default` on a `@Nullable` field work in `@NullMarked` code. A builder
+class you write yourself for `@Builder` to fill in needs `@NullUnmarked`; see
+[Null checking](nullaway.md#lombok).
 
 ## New-code coverage
 

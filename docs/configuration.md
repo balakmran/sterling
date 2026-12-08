@@ -310,7 +310,10 @@ spotless {
 // NullAway: an option Sterling doesn't set, for fields a framework initialises.
 tasks.withType<JavaCompile>().configureEach {
     options.errorprone {
-        option("NullAway:ExcludedFieldAnnotations", "org.mockito.Mock")
+        option(
+            "NullAway:ExcludedFieldAnnotations",
+            "org.springframework.beans.factory.annotation.Value",
+        )
     }
 }
 
