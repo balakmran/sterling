@@ -225,6 +225,28 @@ prints English. Sterling recognises all four, so the file, and
 javac stops printing after 100 errors and 100 warnings; Sterling raises both
 caps to 10,000, so the console and the file list them all.
 
+### Every module's file
+
+In a multi-module build each module writes its own file. `stlInfo --json`
+prints one line per module, so this lists every file, relative to the root:
+
+```bash
+./gradlew -q stlInfo --json | jq -r 'select(.findings) | "\(.projectDir)/\(.findings)"'
+```
+
+A module without the `java` plugin has no `projectDir` or `findings` key, and
+no file.
+
+Each output names a source file from its own base, so join a path to the right
+directory before opening it:
+
+| Output | Paths are |
+|---|---|
+| javac's diagnostics: Error Prone, NullAway and javac | Absolute |
+| The console's SpotBugs and coverage lines | Relative to the root project |
+| `file` in the findings file | Relative to the module, `projectDir` in `stlInfo --json` |
+| The report paths in `stlInfo --json` | Relative to the module |
+
 ## Suppressing one finding
 
 Fix the code when you can. When a finding is wrong, or right but not worth

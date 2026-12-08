@@ -7,7 +7,13 @@ Each step is one pull request, and `main` stays green throughout:
 1. **Apply Sterling on `LENIENT`.** `sterling.profile=lenient` in
    `gradle.properties`. The tools run on demand, but `check` doesn't run the
    gate, and Error Prone's and NullAway's errors are reported as warnings, so
-   nothing new fails `build`.
+   nothing new fails `build`. Take inventory there with
+   `./gradlew stlLint --continue`: every module compiles, and each module's
+   [findings file](tools.md#the-findings-file) lists what Error Prone and
+   NullAway report.
+   On `STANDARD`, a compile error in one module skips every module that
+   depends on it, even with `--continue`, so their findings stay hidden until
+   it's fixed.
 2. **Reformat, or choose not to.** See [below](#reformatting-and-first-findings).
 3. **Clear Error Prone's findings.** Fix them, or disable a check by name
    while you work through it.
@@ -120,6 +126,28 @@ dependencies {
 }
 ```
 
+To keep the version in the root's version catalog, `build-logic` imports it,
+since an included build doesn't see the catalog of the build that includes it:
+
+```kotlin
+// build-logic/settings.gradle.kts
+dependencyResolutionManagement {
+    versionCatalogs { create("libs") { from(files("../gradle/libs.versions.toml")) } }
+}
+```
+
+```toml
+# gradle/libs.versions.toml
+[versions]
+sterling = "<version>"
+
+[libraries]
+sterling-gradle-plugin = { module = "dev.balakmran.sterling:sterling-gradle-plugin", version.ref = "sterling" }
+```
+
+`build-logic/build.gradle.kts` then has
+`implementation(libs.sterling.gradle.plugin)`.
+
 ```kotlin
 // build-logic/src/main/kotlin/java-conventions.gradle.kts
 plugins {
@@ -145,6 +173,33 @@ plugins { id("java-conventions") }
 
 sterling { coverage { instruction = 60 } }
 ```
+
+A module that adopts later than the others sets its own profile in its build
+script:
+
+```kotlin
+// legacy/build.gradle.kts
+import dev.balakmran.sterling.Profile
+
+plugins { id("java-conventions") }
+
+sterling { profile = Profile.LENIENT }
+```
+
+`sterling.profile` in a module's own `gradle.properties` has no effect: Gradle
+reads that property from the root's `gradle.properties`, `-P` and the Gradle
+user home only. A `profile` set in the script also wins over
+`-Psterling.profile=strict`, so a CI run on `STRICT` leaves that module
+`LENIENT`.
+
+For a SpotBugs [baseline](spotbugs.md#spotbugs-baseline), set
+`spotbugs.baselineFile` once in the convention plugin and run
+`./gradlew stlSecBaseline` from the root. `file(...)` there resolves in each
+module, so each gets its own `config/spotbugs/baseline.xml`: the findings in a
+module that has some, an empty one in a module that has none, which
+`spotbugsMain` needs while the setting names it, and none in a module without
+classes. Commit them all, and run `stlSecBaseline` in a module again when it
+gets its first classes.
 
 `./gradlew stlCheck` at the root runs every module's gate, and
 `./gradlew stlInfo` prints each module's settings. Coverage is measured and

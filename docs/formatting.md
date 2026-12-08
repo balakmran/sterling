@@ -26,4 +26,7 @@ it then fail `stlFmtCheck` until `stlFmt` runs.
 
 `format.style = FormatSettings.Style.AOSP` runs the same google-java-format
 with 4-space indentation instead of 2, for a codebase that already indents
-by 4 (see [Reformatting](adopting.md#reformatting-and-first-findings)).
+by 4 (see [Reformatting](adopting.md#reformatting-and-first-findings)). It
+saves nothing on code indented with tabs: google-java-format indents with
+spaces in both styles, so every indented line changes. Format only what
+changes there, with `format.ratchetFrom`.
