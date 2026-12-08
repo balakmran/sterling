@@ -46,6 +46,17 @@ class SterlingInfoTaskTest {
   }
 
   @Test
+  void aToolchainBelow21SaysTheCheckWillFail() {
+    SterlingInfoTask task = task();
+    task.getJavaToolchain().set("17");
+
+    assertThat(task.render("25"))
+        .contains("Java toolchain:       17 (below 21: stlToolchainCheck fails the build)\n");
+    assertThat(task.jsonModel("25"))
+        .containsEntry("javaToolchain", Map.of("active", true, "version", 17));
+  }
+
+  @Test
   void withoutAnUnsupportedPluginThereIsNoLineAndTheJsonListIsEmpty() {
     assertThat(render()).doesNotContain("Not supported");
     assertThat(task().jsonModel("25")).containsEntry("unsupportedPlugins", List.of());
