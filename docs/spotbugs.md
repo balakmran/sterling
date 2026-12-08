@@ -51,7 +51,12 @@ know:
   settings but without the baseline, and writes every finding to it: the known
   ones still there, and the new ones, which it accepts. Findings fixed since
   drop out. Run it again after fixing findings, or to accept new ones on
-  purpose. It logs how many it wrote; with none, the setting can go.
+  purpose. It logs how many it wrote. With none it writes an empty baseline,
+  because `spotbugsMain` fails on a `baselineFile` that doesn't exist; that
+  failure is what catches a mistyped path. In a module with no main classes
+  it writes nothing, since `spotbugsMain` has nothing to analyse and doesn't
+  read the file. Once that module has classes, `spotbugsMain` fails on the
+  missing file until you run `stlSecBaseline` there.
 - The file is sorted and holds no timestamps or absolute paths, so a refresh
   changes it only where a finding changed or moved. It's SpotBugs' XML report
   format, kept to the findings.
@@ -63,6 +68,11 @@ know:
   naming the setting. Each module has its own baseline: from the root, a bare
   `./gradlew stlSecBaseline` fails in every module without one, so run
   `./gradlew :<module>:stlSecBaseline` for the modules that need one.
+- In a multi-module build, set it once in the convention plugin (see
+  [Adopting Sterling](adopting.md)) and run `./gradlew stlSecBaseline` from the
+  root: each module gets `config/spotbugs/baseline.xml` in its own directory,
+  empty in a module with classes and no findings, and none in a module
+  without classes.
 - Findings are matched by what they are (the pattern, the class, the method
   and its signature, the field), not by line number, so edits above a known
   finding don't bring it back. Renaming or moving the class, method or field,

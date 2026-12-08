@@ -102,20 +102,31 @@ public abstract class SpotbugsBaselineTask extends DefaultTask {
   @TaskAction
   public void write() {
     File baseline = requireBaseline(getBaselineFile());
+    String shown = SourcePaths.relative(getRootDirectory().get().getAsFile().toPath(), baseline);
+    // spotbugsMain is NO-SOURCE without classes and never reads the file, so none is needed.
+    if (getClassDirectories().getAsFileTree().isEmpty()) {
+      getLogger()
+          .lifecycle(
+              "No classes for SpotBugs to analyse: "
+                  + shown
+                  + (baseline.isFile()
+                      ? " was left as it is."
+                      : " wasn't written. Run stlSecBaseline here again once it has classes."));
+      return;
+    }
     File raw = getRawReport().get().getAsFile();
-    boolean analysed = !getClassDirectories().getAsFileTree().isEmpty() && raw.isFile();
     List<Element> bugs =
-        analysed
+        raw.isFile()
             ? Xml.children(Xml.parseReport(raw, "SpotBugs").getDocumentElement(), "BugInstance")
             : List.of();
     write(baseline.toPath(), render(bugs));
-    String shown = SourcePaths.relative(getRootDirectory().get().getAsFile().toPath(), baseline);
     if (bugs.isEmpty()) {
+      // The file stays: spotbugsMain fails on a baselineFile that doesn't exist.
       getLogger()
           .lifecycle(
               "SpotBugs found nothing: wrote an empty baseline to "
                   + shown
-                  + ". spotbugs.baselineFile can go.");
+                  + ", which spotbugsMain needs while spotbugs.baselineFile names it.");
     } else {
       getLogger()
           .lifecycle(
