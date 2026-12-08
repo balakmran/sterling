@@ -43,11 +43,17 @@ public abstract class ErrorProneSettings {
   public abstract Property<Boolean> getEnabled();
 
   /**
-   * Whether compiler warnings fail the build, by passing {@code -Werror} to javac.
+   * Whether compiler warnings fail the build.
    *
    * <p>Defaults to true for {@link Profile#STRICT} and false otherwise. This covers all javac
    * warnings, including javac's own such as {@code [removal]}, not only Error Prone's, and applies
    * even while Error Prone is off.
+   *
+   * <p>Each source set's compilation fails after it finished, so Error Prone and NullAway report
+   * all their findings beside javac's warnings: with {@code -Werror}, Error Prone would skip its
+   * analysis at javac's first warning. A warning in the sources or in what annotation processors
+   * generate fails it; one javac prints without a source file, such as an {@code [options]} one,
+   * doesn't. Any other {@code JavaCompile} task gets {@code -Werror}.
    *
    * @return the warnings-as-errors property
    */
@@ -64,8 +70,8 @@ public abstract class ErrorProneSettings {
    * so the findings aren't hidden.
    *
    * <p>Setting it together with {@link #getWarningsAsErrors()} while Error Prone is on fails
-   * compilation with a message naming both: {@code -Werror} would turn the demoted errors back into
-   * failures. With Error Prone off it does nothing, so {@code LENIENT} with {@code
+   * compilation with a message naming both: warnings as errors would turn the demoted errors back
+   * into failures. With Error Prone off it does nothing, so {@code LENIENT} with {@code
    * warningsAsErrors} is allowed then.
    *
    * <p>Sterling passes {@code -XepAllErrorsAsWarnings} for Error Prone's own severities, and a

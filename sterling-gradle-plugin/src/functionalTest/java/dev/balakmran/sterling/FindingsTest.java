@@ -177,6 +177,20 @@ class FindingsTest {
   }
 
   @Test
+  void warningsAsErrorsStillReportsErrorProneAndNullAwayBesideAJavacWarning() {
+    Fixture fixture = fixture("sterling { errorProne { warningsAsErrors = true } }\n");
+    BuildResult result = fixture.buildAndFail("compileJava");
+
+    assertThat(outcome(result, COMPILE)).isEqualTo(TaskOutcome.FAILED);
+    assertThat(result.getOutput()).contains("[NullAway]", "[DeadException]", "[removal]");
+    assertThat(findings(fixture))
+        .containsExactlyInAnyOrder(
+            "NullAway NullAway error " + APP + ":11 :compileJava",
+            "ErrorProne DeadException error " + APP + ":15 :compileJava",
+            "javac removal error " + APP + ":19 :compileJava");
+  }
+
+  @Test
   void anIncrementalCompileKeepsTheFindingsOfFilesItDidNotRecompile() {
     Fixture fixture = fixture(LENIENT);
     fixture.build("compileJava");

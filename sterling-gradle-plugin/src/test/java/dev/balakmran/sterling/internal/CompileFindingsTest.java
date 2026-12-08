@@ -6,7 +6,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Reading javac's lines, class files and the kept findings. */
@@ -24,6 +27,22 @@ class CompileFindingsTest {
     assertThat(diagnostic.error()).isTrue();
     assertThat(diagnostic.key()).isEqualTo("NullAway");
     assertThat(diagnostic.message()).isEqualTo("deref of x");
+  }
+
+  @Test
+  void javacsGermanJapaneseAndChineseWordsAreRecognised() {
+    assertThat(error("/a/A.java:1: Warnung: [removal] veraltet")).isFalse();
+    assertThat(error("/a/A.java:1: Fehler: Symbol nicht gefunden")).isTrue();
+    assertThat(error("/a/A.java:1: \u8b66\u544a: [removal] x")).isFalse();
+    assertThat(error("/a/A.java:1: \u30a8\u30e9\u30fc: x")).isTrue();
+    assertThat(error("/a/A.java:1: \u9519\u8bef: x")).isTrue();
+    assertThat(
+            JavacDiagnostic.parse("/a/A.java:1: Warnung: [removal] veraltet").orElseThrow().key())
+        .isEqualTo("removal");
+  }
+
+  private static boolean error(String line) {
+    return JavacDiagnostic.parse(line).orElseThrow().error();
   }
 
   @Test
@@ -67,6 +86,34 @@ class CompileFindingsTest {
     assertThat(ClassFiles.sourcePath(bytes))
         .contains("dev/balakmran/sterling/internal/CompileFindingsTest.java");
     assertThat(ClassFiles.sourcePath(new byte[] {1, 2, 3})).isEmpty();
+  }
+
+  @Test
+  @DisabledOnOs(value = OS.WINDOWS, disabledReason = "A symbolic link needs a privilege there")
+  void processorOutputPrintedThroughALinkIsFoundOnceItExistsAndKeptRelative() throws IOException {
+    Path module = Files.createDirectories(dir.resolve("module"));
+    Path linked = Files.createSymbolicLink(dir.resolve("linked"), module);
+    Path out = Files.createFile(dir.resolve("diagnostics.tsv"));
+    var listener =
+        new CompileFindings.Listener(
+            Set.of(), linked.resolve("build/generated"), linked, out, true, ":compileJava");
+
+    // Another task's line, before the processor made its directory.
+    listener.onOutput(module.resolve("other/B.java") + ":1: warning: [removal] b\n");
+    Path generated = Files.createDirectories(module.resolve("build/generated/app"));
+    Files.writeString(generated.resolve("Gen.java"), "class Gen {}");
+    listener.onOutput(generated.resolve("Gen.java") + ":3: warning: [removal] gone\n");
+
+    assertThat(FileFinding.read(out))
+        .containsExactly(
+            new FileFinding(
+                "javac",
+                "removal",
+                "error",
+                "build/generated/app/Gen.java",
+                3,
+                "gone",
+                ":compileJava"));
   }
 
   private static final FileFinding KEPT =

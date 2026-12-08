@@ -139,7 +139,9 @@ final class ErrorProne {
           compile
               .getOptions()
               .getCompilerArgumentProviders()
-              .add(new WarningsAsErrors(settings.getWarningsAsErrors()));
+              .add(
+                  new WarningsAsErrors(
+                      settings.getWarningsAsErrors(), Findings.captures(sourceSets, compile)));
           compile
               .getOptions()
               .getCompilerArgumentProviders()

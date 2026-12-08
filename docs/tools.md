@@ -183,9 +183,10 @@ console. `stlInfo --json` names it in its `findings` key.
   the console doesn't print. Coverage that couldn't be measured,
   because no test ran, the report is missing or git can't find
   `coverage.newCodeFrom`, is a `JaCoCo` finding with no rule, file or line.
-- Generated code under `build/generate*` adds its compile errors, not its
-  warnings. A tool that's off adds nothing, even when its old report is still
-  in `build/`.
+- Generated code, under `build/generate*` or written by an annotation
+  processor, adds its compile errors, and its warnings only while
+  `warningsAsErrors` makes them errors. A tool that's off adds nothing, even
+  when its old report is still in `build/`.
 - Findings are sorted by file, line, tool, rule and message, one per line, so
   two runs that find the same things write the same file. A run that finds
   nothing writes `"findings":[]`.
@@ -205,9 +206,10 @@ a successful compile reports.
 `stlFix`'s compile records nothing, since it patches the code and hides
 warnings.
 
-Sterling reads javac's English output, so run Gradle with an English locale,
-such as `LANG=en_US.UTF-8`, for the file. A compiler in another locale prints
-its own words for `error` and `warning`, which Sterling doesn't recognise.
+javac prints `error` and `warning` in the JVM's language, and has German,
+Japanese and Simplified Chinese words besides English ones; any other locale
+prints English. Sterling recognises all four, so the file, and
+`warningsAsErrors`, work in each. The messages stay in javac's language.
 
 javac stops printing after 100 errors and 100 warnings; Sterling raises both
 caps to 10,000, so the console and the file list them all.

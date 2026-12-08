@@ -56,7 +56,7 @@ tasks.withType<JavaCompile>().configureEach {
         // option("NullAway:JSpecifyMode", "true")   // STRICT
         // allErrorsAsWarnings = true                // LENIENT
     }
-    // options.compilerArgs.add("-Werror")           // STRICT
+    // options.compilerArgs.add("-Werror")           // STRICT; hides Error Prone's findings
 }
 
 // nullAway.requireExplicitNullMarking, once every main package is marked.

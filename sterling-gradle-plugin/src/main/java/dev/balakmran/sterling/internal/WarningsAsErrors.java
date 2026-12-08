@@ -6,21 +6,31 @@ import org.gradle.api.tasks.Input;
 import org.gradle.process.CommandLineArgumentProvider;
 
 /**
- * Adds {@code -Werror} to javac while {@code sterling.errorProne.warningsAsErrors} is on.
+ * Makes javac's warnings fail a compilation while {@code sterling.errorProne.warningsAsErrors} is
+ * on.
  *
- * <p>An argument provider rather than a plain compiler argument, so the flag is a task input:
+ * <p>A compilation whose findings Sterling captures, one per source set, gets no {@code -Werror}:
+ * javac would count the first warning as an error, and Error Prone skips its analysis once javac
+ * has an error, so none of Error Prone's or NullAway's findings would be reported. {@link
+ * CompileFindings.Finish} fails it instead, once compilation finished. Any other compilation gets
+ * {@code -Werror}.
+ *
+ * <p>An argument provider rather than a plain compiler argument, so the setting is a task input:
  * changing it reruns compilation instead of leaving the task up to date.
  */
 public final class WarningsAsErrors implements CommandLineArgumentProvider {
   private final Provider<Boolean> enabled;
+  private final boolean captured;
 
   /**
    * Creates the provider.
    *
    * @param enabled the {@code warningsAsErrors} setting
+   * @param captured whether Sterling captures the compilation's findings and fails it itself
    */
-  public WarningsAsErrors(Provider<Boolean> enabled) {
+  public WarningsAsErrors(Provider<Boolean> enabled, boolean captured) {
     this.enabled = enabled;
+    this.captured = captured;
   }
 
   /**
@@ -33,8 +43,18 @@ public final class WarningsAsErrors implements CommandLineArgumentProvider {
     return enabled.get();
   }
 
+  /**
+   * Whether Sterling, not javac, fails the compilation on a warning.
+   *
+   * @return true for a compilation whose findings Sterling captures
+   */
+  @Input
+  public boolean isCaptured() {
+    return captured;
+  }
+
   @Override
   public Iterable<String> asArguments() {
-    return isEnabled() ? List.of("-Werror") : List.of();
+    return isEnabled() && !captured ? List.of("-Werror") : List.of();
   }
 }
