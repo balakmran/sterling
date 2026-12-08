@@ -64,12 +64,18 @@ public final class CompileFindings {
   static final String FINDINGS = "findings.tsv";
   static final String CLASSES = "classes.tsv";
   static final String CLASSLESS = "classless.tsv";
-  static final String RUN = "run";
+
+  /** The directory of a running or failed compile's state. */
+  public static final String RUN = "run";
+
   static final String DIAGNOSTICS = "diagnostics.tsv";
   static final String BEFORE = "before.tsv";
   static final String ARGUMENTS = "arguments.txt";
   static final String SETTINGS = "settings.txt";
-  static final String OWN_WERROR = "own-werror";
+
+  /** In {@code run/}, marks a compile that ran without the {@code -Werror} its project gave it. */
+  public static final String OWN_WERROR = "own-werror";
+
   static final String WERROR = "-Werror";
 
   // Sources under build/generate*, which Error Prone skips too; either separator.
@@ -116,7 +122,14 @@ public final class CompileFindings {
       Path run = stateDir.get().getAsFile().toPath().resolve(RUN);
       // The project's own -Werror would stop Error Prone at javac's first warning too: Finish
       // enforces it instead. Removed for this run only; the task's inputs still carry it.
-      boolean ownWerror = compile.getOptions().getCompilerArgs().removeIf(WERROR::equals);
+      List<String> given = compile.getOptions().getCompilerArgs();
+      boolean ownWerror = given.contains(WERROR);
+      if (ownWerror) {
+        // A new list: the project's may be immutable. Finish puts -Werror back.
+        compile
+            .getOptions()
+            .setCompilerArgs(given.stream().filter(argument -> !argument.equals(WERROR)).toList());
+      }
       boolean errors = warningsAsErrors.get() || ownWerror;
       try {
         deleteContents(run);
@@ -227,6 +240,12 @@ public final class CompileFindings {
               compile.getDestinationDirectory().get().getAsFile().toPath(),
               sources,
               arguments(compile, base, rootDir.toPath(), errors));
+      // After merge, which hashes the arguments the compile ran with; for what reads them later.
+      if (ownWerror) {
+        List<String> given = new ArrayList<>(compile.getOptions().getCompilerArgs());
+        given.add(WERROR);
+        compile.getOptions().setCompilerArgs(given);
+      }
       // javac only warned: an error would have failed it before this action. Counted as the
       // findings file lists them, since javac prints some twice.
       long warnings = findings.stream().distinct().count();

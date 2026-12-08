@@ -195,17 +195,27 @@ final class Findings {
                           sourceSets.stream()
                               .map(SourceSet::getCompileJavaTaskName)
                               .filter(name ->
-                                  tasks
-                                      .named(name, JavaCompile.class)
-                                      .get()
-                                      .getOptions()
-                                      .getCompilerArgs()
-                                      .contains("-Werror"))
+                                  passesWerror(
+                                      tasks.named(name, JavaCompile.class).get(),
+                                      compileFindings.get().dir(name).getAsFile()))
                               .toList()));
           String directory = SterlingPlugin.relativePath(rootDir, projectDir);
           task.getProjectDirectory().set(directory.isEmpty() ? "." : directory);
           task.getFindingsFile().set(findingsFile);
         });
+  }
+
+  /**
+   * Whether a compilation's own arguments have {@code -Werror}, also after a compile in this build
+   * failed while it had taken it out for its run.
+   *
+   * @param compile the compilation
+   * @param state its directory under {@code build/sterling/compile/}
+   * @return true when the project passes {@code -Werror} to it
+   */
+  static boolean passesWerror(JavaCompile compile, File state) {
+    return compile.getOptions().getCompilerArgs().contains("-Werror")
+        || new File(new File(state, CompileFindings.RUN), CompileFindings.OWN_WERROR).isFile();
   }
 
   /**
