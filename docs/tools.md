@@ -150,7 +150,7 @@ gate found, for a coding agent or a CI step to read without parsing the
 console. `stlInfo --json` names it in its `findings` key.
 
 ```json
-{"schemaVersion":1,"sterling":"0.8.0","project":":core","profile":"STANDARD","findings":[
+{"schemaVersion":1,"sterling":"0.8.0","project":":core","profile":"STANDARD","notCompiled":[],"findings":[
 {"tool":"NullAway","rule":"NullAway","severity":"error","file":"src/main/java/app/U.java","line":5,"message":"dereferenced expression 'g.get()' is @Nullable","task":":core:compileJava","stale":false}
 ]}
 ```
@@ -188,6 +188,11 @@ console. `stlInfo --json` names it in its `findings` key.
   `warningsAsErrors` makes them errors. A tool that's off adds nothing, even
   when its old report is still in `build/`.
 - `profile` is the module's profile in the build that wrote the file.
+- `notCompiled` lists the module's compile tasks that have sources but have
+  never run, such as `:core:compileJava` when another module's failure skipped
+  it in the first build. Their findings aren't known, so an empty `findings`
+  doesn't mean the module is clean. Once a compile has run, its last findings
+  stay in the file.
 - `stale` is true for a compile finding made under another
   `warningsAsErrors` than this build's, or, for an Error Prone or NullAway
   finding, another `errorsAsWarnings`, by a compile that didn't run since, as
