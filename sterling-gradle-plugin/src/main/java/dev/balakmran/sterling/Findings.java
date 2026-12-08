@@ -93,13 +93,17 @@ final class Findings {
                   .set(
                       project
                           .getProviders()
-                          .provider(() ->
-                              sourceSets.stream()
-                                  .collect(
-                                      Collectors.toMap(
-                                          SourceSet::getCompileJavaTaskName,
-                                          sourceSet ->
-                                              List.copyOf(sourceSet.getJava().getSrcDirs())))));
+                          .provider(() -> {
+                            // stlLint and stlCheck leave the AOT source sets out; so does this.
+                            boolean skipAot = SpringAot.applied(project.getPluginManager());
+                            return sourceSets.stream()
+                                .filter(sourceSet -> !(skipAot && SpringAot.isAot(sourceSet)))
+                                .collect(
+                                    Collectors.toMap(
+                                        SourceSet::getCompileJavaTaskName,
+                                        sourceSet ->
+                                            List.copyOf(sourceSet.getJava().getSrcDirs())));
+                          }));
               task.getOutput().set(layout.getBuildDirectory().file(FILE));
               task.getErrorProneEnabled().set(sterling.getErrorProne().getEnabled());
               task.getNullAwayActive().set(NullAway.active(sterling));
