@@ -28,7 +28,9 @@ own in the `sterling { }` block.
 
 - `LENIENT` still compiles with Error Prone and NullAway, but reports their
   error-level findings as warnings (`errorsAsWarnings`), so nothing new fails
-  the build. It also stops `check` from running the gate.
+  the build. It also stops `check` from running the gate. SpotBugs is off; a
+  project that turns it on gets its findings as errors, which fail `stlSec`,
+  since `errorsAsWarnings` covers only Error Prone and NullAway.
 - `STRICT`'s `warningsAsErrors` fails compilation on any warning, javac's own
   such as `[removal]` included. It fails once the compilation has finished, so
   Error Prone and NullAway still report everything: with javac's `-Werror`,
@@ -41,7 +43,8 @@ own in the `sterling { }` block.
   all three, because turning it on fails every class in a package that isn't
   marked yet (see [Locking `main`](nullaway.md#locking-main-with-requireexplicitnullmarking)).
 - SpotBugs reports medium- and high-confidence findings, SpotBugs' own
-  default, and only high-confidence ones under `LENIENT`. No profile reports
+  default, and only high-confidence ones under `LENIENT` if a project turns it
+  on there. No profile reports
   low-confidence findings: on Spring code they're mostly noise, such as a
   `@Bean` method declared `throws Exception` because Spring's API requires it.
   `STRICT` analyses at maximum effort.
@@ -61,6 +64,11 @@ sterling.profile=standard
 
 A `profile = ...` in the build script wins over the property, so leave it out
 of the script if CI should choose.
+
+Some convention plugins, such as GradleX's build parameters, fail the build on
+a `-P` name they don't declare, so `-Psterling.profile` stops at
+configuration. GradleX's doesn't check `gradle.properties`: keep the profile
+in the file, and have CI change that line before it builds.
 
 ## Settings
 

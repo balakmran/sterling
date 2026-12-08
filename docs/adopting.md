@@ -26,6 +26,9 @@ Each step is one pull request, and `main` stays green throughout:
    the codebase is today, and raises them as tests are added. If SpotBugs reports
    more than you can fix first, take a
    [baseline](spotbugs.md#spotbugs-baseline) so only new findings fail.
+   `stlCheck`, and `check` with it, runs every `Test` task, integration tests
+   included, also with coverage off (see [Coverage](coverage.md)). On a large build, try it first where those tests
+   can run, such as with Docker for Testcontainers.
 5. **Mark packages `@NullMarked`, one at a time.** NullAway checks only
    those (see [Null checking](nullaway.md)), and
    `stlInfo` counts how many of the main packages are marked. The ones left
@@ -103,6 +106,21 @@ A build that sets these tools up itself needs a few lines removed first, or
 Sterling fails with a message naming each one. [Migrating to
 Sterling](migrating.md) lists them, from Spring's NullAway snippet and from a
 hand-written `build-logic`.
+
+## Dependency verification
+
+A build with `gradle/verification-metadata.xml` fails at configuration once
+Sterling is added, naming Sterling's jar and the tools' plugins as artifacts
+that failed verification. Add them to the file, then review its diff:
+
+```bash
+./gradlew --write-verification-metadata pgp,sha256 --export-keys help
+```
+
+Gradle resolves every configuration for it, so the tools Sterling adds when
+a task needs them, such as Error Prone and SpotBugs, are listed too.
+`--export-keys` updates the keyring a build with key servers turned off keeps
+next to the file. Run it again after each Sterling upgrade.
 
 ## Multi-module builds
 

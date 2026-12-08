@@ -56,7 +56,10 @@ know:
   failure is what catches a mistyped path. In a module with no main classes
   it writes nothing, since `spotbugsMain` has nothing to analyse and doesn't
   read the file. Once that module has classes, `spotbugsMain` fails on the
-  missing file until you run `stlSecBaseline` there.
+  missing file until you run `stlSecBaseline` there. The message names the
+  baseline's path from the root, so `./gradlew :<module>:stlSecBaseline`
+  writes that one alone. A project that never has classes of its own, such as
+  the root of a multi-module build, can ignore it.
 - The file is sorted and holds no timestamps or absolute paths, so a refresh
   changes it only where a finding changed or moved. It's SpotBugs' XML report
   format, kept to the findings.

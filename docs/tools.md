@@ -199,7 +199,10 @@ console. `stlInfo --json` names it in its `findings` key.
   to refresh it. `warningsAsErrors` makes every compile finding an error and
   `errorsAsWarnings` every Error Prone and NullAway one a warning, so a finding
   that already has that severity stays fresh: an error made under `STANDARD`
-  isn't stale under `STRICT`.
+  isn't stale under `STRICT`. SpotBugs and coverage findings are never stale:
+  their severity is `error` on every profile. A SpotBugs finding a
+  `spotbugsMain` that didn't run left in the file, as after a failed compile,
+  is about the classes that run analysed.
 - Findings are sorted by file, line, tool, rule and message, one per line, so
   two runs that find the same things write the same file. javac prints some
   diagnostics more than once, such as two on one line with the same message;
