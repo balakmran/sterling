@@ -51,6 +51,8 @@ on a javac warning now also lists Error Prone's and NullAway's findings.
   internal tasks; their names don't change.
 - **`stlInfo` shows a `coverage.instructionFloor` set without
   `coverage.newCodeFrom`,** as having no effect, where it left the floor out.
+- **`stlInfo` flags a Java toolchain below 21,** which `stlToolchainCheck` fails,
+  where it printed the version alone.
 
 ## 0.6.0 to 0.7.0
 

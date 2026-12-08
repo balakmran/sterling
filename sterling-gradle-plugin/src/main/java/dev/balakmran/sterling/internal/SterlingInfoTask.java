@@ -454,7 +454,7 @@ public abstract class SterlingInfoTask extends DefaultTask {
             List.of("Profile", getProfile().get().name()),
             List.of("Gate wired to check", getAttachToCheck().get() ? "yes" : "no"),
             List.of("Daemon JVM", daemonJvm),
-            List.of("Java toolchain", getJavaToolchain().get()),
+            List.of("Java toolchain", toolchainLine()),
             List.of("Formatting", onOff(getFormatEnabled().get(), formatDetail(versions))),
             List.of("Error Prone", onOff(getErrorProneEnabled().get(), errorProneDetail(versions))),
             List.of("NullAway", nullAwayStatus(versions)),
@@ -725,6 +725,14 @@ public abstract class SterlingInfoTask extends DefaultTask {
       tool.put(key, override.equals(MANAGED) ? null : override);
       tool.put(source, "project");
     }
+  }
+
+  // A version below Sterling's floor says what will fail, which the version alone doesn't.
+  private String toolchainLine() {
+    String line = getJavaToolchain().get();
+    return line.matches("\\d+") && Integer.parseInt(line) < ToolchainCheckTask.MIN_JAVA
+        ? line + " (below " + ToolchainCheckTask.MIN_JAVA + ": stlToolchainCheck fails the build)"
+        : line;
   }
 
   // The toolchain line holds the version, or "not active (<reason>)".
