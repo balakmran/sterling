@@ -48,7 +48,9 @@ ends with a report of what it ran and committed.
 `fix-findings` and `null-mark-packages` read each module's
 [findings file](tools.md#the-findings-file), which Sterling writes from 0.7.0,
 rather than Gradle's console. On a project with an older Sterling they stop and
-point to `upgrade`.
+point to `upgrade`. In a multi-module build they find every module's file
+through `stlInfo --json`, as [Every module's file](tools.md#every-modules-file)
+shows, and join each finding's path to its module's directory.
 
 ## Updating the plugin
 

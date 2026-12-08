@@ -8,6 +8,44 @@ in [What an upgrade can change](tools.md#what-an-upgrade-can-change).
 Move one minor release at a time, in its own pull request: bump the version,
 run `./gradlew build`, and fix or disable what newly fails.
 
+## 0.7.0 to 0.8.0
+
+**Can add findings:** no build that passed fails now. A `STRICT` build that failed
+on a javac warning now also lists Error Prone's and NullAway's findings.
+
+**Behaviour changes.**
+
+- **`warningsAsErrors` no longer passes `-Werror` to a source set's compile.** With
+  it, javac counted a lint warning such as `[removal]` as an error, and Error Prone
+  then skipped its analysis, so `STRICT` reported the javac warning alone. Sterling
+  now fails the compile once it has finished, with
+  `Compilation reported N warning(s), and sterling.errorProne.warningsAsErrors is on.`,
+  after every finding is printed and in the findings file. A warning in a source
+  an annotation processor generates still fails it; one javac prints without a
+  source file, such as an `[options]` one, no longer does. A `JavaCompile` task
+  outside the source sets still gets `-Werror`.
+- **javac's German, Japanese and Simplified Chinese output is read too,** for the
+  findings file and `warningsAsErrors`, where 0.7.0 read English only.
+- **Every module recompiles once,** since the compile tasks' inputs changed.
+- **The findings file has new keys:** `profile` at the top, and `stale` on each
+  finding, true for a compile finding made under other severity settings by a
+  compile that didn't run since. A diagnostic javac prints more than once is
+  written once, and compile errors in annotation processors' output are listed.
+  `schemaVersion` stays 1 (see [The findings file](tools.md#the-findings-file)).
+- **With `--continue`, `stlFindings` also runs in a module whose compile was
+  skipped** because another module failed, so its file says which entries are stale.
+- **`stlSecBaseline` writes no file in a module without classes,** where
+  `spotbugsMain` has nothing to analyse, and says to run it again once the
+  module has some. A module with classes and no findings still gets an empty
+  baseline, which `spotbugsMain` needs while `spotbugs.baselineFile` names it.
+- **A format failure says to run `stlFmt`,** not `spotlessApply`. A
+  `runToFixMessage` your build sets on the Spotless check tasks still wins.
+- **`./gradlew tasks --group sterling` lists only the tasks you run.**
+  `stlSpotbugsFilter` and `stlToolchainCheck` have no group, like the other
+  internal tasks; their names don't change.
+- **`stlInfo` shows a `coverage.instructionFloor` set without
+  `coverage.newCodeFrom`,** as having no effect, where it left the floor out.
+
 ## 0.6.0 to 0.7.0
 
 **Can add findings:** no.

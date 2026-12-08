@@ -66,8 +66,8 @@ public abstract class ErrorProneSettings {
    * <p>Defaults to true for {@link Profile#LENIENT} and false otherwise, so adding Sterling to an
    * existing codebase doesn't break compilation. A package marked {@code @NullMarked} while on
    * {@code LENIENT} shows its NullAway findings as warnings, and {@link Profile#STANDARD} turns
-   * them back into errors. While it's on, Sterling also raises javac's cap of 100 printed warnings,
-   * so the findings aren't hidden.
+   * them back into errors. javac's caps of 100 printed errors and 100 printed warnings are raised
+   * on every compilation, whatever this setting, so no finding is hidden.
    *
    * <p>Setting it together with {@link #getWarningsAsErrors()} while Error Prone is on fails
    * compilation with a message naming both: warnings as errors would turn the demoted errors back
