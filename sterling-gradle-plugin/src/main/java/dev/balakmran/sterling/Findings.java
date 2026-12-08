@@ -70,6 +70,11 @@ final class Findings {
     Provider<RegularFile> newCodePart =
         layout.getBuildDirectory().file("sterling/coverage-new-code.tsv");
     var coverage = sterling.getCoverage();
+    var errorProne = sterling.getErrorProne();
+    Provider<String> severities =
+        errorProne
+            .getErrorsAsWarnings()
+            .zip(errorProne.getWarningsAsErrors(), CompileFindings::settings);
     var findings =
         tasks.register(
             TASK,
@@ -78,6 +83,8 @@ final class Findings {
               task.setDescription("Writes what the gate found to build/" + FILE + ".");
               task.getProjectPath().set(project.getPath());
               task.getSterlingVersion().set(ToolVersions.get("sterling"));
+              task.getProfile().set(sterling.getProfile().map(Enum::name));
+              task.getSeverities().set(severities);
               // A plain file collection: the compile tasks write there, and stlFindings must not
               // run them. It runs after them instead.
               task.getCompileFindings().from(project.files(compileFindings));
@@ -136,7 +143,8 @@ final class Findings {
           .configure(compile -> {
             compile.getOutputs().dir(state).withPropertyName("sterlingFindings");
             compile.doFirst(
-                new CompileFindings.Start(projectDir, rootDir, state, warningsAsErrors));
+                new CompileFindings.Start(
+                    projectDir, rootDir, state, warningsAsErrors, severities));
             compile.doLast(
                 new CompileFindings.Finish(
                     projectDir,
@@ -147,6 +155,9 @@ final class Findings {
             compile.finalizedBy(findings);
           });
     });
+
+    // Runs whenever a compile is in the graph, even one another module's failure skips.
+    tasks.named(SterlingPlugin.TOOLCHAIN_CHECK).configure(task -> task.finalizedBy(findings));
 
     // A tool that's off leaves its tool task out of the graph, so the aggregates rewrite the file.
     for (String aggregate :
