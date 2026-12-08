@@ -86,10 +86,12 @@ class SterlingInfoTaskTest {
   }
 
   @Test
-  void theInstructionFloorShowsInTextOnlyWithNewCodeFromButAlwaysInJson() {
+  void anInstructionFloorWithoutNewCodeFromIsShownAsHavingNoEffect() {
     sterling.getCoverage().getInstructionFloor().set(60);
 
-    assertThat(render()).doesNotContain("whole project instruction");
+    assertThat(render())
+        .doesNotContain("whole project instruction")
+        .contains("branch >= 70%; instructionFloor 60% has no effect without newCodeFrom)");
     assertThat(task().renderJson("25")).contains("\"instructionFloor\":60");
 
     sterling.getCoverage().getNewCodeFrom().set("main");
