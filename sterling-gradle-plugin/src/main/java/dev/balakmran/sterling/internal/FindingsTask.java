@@ -7,9 +7,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.DirectoryProperty;
@@ -28,8 +30,12 @@ import org.gradle.work.DisableCachingByDefault;
  * Writes a module's findings file, {@code build/sterling/findings.json}, from what each tool's task
  * kept under {@code build/sterling/} and from SpotBugs' XML report.
  *
- * <p>It finalizes every task that finds something, so the file is written when the gate fails, with
- * or without {@code --continue}. A task that didn't run keeps its last run's findings.
+ * <p>It finalizes every task that finds something, and {@code stlToolchainCheck}, so the file is
+ * written when the gate fails, with or without {@code --continue}, also in a module whose compile
+ * didn't run because another module's failed. A task that didn't run keeps its last run's findings;
+ * a compile's are marked {@code stale} when it ran under other severity settings, as after a change
+ * of profile: {@code warningsAsErrors} for every finding, {@code errorsAsWarnings} for Error
+ * Prone's and NullAway's, since it doesn't change javac's own. Identical findings are written once.
  */
 @DisableCachingByDefault(because = "Merging a few small files is faster than the cache")
 public abstract class FindingsTask extends DefaultTask {
@@ -46,6 +52,23 @@ public abstract class FindingsTask extends DefaultTask {
    */
   @Input
   public abstract Property<String> getProjectPath();
+
+  /**
+   * The project's profile, written into the file.
+   *
+   * @return the profile's name, such as {@code STANDARD}
+   */
+  @Input
+  public abstract Property<String> getProfile();
+
+  /**
+   * The severity settings now, as {@link CompileFindings#settings(boolean, boolean)} writes them. A
+   * compile's findings made under other settings are marked stale.
+   *
+   * @return the settings
+   */
+  @Input
+  public abstract Property<String> getSeverities();
 
   /**
    * Sterling's version, written into the file.
@@ -170,13 +193,27 @@ public abstract class FindingsTask extends DefaultTask {
   @TaskAction
   public void write() {
     List<FileFinding> findings = new ArrayList<>();
+    Set<FileFinding> stale = new HashSet<>();
+    String severities = getSeverities().get();
     for (File directory : getCompileFindings().getFiles()) {
       File[] compiles = directory.listFiles(File::isDirectory);
       if (compiles != null) {
         for (File compile : compiles) {
-          findings.addAll(
+          List<FileFinding> current =
               CompileFindings.current(
-                  compile.toPath(), getProjectDirectory().get().getAsFile().toPath()));
+                  compile.toPath(), getProjectDirectory().get().getAsFile().toPath());
+          String recorded = CompileFindings.recordedSettings(compile.toPath());
+          // A compile that didn't run under this build's settings: its severities may not hold.
+          if (!recorded.isEmpty() && !recorded.equals(severities)) {
+            // errorsAsWarnings changes only Error Prone's and NullAway's severities.
+            boolean javacToo =
+                !CompileFindings.warningsAsErrorsOf(recorded)
+                    .equals(CompileFindings.warningsAsErrorsOf(severities));
+            current.stream()
+                .filter(finding -> javacToo || !finding.tool().equals("javac"))
+                .forEach(stale::add);
+          }
+          findings.addAll(current);
         }
       }
     }
@@ -205,21 +242,26 @@ public abstract class FindingsTask extends DefaultTask {
     findings.removeIf(finding ->
         (finding.tool().equals("ErrorProne") && !errorProne)
             || (finding.tool().equals("NullAway") && !nullAway));
-    findings.sort(FileFinding.ORDER);
-    write(getOutput().get().getAsFile().toPath(), findings);
+    // javac prints some diagnostics more than once, such as a [removal] in an annotated class.
+    List<FileFinding> unique = findings.stream().distinct().sorted(FileFinding.ORDER).toList();
+    write(getOutput().get().getAsFile().toPath(), unique, stale);
   }
 
-  private void write(Path file, List<FileFinding> findings) {
+  private void write(Path file, List<FileFinding> findings, Set<FileFinding> stale) {
     Map<String, Object> header = new LinkedHashMap<>();
     header.put("schemaVersion", SCHEMA_VERSION);
     header.put("sterling", getSterlingVersion().get());
     header.put("project", getProjectPath().get());
+    header.put("profile", getProfile().get());
     String json = Json.write(header);
     // One finding per line, so a reader that cuts long lines still sees each one.
     StringBuilder text = new StringBuilder(json.substring(0, json.length() - 1));
     text.append(",\"findings\":[");
     for (int i = 0; i < findings.size(); i++) {
-      text.append(i == 0 ? "\n" : ",\n").append(Json.write(findings.get(i).toJson()));
+      FileFinding finding = findings.get(i);
+      Map<String, Object> entry = finding.toJson();
+      entry.put("stale", stale.contains(finding));
+      text.append(i == 0 ? "\n" : ",\n").append(Json.write(entry));
     }
     text.append(findings.isEmpty() ? "]}\n" : "\n]}\n");
     try {

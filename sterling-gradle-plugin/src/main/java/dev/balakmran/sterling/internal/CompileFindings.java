@@ -46,9 +46,11 @@ import org.jspecify.annotations.Nullable;
  *   <li>{@code classes.tsv}: each class file and the source it came from;
  *   <li>{@code classless.tsv}: the hash of each source that compiles to no class, such as a {@code
  *       package-info.java} without annotations;
- *   <li>{@code arguments.txt}: the hash of the compiler arguments;
- *   <li>{@code run/}: the running or failed compile's diagnostics, the hash of its arguments and
- *       its class files' stamps before it ran. A successful compile empties it.
+ *   <li>{@code arguments.txt}: the hash of the compiler arguments and {@code warningsAsErrors};
+ *   <li>{@code settings.txt}: the severity settings the findings were made under, which {@code
+ *       stlFindings} compares with the current ones to mark them stale;
+ *   <li>{@code run/}: the running or failed compile's diagnostics, the hash of its arguments, its
+ *       settings and its class files' stamps before it ran. A successful compile empties it.
  * </ul>
  *
  * <p>An incremental compile reports only the sources it recompiles. A source's findings are
@@ -66,6 +68,7 @@ public final class CompileFindings {
   static final String DIAGNOSTICS = "diagnostics.tsv";
   static final String BEFORE = "before.tsv";
   static final String ARGUMENTS = "arguments.txt";
+  static final String SETTINGS = "settings.txt";
 
   // Sources under build/generate*, which Error Prone skips too; either separator.
   private static final String GENERATED = ".*[/\\\\]build[/\\\\]generate[^/\\\\]*[/\\\\].*";
@@ -78,6 +81,7 @@ public final class CompileFindings {
     private final File rootDir;
     private final Provider<Directory> stateDir;
     private final Provider<Boolean> warningsAsErrors;
+    private final Provider<String> settings;
 
     /**
      * Creates the action.
@@ -86,16 +90,19 @@ public final class CompileFindings {
      * @param rootDir the root project's directory
      * @param stateDir the compile task's directory under {@code build/sterling/compile/}
      * @param warningsAsErrors the {@code errorProne.warningsAsErrors} setting
+     * @param settings the severity settings, as {@link #settings(boolean, boolean)} writes them
      */
     public Start(
         File projectDir,
         File rootDir,
         Provider<Directory> stateDir,
-        Provider<Boolean> warningsAsErrors) {
+        Provider<Boolean> warningsAsErrors,
+        Provider<String> settings) {
       this.projectDir = projectDir;
       this.rootDir = rootDir;
       this.stateDir = stateDir;
       this.warningsAsErrors = warningsAsErrors;
+      this.settings = settings;
     }
 
     @Override
@@ -111,8 +118,9 @@ public final class CompileFindings {
         Files.writeString(run.resolve(DIAGNOSTICS), "", StandardCharsets.UTF_8);
         Files.writeString(
             run.resolve(ARGUMENTS),
-            arguments(compile, projectDir.toPath(), rootDir.toPath()),
+            arguments(compile, projectDir.toPath(), rootDir.toPath(), warningsAsErrors.get()),
             StandardCharsets.UTF_8);
+        Files.writeString(run.resolve(SETTINGS), settings.get(), StandardCharsets.UTF_8);
       } catch (IOException e) {
         throw new UncheckedIOException(e);
       }
@@ -203,7 +211,7 @@ public final class CompileFindings {
               base,
               compile.getDestinationDirectory().get().getAsFile().toPath(),
               sources,
-              arguments(compile, base, rootDir.toPath()));
+              arguments(compile, base, rootDir.toPath(), warningsAsErrors.get()));
       // javac only warned: an error would have failed it before this action. Counted as the
       // findings file lists them, since javac prints some twice.
       long warnings = findings.stream().distinct().count();
@@ -301,6 +309,8 @@ public final class CompileFindings {
     ClassFiles.writeMap(state.resolve(CLASSLESS), newClassless);
     try {
       Files.writeString(state.resolve(ARGUMENTS), arguments, StandardCharsets.UTF_8);
+      Files.writeString(
+          state.resolve(SETTINGS), readString(run.resolve(SETTINGS)), StandardCharsets.UTF_8);
       deleteContents(run);
     } catch (IOException e) {
       throw new UncheckedIOException(e);
@@ -339,6 +349,44 @@ public final class CompileFindings {
     return current;
   }
 
+  /**
+   * The severity settings that {@link #current}'s findings were made under.
+   *
+   * <p>A failed or unfinished compile's when it left diagnostics, else the last successful one's.
+   * Both share one value whenever {@link #current} mixes them: their arguments' hash includes the
+   * settings, and a compile whose arguments changed replaces all the findings.
+   *
+   * @param state the compile task's directory under {@code build/sterling/compile/}
+   * @return the settings, or an empty string when no compile recorded them
+   */
+  static String recordedSettings(Path state) {
+    Path run = state.resolve(RUN);
+    return Files.isRegularFile(run.resolve(DIAGNOSTICS))
+        ? readString(run.resolve(SETTINGS))
+        : readString(state.resolve(SETTINGS));
+  }
+
+  /**
+   * The severity settings a compile's findings depend on, as one string.
+   *
+   * @param errorsAsWarnings the {@code errorProne.errorsAsWarnings} setting
+   * @param warningsAsErrors the {@code errorProne.warningsAsErrors} setting
+   * @return the settings
+   */
+  public static String settings(boolean errorsAsWarnings, boolean warningsAsErrors) {
+    return "errorsAsWarnings=" + errorsAsWarnings + ",warningsAsErrors=" + warningsAsErrors;
+  }
+
+  /**
+   * The {@code warningsAsErrors} part of settings that {@link #settings(boolean, boolean)} wrote.
+   *
+   * @param settings the settings
+   * @return the part, such as {@code warningsAsErrors=true}
+   */
+  static String warningsAsErrorsOf(String settings) {
+    return settings.substring(settings.indexOf(',') + 1);
+  }
+
   // A source is found by its package path; a file in a directory that doesn't match its package
   // is found by name alone.
   private static List<String> sourceOf(
@@ -352,8 +400,12 @@ public final class CompileFindings {
     return byName.getOrDefault(packagePath.substring(packagePath.lastIndexOf('/') + 1), List.of());
   }
 
-  private static String arguments(JavaCompile compile, Path base, Path root) {
-    return arguments(compile.getOptions().getAllCompilerArgs(), base, root);
+  // warningsAsErrors is no javac argument for these compiles, but changes every severity.
+  private static String arguments(
+      JavaCompile compile, Path base, Path root, boolean warningsAsErrors) {
+    List<String> arguments = new ArrayList<>(compile.getOptions().getAllCompilerArgs());
+    arguments.add("warningsAsErrors=" + warningsAsErrors);
+    return arguments(arguments, base, root);
   }
 
   /**

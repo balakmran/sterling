@@ -150,8 +150,8 @@ gate found, for a coding agent or a CI step to read without parsing the
 console. `stlInfo --json` names it in its `findings` key.
 
 ```json
-{"schemaVersion":1,"sterling":"0.7.0","project":":core","findings":[
-{"tool":"NullAway","rule":"NullAway","severity":"error","file":"src/main/java/app/U.java","line":5,"message":"dereferenced expression 'g.get()' is @Nullable","task":":core:compileJava"}
+{"schemaVersion":1,"sterling":"0.8.0","project":":core","profile":"STANDARD","findings":[
+{"tool":"NullAway","rule":"NullAway","severity":"error","file":"src/main/java/app/U.java","line":5,"message":"dereferenced expression 'g.get()' is @Nullable","task":":core:compileJava","stale":false}
 ]}
 ```
 
@@ -187,14 +187,25 @@ console. `stlInfo --json` names it in its `findings` key.
   processor, adds its compile errors, and its warnings only while
   `warningsAsErrors` makes them errors. A tool that's off adds nothing, even
   when its old report is still in `build/`.
+- `profile` is the module's profile in the build that wrote the file.
+- `stale` is true for a compile finding made under another
+  `warningsAsErrors` than this build's, or, for an Error Prone or NullAway
+  finding, another `errorsAsWarnings`, by a compile that didn't run since, as
+  after a change of profile when another module's failure skipped it. Its
+  `severity` may not hold; compile again to refresh it.
 - Findings are sorted by file, line, tool, rule and message, one per line, so
-  two runs that find the same things write the same file. A run that finds
-  nothing writes `"findings":[]`.
+  two runs that find the same things write the same file. javac prints some
+  diagnostics more than once, such as two on one line with the same message;
+  the file has each once, so it can count fewer than javac's "N warnings". A
+  run that finds nothing writes `"findings":[]`.
 
 `stlFindings`, an internal task, writes it after every source set's compile
 task, `spotbugsMain`, the coverage tasks, and `stlLint`, `stlSec`, `stlCov`
-and `stlCheck`, also when one fails, with or without `--continue`. A task that
-didn't run keeps its last run's findings. Sterling keeps each compile's
+and `stlCheck`, also when one fails, with or without `--continue`. With
+`--continue`, it also runs in a module whose compile another module's failure
+skipped. A task that
+didn't run keeps its last run's findings, marked `stale` when its severities
+may have changed. Sterling keeps each compile's
 findings as one of its outputs, so an up-to-date compile, or one from the
 build cache, keeps them. An incremental compile reports only the sources it
 recompiles, and Sterling keeps the other sources' findings, so the file

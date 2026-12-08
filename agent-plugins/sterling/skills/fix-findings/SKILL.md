@@ -77,7 +77,8 @@ project, then one finding per line, each like:
 - `task` is the task that found it. The file keeps each task's last result, so
   a finding whose task isn't in this run's `outcomes.json` is from an earlier
   run: Gradle skipped the task because one it depends on failed. Leave those
-  for the next round.
+  for the next round. From Sterling 0.8.0, `stale: true` marks one whose
+  severity came from another profile; leave it too.
 
 Gradle skips what depends on a failed compile, so the first run shows compile
 findings only. Each round runs the gate again and finds the next layer.

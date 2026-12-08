@@ -66,11 +66,24 @@ class FindingsTest {
 
   private static final String CLEAN = "package app;\n\npublic class Clean {}\n";
 
+  // THREE_FINDINGS with its NullAway and Error Prone findings fixed: the [removal] on line 5.
+  private static final String ONLY_REMOVAL =
+      """
+      package app;
+
+      public class App {
+        public void old() {
+          Old.gone();
+        }
+      }
+      """;
+
   private static final Pattern FINDING =
       Pattern.compile(
           "\\{\"tool\":\"([^\"]*)\",\"rule\":(?:null|\"([^\"]*)\"),\"severity\":\"([^\"]*)\","
               + "\"file\":(?:null|\"([^\"]*)\"),\"line\":(null|\\d+),"
-              + "\"message\":\"(?:[^\"\\\\]|\\\\.)*\",\"task\":\"([^\"]*)\"}");
+              + "\"message\":\"(?:[^\"\\\\]|\\\\.)*\",\"task\":\"([^\"]*)\","
+              + "\"stale\":(true|false)}");
 
   @TempDir Path dir;
 
@@ -112,7 +125,10 @@ class FindingsTest {
     return findings(fixture.read(FILE));
   }
 
-  /** Each finding of a findings file as {@code tool rule severity file:line task}. */
+  /**
+   * Each finding of a findings file as {@code tool rule severity file:line task}, with {@code
+   * stale} after it when it is.
+   */
   static List<String> findings(String json) {
     return json.lines()
         .filter(line -> line.startsWith("{\"tool\""))
@@ -121,12 +137,13 @@ class FindingsTest {
               FINDING.matcher(line.endsWith(",") ? line.substring(0, line.length() - 1) : line);
           assertThat(matcher.matches()).describedAs(line).isTrue();
           return String.join(
-              " ",
-              matcher.group(1),
-              String.valueOf(matcher.group(2)),
-              matcher.group(3),
-              matcher.group(4) + ":" + matcher.group(5),
-              matcher.group(6));
+                  " ",
+                  matcher.group(1),
+                  String.valueOf(matcher.group(2)),
+                  matcher.group(3),
+                  matcher.group(4) + ":" + matcher.group(5),
+                  matcher.group(6))
+              + (matcher.group(7).equals("true") ? " stale" : "");
         })
         .toList();
   }
@@ -145,7 +162,7 @@ class FindingsTest {
             "javac removal warning " + APP + ":19 :compileJava");
     assertThat(fixture.read(FILE))
         .startsWith("{\"schemaVersion\":1,\"sterling\":\"")
-        .contains("\"project\":\":\"")
+        .contains("\"project\":\":\",\"profile\":\"LENIENT\"")
         .contains("\"message\":\"gone() in Old has been deprecated and marked for removal\"");
   }
 
@@ -567,6 +584,110 @@ class FindingsTest {
                 .results()
                 .count())
         .isGreaterThanOrEqualTo(150);
+  }
+
+  @Test
+  void aDiagnosticJavacPrintsTwiceIsWrittenOnce() {
+    Fixture fixture =
+        fixture(LENIENT)
+            .file(
+                "src/main/java/app/Gone.java",
+                "package app;\n\n@Deprecated(forRemoval = true)\npublic class Gone {}\n")
+            .file(
+                "src/main/java/app/Twice.java",
+                "package app;\n\npublic class Twice {\n  Gone gone = new Gone();\n}\n");
+
+    BuildResult result = fixture.build("compileJava");
+
+    assertThat(outcome(result, COMPILE)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(
+            Pattern.compile("Twice.java:4: warning: \\[removal]")
+                .matcher(result.getOutput())
+                .results()
+                .count())
+        .isGreaterThanOrEqualTo(2);
+    assertThat(findings(fixture).stream().filter(finding -> finding.contains("Twice.java")))
+        .containsExactly("javac removal warning src/main/java/app/Twice.java:4 :compileJava");
+  }
+
+  @Test
+  void anUpToDateBuildWritesTheSameFileWithNothingStale() {
+    Fixture fixture = fixture(LENIENT);
+    fixture.build("compileJava");
+    String first = fixture.read(FILE);
+
+    BuildResult again = fixture.build("compileJava");
+
+    assertThat(outcome(again, COMPILE)).isEqualTo(TaskOutcome.UP_TO_DATE);
+    assertThat(fixture.read(FILE)).isEqualTo(first);
+    assertThat(findings(fixture)).hasSize(3).noneMatch(finding -> finding.endsWith(" stale"));
+  }
+
+  @Test
+  void aProfileChangeWithErrorProneOffLeavesAnUpToDateCompilesFindingsFresh() {
+    String off = "sterling { errorProne { enabled = false } }\n";
+    // Without Error Prone there's no JSpecify on the classpath, so only the [removal] is left.
+    Fixture fixture =
+        fixture(LENIENT + off)
+            .file("src/main/java/app/package-info.java", "package app;\n")
+            .file(
+                APP,
+                "package app;\n\npublic class App {\n  void old() {\n    Old.gone();\n  }\n}\n");
+    fixture.build("compileJava");
+
+    // errorsAsWarnings goes from true to false, which does nothing while Error Prone is off.
+    fixture.file("build.gradle.kts", script(off));
+    BuildResult result = fixture.build("compileJava");
+
+    assertThat(outcome(result, COMPILE)).isEqualTo(TaskOutcome.UP_TO_DATE);
+    assertThat(fixture.read(FILE)).contains("\"profile\":\"STANDARD\"");
+    assertThat(findings(fixture))
+        .containsExactly("javac removal warning " + APP + ":5 :compileJava");
+  }
+
+  @Test
+  void aModuleSkippedByAnotherModulesFailureMarksItsFindingsStale() {
+    Fixture fixture = modules();
+    fixture.file(
+        "m2/build.gradle.kts",
+        script(LENIENT + "dependencies { implementation(project(\":m1\")) }\n"));
+    fixture.build("compileJava");
+    assertThat(findings(fixture.read("m2/" + FILE))).hasSize(3);
+
+    // STANDARD: m1's NullAway and Error Prone errors fail it, so m2's compile never runs.
+    fixture.file("m1/build.gradle.kts", script(""));
+    fixture.file(
+        "m2/build.gradle.kts", script("dependencies { implementation(project(\":m1\")) }\n"));
+    BuildResult result = fixture.buildAndFail(":m2:compileJava", "--continue");
+
+    assertThat(outcome(result, ":m1:compileJava")).isEqualTo(TaskOutcome.FAILED);
+    assertThat(outcome(result, ":m2:compileJava")).isNull();
+    assertThat(outcome(result, ":m2:stlFindings")).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(fixture.read("m2/" + FILE)).contains("\"profile\":\"STANDARD\"");
+    // errorsAsWarnings changed, which leaves javac's own warning as it was.
+    assertThat(findings(fixture.read("m2/" + FILE)))
+        .hasSize(3)
+        .allMatch(finding -> finding.contains(" warning "))
+        .allMatch(finding -> finding.startsWith("javac ") != finding.endsWith(" stale"));
+    assertThat(findings(fixture.read("m1/" + FILE)))
+        .contains("NullAway NullAway error " + APP + ":11 :m1:compileJava");
+
+    // Both modules fixed: m2 compiles again, so nothing is stale, and stays so while up to date.
+    for (String module : List.of("m1", "m2")) {
+      fixture.file(module + "/" + APP, ONLY_REMOVAL);
+    }
+    BuildResult fixed = fixture.build(":m2:compileJava");
+
+    assertThat(outcome(fixed, ":m2:compileJava")).isEqualTo(TaskOutcome.SUCCESS);
+    String fresh = fixture.read("m2/" + FILE);
+    assertThat(findings(fresh))
+        .containsExactly("javac removal warning " + APP + ":5 :m2:compileJava");
+
+    BuildResult again = fixture.build(":m2:compileJava");
+
+    assertThat(outcome(again, ":m1:compileJava")).isEqualTo(TaskOutcome.UP_TO_DATE);
+    assertThat(outcome(again, ":m2:compileJava")).isEqualTo(TaskOutcome.UP_TO_DATE);
+    assertThat(fixture.read("m2/" + FILE)).isEqualTo(fresh);
   }
 
   private Fixture modules() {
