@@ -2,6 +2,7 @@ package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.Flags.whenOn;
 
+import com.diffplug.gradle.spotless.SpotlessCheck;
 import com.diffplug.gradle.spotless.SpotlessExtension;
 import com.diffplug.spotless.LineEnding;
 import java.util.concurrent.Callable;
@@ -92,6 +93,17 @@ final class Formatting {
     });
 
     Provider<Boolean> enabled = sterling.getFormat().getEnabled();
+    // A convention, so a project's own message wins; stlFmt fixes the files only while it's on.
+    project
+        .getTasks()
+        .withType(SpotlessCheck.class)
+        .configureEach(task -> {
+          String spotlessFix = task.getRunToFixMessage().getOrNull();
+          if (spotlessFix != null) {
+            String sterlingFix = spotlessFix.replace("spotlessApply", SterlingPlugin.FMT);
+            task.getRunToFixMessage().convention(enabled.map(on -> on ? sterlingFix : spotlessFix));
+          }
+        });
     project
         .getTasks()
         .named(SterlingPlugin.FMT)

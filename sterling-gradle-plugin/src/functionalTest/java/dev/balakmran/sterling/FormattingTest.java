@@ -61,6 +61,38 @@ class FormattingTest {
 
     assertThat(outcome(result, ":spotlessJavaCheck")).isEqualTo(TaskOutcome.FAILED);
     assertThat(outcome(result, ":stlFmtCheck")).isNull();
+    assertThat(result.getOutput())
+        .contains(" stlFmt' to fix all violations.")
+        .doesNotContain("spotlessApply");
+  }
+
+  @Test
+  void aProjectsOwnFixMessageWins() {
+    BuildResult result =
+        fixture(
+                """
+                tasks.withType<com.diffplug.gradle.spotless.SpotlessCheck>().configureEach {
+                    runToFixMessage = "Run the formatter."
+                }
+                """)
+            .file("src/main/java/App.java", UNFORMATTED)
+            .buildAndFail("stlFmtCheck");
+
+    assertThat(outcome(result, ":spotlessJavaCheck")).isEqualTo(TaskOutcome.FAILED);
+    assertThat(result.getOutput()).contains("Run the formatter.").doesNotContain("stlFmt'");
+  }
+
+  @Test
+  void withFormatOffSpotlessCheckStillNamesSpotlessApply() {
+    BuildResult result =
+        fixture("sterling { format { enabled = false } }")
+            .file("src/main/java/App.java", UNFORMATTED)
+            .buildAndFail("spotlessCheck");
+
+    assertThat(outcome(result, ":spotlessJavaCheck")).isEqualTo(TaskOutcome.FAILED);
+    assertThat(result.getOutput())
+        .contains(" spotlessApply' to fix all violations.")
+        .doesNotContain("stlFmt'");
   }
 
   @Test
