@@ -28,20 +28,29 @@ class LifecycleTasksTest {
   }
 
   @Test
-  void registersEveryStlTaskInTheSterlingGroupWithADescription() {
+  void theSterlingGroupListsTheTasksToRunEachWithADescription() {
     BuildResult result = fixture("").build("tasks", "--group", "sterling");
 
     String section = result.getOutput().split("Sterling tasks", 2)[1];
-    List.of(
+    List<String> listed =
+        section
+            .lines()
+            .map(line -> line.split(" - ", 2))
+            .filter(parts -> parts.length == 2 && parts[0].startsWith("stl"))
+            .map(parts -> parts[0])
+            .toList();
+    assertThat(listed)
+        .containsExactlyInAnyOrder(
             "stlFmt",
+            "stlFix",
             "stlFmtCheck",
             "stlLint",
             "stlSec",
             "stlSecBaseline",
             "stlCov",
             "stlCheck",
-            "stlInfo")
-        .forEach(task -> assertThat(section).containsPattern("(?m)^" + task + " - \\S.+$"));
+            "stlInfo");
+    listed.forEach(task -> assertThat(section).containsPattern("(?m)^" + task + " - \\S.+$"));
   }
 
   @Test

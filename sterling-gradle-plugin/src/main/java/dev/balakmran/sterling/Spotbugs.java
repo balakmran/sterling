@@ -87,7 +87,7 @@ final class Spotbugs {
             FILTER_TASK,
             SpotbugsFilterTask.class,
             task -> {
-              task.setGroup(SterlingPlugin.GROUP);
+              // No group: an internal step, so `tasks --group sterling` lists only what to run.
               task.setDescription("Merges Sterling's SpotBugs exclude filter with the project's.");
               task.getSterlingFilter().set(defaultFilter());
               task.getConsumerFilter().set(sterling.getSpotbugs().getExcludeFilter());

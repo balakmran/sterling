@@ -329,7 +329,7 @@ public class SterlingPlugin implements Plugin<Project> {
                 TOOLCHAIN_CHECK,
                 ToolchainCheckTask.class,
                 task -> {
-                  task.setGroup(GROUP);
+                  // No group: compileJava runs it, so it's not one to run by hand.
                   task.setDescription("Fails when the Java toolchain is below " + MIN_JAVA + ".");
                   task.getLanguageVersion().set(toolchainVersion);
                   task.getMarker()
