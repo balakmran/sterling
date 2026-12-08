@@ -380,7 +380,8 @@ class ErrorProneTest {
   @Test
   void aProjectsOwnWerrorFailsAfterErrorProneReportedEverything() {
     Fixture fixture =
-        fixture("tasks.compileJava { options.compilerArgs.add(\"-Werror\") }\n")
+        fixture(
+                "tasks.compileJava { options.compilerArgs = listOf(\"-parameters\", \"-Werror\") }\n")
             .file("src/main/java/app/Old.java", OLD)
             .file("src/main/java/app/App.java", CALLS_OLD)
             .file("src/main/java/app/Named.java", MISSING_OVERRIDE.replace("App", "Named"));
@@ -399,7 +400,17 @@ class ErrorProneTest {
             "ErrorProne MissingOverride error src/main/java/app/Named.java:4 :compileJava");
     assertThat(outcome(fixture.buildAndFail("compileJava"), COMPILE)).isEqualTo(TaskOutcome.FAILED);
     assertThat(fixture.build("stlInfo").getOutput())
-        .contains("warnings are errors in compileJava, which pass -Werror");
+        .contains("warnings are errors in compileJava, whose own arguments have -Werror");
+  }
+
+  @Test
+  void compilerArgumentsGivenAsAnImmutableListAreLeftAlone() {
+    BuildResult result =
+        fixture("tasks.compileJava { options.compilerArgs = listOf(\"-parameters\") }\n")
+            .file("src/main/java/app/App.java", CLEAN)
+            .build("compileJava");
+
+    assertThat(outcome(result, COMPILE)).isEqualTo(TaskOutcome.SUCCESS);
   }
 
   @Test

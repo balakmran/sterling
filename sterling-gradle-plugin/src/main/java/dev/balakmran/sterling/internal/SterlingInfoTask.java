@@ -513,7 +513,9 @@ public abstract class SterlingInfoTask extends DefaultTask {
             ? "warnings are errors"
             : werror.isEmpty()
                 ? "warnings are not errors"
-                : "warnings are errors in " + String.join(", ", werror) + ", which pass -Werror";
+                : "warnings are errors in "
+                    + String.join(", ", werror)
+                    + ", whose own arguments have -Werror";
     return version(versions, "errorprone")
         + "; "
         + warnings
