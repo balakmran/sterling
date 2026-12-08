@@ -184,11 +184,13 @@ class SecBaselineTest {
                 "settings.gradle.kts",
                 """
                 rootProject.name = "consumer"
-                include("app", "empty", "docs")
+                include("app", "empty", "clean", "docs")
                 """)
             .file("app/build.gradle.kts", PLUGINS + BASELINE_SETTING)
             .file("app/src/main/java/app/Bad.java", BAD)
             .file("empty/build.gradle.kts", PLUGINS + BASELINE_SETTING)
+            .file("clean/build.gradle.kts", PLUGINS + BASELINE_SETTING)
+            .file("clean/src/main/java/app/Clean.java", "package app;\n\npublic class Clean {}\n")
             .file("docs/build.gradle.kts", "plugins { id(\"dev.balakmran.sterling\") }\n");
 
     BuildResult result = fixture.build("stlSecBaseline", "stlSec");
@@ -196,15 +198,41 @@ class SecBaselineTest {
     assertThat(outcome(result, ":app" + BASELINE_TASK)).isEqualTo(TaskOutcome.SUCCESS);
     assertThat(outcome(result, ":app" + SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
     assertThat(bugs(fixture.read("app/" + BASELINE))).isEqualTo(1);
+    // No classes: spotbugsMain is NO-SOURCE and reads no baseline, so none is written.
     assertThat(outcome(result, ":empty" + BASELINE_TASK)).isEqualTo(TaskOutcome.SUCCESS);
-    assertThat(fixture.read("empty/" + BASELINE))
+    assertThat(outcome(result, ":empty" + SPOTBUGS)).isEqualTo(TaskOutcome.NO_SOURCE);
+    assertThat(dir.resolve("empty/" + BASELINE)).doesNotExist();
+    assertThat(result.getOutput())
+        .contains(
+            "No classes for SpotBugs to analyse: empty/"
+                + BASELINE
+                + " wasn't written. Run stlSecBaseline here again once it has classes.");
+    // Classes and no findings: spotbugsMain needs the file, so it's written empty.
+    assertThat(outcome(result, ":clean" + SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(fixture.read("clean/" + BASELINE))
         .isEqualTo("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<BugCollection/>\n");
     assertThat(result.getOutput())
         .contains(
-            "SpotBugs found nothing: wrote an empty baseline to empty/"
+            "SpotBugs found nothing: wrote an empty baseline to clean/"
                 + BASELINE
-                + ". spotbugs.baselineFile can go.");
+                + ", which spotbugsMain needs while spotbugs.baselineFile names it.")
+        .doesNotContain("can go");
     assertThat(outcome(result, ":docs" + BASELINE_TASK)).isEqualTo(TaskOutcome.SKIPPED);
+  }
+
+  @Test
+  void withoutClassesAnExistingBaselineIsLeftAsItIs() {
+    String kept =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<BugCollection>\n  <!-- kept -->\n"
+            + "</BugCollection>\n";
+    Fixture fixture = fixture(BASELINE_SETTING).file(BASELINE, kept);
+
+    BuildResult result = fixture.build("stlSecBaseline");
+
+    assertThat(outcome(result, BASELINE_TASK)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(result.getOutput())
+        .contains("No classes for SpotBugs to analyse: " + BASELINE + " was left as it is.");
+    assertThat(fixture.read(BASELINE)).isEqualTo(kept);
   }
 
   @Test
