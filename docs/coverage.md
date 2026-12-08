@@ -194,5 +194,7 @@ Whole project: instruction 48.2% (2410 of 5000; below floor 55%)
 ```
 
 Without `newCodeFrom` the floor does nothing, since `coverage.instruction` already
-applies to the whole project. With the tests left out, as with `-x test`, there's
-no report, so the floor isn't checked, as the whole-project thresholds aren't.
+applies to the whole project. `stlInfo` says so, adding
+`instructionFloor 55% has no effect without newCodeFrom` to its coverage line.
+With the tests left out, as with `-x test`, there's no report, so the floor
+isn't checked, as the whole-project thresholds aren't.

@@ -574,8 +574,12 @@ public abstract class SterlingInfoTask extends DefaultTask {
         + getBranch().get()
         + "%"
         + (getNewCodeFrom().isPresent() ? "; new code since " + getNewCodeFrom().get() : "")
-        + (getNewCodeFrom().isPresent() && getInstructionFloor().isPresent()
-            ? ", whole project instruction >= " + getInstructionFloor().get() + "%"
+        + (getInstructionFloor().isPresent()
+            ? (getNewCodeFrom().isPresent()
+                ? ", whole project instruction >= " + getInstructionFloor().get() + "%"
+                : "; instructionFloor "
+                    + getInstructionFloor().get()
+                    + "% has no effect without newCodeFrom")
             : "")
         + (getCoverageTestTasks().get().isEmpty()
             ? ""
