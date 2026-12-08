@@ -67,7 +67,8 @@ final class Xml {
 
   private static DocumentBuilder builder(boolean rejectDoctype) {
     try {
-      DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+      // The JDK's own, whose features these are, whatever parser the build classpath carries.
+      DocumentBuilderFactory factory = DocumentBuilderFactory.newDefaultInstance();
       factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
       factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", rejectDoctype);
       factory.setFeature("http://xml.org/sax/features/external-general-entities", false);

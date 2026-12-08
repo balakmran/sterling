@@ -185,7 +185,9 @@ public abstract class SpotbugsFilterTask extends DefaultTask {
 
   private static String serialize(Document document) {
     try {
-      TransformerFactory factory = TransformerFactory.newInstance();
+      // The JDK's own: newInstance() takes one from the build classpath, and Saxon there rejects
+      // these attributes.
+      TransformerFactory factory = TransformerFactory.newDefaultInstance();
       factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
       factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_STYLESHEET, "");
       Transformer transformer = factory.newTransformer();
