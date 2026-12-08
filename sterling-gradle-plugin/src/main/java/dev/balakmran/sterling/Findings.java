@@ -40,6 +40,18 @@ final class Findings {
   private Findings() {}
 
   /**
+   * Whether Sterling captures a compilation's findings: true for each source set's compilation.
+   *
+   * @param sourceSets the project's source sets
+   * @param compile the compilation
+   * @return true when a source set compiles with it
+   */
+  static boolean captures(SourceSetContainer sourceSets, JavaCompile compile) {
+    return sourceSets.stream()
+        .anyMatch(sourceSet -> sourceSet.getCompileJavaTaskName().equals(compile.getName()));
+  }
+
+  /**
    * Registers {@code stlFindings} and keeps each source set's compile findings.
    *
    * @param project a project with the {@code java} plugin applied
@@ -125,7 +137,13 @@ final class Findings {
             compile.getOutputs().dir(state).withPropertyName("sterlingFindings");
             compile.doFirst(
                 new CompileFindings.Start(projectDir, rootDir, state, warningsAsErrors));
-            compile.doLast(new CompileFindings.Finish(projectDir, rootDir, state));
+            compile.doLast(
+                new CompileFindings.Finish(
+                    projectDir,
+                    rootDir,
+                    state,
+                    warningsAsErrors,
+                    layout.getBuildDirectory().file(FILE)));
             compile.finalizedBy(findings);
           });
     });

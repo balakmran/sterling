@@ -29,8 +29,10 @@ own in the `sterling { }` block.
 - `LENIENT` still compiles with Error Prone and NullAway, but reports their
   error-level findings as warnings (`errorsAsWarnings`), so nothing new fails
   the build. It also stops `check` from running the gate.
-- `STRICT`'s `warningsAsErrors` adds `-Werror`, which also fails on javac's own
-  warnings, such as `[removal]`.
+- `STRICT`'s `warningsAsErrors` fails compilation on any warning, javac's own
+  such as `[removal]` included. It fails once the compilation has finished, so
+  Error Prone and NullAway still report everything: with javac's `-Werror`,
+  Error Prone stops at javac's first warning.
 - NullAway is on in every profile because it does nothing until a package
   opts in (see [Null checking](nullaway.md)). Its
   JSpecify mode is on only in `STRICT`. `requireExplicitNullMarking` is off in
@@ -80,7 +82,7 @@ sterling {
     }
     errorProne {
         enabled = true
-        warningsAsErrors = false        // adds -Werror to javac
+        warningsAsErrors = false        // any warning fails compilation
         errorsAsWarnings = false        // reports Error Prone's errors as warnings; true in LENIENT
         disable("UnusedVariable")       // turns checks off by name
         warn("SystemOut")               // turns checks on as warnings

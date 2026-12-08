@@ -236,7 +236,7 @@ or an agent.
 sterling {
     errorProne {
         enabled = true                      // false: also turns NullAway off
-        warningsAsErrors = true             // adds -Werror; true in STRICT
+        warningsAsErrors = true             // warnings fail; true in STRICT
         disable("UnusedVariable")           // turn single checks off by name
         patchChecks.add("DefaultCharset")   // stlFix patches this too
     }

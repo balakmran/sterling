@@ -67,6 +67,79 @@ class ErrorProneTest {
   private static final String LENIENT =
       "sterling { profile = dev.balakmran.sterling.Profile.LENIENT }\n";
 
+  // A call to a method deprecated for removal: javac's own [removal] warning.
+  private static final String OLD =
+      """
+      package app;
+
+      public class Old {
+        @Deprecated(forRemoval = true)
+        public static void gone() {}
+      }
+      """;
+
+  private static final String CALLS_OLD =
+      """
+      package app;
+
+      public class App {
+        void run() {
+          Old.gone();
+        }
+      }
+      """;
+
+  // A class deprecated for removal, and a line that uses it twice: javac warns once per use.
+  private static final String GONE =
+      "package app;\n\n@Deprecated(forRemoval = true)\npublic class Gone {}\n";
+
+  private static final String USES_GONE_TWICE =
+      "package app;\n\npublic class Twice {\n  Gone gone = new Gone();\n}\n";
+
+  private static final String MAPSTRUCT = "1.6.3";
+
+  // A mapper whose generated ConvertImpl calls a getter deprecated for removal.
+  private static final String DEPRECATED_GETTER =
+      """
+      package app;
+
+      public class Source {
+        @Deprecated(forRemoval = true)
+        public String getName() {
+          return "name";
+        }
+      }
+      """;
+
+  private static final String TARGET =
+      """
+      package app;
+
+      public class Target {
+        private String name = "";
+
+        public String getName() {
+          return name;
+        }
+
+        public void setName(String name) {
+          this.name = name;
+        }
+      }
+      """;
+
+  private static final String MAPPER =
+      """
+      package app;
+
+      import org.mapstruct.Mapper;
+
+      @Mapper
+      public interface Convert {
+        Target convert(Source source);
+      }
+      """;
+
   // java.util.Date: JavaUtilDate, a warning-level check.
   private static final String USES_DATE =
       """
@@ -252,9 +325,142 @@ class ErrorProneTest {
             .file("src/main/java/app/App.java", MISSING_OVERRIDE);
     BuildResult strict = fixture.buildAndFail("compileJava");
     assertThat(outcome(strict, COMPILE)).isEqualTo(TaskOutcome.FAILED);
-    assertThat(strict.getOutput()).contains("[MissingOverride]");
+    assertThat(strict.getOutput())
+        .contains("[MissingOverride]")
+        .contains("1 warning, and sterling.errorProne.warningsAsErrors is on")
+        .doesNotContain("-Werror");
 
     fixture.file("build.gradle.kts", fixture.read("build.gradle.kts").replace("= true", "= false"));
+    assertThat(outcome(fixture.build("compileJava"), COMPILE)).isEqualTo(TaskOutcome.SUCCESS);
+  }
+
+  @Test
+  void javacWarningsFailCompilationWhileErrorProneIsOff() {
+    BuildResult result =
+        fixture("sterling { errorProne { enabled = false; warningsAsErrors = true } }")
+            .file("src/main/java/app/Old.java", OLD)
+            .file("src/main/java/app/App.java", CALLS_OLD)
+            .buildAndFail("compileJava");
+
+    assertThat(outcome(result, COMPILE)).isEqualTo(TaskOutcome.FAILED);
+    assertThat(result.getOutput())
+        .contains("warning: [removal]")
+        .contains("sterling.errorProne.warningsAsErrors is on");
+  }
+
+  @Test
+  void aJavacWarningInAnotherLocaleStillFailsCompilation() {
+    BuildResult result =
+        fixture(
+                """
+                sterling { errorProne { enabled = false; warningsAsErrors = true } }
+                tasks.compileJava {
+                    options.isFork = true
+                    options.forkOptions.jvmArgs = listOf("-Duser.language=ja")
+                }
+                """)
+            // A Gradle daemon of its own: reusing a compiler daemon, Gradle ignores user.language,
+            // so it would take one another test started in English, or leave this one to them.
+            .file(
+                "gradle.properties",
+                """
+                org.gradle.jvmargs=-Duser.language=ja -Xmx512m -XX:MaxMetaspaceSize=384m
+                org.gradle.daemon.idletimeout=60000
+                """)
+            .file("src/main/java/app/Old.java", OLD)
+            .file("src/main/java/app/App.java", CALLS_OLD)
+            .buildAndFail("compileJava");
+
+    assertThat(outcome(result, COMPILE)).isEqualTo(TaskOutcome.FAILED);
+    assertThat(result.getOutput())
+        .contains("\u8b66\u544a: [removal]")
+        .contains("sterling.errorProne.warningsAsErrors is on");
+  }
+
+  @Test
+  void aJavaCompileTaskOutsideTheSourceSetsGetsWerror() {
+    BuildResult result =
+        fixture(
+                """
+                sterling { errorProne { enabled = false; warningsAsErrors = true } }
+                tasks.register<JavaCompile>("compileExtra") {
+                    source("src/extra/java")
+                    classpath = files()
+                    destinationDirectory = layout.buildDirectory.dir("extra")
+                }
+                """)
+            .file("src/extra/java/app/Old.java", OLD)
+            .file("src/extra/java/app/App.java", CALLS_OLD)
+            .buildAndFail("compileExtra");
+
+    assertThat(outcome(result, ":compileExtra")).isEqualTo(TaskOutcome.FAILED);
+    assertThat(result.getOutput()).contains("warnings found and -Werror specified");
+  }
+
+  @Test
+  void aWarningInAnnotationProcessorOutputFailsCompilationOnlyWhileWarningsAreErrors() {
+    String mapstruct =
+        """
+        dependencies {
+            implementation("org.mapstruct:mapstruct:%s")
+            annotationProcessor("org.mapstruct:mapstruct-processor:%s")
+        }
+        """
+            .formatted(MAPSTRUCT, MAPSTRUCT);
+    Fixture fixture =
+        fixture(
+                "sterling { errorProne { enabled = false; warningsAsErrors = true } }\n"
+                    + mapstruct)
+            .file("src/main/java/app/Source.java", DEPRECATED_GETTER)
+            .file("src/main/java/app/Target.java", TARGET)
+            .file("src/main/java/app/Convert.java", MAPPER);
+
+    BuildResult failed = fixture.buildAndFail("compileJava");
+
+    assertThat(outcome(failed, COMPILE)).isEqualTo(TaskOutcome.FAILED);
+    assertThat(failed.getOutput())
+        .contains("ConvertImpl.java:", "warning: [removal]")
+        .contains("1 warning, and sterling.errorProne.warningsAsErrors is on");
+    assertThat(fixture.read("build/sterling/findings.json"))
+        .contains(
+            "\"severity\":\"error\",\"file\":\"build/generated/sources/annotationProcessor/java/"
+                + "main/app/ConvertImpl.java\"");
+
+    // The generator's warning, which only warningsAsErrors turns into a finding.
+    fixture.file("build.gradle.kts", fixture.read("build.gradle.kts").replace("= true", "= false"));
+    BuildResult passed = fixture.build("compileJava");
+
+    assertThat(outcome(passed, COMPILE)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(fixture.read("build/sterling/findings.json")).doesNotContain("ConvertImpl");
+  }
+
+  @Test
+  void aWarningsAsErrorsFailureRepeatsOnEveryRunUntilTheWarningIsGone() {
+    Fixture fixture =
+        fixture(
+                """
+                sterling { errorProne { enabled = false; warningsAsErrors = true } }
+                layout.buildDirectory = layout.projectDirectory.dir("out")
+                """)
+            .file("src/main/java/app/Gone.java", GONE)
+            .file("src/main/java/app/Twice.java", USES_GONE_TWICE)
+            .file("src/main/java/app/App.java", CLEAN);
+
+    BuildResult first = fixture.buildAndFail("compileJava");
+
+    assertThat(outcome(first, COMPILE)).isEqualTo(TaskOutcome.FAILED);
+    // javac prints this warning twice; the message counts it once and names the moved file.
+    assertThat(first.getOutput())
+        .contains(
+            "Compilation reported 1 warning, and sterling.errorProne.warningsAsErrors is on. They"
+                + " are listed above and in out/sterling/findings.json.");
+
+    assertThat(outcome(fixture.buildAndFail("compileJava"), COMPILE)).isEqualTo(TaskOutcome.FAILED);
+
+    fixture.file("src/main/java/app/App.java", CLEAN.replace("{}", "{\n  void run() {}\n}"));
+    assertThat(outcome(fixture.buildAndFail("compileJava"), COMPILE)).isEqualTo(TaskOutcome.FAILED);
+
+    fixture.file("src/main/java/app/Twice.java", "package app;\n\npublic class Twice {}\n");
     assertThat(outcome(fixture.build("compileJava"), COMPILE)).isEqualTo(TaskOutcome.SUCCESS);
   }
 

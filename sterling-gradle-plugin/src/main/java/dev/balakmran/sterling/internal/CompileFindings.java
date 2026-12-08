@@ -19,8 +19,10 @@ import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.gradle.api.Action;
+import org.gradle.api.GradleException;
 import org.gradle.api.Task;
 import org.gradle.api.file.Directory;
+import org.gradle.api.file.RegularFile;
 import org.gradle.api.logging.StandardOutputListener;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.compile.JavaCompile;
@@ -32,7 +34,9 @@ import org.jspecify.annotations.Nullable;
  * <p>Gradle offers no in-build way to read what a compilation reported, so a listener on the task's
  * logging reads the lines javac prints, whether it runs in the Gradle process or in a compiler
  * daemon. In a parallel build the listener hears every module's lines, so it keeps those in the
- * task's own sources.
+ * task's own sources and in what its annotation processors generate. A line carries no task, so two
+ * compilations that share a source file, which no build should, each keep the other's lines about
+ * it.
  *
  * <p>The state lives in the task's directory under {@code build/sterling/compile/}, an output of
  * the compile task, so an up-to-date compile keeps it and the build cache restores it:
@@ -119,10 +123,15 @@ public final class CompileFindings {
           compile.getSource().getFiles().stream()
               .map(file -> file.toPath().toAbsolutePath().normalize())
               .collect(Collectors.toSet());
+      File processorOutput =
+          compile.getOptions().getGeneratedSourceOutputDirectory().getAsFile().getOrNull();
       task.getLogging()
           .addStandardErrorListener(
               new Listener(
                   sources,
+                  processorOutput == null
+                      ? null
+                      : processorOutput.toPath().toAbsolutePath().normalize(),
                   projectDir.toPath(),
                   run.resolve(DIAGNOSTICS),
                   warningsAsErrors.get(),
@@ -130,11 +139,23 @@ public final class CompileFindings {
     }
   }
 
-  /** Merges what the compilation reported once it succeeded; a {@code doLast} action. */
+  /**
+   * Merges what the compilation reported once it succeeded, then fails it on a warning while
+   * warnings are errors; a {@code doLast} action.
+   *
+   * <p>javac gets no {@code -Werror} for these compilations ({@link WarningsAsErrors}), so Error
+   * Prone and NullAway report every finding before the warnings fail the task. It fails on every
+   * finding the compilation's state holds, not only those this run printed, so it doesn't depend on
+   * the next run compiling everything again. A warning in the compilation's sources or in what its
+   * annotation processors generate fails it; one javac prints without a source file, such as an
+   * {@code [options]} one, isn't captured and doesn't.
+   */
   public static final class Finish implements Action<Task> {
     private final File projectDir;
     private final File rootDir;
     private final Provider<Directory> stateDir;
+    private final Provider<Boolean> warningsAsErrors;
+    private final Provider<RegularFile> findingsFile;
 
     /**
      * Creates the action.
@@ -142,11 +163,20 @@ public final class CompileFindings {
      * @param projectDir the project's directory, which findings' paths are relative to
      * @param rootDir the root project's directory
      * @param stateDir the compile task's directory under {@code build/sterling/compile/}
+     * @param warningsAsErrors the {@code errorProne.warningsAsErrors} setting
+     * @param findingsFile the module's findings file, which a failure names
      */
-    public Finish(File projectDir, File rootDir, Provider<Directory> stateDir) {
+    public Finish(
+        File projectDir,
+        File rootDir,
+        Provider<Directory> stateDir,
+        Provider<Boolean> warningsAsErrors,
+        Provider<RegularFile> findingsFile) {
       this.projectDir = projectDir;
       this.rootDir = rootDir;
       this.stateDir = stateDir;
+      this.warningsAsErrors = warningsAsErrors;
+      this.findingsFile = findingsFile;
     }
 
     @Override
@@ -167,12 +197,25 @@ public final class CompileFindings {
                   details.getRelativePath().getPathString());
             }
           });
-      merge(
-          stateDir.get().getAsFile().toPath(),
-          base,
-          compile.getDestinationDirectory().get().getAsFile().toPath(),
-          sources,
-          arguments(compile, base, rootDir.toPath()));
+      List<FileFinding> findings =
+          merge(
+              stateDir.get().getAsFile().toPath(),
+              base,
+              compile.getDestinationDirectory().get().getAsFile().toPath(),
+              sources,
+              arguments(compile, base, rootDir.toPath()));
+      // javac only warned: an error would have failed it before this action. Counted as the
+      // findings file lists them, since javac prints some twice.
+      long warnings = findings.stream().distinct().count();
+      if (warnings > 0 && warningsAsErrors.get()) {
+        throw new GradleException(
+            "Compilation reported "
+                + warnings
+                + (warnings == 1 ? " warning" : " warnings")
+                + ", and sterling.errorProne.warningsAsErrors is on. They are listed above and in "
+                + SourcePaths.relative(rootDir.toPath(), findingsFile.get().getAsFile())
+                + ".");
+      }
     }
   }
 
@@ -185,8 +228,9 @@ public final class CompileFindings {
    * @param sources the compilation's sources, relative to the project directory, each with its path
    *     relative to its source directory
    * @param arguments the hash of the compiler arguments
+   * @return the findings now recorded, as {@code findings.tsv} holds them
    */
-  static void merge(
+  static List<FileFinding> merge(
       Path state, Path base, Path classes, Map<String, String> sources, String arguments) {
     Path run = state.resolve(RUN);
     List<FileFinding> reported = FileFinding.read(run.resolve(DIAGNOSTICS));
@@ -261,6 +305,7 @@ public final class CompileFindings {
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }
+    return merged;
   }
 
   /**
@@ -360,14 +405,23 @@ public final class CompileFindings {
   /** Writes the task's own diagnostics as javac prints them. */
   static final class Listener implements StandardOutputListener {
     private final Set<Path> sources;
+    private final @Nullable Path processorOutput;
     private final Path base;
     private final Path out;
     private final boolean warningsAsErrors;
     private final String taskPath;
     private @Nullable Map<Path, Path> realSources;
+    private @Nullable Path realProcessorOutput;
 
-    Listener(Set<Path> sources, Path base, Path out, boolean warningsAsErrors, String taskPath) {
+    Listener(
+        Set<Path> sources,
+        @Nullable Path processorOutput,
+        Path base,
+        Path out,
+        boolean warningsAsErrors,
+        String taskPath) {
       this.sources = sources;
+      this.processorOutput = processorOutput;
       this.base = base;
       this.out = out;
       this.warningsAsErrors = warningsAsErrors;
@@ -401,10 +455,17 @@ public final class CompileFindings {
       } catch (RuntimeException e) {
         return Optional.empty();
       }
-      Path source = sources.contains(printed) ? printed : realSources().get(real(printed));
+      boolean given = sources.contains(printed);
+      Path real = given ? printed : real(printed);
+      Path source = given ? printed : realSources().get(real);
+      Path processed = source == null ? fromProcessor(printed, real) : null;
+      if (processed != null) {
+        source = processed;
+      }
       boolean error = diagnostic.error() || warningsAsErrors;
       // Generated code's warnings are the generator's; an error still fails the compile.
-      if (source == null || (!error && source.toString().matches(GENERATED))) {
+      if (source == null
+          || (!error && (processed != null || source.toString().matches(GENERATED)))) {
         return Optional.empty();
       }
       return Optional.of(
@@ -418,6 +479,28 @@ public final class CompileFindings {
               taskPath));
     }
 
+    // A source an annotation processor wrote, under its output directory as given, or null.
+    private @Nullable Path fromProcessor(Path printed, Path real) {
+      if (processorOutput == null) {
+        return null;
+      }
+      if (printed.startsWith(processorOutput)) {
+        return printed;
+      }
+      Path realOutput = realProcessorOutput;
+      if (realOutput == null) {
+        // Kept once it resolves: until the directory exists, nothing printed can be under it.
+        realOutput = realOrNull(processorOutput);
+        if (realOutput == null) {
+          return null;
+        }
+        realProcessorOutput = realOutput;
+      }
+      return real.startsWith(realOutput)
+          ? processorOutput.resolve(realOutput.relativize(real))
+          : null;
+    }
+
     // Only when a printed path isn't one of the sources as given, as through a symbolic link.
     private Map<Path, Path> realSources() {
       if (realSources == null) {
@@ -429,10 +512,15 @@ public final class CompileFindings {
     }
 
     private static Path real(Path path) {
+      Path real = realOrNull(path);
+      return real == null ? path : real;
+    }
+
+    private static @Nullable Path realOrNull(Path path) {
       try {
         return path.toRealPath();
       } catch (IOException e) {
-        return path;
+        return null;
       }
     }
   }

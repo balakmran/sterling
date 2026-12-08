@@ -9,8 +9,10 @@ import org.jspecify.annotations.Nullable;
  * The first line of a diagnostic javac prints, such as {@code /src/A.java:5: warning: [NullAway]
  * dereferenced expression}.
  *
- * <p>The lines below it, the source line and the caret, carry no path. Sterling reads javac's
- * English output: another locale's words for {@code error} and {@code warning} aren't recognised.
+ * <p>The lines below it, the source line and the caret, carry no path. javac prints its words for
+ * {@code error} and {@code warning} in the JVM's locale, and has German, Japanese and Simplified
+ * Chinese besides English; every other locale prints English. All four are recognised, since a
+ * warning this misses wouldn't fail a compilation while {@code warningsAsErrors} is on.
  *
  * @param path the source file as javac printed it
  * @param line the 1-based line
@@ -21,9 +23,13 @@ import org.jspecify.annotations.Nullable;
  */
 record JavacDiagnostic(String path, int line, boolean error, @Nullable String key, String message) {
 
+  // javac's words in its English, German, Japanese and Simplified Chinese resources.
+  private static final String ERROR = "error|Fehler|\u30a8\u30e9\u30fc|\u9519\u8bef";
+  private static final String WARNING = "warning|Warnung|\u8b66\u544a";
+
   // Anchored on the ".java:<line>: " part, so a Windows drive letter doesn't end the path.
   private static final Pattern LINE =
-      Pattern.compile("^(.+?\\.java):(\\d+): (error|warning): (.*)$");
+      Pattern.compile("^(.+?\\.java):(\\d+): (?:(" + ERROR + ")|" + WARNING + "): (.*)$");
   private static final Pattern KEY = Pattern.compile("^\\[([A-Za-z][A-Za-z0-9_.-]*)\\] (.*)$");
   private static final Pattern JAVAC_KEY = Pattern.compile("[a-z][a-z0-9-]*");
 
@@ -45,7 +51,7 @@ record JavacDiagnostic(String path, int line, boolean error, @Nullable String ke
         new JavacDiagnostic(
             matcher.group(1),
             Integer.parseInt(matcher.group(2)),
-            matcher.group(3).equals("error"),
+            matcher.group(3) != null,
             keyed ? key.group(1) : null,
             keyed ? key.group(2) : rest));
   }
