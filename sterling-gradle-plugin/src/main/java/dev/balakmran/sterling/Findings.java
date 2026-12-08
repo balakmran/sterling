@@ -175,6 +175,21 @@ final class Findings {
     tasks
         .named(SterlingPlugin.INFO, SterlingInfoTask.class)
         .configure(task -> {
+          task.getWerrorTasks()
+              .set(
+                  project
+                      .getProviders()
+                      .provider(() ->
+                          sourceSets.stream()
+                              .map(SourceSet::getCompileJavaTaskName)
+                              .filter(name ->
+                                  tasks
+                                      .named(name, JavaCompile.class)
+                                      .get()
+                                      .getOptions()
+                                      .getCompilerArgs()
+                                      .contains("-Werror"))
+                              .toList()));
           String directory = SterlingPlugin.relativePath(rootDir, projectDir);
           task.getProjectDirectory().set(directory.isEmpty() ? "." : directory);
           task.getFindingsFile().set(findingsFile);

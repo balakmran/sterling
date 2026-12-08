@@ -24,6 +24,10 @@ on a javac warning now also lists Error Prone's and NullAway's findings.
   an annotation processor generates still fails it; one javac prints without a
   source file, such as an `[options]` one, no longer does. A `JavaCompile` task
   outside the source sets still gets `-Werror`.
+- **A `-Werror` your build adds to a source set's compile is handled the same
+  way:** Sterling takes it out of javac's arguments for the run and fails the
+  compile once Error Prone has reported everything, with `...and its compiler
+  arguments have -Werror.` `stlInfo` names those compile tasks.
 - **javac's German, Japanese and Simplified Chinese output is read too,** for the
   findings file and `warningsAsErrors`, where 0.7.0 read English only.
 - **Every module recompiles once,** since the compile tasks' inputs changed.

@@ -32,7 +32,9 @@ own in the `sterling { }` block.
 - `STRICT`'s `warningsAsErrors` fails compilation on any warning, javac's own
   such as `[removal]` included. It fails once the compilation has finished, so
   Error Prone and NullAway still report everything: with javac's `-Werror`,
-  Error Prone stops at javac's first warning.
+  Error Prone stops at javac's first warning. A `-Werror` a build adds to a
+  source set's compile itself, as some convention plugins do, gets the same
+  treatment, and `stlInfo` names the tasks that pass it.
 - NullAway is on in every profile because it does nothing until a package
   opts in (see [Null checking](nullaway.md)). Its
   JSpecify mode is on only in `STRICT`. `requireExplicitNullMarking` is off in

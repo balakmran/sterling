@@ -55,6 +55,10 @@ public abstract class ErrorProneSettings {
    * generate fails it; one javac prints without a source file, such as an {@code [options]} one,
    * doesn't. Any other {@code JavaCompile} task gets {@code -Werror}.
    *
+   * <p>A {@code -Werror} the build adds to a source set's compilation itself is treated as this
+   * setting is: Sterling takes it out of javac's arguments for the run and fails the compilation
+   * once it finished, whatever this setting says. {@code stlInfo} names those compilations.
+   *
    * @return the warnings-as-errors property
    */
   public abstract Property<Boolean> getWarningsAsErrors();
