@@ -69,6 +69,8 @@ public final class CompileFindings {
   static final String BEFORE = "before.tsv";
   static final String ARGUMENTS = "arguments.txt";
   static final String SETTINGS = "settings.txt";
+  static final String OWN_WERROR = "own-werror";
+  static final String WERROR = "-Werror";
 
   // Sources under build/generate*, which Error Prone skips too; either separator.
   private static final String GENERATED = ".*[/\\\\]build[/\\\\]generate[^/\\\\]*[/\\\\].*";
@@ -112,15 +114,22 @@ public final class CompileFindings {
         return;
       }
       Path run = stateDir.get().getAsFile().toPath().resolve(RUN);
+      // The project's own -Werror would stop Error Prone at javac's first warning too: Finish
+      // enforces it instead. Removed for this run only; the task's inputs still carry it.
+      boolean ownWerror = compile.getOptions().getCompilerArgs().removeIf(WERROR::equals);
+      boolean errors = warningsAsErrors.get() || ownWerror;
       try {
         deleteContents(run);
         Files.createDirectories(run);
         Files.writeString(run.resolve(DIAGNOSTICS), "", StandardCharsets.UTF_8);
         Files.writeString(
             run.resolve(ARGUMENTS),
-            arguments(compile, projectDir.toPath(), rootDir.toPath(), warningsAsErrors.get()),
+            arguments(compile, projectDir.toPath(), rootDir.toPath(), errors),
             StandardCharsets.UTF_8);
         Files.writeString(run.resolve(SETTINGS), settings.get(), StandardCharsets.UTF_8);
+        if (ownWerror) {
+          Files.writeString(run.resolve(OWN_WERROR), "", StandardCharsets.UTF_8);
+        }
       } catch (IOException e) {
         throw new UncheckedIOException(e);
       }
@@ -142,7 +151,7 @@ public final class CompileFindings {
                       : processorOutput.toPath().toAbsolutePath().normalize(),
                   projectDir.toPath(),
                   run.resolve(DIAGNOSTICS),
-                  warningsAsErrors.get(),
+                  errors,
                   task.getPath()));
     }
   }
@@ -157,6 +166,9 @@ public final class CompileFindings {
    * the next run compiling everything again. A warning in the compilation's sources or in what its
    * annotation processors generate fails it; one javac prints without a source file, such as an
    * {@code [options]} one, isn't captured and doesn't.
+   *
+   * <p>A {@code -Werror} the project gives the compilation itself is handled the same way: {@link
+   * Start} takes it out of javac's arguments for the run, and this action fails on the warnings.
    */
   public static final class Finish implements Action<Task> {
     private final File projectDir;
@@ -194,6 +206,9 @@ public final class CompileFindings {
         return;
       }
       Path base = projectDir.toPath().toAbsolutePath().normalize();
+      Path state = stateDir.get().getAsFile().toPath();
+      boolean ownWerror = Files.exists(state.resolve(RUN).resolve(OWN_WERROR));
+      boolean errors = warningsAsErrors.get() || ownWerror;
       // Each source's path in the project, and in its source directory: its package path.
       Map<String, String> sources = new TreeMap<>();
       compile
@@ -207,20 +222,23 @@ public final class CompileFindings {
           });
       List<FileFinding> findings =
           merge(
-              stateDir.get().getAsFile().toPath(),
+              state,
               base,
               compile.getDestinationDirectory().get().getAsFile().toPath(),
               sources,
-              arguments(compile, base, rootDir.toPath(), warningsAsErrors.get()));
+              arguments(compile, base, rootDir.toPath(), errors));
       // javac only warned: an error would have failed it before this action. Counted as the
       // findings file lists them, since javac prints some twice.
       long warnings = findings.stream().distinct().count();
-      if (warnings > 0 && warningsAsErrors.get()) {
+      if (warnings > 0 && errors) {
         throw new GradleException(
             "Compilation reported "
                 + warnings
                 + (warnings == 1 ? " warning" : " warnings")
-                + ", and sterling.errorProne.warningsAsErrors is on. They are listed above and in "
+                + (warningsAsErrors.get()
+                    ? ", and sterling.errorProne.warningsAsErrors is on."
+                    : ", and its compiler arguments have -Werror.")
+                + " They are listed above and in "
                 + SourcePaths.relative(rootDir.toPath(), findingsFile.get().getAsFile())
                 + ".");
       }

@@ -225,6 +225,7 @@ public class SterlingPlugin implements Plugin<Project> {
                           sterling.getFormat().getRatchetFrom(), "format.ratchetFrom"));
               task.getErrorProneEnabled().set(sterling.getErrorProne().getEnabled());
               task.getWarningsAsErrors().set(sterling.getErrorProne().getWarningsAsErrors());
+              task.getWerrorTasks().convention(List.of());
               task.getErrorsAsWarnings().set(sterling.getErrorProne().getErrorsAsWarnings());
               task.getChecks().set(sterling.getErrorProne().getChecks());
               task.getPatchChecks().set(sterling.getErrorProne().getPatchChecks());

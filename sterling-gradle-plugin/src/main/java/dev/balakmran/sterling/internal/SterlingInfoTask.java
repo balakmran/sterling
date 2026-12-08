@@ -240,6 +240,15 @@ public abstract class SterlingInfoTask extends DefaultTask {
   public abstract Property<Boolean> getWarningsAsErrors();
 
   /**
+   * The source sets' compile tasks whose own compiler arguments have {@code -Werror}, which makes
+   * their warnings errors whatever {@link #getWarningsAsErrors()} says.
+   *
+   * @return the tasks' names; empty when none
+   */
+  @Input
+  public abstract ListProperty<String> getWerrorTasks();
+
+  /**
    * The severity of each Error Prone check the build sets.
    *
    * @return the checks' severities, by check name
@@ -498,8 +507,13 @@ public abstract class SterlingInfoTask extends DefaultTask {
   }
 
   private String errorProneDetail(Map<String, String> versions) {
+    List<String> werror = getWerrorTasks().get();
     String warnings =
-        getWarningsAsErrors().get() ? "warnings are errors" : "warnings are not errors";
+        getWarningsAsErrors().get()
+            ? "warnings are errors"
+            : werror.isEmpty()
+                ? "warnings are not errors"
+                : "warnings are errors in " + String.join(", ", werror) + ", which pass -Werror";
     return version(versions, "errorprone")
         + "; "
         + warnings

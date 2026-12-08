@@ -378,6 +378,31 @@ class ErrorProneTest {
   }
 
   @Test
+  void aProjectsOwnWerrorFailsAfterErrorProneReportedEverything() {
+    Fixture fixture =
+        fixture("tasks.compileJava { options.compilerArgs.add(\"-Werror\") }\n")
+            .file("src/main/java/app/Old.java", OLD)
+            .file("src/main/java/app/App.java", CALLS_OLD)
+            .file("src/main/java/app/Named.java", MISSING_OVERRIDE.replace("App", "Named"));
+
+    BuildResult result = fixture.buildAndFail("compileJava");
+
+    assertThat(outcome(result, COMPILE)).isEqualTo(TaskOutcome.FAILED);
+    // javac's -Werror would have stopped Error Prone at the [removal] warning.
+    assertThat(result.getOutput())
+        .contains("[MissingOverride]")
+        .contains("Compilation reported 2 warnings, and its compiler arguments have -Werror.")
+        .doesNotContain("warnings found and -Werror specified");
+    assertThat(FindingsTest.findings(fixture.read("build/sterling/findings.json")))
+        .containsExactly(
+            "javac removal error src/main/java/app/App.java:5 :compileJava",
+            "ErrorProne MissingOverride error src/main/java/app/Named.java:4 :compileJava");
+    assertThat(outcome(fixture.buildAndFail("compileJava"), COMPILE)).isEqualTo(TaskOutcome.FAILED);
+    assertThat(fixture.build("stlInfo").getOutput())
+        .contains("warnings are errors in compileJava, which pass -Werror");
+  }
+
+  @Test
   void aJavaCompileTaskOutsideTheSourceSetsGetsWerror() {
     BuildResult result =
         fixture(
