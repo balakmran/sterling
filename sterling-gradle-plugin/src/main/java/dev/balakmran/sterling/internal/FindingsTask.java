@@ -297,9 +297,17 @@ public abstract class FindingsTask extends DefaultTask {
     List<String> tasks = new ArrayList<>();
     new TreeMap<>(getCompileSources().get())
         .forEach((name, directories) -> {
+          // Gradle creates the directory before the compile runs, and stlFix's compile records
+          // nothing: only state a compile wrote counts.
           boolean ran =
               getCompileFindings().getFiles().stream()
-                  .anyMatch(directory -> new File(directory, name).isDirectory());
+                  .map(directory -> new File(directory, name).toPath())
+                  .anyMatch(state ->
+                      Files.isRegularFile(state.resolve(CompileFindings.FINDINGS))
+                          || Files.isRegularFile(
+                              state
+                                  .resolve(CompileFindings.RUN)
+                                  .resolve(CompileFindings.DIAGNOSTICS)));
           if (!ran && directories.stream().anyMatch(FindingsTask::hasJava)) {
             tasks.add((project.equals(":") ? "" : project) + ":" + name);
           }

@@ -4,6 +4,7 @@ import java.io.File;
 import java.util.List;
 import java.util.Set;
 import org.gradle.api.plugins.PluginManager;
+import org.gradle.api.tasks.SourceSet;
 import org.gradle.api.tasks.SourceSetContainer;
 import org.gradle.api.tasks.TaskContainer;
 import org.gradle.api.tasks.TaskProvider;
@@ -41,6 +42,16 @@ final class SpringAot {
    */
   static boolean applied(PluginManager plugins) {
     return plugins.hasPlugin(PLUGIN);
+  }
+
+  /**
+   * Whether a source set is one the AOT plugin adds.
+   *
+   * @param sourceSet the source set
+   * @return true for {@code aot} and {@code aotTest}
+   */
+  static boolean isAot(SourceSet sourceSet) {
+    return SOURCE_SETS.contains(sourceSet.getName());
   }
 
   /**

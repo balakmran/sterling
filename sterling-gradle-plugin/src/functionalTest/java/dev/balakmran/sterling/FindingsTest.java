@@ -715,6 +715,20 @@ class FindingsTest {
         .containsExactly("javac removal warning " + APP + ":5 :m2:compileJava");
   }
 
+  @Test
+  void aCompileOnlyStlFixRanStillCountsAsNotCompiled() {
+    Fixture fixture = fixture(LENIENT);
+
+    fixture.build("stlFix");
+
+    // stlFix's compile patches and records nothing, so the findings aren't known yet.
+    assertThat(fixture.read(FILE)).contains("\"notCompiled\":[\":compileJava\"]");
+
+    fixture.build("compileJava");
+
+    assertThat(fixture.read(FILE)).contains("\"notCompiled\":[]");
+  }
+
   private Fixture modules() {
     Fixture fixture =
         new Fixture(dir)

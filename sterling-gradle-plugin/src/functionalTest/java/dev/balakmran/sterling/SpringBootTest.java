@@ -142,7 +142,8 @@ class SpringBootTest {
 
   @Test
   void stlLintLeavesOutTheAotSourceSets() {
-    Fixture fixture = aotService();
+    Fixture fixture =
+        aotService().file("src/aot/java/app/Hint.java", "package app;\n\nclass Hint {}\n");
 
     BuildResult result = fixture.build("stlLint");
 
@@ -150,6 +151,8 @@ class SpringBootTest {
     assertThat(outcome(result, ":compileJava")).isEqualTo(TaskOutcome.SUCCESS);
     assertThat(outcome(result, ":compileTestJava")).isEqualTo(TaskOutcome.SUCCESS);
     AOT_TASKS.forEach(task -> assertThat(outcome(result, task)).describedAs(task).isNull());
+    // An AOT compile the gate never runs isn't one the findings are missing.
+    assertThat(fixture.read("build/sterling/findings.json")).contains("\"notCompiled\":[]");
   }
 
   @Test
