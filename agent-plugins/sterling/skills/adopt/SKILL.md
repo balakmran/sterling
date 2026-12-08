@@ -63,14 +63,14 @@ nothing, create no branch and make no commit. Never offer to do the upgrade.
 
 Otherwise read: `git` (clean? default branch? `hookManager`,
 `blameIgnoreRevs`), `versionCatalog`, `buildLogic`, `sterlingVersion` (already
-applied?), and per project in `projects`: `plugins`, `toolchain`,
-`dependencies` (Lombok, MapStruct, Error Prone, NullAway, JSpecify),
-`generatedSourceDirs`, `javaSources`, `nullMarkedPackages`,
-`fourSpaceIndentShare`, `jacocoRules`. If `git.clean` is false, stop and ask
-the user to commit or stash. If Sterling is already applied, stop and point
-to the `upgrade` skill. Also read the build scripts for what detection can't
-see: Spotless steps, SpotBugs settings, `options.errorprone` options and
-JaCoCo excludes.
+applied? null unless a project applies the plugin), and per project in
+`projects`: `plugins`, `toolchain`, `dependencies` (Lombok, MapStruct, Error
+Prone, NullAway, JSpecify), `generatedSourceDirs`, `javaSources`,
+`nullMarkedPackages`, `fourSpaceIndentShare`, `jacocoRules`. If `git.clean` is
+false, stop and ask the user to commit or stash. If Sterling is already
+applied, stop and point to the `upgrade` skill. Also read the build scripts
+for what detection can't see: Spotless steps, SpotBugs settings,
+`options.errorprone` options and JaCoCo excludes.
 
 ## 2. Classify and plan
 
@@ -80,7 +80,9 @@ show it, and wait for confirmation (guardrail 7). It names:
 
 - where the plugin goes: the version catalog and `plugins { }`, or the
   `build-logic`/`buildSrc` convention plugin when the build has one (see
-  `reference/multi-module.md`)
+  `reference/multi-module.md`). A catalog may already declare Sterling while
+  no project applies it (`sterlingVersion` is then null): reuse that entry and
+  set it to this skill's version, rather than add a second one
 - `format.style`: `GOOGLE` unless the user picks `AOSP`. When
   `fourSpaceIndentShare` is 50 or more in the Java projects, say that `AOSP`
   (4-space indentation, same formatter) would make the reformat far smaller,
