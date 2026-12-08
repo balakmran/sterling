@@ -36,9 +36,8 @@ import org.gradle.work.DisableCachingByDefault;
  * <p>It finalizes every task that finds something, and {@code stlToolchainCheck}, so the file is
  * written when the gate fails, with or without {@code --continue}, also in a module whose compile
  * didn't run because another module's failed. A task that didn't run keeps its last run's findings;
- * a compile's are marked {@code stale} when it ran under other severity settings, as after a change
- * of profile: {@code warningsAsErrors} for every finding, {@code errorsAsWarnings} for Error
- * Prone's and NullAway's, since it doesn't change javac's own. Identical findings are written once.
+ * a compile's are marked {@code stale} when this build's severity settings could give them another
+ * severity ({@link #stale}), as after a change of profile. Identical findings are written once.
  *
  * <p>A source set's compile that has sources but has never run, as when another module's failure
  * skipped it in the first build, is listed in {@code notCompiled}: its findings aren't known, which
@@ -221,16 +220,9 @@ public abstract class FindingsTask extends DefaultTask {
               CompileFindings.current(
                   compile.toPath(), getProjectDirectory().get().getAsFile().toPath());
           String recorded = CompileFindings.recordedSettings(compile.toPath());
-          // A compile that didn't run under this build's settings: its severities may not hold.
-          if (!recorded.isEmpty() && !recorded.equals(severities)) {
-            // errorsAsWarnings changes only Error Prone's and NullAway's severities.
-            boolean javacToo =
-                !CompileFindings.warningsAsErrorsOf(recorded)
-                    .equals(CompileFindings.warningsAsErrorsOf(severities));
-            current.stream()
-                .filter(finding -> javacToo || !finding.tool().equals("javac"))
-                .forEach(stale::add);
-          }
+          current.stream()
+              .filter(finding -> stale(finding, recorded, severities))
+              .forEach(stale::add);
           findings.addAll(current);
         }
       }
@@ -263,6 +255,40 @@ public abstract class FindingsTask extends DefaultTask {
     // javac prints some diagnostics more than once, such as a [removal] in an annotated class.
     List<FileFinding> unique = findings.stream().distinct().sorted(FileFinding.ORDER).toList();
     write(getOutput().get().getAsFile().toPath(), unique, stale, notCompiled());
+  }
+
+  /**
+   * Whether a compile finding's severity may not hold under this build's settings.
+   *
+   * <p>{@code warningsAsErrors} makes every compile finding an error, and {@code errorsAsWarnings}
+   * every Error Prone and NullAway one a warning, so under either the severity is known: a finding
+   * that already has it is fresh, as an error made under {@code STANDARD} is under {@code STRICT}.
+   * Without either, each finding has its own severity, which the recorded one is only when the
+   * compile ran without them too. {@code errorsAsWarnings} leaves javac's own severities alone.
+   *
+   * @param finding the finding
+   * @param recorded the settings the compile ran under, or an empty string when none were recorded
+   * @param current this build's settings
+   * @return true when the finding's severity may differ now
+   */
+  static boolean stale(FileFinding finding, String recorded, String current) {
+    if (recorded.isEmpty() || recorded.equals(current)) {
+      return false;
+    }
+    boolean error = finding.severity().equals("error");
+    boolean javac = finding.tool().equals("javac");
+    if (on(current, "warningsAsErrors")) {
+      return !error;
+    }
+    if (!javac && on(current, "errorsAsWarnings")) {
+      return error;
+    }
+    return on(recorded, "warningsAsErrors") || (!javac && on(recorded, "errorsAsWarnings"));
+  }
+
+  // A setting's value in what CompileFindings.settings wrote.
+  private static boolean on(String settings, String name) {
+    return settings.contains(name + "=true");
   }
 
   // Compile tasks with sources and no state: they never ran, so their findings aren't known.
