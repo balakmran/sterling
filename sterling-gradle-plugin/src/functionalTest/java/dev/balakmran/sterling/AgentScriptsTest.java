@@ -217,7 +217,7 @@ class AgentScriptsTest {
         .contains("\"supported\":true")
         .contains("\"git\":{\"repository\":true,\"clean\":true,\"branch\":\"main\"")
         .contains("\"hookManager\":\"pre-commit\"")
-        .contains("\"buildLogic\":\"build-logic\"")
+        .contains("\"buildLogic\":\"build-logic\",\"sterlingVersion\":null")
         .contains("\"plugins\":[\"java\",\"jacoco\",\"checkstyle\"]")
         .contains("\"lombok\":\"1.18.48\"")
         .contains("\"mapstruct\":\"1.6.3\"")
@@ -225,6 +225,19 @@ class AgentScriptsTest {
         .contains("\"generatedSourceDirs\":[\"build/generated/sources/openapi\"]")
         .contains("\"javaSources\":2,\"nullMarkedPackages\":1,\"fourSpaceIndentShare\":100")
         .contains("\"jacocoRules\":[\"INSTRUCTION:COVEREDRATIO:0.5\"]");
+  }
+
+  @Test
+  void detectIgnoresACatalogVersionNoProjectApplies() {
+    javaProject();
+    write("gradle/libs.versions.toml", "[versions]\nsterling = \"0.7.0\"\n");
+
+    Run run = run("detect.sh");
+
+    assertThat(run.exitCode()).isZero();
+    assertThat(run.output())
+        .contains("\"versionCatalog\":true")
+        .contains("\"sterlingVersion\":null");
   }
 
   // A one-module Java build with Sterling's own wrapper, at the Gradle version under test.

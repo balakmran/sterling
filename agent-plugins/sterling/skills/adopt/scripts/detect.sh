@@ -88,7 +88,7 @@ static_json="$(printf '"gradle":{"version":%s,"wrapper":%s},"daemonJvm":{"versio
   "$git_repo" "$clean" "$(json_string "$branch")" "$(json_string "$default_branch")" \
   "$(json_string "$hook_manager")" "$([[ -f .git-blame-ignore-revs ]] && echo true || echo false)" \
   "$([[ -f gradle/libs.versions.toml ]] && echo true || echo false)" "$(json_string "$build_logic")" \
-  "$(json_string "$sterling_version")")"
+  "$([[ -n "$sterling_version" ]] && json_string "$sterling_version" || echo null)")"
 
 [[ -x ./gradlew && -f "$wrapper_props" ]] || stop "No Gradle wrapper. Sterling needs the build to use ./gradlew."
 [[ -n "$gradle_version" ]] || stop "Couldn't read the Gradle version from $wrapper_props."
@@ -117,6 +117,12 @@ while read -r line; do
   [[ "$toolchain" == "null" || -z "$toolchain" ]] && toolchain=$daemon_jvm
   ((toolchain >= 21)) || below="$below $path ($toolchain)"
 done < <(grep '^STERLING_DETECT ' <<<"$gradle_output" | sed 's/^STERLING_DETECT //')
+
+# A version declared but applied by no project, such as a catalog entry added ahead: not adopted.
+applies_sterling='"plugins":\[[^]]*"dev\.balakmran\.sterling"'
+if [[ -n "$sterling_version" ]] && ! [[ "$projects" =~ $applies_sterling ]]; then
+  static_json="${static_json/\"sterlingVersion\":\"$sterling_version\"/\"sterlingVersion\":null}"
+fi
 
 static_json="$static_json,\"projects\":[${projects}]"
 [[ -z "$below" ]] || stop "Java toolchain below 21 in:$below. Sterling needs Java 21 or later."
