@@ -193,11 +193,13 @@ console. `stlInfo --json` names it in its `findings` key.
   it in the first build. Their findings aren't known, so an empty `findings`
   doesn't mean the module is clean. Once a compile has run, its last findings
   stay in the file.
-- `stale` is true for a compile finding made under another
-  `warningsAsErrors` than this build's, or, for an Error Prone or NullAway
-  finding, another `errorsAsWarnings`, by a compile that didn't run since, as
-  after a change of profile when another module's failure skipped it. Its
-  `severity` may not hold; compile again to refresh it.
+- `stale` is true for a compile finding, made by a compile that didn't run
+  since, whose `severity` this build's settings could change, as after a change
+  of profile when another module's failure skipped the compile. Compile again
+  to refresh it. `warningsAsErrors` makes every compile finding an error and
+  `errorsAsWarnings` every Error Prone and NullAway one a warning, so a finding
+  that already has that severity stays fresh: an error made under `STANDARD`
+  isn't stale under `STRICT`.
 - Findings are sorted by file, line, tool, rule and message, one per line, so
   two runs that find the same things write the same file. javac prints some
   diagnostics more than once, such as two on one line with the same message;

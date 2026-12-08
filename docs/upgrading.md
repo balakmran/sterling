@@ -32,8 +32,8 @@ on a javac warning now also lists Error Prone's and NullAway's findings.
   findings file and `warningsAsErrors`, where 0.7.0 read English only.
 - **Every module recompiles once,** since the compile tasks' inputs changed.
 - **The findings file has new keys:** `profile` at the top, and `stale` on each
-  finding, true for a compile finding made under other severity settings by a
-  compile that didn't run since. A diagnostic javac prints more than once is
+  finding, true for a compile finding whose severity this build's settings could
+  change, made by a compile that didn't run since. A diagnostic javac prints more than once is
   written once, and compile errors in annotation processors' output are listed.
   `schemaVersion` stays 1 (see [The findings file](tools.md#the-findings-file)).
 - **With `--continue`, `stlFindings` also runs in a module whose compile was

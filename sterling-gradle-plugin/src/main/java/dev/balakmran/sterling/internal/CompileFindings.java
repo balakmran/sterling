@@ -395,16 +395,6 @@ public final class CompileFindings {
     return "errorsAsWarnings=" + errorsAsWarnings + ",warningsAsErrors=" + warningsAsErrors;
   }
 
-  /**
-   * The {@code warningsAsErrors} part of settings that {@link #settings(boolean, boolean)} wrote.
-   *
-   * @param settings the settings
-   * @return the part, such as {@code warningsAsErrors=true}
-   */
-  static String warningsAsErrorsOf(String settings) {
-    return settings.substring(settings.indexOf(',') + 1);
-  }
-
   // A source is found by its package path; a file in a directory that doesn't match its package
   // is found by name alone.
   private static List<String> sourceOf(
