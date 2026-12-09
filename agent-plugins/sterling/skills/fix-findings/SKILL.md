@@ -1,7 +1,7 @@
 ---
 name: fix-findings
 description: >-
-  Fix what Sterling's quality gate (dev.balakmran.sterling) reports: Error
+  Fix what Sterling's code-quality gate (dev.balakmran.sterling) reports: Error
   Prone and NullAway compile errors, SpotBugs findings, coverage below the
   threshold and formatting, in rounds, with one commit per tool. Use when
   stlCheck, stlLint, stlSec, stlCov or stlFmtCheck failed, or when asked to fix

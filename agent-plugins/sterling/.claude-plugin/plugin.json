@@ -1,19 +1,22 @@
 {
   "name": "sterling",
   "version": "0.8.0",
-  "description": "Adopt, fix and upgrade Sterling, the Java 21+ Gradle quality gate, with your coding agent.",
+  "description": "Add Sterling, the code-quality gate for Java 21+ Gradle builds, to a project, fix what it finds, upgrade it, and keep the Java your coding agent writes inside the gate.",
   "author": {
     "name": "Balakumaran Manoharan",
     "url": "https://github.com/balakmran"
   },
-  "homepage": "https://balakmran.github.io/sterling/",
+  "homepage": "https://balakmran.github.io/sterling/agents/",
   "repository": "https://github.com/balakmran/sterling",
   "license": "Apache-2.0",
   "keywords": [
     "java",
     "gradle",
+    "code-quality",
+    "google-java-format",
     "error-prone",
     "nullaway",
+    "jspecify",
     "spotbugs",
     "jacoco"
   ]

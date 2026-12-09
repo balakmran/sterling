@@ -1,9 +1,11 @@
 # Sterling agent plugin
 
-Skills that help a coding agent adopt and maintain
-[Sterling](https://github.com/balakmran/sterling), the quality gate for Java
-21+ Gradle builds: google-java-format, Error Prone, NullAway with JSpecify,
-SpotBugs and JaCoCo, behind one profile and one task, `stlCheck`.
+Skills that let a coding agent add
+[Sterling](https://github.com/balakmran/sterling) to a project, fix what the
+gate finds, upgrade Sterling, and keep the Java it writes inside the gate.
+Sterling is one code-quality gate for Java 21+ Gradle builds:
+google-java-format, Error Prone, NullAway with JSpecify, SpotBugs and JaCoCo,
+at versions tested together, run by `stlCheck` and tuned by one profile.
 
 The plugin works with GitHub Copilot (CLI and VS Code), Claude Code and Codex.
 Install it once, for your user, from the `balakmran` marketplace; nothing is
@@ -30,8 +32,8 @@ WSL; Sterling's own tests of the scripts run on Linux and macOS only.
 
 | Skill | Use it to |
 |---|---|
-| `adopt` | Add Sterling to a new or existing Gradle project as a short series of reviewable commits: the plugin, one reformat commit hidden from `git blame`, the old tool config removed, Error Prone's fixes applied with `stlFix`, coverage thresholds set from the measured value, existing SpotBugs findings baselined when you agree, and a pre-commit hook. Stops when Gradle is below 9.0 or the JDK is below 21. |
-| `fix-findings` | Fix what `stlCheck` reports, in rounds: Error Prone's automatic fixes with `stlFix` first, then Error Prone and NullAway errors, SpotBugs findings, coverage below the threshold, then formatting. Suppresses only as a last resort, with a reason. |
+| `adopt` | Add Sterling to a new or existing Gradle project as a short series of reviewable commits: the plugin, one reformat commit hidden from `git blame`, the old tool config removed, Error Prone's fixes applied with `stlFix`, coverage thresholds set from the measured value (or held to new code only), existing SpotBugs findings baselined when you agree, and a pre-commit hook. Stops when Gradle is below 9.0 or the JDK is below 21. |
+| `fix-findings` | Fix what `stlCheck` reports, in rounds, one commit per tool: Error Prone's automatic fixes with `stlFix` first, then Error Prone and NullAway errors, SpotBugs findings, coverage below the threshold, then formatting. Suppresses only as a last resort, with a reason. |
 | `null-mark-packages` | Mark the unmarked main packages `@NullMarked`, a leaf-first batch of up to five per run with one commit each: legacy nullness annotations swapped for JSpecify's `@Nullable`, Bean Validation's `@NotNull` kept, NullAway's findings fixed, and `nullAway.requireExplicitNullMarking` offered once none are left. Never adds `@NullUnmarked` unasked. |
 | `upgrade` | Move a project to the Sterling version this plugin was released with, following the upgrade notes, with a separate reformat commit only when `stlFmtCheck` fails after the bump. |
 | `conventions` | Write Java that passes the gate the first time. The agent uses it whenever it edits Java in a project that applies Sterling. |
@@ -39,4 +41,6 @@ WSL; Sterling's own tests of the scripts run on Linux and macOS only.
 Each skill carries the Sterling version it was released with, in
 `metadata.sterling-version`, and the plugin's version is always Sterling's.
 The skills never push, never open pull requests and never lower a threshold;
-each ends with a report of what it ran and committed.
+each ends with a report of what it ran and committed. `fix-findings` and
+`null-mark-packages` read the findings file Sterling writes from 0.7.0; on an
+older Sterling they stop and point to `upgrade`.

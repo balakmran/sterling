@@ -4,10 +4,9 @@ description: >-
   Upgrade Sterling (dev.balakmran.sterling) in a Gradle project to the version
   this skill was released with, following the upgrade notes: the version bump
   and any setting changes in one commit, a separate reformat commit only when
-  `stlFmtCheck` fails after the bump, then a gate run that reports new
-  findings. Use
-  when asked to upgrade or update Sterling, or when the project's Sterling is
-  older than this skill's.
+  `stlFmtCheck` fails after the bump, then a gate run that reports new findings.
+  Use when asked to upgrade or update Sterling, or when the project's Sterling
+  is older than this skill's.
 license: Apache-2.0
 allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/outcomes.sh:*) Bash(${CLAUDE_SKILL_DIR}/scripts/coverage.sh:*)
 metadata:
