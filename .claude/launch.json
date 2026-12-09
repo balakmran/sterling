@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "docs",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["run", "--locked", "zensical", "serve", "-a", "localhost:8000"],
+      "port": 8000
+    }
+  ]
+}
