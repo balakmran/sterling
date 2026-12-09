@@ -176,20 +176,36 @@ console. `stlInfo --json` names it in its `findings` key.
 
 | Field | Meaning |
 |---|---|
-| `tool` | `ErrorProne`, `NullAway` (its `RequireExplicitNullMarking` too), `javac`, `SpotBugs` or `JaCoCo` |
-| `rule` | The check, lint key, bug pattern or counter, such as `removal`, `NP_ALWAYS_NULL` or `BRANCH`; `null` for a javac error or warning without one (such as a missing symbol or annotation processor warning) |
-| `severity` | `error` when the finding fails the gate, `warning` when it doesn't. On `LENIENT` every compile finding is `warning`; with `errorProne.warningsAsErrors` on, every one is `error`. SpotBugs and coverage findings are always `error` |
-| `file` | Relative to the module's directory with `/` separators, matching `stlInfo --json` report paths (`projectDir` is the module relative to root). A file outside the module is absolute; `null` for a coverage total or a finding whose source isn't found (where the coverage message starts with its package path). Console SpotBugs and coverage lines are relative to root instead |
-| `line` | 1-based line number, or `null` for a coverage file or total and for a SpotBugs finding whose source isn't found |
+| `tool` | `ErrorProne`, `NullAway` (`RequireExplicitNullMarking` too), `javac`, `SpotBugs` or `JaCoCo` |
+| `rule` | Check, lint key, bug pattern or counter (`removal`, `NP_ALWAYS_NULL`, `BRANCH`); `null` for a javac error or warning without one (such as a missing symbol or annotation processor warning) |
+| `severity` | `error` (fails the gate) or `warning` (`LENIENT` makes every compile finding a warning; `errorProne.warningsAsErrors` makes every one an error; SpotBugs and coverage are always `error`) |
+| `file` | Source path relative to the module with `/` separators (matching `stlInfo --json` report paths); `null` for coverage totals or unlocated sources |
+| `line` | 1-based line number, or `null` for a coverage file, coverage total or unlocated SpotBugs finding |
 | `message` | First line of javac's diagnostic, or the console line's message for SpotBugs and coverage |
 | `task` | Task that ran the tool: the compile task, `spotbugsMain`, `jacocoTestCoverageVerification`, or `stlCovNewCode` while `coverage.newCodeFrom` is set |
 | `profile` | The module's profile in the build that wrote the file |
-| `notCompiled` | Module compile tasks that have sources but have never run (such as `:core:compileJava` when another module's failure skipped it in the first build). Their findings aren't known, so an empty `findings` doesn't mean the module is clean; once a compile has run, its last findings stay in the file |
-| `stale` | `true` for a compile finding from a compile that didn't run since whose `severity` this build's settings could change (as after a profile change when another module skipped the compile); compile again to refresh it. `warningsAsErrors` makes every compile finding an error and `errorsAsWarnings` every Error Prone and NullAway one a warning, so a finding that already has that severity stays fresh (an error under `STANDARD` isn't stale under `STRICT`). SpotBugs and coverage findings are never stale (`error` on every profile); any left by a `spotbugsMain` that didn't run reflect the classes that run analysed |
+| `notCompiled` | Module compile tasks with sources that have never run (their findings aren't known) |
+| `stale` | `true` for a compile finding whose compile didn't run since and whose `severity` this build's settings could change |
 
+- **Paths and `notCompiled` details:** `file` is relative to the module
+  (`projectDir` in `stlInfo --json` is the module relative to root), or
+  absolute for a file outside the module; for a coverage file whose source
+  isn't found, the message starts with its package path instead. (Console
+  SpotBugs and coverage lines are relative to root.) `notCompiled` lists tasks
+  such as `:core:compileJava` skipped when another module failed in the first
+  build, so an empty `findings` doesn't mean the module is clean; once a
+  compile has run, its last findings stay in the file.
+- **When findings go `stale`:** happens after a change of profile when another
+  module's failure skipped the compile; compile again to refresh it.
+  `warningsAsErrors` makes every compile finding an error and
+  `errorsAsWarnings` every Error Prone and NullAway one a warning, so a
+  finding that already has that severity stays fresh (an error made under
+  `STANDARD` isn't stale under `STRICT`). SpotBugs and coverage findings are
+  never stale (`error` on every profile); any left by a `spotbugsMain` that
+  didn't run are about the classes that run analysed.
 - **No caps:** the file includes every SpotBugs finding and every uncovered new
   line (the console caps at 50), plus the same ten files for whole-project
-  coverage — and when `coverage.instructionFloor` fails, `stlCovNewCode` adds
+  coverage; when `coverage.instructionFloor` fails, `stlCovNewCode` also adds
   the ten files with the most missed instructions. Unmeasurable coverage (no
   test ran, missing report, or unreadable `coverage.newCodeFrom`) is recorded as
   a `JaCoCo` finding with no rule, file or line.
@@ -207,7 +223,7 @@ console. `stlInfo --json` names it in its `findings` key.
 
 `stlFindings`, an internal task, writes the file after every source set's
 compile task, `spotbugsMain`, the coverage tasks, and `stlLint`, `stlSec`,
-`stlCov` and `stlCheck` — including when one fails, with or without
+`stlCov` and `stlCheck`, including when one fails, with or without
 `--continue`. With `--continue`, it also runs in a module whose compile another
 module's failure skipped.
 
@@ -216,8 +232,8 @@ module's failure skipped.
   incremental compile reports only the sources it recompiles, and Sterling
   keeps the other sources' findings so the file matches a full compile.
 - **Failed compiles and deletions:** after a failed compile, the file updates
-  findings for the recompiled files — or replaces all of them when compiler
-  arguments changed, as with the profile — and drops deleted files' findings.
+  findings for the recompiled files (or replaces all of them when compiler
+  arguments changed, as with the profile) and drops deleted files' findings.
   Fixing or reverting the change brings back what a successful compile reports.
 - **`stlFix`:** its compile records nothing, since it patches code and hides
   warnings.

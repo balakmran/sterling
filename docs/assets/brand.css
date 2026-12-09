@@ -122,12 +122,6 @@
   border-radius: 0.45rem;
   background-color: var(--md-default-bg-color);
   line-height: 1.55;
-  transition: border-color 150ms ease, background-color 150ms ease;
-}
-
-.md-typeset:has(> h1#sterling) h2#where-next + ul > li:hover {
-  border-color: var(--md-primary-fg-color);
-  background-color: var(--sterling-table-row-hover);
 }
 
 .md-typeset:has(> h1#sterling) h2#where-next + ul > li code {
@@ -277,27 +271,32 @@
   white-space: nowrap;
 }
 
-/* Allow long inline code (such as Maven coordinates) to wrap in multi-code prose tables. */
-.md-typeset table:not([class]):has(td:first-child code:nth-of-type(2)) td code {
+/* Allow long inline code (such as Maven coordinates) to wrap in migrating's "What to remove" table. */
+.md-typeset h2#what-to-remove + table:not([class]) td code,
+.md-typeset h2#what-to-remove + .md-typeset__scrollwrap table:not([class]) td code {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
 @media screen and (min-width: 45em) {
-  .md-typeset table:not([class]):has(td:first-child code:nth-of-type(2)) {
+  .md-typeset h2#what-to-remove + table:not([class]),
+  .md-typeset h2#what-to-remove + .md-typeset__scrollwrap table:not([class]) {
     table-layout: fixed;
     width: 100%;
   }
 
-  .md-typeset table:not([class]):has(td:first-child code:nth-of-type(2)) th:nth-child(1) {
+  .md-typeset h2#what-to-remove + table:not([class]) th:nth-child(1),
+  .md-typeset h2#what-to-remove + .md-typeset__scrollwrap table:not([class]) th:nth-child(1) {
     width: 36%;
   }
 
-  .md-typeset table:not([class]):has(td:first-child code:nth-of-type(2)) th:nth-child(2) {
+  .md-typeset h2#what-to-remove + table:not([class]) th:nth-child(2),
+  .md-typeset h2#what-to-remove + .md-typeset__scrollwrap table:not([class]) th:nth-child(2) {
     width: 32%;
   }
 
-  .md-typeset table:not([class]):has(td:first-child code:nth-of-type(2)) th:nth-child(3) {
+  .md-typeset h2#what-to-remove + table:not([class]) th:nth-child(3),
+  .md-typeset h2#what-to-remove + .md-typeset__scrollwrap table:not([class]) th:nth-child(3) {
     width: 32%;
   }
 }
@@ -320,13 +319,16 @@
     white-space: nowrap;
   }
 
-  .md-typeset table:not([class]):has(td:first-child code:nth-of-type(2)) td code {
+  .md-typeset h2#what-to-remove + table:not([class]) td code,
+  .md-typeset h2#what-to-remove + .md-typeset__scrollwrap table:not([class]) td code {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
 
-  .md-typeset table:not([class]):has(td:first-child code:nth-of-type(2)) th,
-  .md-typeset table:not([class]):has(td:first-child code:nth-of-type(2)) td {
+  .md-typeset h2#what-to-remove + table:not([class]) th,
+  .md-typeset h2#what-to-remove + table:not([class]) td,
+  .md-typeset h2#what-to-remove + .md-typeset__scrollwrap table:not([class]) th,
+  .md-typeset h2#what-to-remove + .md-typeset__scrollwrap table:not([class]) td {
     min-width: 12rem;
   }
 
@@ -380,7 +382,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .md-typeset table:not([class]) tbody tr,
-  .md-typeset:has(> h1#sterling) h2#where-next + ul > li,
   .md-code__button {
     transition: none;
   }

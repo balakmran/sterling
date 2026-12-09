@@ -3,13 +3,14 @@
 Coverage is measured on every `Test` task in the project: `test`, and any
 JVM test suite such as `integrationTest`. `stlCov` runs them all, combines
 their execution data in `jacocoTestReport`, and fails if coverage is below the
-thresholds:
+profile's thresholds (80% instruction and 70% branch in `STANDARD`). To
+override them:
 
 ```kotlin
 sterling {
     coverage {
-        instruction = 80
-        branch = 70
+        instruction = 60
+        branch = 50
     }
 }
 ```
@@ -68,7 +69,7 @@ in `:core`, beside `:core`'s own tests. New-code coverage counts them too.
 ## What is left out
 
 - **Generated sources:** classes compiled from generated sources are always
-  left out of the report and the verification — the same classes SpotBugs
+  left out of the report and the verification, the same classes SpotBugs
   skips, from source directories under `build/generate*` (OpenAPI generators
   and the like) and annotation processors' output (MapStruct and others), each
   with its nested classes. `stlGeneratedClasses` lists them in
