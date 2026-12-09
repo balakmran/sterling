@@ -37,7 +37,7 @@ fi
 
 branch=$(git -C "$dir" branch --show-current 2>/dev/null || true)
 if [[ "$branch" == "main" ]]; then
-  echo "Blocked: main is the trunk and only takes PRs. Create a feat/, fix/, ci/, docs/, build/ or test/ branch in a separate command first, then commit." >&2
+  echo "Blocked: main is the trunk and only takes PRs. Create a feat/, fix/, ci/, docs/, build/, test/ or chore/ branch in a separate command first, then commit." >&2
   exit 2
 fi
 

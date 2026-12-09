@@ -43,8 +43,8 @@ versions and the changelog from the commit messages that land on `main`.
    ```
 
    With more than one commit on the branch, pass `--title` with a
-   Conventional title instead of `--fill`'s branch-name title, since a squash
-   merge uses the PR title as the commit message. The PR body gets no
-   attribution line.
+   Conventional title instead of `--fill`'s branch-name title. The PR is
+   rebase-merged, so each commit's subject reaches `main` unchanged; make
+   every commit subject Conventional. The PR body gets no attribution line.
 
 6. Report the PR URL and the commit subject. Don't merge; the user does.

@@ -64,4 +64,4 @@ List findings most severe first, as `file:line`, the rule, what goes wrong in a
 concrete scenario (inputs, build script and the resulting wrong outcome), and
 the fix in one or two lines. Only report what you can tie to a concrete failure
 or a stated rule. If nothing qualifies, say the diff is clean and name the
-rules you checked. Keep it under 400 words.
+rules you checked. Keep each finding to what the author needs to act on it.

@@ -214,11 +214,12 @@ If a version in the plan doesn't exist, use the latest available and update the 
 
 ## Conventions
 
-- Conventional Commits (`feat:`, `fix:`, `test:`, `build:`, `docs:`, `ci:`).
+- Conventional Commits (`feat:`, `fix:`, `test:`, `build:`, `docs:`, `ci:`,
+  and `chore:` for tooling that isn't the build).
   release-please derives versions and the changelog from them.
 - One logical change per commit, following the work breakdown in the plan.
 - Trunk-based: never commit to `main`. Branch from it as `feat/`, `fix/`,
-  `ci/`, `docs/`, `build/` or `test/` plus a short name, open a PR, and
+  `ci/`, `docs/`, `build/`, `test/` or `chore/` plus a short name, open a PR, and
   rebase-merge once CI passes, so commit messages reach `main` unchanged. CI
   runs on PRs (skipping jobs unaffected by the diff) and on pushes to `main` to
   warm the shared Gradle and TestKit caches; `scorecard.yml` also runs on
