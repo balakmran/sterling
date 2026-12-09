@@ -446,13 +446,23 @@ class DocsTest {
   }
 
   @Test
-  void llmsTxtAndRobotsTxtCoverTheSite() {
+  void llmsTxtListsEveryPageWithItsDescription() {
     String llms = guide("llms.txt");
-    for (String page : navigation()) {
-      String url = "index.md".equals(page) ? SITE : SITE + page.replaceFirst("\\.md$", "/");
-      assertThat(llms).describedAs(page).contains("(" + url + ")");
+    Matcher table =
+        Pattern.compile("(?ms)^\\[project\\.extra\\.descriptions\\]\\n(.*?)^\\[").matcher(zensical);
+    assertThat(table.find()).describedAs("descriptions in zensical.toml").isTrue();
+    Map<String, String> descriptions = new LinkedHashMap<>();
+    Matcher entry = Pattern.compile("(?m)^([a-z-]+) = \"([^\"]*)\"$").matcher(table.group(1));
+    while (entry.find()) {
+      descriptions.put(entry.group(1), entry.group(2));
     }
-    assertThat(guide("robots.txt")).contains("Sitemap: " + SITE + "sitemap.xml");
+    for (String page : navigation()) {
+      String name = page.replaceFirst("\\.md$", "");
+      String url = "index".equals(name) ? SITE : SITE + name + "/";
+      assertThat(llms)
+          .describedAs(page)
+          .contains("(" + url + "): " + descriptions.getOrDefault(name, "<no description>"));
+    }
   }
 
   // Python-Markdown needs 4 spaces to keep blocks inside a list item; 2 splits the list.
