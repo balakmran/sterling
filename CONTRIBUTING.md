@@ -87,11 +87,14 @@ rebuild its PR, and CI doesn't run on it, after every change that lands on
    nightly>`. A failure is reported in the release PR, and blocks
    the release only if it's a regression in a supported cell.
 4. Dogfood `../blade-svc-java-webmvc` as `CLAUDE.md` describes, and run the
-   agent plugin's evals if the release changes a skill. Set the version in the
-   sample `stlInfo` output in `docs/tasks.md` and `docs/configuration.md`,
-   update `docs/tour.md`'s output where the release changed it, and add the
-   release's row to `docs/compatibility.md`, which release-please doesn't
-   bump.
+   agent plugin's evals if the release changes a skill. release-please bumps
+   every version marked `x-release-please`, but a code block can't carry the
+   marker: set the version on the first line of the `stlInfo` samples in
+   `docs/tasks.md` and `docs/tour.md`, and in the `"sterling"` key of the
+   JSON samples in `docs/configuration.md` and `docs/tools.md`. Update
+   `docs/tour.md`'s output where the release changed it, add the release's
+   row to `docs/compatibility.md`, and move the `previous-sterling` eval
+   fixture and `verify/upgrade.sh` to the release before this one.
 5. Merge the release PR, then run `gh workflow run release.yml --ref main`
    again. That run tags the release and creates it, and the `publish` job
    uploads to the Plugin Portal and attests the jars' build provenance; then

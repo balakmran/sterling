@@ -10,6 +10,11 @@
         "README.md",
         "docs/index.md",
         "docs/tour.md",
+        "agent-plugins/evals/README.md",
+        "agent-plugins/evals/run.sh",
+        "agent-plugins/evals/fixtures/findings/build.gradle.kts",
+        "agent-plugins/evals/fixtures/findings-new-code/build.gradle.kts",
+        "agent-plugins/evals/fixtures/unmarked-service/build.gradle.kts",
         {
           "type": "json",
           "path": "agent-plugins/sterling/plugin.json",
