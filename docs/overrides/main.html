@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block site_meta %}
-  {% set description = config.extra.descriptions[page.url | replace("/", "") or "index"] if page else "" %}
+  {% set description = config.extra.descriptions[page.url | replace("/", "") or "index"] if page and page.canonical_url else "" %}
   {% if description %}
     {{ super() | replace(config.site_description, description) | safe }}
   {% else %}
@@ -20,6 +20,8 @@
 {% endblock %}
 
 {% block extrahead %}
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0f0e">
   {% if page and page.url == "tools/" %}
     {# Each tool's section used to be on this page: send links to one to its new page. #}
     <script>
@@ -63,5 +65,23 @@
     <meta property="og:image:height" content="640">
     <meta property="og:image:alt" content="Sterling: one code-quality gate for Java. Gradle plugin.">
     <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ title }}">
+    <meta name="twitter:description" content="{{ description }}">
+    <meta name="twitter:image" content="{{ image }}">
+    {% if page.canonical_url == config.site_url %}
+      <script type="application/ld+json">
+        {
+          "@context": "https://schema.org",
+          "@type": "SoftwareApplication",
+          "name": {{ config.site_name | tojson }},
+          "description": {{ config.site_description | tojson }},
+          "url": {{ config.site_url | tojson }},
+          "applicationCategory": "DeveloperApplication",
+          "operatingSystem": "Cross-platform",
+          "license": "https://github.com/balakmran/sterling/blob/main/LICENSE",
+          "codeRepository": {{ config.repo_url | tojson }}
+        }
+      </script>
+    {% endif %}
   {% endif %}
 {% endblock %}

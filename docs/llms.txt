@@ -1,0 +1,36 @@
+# Sterling
+
+> One code-quality gate for Java 21+ Gradle builds: google-java-format, Error Prone, NullAway with JSpecify, SpotBugs and JaCoCo, at versions tested together, run by stlCheck and tuned by one profile.
+
+- [Home](https://balakmran.github.io/sterling/): A code-quality gate for Java 21+ Gradle builds: formatting, compile-time bug and null checks, SpotBugs and test coverage, from one plugin.
+
+## Getting started
+
+- [A tour of Sterling](https://balakmran.github.io/sterling/tour/): See Sterling run on a small Java service: what each tool reports and why, how to tune it, and an agent fixing the findings.
+- [Adopting Sterling](https://balakmran.github.io/sterling/adopting/): Add Sterling to an existing Java codebase one pull request at a time: the first reformat, multi-module builds, Spring Boot and git hooks.
+- [Migrating](https://balakmran.github.io/sterling/migrating/): Move to Sterling from Spring's NullAway snippet or a hand-written build-logic, and see which build lines to remove.
+- [Coding agents](https://balakmran.github.io/sterling/agents/): Use Sterling with Claude Code, GitHub Copilot or Codex: an agent plugin that adopts Sterling, fixes its findings and upgrades it.
+
+## The tools
+
+- [Versions and reports](https://balakmran.github.io/sterling/tools/): The tool versions Sterling pins, where each tool writes its report, how to read the console output and how to suppress one finding.
+- [Formatting](https://balakmran.github.io/sterling/formatting/): How Sterling formats Java with google-java-format through Spotless, and which sources it leaves alone.
+- [Error Prone](https://balakmran.github.io/sterling/error-prone/): How Sterling runs Error Prone on every Java compilation, skips generated code, and applies fixes with stlFix.
+- [NullAway](https://balakmran.github.io/sterling/nullaway/): Adopt NullAway one @NullMarked package at a time with JSpecify, lock it in, and use it with Spring.
+- [SpotBugs](https://balakmran.github.io/sterling/spotbugs/): What SpotBugs analyses under Sterling, how to exclude code, and how to baseline known findings.
+- [Coverage](https://balakmran.github.io/sterling/coverage/): How Sterling measures test coverage with JaCoCo: thresholds, what is left out, Lombok, and holding only new code to them.
+
+## Reference
+
+- [Configuration](https://balakmran.github.io/sterling/configuration/): Every Sterling setting, its default in the LENIENT, STANDARD and STRICT profiles, and how to change it.
+- [Tasks](https://balakmran.github.io/sterling/tasks/): What each stl* task does, from stlFmt and stlCheck to stlInfo.
+- [Compatibility](https://balakmran.github.io/sterling/compatibility/): The tool, Gradle and Java versions each Sterling release was tested with, and what isn't supported.
+- [Upgrading](https://balakmran.github.io/sterling/upgrading/): What changes between Sterling releases: settings, defaults, and tool updates that can add findings.
+- [Sterling in plain Gradle](https://balakmran.github.io/sterling/plain-gradle/): The plain Gradle build scripts behind Sterling, to copy if you outgrow it or want to override one piece.
+
+## Repository
+
+- [GitHub repository](https://github.com/balakmran/sterling): Source code, issue tracker and releases.
+- [Changelog](https://github.com/balakmran/sterling/blob/main/CHANGELOG.md): Release notes and breaking or finding-changing updates.
+- [Roadmap](https://github.com/balakmran/sterling/blob/main/ROADMAP.md): Milestones and design decisions.
+- [Security policy](https://github.com/balakmran/sterling/blob/main/SECURITY.md): Supported versions and how to report vulnerabilities.

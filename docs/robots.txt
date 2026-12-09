@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://balakmran.github.io/sterling/sitemap.xml
