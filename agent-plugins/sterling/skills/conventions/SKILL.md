@@ -1,7 +1,7 @@
 ---
 name: conventions
 description: >-
-  Write Java that passes the Sterling quality gate (dev.balakmran.sterling)
+  Write Java that passes Sterling's code-quality gate (dev.balakmran.sterling)
   the first time: google-java-format, Error Prone, NullAway with JSpecify,
   SpotBugs and JaCoCo coverage. Use when writing or editing Java in a Gradle
   project whose build applies the dev.balakmran.sterling plugin.

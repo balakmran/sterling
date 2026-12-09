@@ -1,15 +1,16 @@
 ---
 name: adopt
 description: >-
-  Add Sterling (dev.balakmran.sterling), the Java 21+ Gradle quality gate
-  (google-java-format, Error Prone, NullAway with JSpecify, SpotBugs, JaCoCo),
-  to a new or existing Gradle project, as a short series of reviewable commits:
-  plugin, one reformat commit hidden from git blame, the project's duplicate
-  tool config removed, Error Prone's automatic fixes applied, a SpotBugs
-  baseline when asked, coverage thresholds set from the measured value, and a
-  pre-commit hook. Use when asked to add, set up or adopt Sterling, or to add a
-  quality gate, Error Prone or NullAway to a Gradle Java project. Stops with a
-  clear message when Gradle is below 9.0 or the JDK is below 21.
+  Add Sterling (dev.balakmran.sterling), the code-quality gate for Java 21+
+  Gradle builds (google-java-format, Error Prone, NullAway with JSpecify,
+  SpotBugs, JaCoCo), to a new or existing Gradle project, as a short series of
+  reviewable commits: plugin, one reformat commit hidden from git blame, the
+  project's duplicate tool config removed, Error Prone's automatic fixes
+  applied, a SpotBugs baseline when asked, coverage thresholds set from the
+  measured value or held to new code only, and a pre-commit hook. Use when asked
+  to add, set up or adopt Sterling, or to add a quality gate, Error Prone or
+  NullAway to a Gradle Java project. Stops with a clear message when Gradle is
+  below 9.0 or the JDK is below 21.
 license: Apache-2.0
 allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/detect.sh) Bash(${CLAUDE_SKILL_DIR}/scripts/outcomes.sh:*) Bash(${CLAUDE_SKILL_DIR}/scripts/coverage.sh:*)
 metadata:
