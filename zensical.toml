@@ -73,6 +73,16 @@ tools = "The tool versions Sterling pins, where each tool writes its report, how
 tour = "See Sterling run on a small Java service: what each tool reports and why, how to tune it, and an agent fixing the findings."
 upgrading = "What changes between Sterling releases: settings, defaults, and tool updates that can add findings."
 
+[[project.extra.social]]
+icon = "fontawesome/brands/github"
+link = "https://github.com/balakmran/sterling"
+name = "Sterling on GitHub"
+
+[[project.extra.social]]
+icon = "simple/gradle"
+link = "https://plugins.gradle.org/plugin/dev.balakmran.sterling"
+name = "Sterling on the Gradle Plugin Portal"
+
 [project.validation]
 invalid_links = true
 invalid_link_anchors = true
@@ -90,9 +100,13 @@ features = [
   "content.action.view",
   "content.code.copy",
   "content.code.select",
+  "content.footnote.tooltips",
+  "content.tooltips",
+  "header.autohide",
   "navigation.footer",
   "navigation.instant",
   "navigation.instant.prefetch",
+  "navigation.instant.progress",
   "navigation.path",
   "navigation.sections",
   "navigation.top",
@@ -138,3 +152,10 @@ pygments_lang_class = true
 # GitHub-style callouts (> [!NOTE]) render as admonitions.
 [project.markdown_extensions.pymdownx.quotes]
 callouts = true
+
+[project.markdown_extensions.footnotes]
+
+[project.markdown_extensions.pymdownx.tilde]
+
+[project.markdown_extensions.pymdownx.tasklist]
+custom_checkbox = true
