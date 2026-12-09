@@ -52,9 +52,11 @@ Spring's own `io.spring.nullability` plugin sets up Error Prone and NullAway
 only. Sterling adds formatting, SpotBugs and coverage, and one profile for
 all five.
 
-> **Status: pre-1.0.** Until 1.0, a minor release may change the DSL or a
-> profile default, and the [changelog](CHANGELOG.md) says when. What comes
-> next is in the [roadmap](ROADMAP.md).
+> **Status: release candidate for 1.0.** No setting, profile default, Gradle
+> property, task name or JSON schema is expected to change before 1.0. A
+> refreshed tool pin can still bring new findings, and the
+> [changelog](CHANGELOG.md) says when. What comes next is in the
+> [roadmap](ROADMAP.md).
 
 ## Requirements
 
