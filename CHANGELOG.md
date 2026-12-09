@@ -3,6 +3,12 @@
 ## [0.8.0](https://github.com/balakmran/sterling/compare/v0.7.0...v0.8.0) (2026-12-09)
 
 
+### ⚠ Can change findings
+
+* No new findings from the tools: their versions are unchanged, and no build that passed fails now. A build that failed on a javac warning under `warningsAsErrors` (`STRICT`) or its own `-Werror` now also lists Error Prone's and NullAway's findings, which javac's `-Werror` used to hide.
+
+See [Upgrading Sterling](docs/upgrading.md#070-to-080).
+
 ### Bug Fixes
 
 * count only state a compile wrote, and leave AOT out of notCompiled ([bc17ef9](https://github.com/balakmran/sterling/commit/bc17ef97578ce76f9b1d834a9e6be5d2342403ad))
