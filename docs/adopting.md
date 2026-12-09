@@ -26,12 +26,12 @@ Each step is one pull request, and `main` stays green throughout:
    - **SpotBugs:** take a [baseline](spotbugs.md#spotbugs-baseline) if there
      are too many findings to fix upfront, so only new ones fail.
    - **Integration tests:** `stlCheck` (and `check`) runs every `Test` task
-     even with [coverage](coverage.md) off — try it first where those tests can
+     even with [coverage](coverage.md) off: try it first where those tests can
      run (such as with Docker for Testcontainers).
 5. **Mark packages `@NullMarked` gradually.** [NullAway](nullaway.md) checks
    only marked packages. Track progress in `stlInfo` (and list unmarked ones
    via `nullAway.packages.unmarked` in `./gradlew -q stlInfo --json`), marking
-   a few leaf packages per pull request — or let the
+   a few leaf packages per pull request, or let the
    [agent plugin](agents.md)'s `null-mark-packages` skill do it in batches of
    five. Once none are left, lock it in with
    [`nullAway.requireExplicitNullMarking = true`](nullaway.md#locking-main-with-requireexplicitnullmarking).

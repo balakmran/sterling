@@ -110,7 +110,7 @@ Commit the file, then fix findings and shrink it over time.
   empty in a module with classes and no findings, and absent in a module
   without classes.
 - **How findings match:** findings are matched by pattern, class, method and
-  its signature, and field — not by line number, so edits above a known finding
+  its signature, and field, not by line number, so edits above a known finding
   don't bring it back. Renaming or moving the class, method or field, or
   changing the method's signature, does.
 - **Repeated patterns in one method:** SpotBugs reports repeats of one pattern

@@ -50,7 +50,7 @@ generated:
 - `build/generated-main-avro-java` (Avro)
 
 Error Prone and NullAway skip them, and so do formatting, SpotBugs and coverage.
-Code a generator writes anywhere else is checked like your own — point the
+Code a generator writes anywhere else is checked like your own; point the
 generator at a directory under `build/generated`.
 
 ## Lombok

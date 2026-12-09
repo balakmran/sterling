@@ -4,6 +4,8 @@
 
 One code-quality gate for Java 21+ Gradle builds: google-java-format, Error Prone, NullAway with JSpecify, SpotBugs and JaCoCo, at versions tested together, run by stlCheck and tuned by one profile.
 
+## Installation
+
 <!-- x-release-please-start-version -->
 ```kotlin
 plugins {
@@ -15,18 +17,21 @@ repositories { mavenCentral() }
 ```
 <!-- x-release-please-end -->
 
+Sterling never applies `java` for you, works before or after it (and stays idle
+without it), and uses the same `sterling { }` block in Groovy (`id
+'dev.balakmran.sterling' version '...'`).
+
+### First run
+
 ```bash
 ./gradlew stlInfo    # what Sterling will check, and how strictly
 ./gradlew stlFmt     # format every source once
 ./gradlew build      # compile, test, and run the gate
 ```
 
-Sterling never applies `java` for you, works before or after it (and stays idle
-without it), and uses the same `sterling { }` block in Groovy (`id
-'dev.balakmran.sterling' version '...'`). See Sterling on a sample service in
-[A tour of Sterling](tour.md), add it to an existing codebase in
-[Adopting Sterling](adopting.md), or replace an existing setup in
-[Migrating](migrating.md).
+See Sterling on a sample service in [A tour of Sterling](tour.md), add it to an
+existing codebase in [Adopting Sterling](adopting.md), or replace an existing
+setup in [Migrating](migrating.md).
 
 ## What Sterling checks
 
@@ -96,17 +101,17 @@ Install it for Copilot or Codex, and see what each skill does, in
 
 ## Where next
 
-- **[A tour of Sterling](tour.md)** — one small Java service with a bug for
+- **[A tour of Sterling](tour.md):** one small Java service with a bug for
   each tool, what the gate reports, and an agent fixing it.
-- **[Adopting Sterling](adopting.md)** — add Sterling PR by PR to an existing
+- **[Adopting Sterling](adopting.md):** add Sterling PR by PR to an existing
   codebase, multi-module builds, Spring Boot, and git hooks.
-- **[Migrating to Sterling](migrating.md)** — move from Spring's NullAway
+- **[Migrating to Sterling](migrating.md):** move from Spring's NullAway
   snippet or a hand-written `build-logic`.
-- **[Configuring Sterling](configuration.md)** — profiles (`LENIENT`,
+- **[Configuring Sterling](configuration.md):** profiles (`LENIENT`,
   `STANDARD`, `STRICT`), the `sterling { }` block, and every setting.
-- **[Versions and reports](tools.md)** — pinned tool versions, console and
+- **[Versions and reports](tools.md):** pinned tool versions, console and
   JSON findings, and suppressing individual findings.
-- **[Tasks and reference](tasks.md)** — every `stl*` task,
+- **[Tasks](tasks.md):** every `stl*` task, plus
   [Compatibility](compatibility.md), [Upgrading](upgrading.md), and
   [Sterling in plain Gradle](plain-gradle.md).
 
