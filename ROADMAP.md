@@ -258,6 +258,8 @@ functional test.
 
 ### v0.7.0 — One findings file
 
+Released 2026-12-07.
+
 Scope and acceptance criteria: [`docs/plans/v0.7.0.md`](docs/plans/v0.7.0.md).
 
 - A findings file per module, with the tool, rule, file, line and message,
@@ -290,17 +292,28 @@ gating Sterling's own build:
 
 ### v0.8.0 — Release candidate
 
-No features: fixes from outside projects, then the DSL freeze.
+Released 2026-12-09.
+
+Scope and acceptance criteria: [`docs/plans/v0.8.0.md`](docs/plans/v0.8.0.md).
+
+No features: fixes from outside projects, then the DSL freeze. The tool pins
+were checked first, so the trials and fixes run on the versions 1.0 ships;
+each was already the latest stable release (2026-12-07).
+Found so far, on Spring Boot Admin
+([review](docs/reviews/v0.7.0-spring-boot-admin.md)): `STRICT`'s `-Werror`
+hides every Error Prone and NullAway finding behind a javac warning, and the
+findings file can hold stale and duplicate entries.
 
 **Done when** no setting is expected to change before 1.0.
 
 ### v1.0.0 — Stable
 
 From 1.0 these change only in a major release: the plugin ID, the
-`sterling { }` DSL, the `stl*` task names, the `sterling.profile` property,
-the `stlInfo --json` schema, the findings file's schema, the console line
-format, and the Gradle and Java floors. A setting is deprecated with a warning for at least one minor before
-it is removed. Findings are not part of the promise: a minor release may
+`sterling { }` DSL, the `stl*` task names, the `sterling.profile` and
+`sterling.coverage.newCodeFrom` properties, the `sterlingTestedBy`
+configuration, the `stlInfo --json` schema, the findings file's schema, the
+console line format, and the Gradle and Java floors. A setting is deprecated
+with a warning for at least one minor before it is removed. Findings are not part of the promise: a minor release may
 raise a tool and fail a build that changed nothing (rule 7). Fixes go to the
 latest minor only.
 
@@ -412,3 +425,6 @@ across a minor using only the upgrade notes.
 | 2026-12-06 | javac's `-Xmaxwarns` and `-Xmaxerrs` go to 10,000 on every profile | Its default of 100 each would cap the file, and the console then lists what the file does |
 | 2026-12-06 | The findings file's schema joins the 1.0 stability list | Agents and CI read it as they read `stlInfo --json` |
 | 2026-12-06 | No 0.6.1: the `@Inject` fix and the Conductor fix ship with 0.7.0 | The maintainer's call. Sterling's own build drops its two `@Inject` workarounds in the bump after 0.7.0 |
+| 2026-12-07 | v0.8.0 refreshes the tool pins first | They haven't moved since v0.3.0; the trials and fixes should run on what 1.0 ships |
+| 2026-12-07 | NullAway keeps checking test code, with no setting | A setting is a feature in a release candidate; Spring checks its tests too, and `nullaway.md` documents the fixes |
+| 2026-12-07 | 1.0's gates (outside upgrades, relocation test, overhead numbers, other agents' checks) don't gate 0.8.0 | An upgrade to 0.8.0 needs 0.8.0 released; the others are their own PRs before 1.0 |
