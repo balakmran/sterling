@@ -242,14 +242,38 @@ class DocsTest {
     task.getProfileProperty().set("standard");
 
     Matcher sample =
-        Pattern.compile("(?s)```json\\n(\\{\"schemaVersion\".*?)\\n```").matcher(configuration);
+        Pattern.compile("(?s)```json\\n(\\{\\s*\"schemaVersion\".*?)\\n```").matcher(configuration);
     assertThat(sample.find()).describedAs("stlInfo --json sample").isTrue();
-    // Sterling's own release version isn't checked: release-please can't bump it in one line of
-    // tool versions.
+    // Sterling's own release version isn't checked: JSON has no comment for release-please's
+    // marker.
     Pattern sterlingVersion = Pattern.compile("\"sterling\":\"[^\"]*\"");
-    assertThat(sterlingVersion.matcher(sample.group(1)).replaceFirst("\"sterling\":\"\""))
+    assertThat(
+            sterlingVersion.matcher(compactJson(sample.group(1))).replaceFirst("\"sterling\":\"\""))
         .isEqualTo(
             sterlingVersion.matcher(task.renderJson("25")).replaceFirst("\"sterling\":\"\""));
+  }
+
+  /**
+   * Drops the whitespace outside strings, so a sample laid out for reading compares as one line.
+   */
+  private static String compactJson(String json) {
+    StringBuilder compact = new StringBuilder(json.length());
+    boolean inString = false;
+    for (int i = 0; i < json.length(); i++) {
+      char c = json.charAt(i);
+      if (inString) {
+        compact.append(c);
+        if (c == '\\' && i + 1 < json.length()) {
+          compact.append(json.charAt(++i));
+        } else if (c == '"') {
+          inString = false;
+        }
+      } else if (!Character.isWhitespace(c)) {
+        compact.append(c);
+        inString = c == '"';
+      }
+    }
+    return compact.toString();
   }
 
   // stlInfo for the samples' project: a Java 25 toolchain, and 3 of 7 main packages @NullMarked.
