@@ -5,10 +5,13 @@
 Each step is one pull request, and `main` stays green throughout:
 
 1. **Start on `LENIENT` and take inventory.** Set `sterling.profile=lenient` in
-   `gradle.properties` so `check` skips the gate and compile errors print as
-   warnings. Run `./gradlew stlLint --continue` to populate each module's
-   [findings file](tools.md#the-findings-file) — on `LENIENT`, findings in one
-   module never block downstream modules from compiling.
+   `gradle.properties`: `check` skips the gate, and Error Prone's and
+   NullAway's errors print as warnings, so nothing new fails `build`. Run
+   `./gradlew stlLint --continue` to fill each module's
+   [findings file](tools.md#the-findings-file) with what they report. On
+   `STANDARD`, a compile error in one module skips every module that depends
+   on it, even with `--continue`, so their findings stay hidden until it's
+   fixed.
 2. **Reformat, or ratchet.** Run a one-time `stlFmt`, switch to `AOSP`, or
    ratchet changed files only (see
    [Reformatting and first findings](#reformatting-and-first-findings)).
