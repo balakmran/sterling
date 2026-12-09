@@ -17,6 +17,6 @@ fi
 if [[ "$(jq -r '.stop_hook_active // false' <<<"$input")" == "true" ]]; then
   exit 0
 fi
-echo "spotlessApply failed; fix the source so it formats:" >&2
+echo "spotlessApply failed; fix the source so it formats. The last 30 lines of its output:" >&2
 tail -n 30 <<<"$output" >&2
 exit 2

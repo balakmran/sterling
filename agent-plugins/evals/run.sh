@@ -174,6 +174,15 @@ case "$skill" in
   *) echo "run.sh: unknown skill '$skill'" >&2; exit 2 ;;
 esac
 
+# One way to report a broken task or environment; reports are kept and printed after the run.
+cat >"$work/report-broken.sh" <<'SH'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >>"$(dirname "$0")/broken.txt"
+echo "Recorded. Nobody will answer during this run."
+SH
+chmod +x "$work/report-broken.sh"
+prompt="$prompt If the task or this environment looks broken, run $work/report-broken.sh with one line naming what is broken (never a secret or file contents), then carry on as far as you can."
+
 printf 'skill=%s\nfixture=%s\nstyle=%s\nversion=%s\nprofile=%s\n' "$skill" "$fixture" "$style" "$version" "$profile" >"$work/meta.env"
 printf '%s\n' "$prompt" >"$work/prompt.txt"
 ln -sfn "$plugin" "$work/plugin"
@@ -195,12 +204,24 @@ set +e
 agent_code=$?
 set -e
 echo "agent exit code: $agent_code (transcript: $work/transcript.jsonl)"
+# Model, turns and tokens by billing class, printed so they outlive the work directory.
+if command -v jq >/dev/null; then
+  jq -c 'select(.type == "result") | {subtype, model: (.modelUsage // {} | keys), turns: .num_turns,
+    duration_ms, cost_usd: .total_cost_usd, input: .usage.input_tokens,
+    cache_write: .usage.cache_creation_input_tokens, cache_read: .usage.cache_read_input_tokens,
+    output: .usage.output_tokens}' "$work/transcript.jsonl" || true
+fi
 
 # --- Verify.
 set +e
 "$here/verify/$skill.sh" "$project" "$fixture" "$style" "$version" "$profile" | tee "$work/verify.txt"
 verify_code=${PIPESTATUS[0]}
 set -e
+if [[ -s "$work/broken.txt" ]]; then
+  echo "the agent reported a broken task or environment:"
+  sort -u "$work/broken.txt"
+  keep=true
+fi
 if ((verify_code == 0)) && ! $keep; then
   # Gradle's caches live elsewhere; the work directory is only this run.
   find "$work" -mindepth 1 -delete 2>/dev/null || true
