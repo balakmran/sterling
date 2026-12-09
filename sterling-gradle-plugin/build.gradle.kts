@@ -25,6 +25,8 @@ sterling {
         // Fails on warnings too, as -Werror did before Sterling gated this build.
         warningsAsErrors = true
     }
+    // Every package must be @NullMarked, so a new one can't go unchecked.
+    nullAway { requireExplicitNullMarking = true }
     // TestKit runs the plugin in other daemons, so JaCoCo can't see what functionalTest covers.
     coverage {
         enabled = false
