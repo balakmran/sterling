@@ -1,7 +1,26 @@
-/* Brand colours, for the "custom" palette in zensical.toml. */
+/* Brand colours and tokens for the "custom" palette in zensical.toml. */
+[data-md-color-scheme="default"] {
+  color-scheme: light;
+  --sterling-banner-border: rgba(14, 75, 61, 0.16);
+  --sterling-blockquote-bg: rgba(14, 75, 61, 0.04);
+  --sterling-table-row-hover: rgba(14, 75, 61, 0.035);
+  --sterling-diff-ins-fg: #0d5c3a;
+  --sterling-diff-del-fg: #9c1f19;
+  --sterling-diff-ins-bar: #1a8a56;
+  --sterling-diff-del-bar: #cf342c;
+  --sterling-note-fg: #146650;
+  --sterling-note-bg: rgba(20, 102, 80, 0.06);
+  --sterling-tip-fg: #11694d;
+  --sterling-tip-bg: rgba(17, 105, 77, 0.065);
+  --sterling-important-fg: #5c4bd6;
+  --sterling-important-bg: rgba(92, 75, 214, 0.065);
+  --sterling-warning-fg: #b85d00;
+  --sterling-warning-bg: rgba(184, 93, 0, 0.075);
+}
+
 [data-md-color-primary="custom"] {
-  --md-primary-fg-color: #1a7a60;
-  --md-primary-fg-color--light: #2a7561;
+  --md-primary-fg-color: #146650;
+  --md-primary-fg-color--light: #1e8267;
   --md-primary-fg-color--dark: #0e4b3d;
   --md-primary-bg-color: #fff;
   --md-primary-bg-color--light: #ffffffb3;
@@ -9,29 +28,379 @@
 
 [data-md-color-accent="custom"] {
   --md-accent-fg-color: #0e4b3d;
-  --md-accent-fg-color--transparent: #0e4b3d1a;
+  --md-accent-fg-color--transparent: #0e4b3d17;
   --md-accent-bg-color: #fff;
   --md-accent-bg-color--light: #ffffffb3;
 }
 
+/* Shift slate surfaces from cool blue (225deg) to emerald-charcoal. */
+[data-md-color-scheme="slate"] {
+  color-scheme: dark;
+  --md-hue: 164deg;
+  --md-typeset-ins-color: rgba(46, 196, 122, 0.16);
+  --md-typeset-del-color: rgba(245, 92, 81, 0.17);
+  --sterling-banner-border: rgba(159, 224, 203, 0.18);
+  --sterling-blockquote-bg: rgba(108, 197, 169, 0.07);
+  --sterling-table-row-hover: rgba(159, 224, 203, 0.045);
+  --sterling-diff-ins-fg: #8ce4b8;
+  --sterling-diff-del-fg: #ff9c94;
+  --sterling-diff-ins-bar: #3ec486;
+  --sterling-diff-del-bar: #eb645b;
+  --sterling-note-fg: #6cc5a9;
+  --sterling-note-bg: rgba(108, 197, 169, 0.09);
+  --sterling-tip-fg: #5cd4a6;
+  --sterling-tip-bg: rgba(92, 212, 166, 0.09);
+  --sterling-important-fg: #a598ff;
+  --sterling-important-bg: rgba(165, 152, 255, 0.1);
+  --sterling-warning-fg: #ffb74d;
+  --sterling-warning-bg: rgba(255, 183, 77, 0.1);
+}
+
 [data-md-color-scheme="slate"][data-md-color-primary="custom"] {
+  --md-primary-fg-color: #6cc5a9;
+  --md-primary-fg-color--light: #9fe0cb;
+  --md-primary-fg-color--dark: #49a88b;
+  --md-primary-bg-color: #0b0f0e;
+  --md-primary-bg-color--light: #0b0f0eb3;
   --md-typeset-a-color: #6cc5a9;
 }
 
 [data-md-color-scheme="slate"][data-md-color-accent="custom"] {
   --md-accent-fg-color: #9fe0cb;
-  --md-accent-fg-color--transparent: #9fe0cb1a;
+  --md-accent-fg-color--transparent: #9fe0cb1c;
   --md-accent-bg-color: #0e1513;
   --md-accent-bg-color--light: #0e1513b3;
 }
 
-/* Keep names such as attachToCheck whole; on a phone the table scrolls sideways instead. */
-.md-typeset table:not([class]) td:first-child code {
+/* Header, breadcrumbs, and active navigation link. */
+.md-header {
+  border-bottom: 1px solid var(--md-default-fg-color--lightest);
+}
+
+.md-path {
+  color: var(--md-default-fg-color--light);
+  padding-top: 0.75rem;
+}
+
+.md-nav__link--active {
+  border-radius: 0.3rem;
+  font-weight: 600;
+}
+
+/* Homepage hero banner and lead paragraph. */
+.md-typeset h1#sterling {
+  margin-bottom: 0.75rem;
+}
+
+.md-typeset img[src$="assets/banner.png"] {
+  display: block;
+  width: 100%;
+  border-radius: 0.5rem;
+  border: 1px solid var(--sterling-banner-border);
+  box-shadow: var(--md-shadow-z1);
+}
+
+.md-typeset p:has(> img[src$="assets/banner.png"]) + p {
+  font-size: 1.04em;
+  line-height: 1.65;
+}
+
+/* Homepage "Where next" 2-column card grid. */
+.md-typeset:has(> h1#sterling) h2#where-next + ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  list-style: none;
+  margin: 1em 0;
+  padding: 0;
+}
+
+.md-typeset:has(> h1#sterling) h2#where-next + ul > li {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.45rem;
+  background-color: var(--md-default-bg-color);
+  line-height: 1.55;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.md-typeset:has(> h1#sterling) h2#where-next + ul > li:hover {
+  border-color: var(--md-primary-fg-color);
+  background-color: var(--sterling-table-row-hover);
+}
+
+.md-typeset:has(> h1#sterling) h2#where-next + ul > li code {
   white-space: nowrap;
 }
 
+/* Blockquotes (status note, agent prompts). */
+.md-typeset blockquote {
+  border-left: 0.2rem solid var(--md-primary-fg-color);
+  background-color: var(--sterling-blockquote-bg);
+  padding: 0.65rem 1rem;
+  border-radius: 0 0.35rem 0.35rem 0;
+  color: var(--md-default-fg-color);
+}
+
+.md-typeset blockquote > :first-child {
+  margin-top: 0;
+}
+
+.md-typeset blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+/* Brand-harmonious GitHub callouts. */
+.md-typeset .admonition {
+  border-radius: 0.4rem;
+}
+
+.md-typeset .admonition.note {
+  background-color: var(--sterling-note-bg);
+  border-left: 3px solid var(--sterling-note-fg);
+}
+
+.md-typeset .note > .admonition-title:before {
+  background-color: var(--sterling-note-fg);
+}
+
+.md-typeset .admonition.tip {
+  background-color: var(--sterling-tip-bg);
+  border-left: 3px solid var(--sterling-tip-fg);
+}
+
+.md-typeset .tip > .admonition-title:before {
+  background-color: var(--sterling-tip-fg);
+}
+
+.md-typeset .admonition.important {
+  background-color: var(--sterling-important-bg);
+  border-left: 3px solid var(--sterling-important-fg);
+}
+
+.md-typeset .important > .admonition-title:before {
+  background-color: var(--sterling-important-fg);
+}
+
+.md-typeset .admonition.warning {
+  background-color: var(--sterling-warning-bg);
+  border-left: 3px solid var(--sterling-warning-fg);
+}
+
+.md-typeset .warning > .admonition-title:before {
+  background-color: var(--sterling-warning-fg);
+}
+
+/* Code blocks, action-button backdrop, and full-width diff highlights. */
+.md-typeset pre > code {
+  border: 1px solid var(--md-default-fg-color--lightest);
+}
+
+.md-code__nav {
+  right: 1px;
+  padding-right: 0.4rem;
+  background-color: var(--md-code-bg-color);
+  box-shadow: -0.75rem 0 0.75rem var(--md-code-bg-color);
+  border-radius: 0.25rem;
+}
+
+:hover > .md-code__nav {
+  background-color: var(--md-code-bg-color);
+}
+
+.md-typeset .language-diff.highlight .gi,
+.md-typeset .language-diff.highlight .gd {
+  display: inline-block;
+  min-width: calc(100% + 2.5em);
+  margin: 0 -1.25em;
+  padding: 0 1.25em;
+  border-radius: 0;
+  box-sizing: border-box;
+}
+
+.md-typeset .language-diff.highlight .gi {
+  color: var(--sterling-diff-ins-fg);
+  box-shadow: inset 2px 0 0 0 var(--sterling-diff-ins-bar);
+}
+
+.md-typeset .language-diff.highlight .gd {
+  color: var(--sterling-diff-del-fg);
+  box-shadow: inset 2px 0 0 0 var(--sterling-diff-del-bar);
+}
+
+.md-typeset .language-diff.highlight code[data-md-copying] .gi,
+.md-typeset .language-diff.highlight code[data-md-copying] .gd {
+  display: inline;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  box-shadow: none;
+}
+
+/* Tables and mobile scroll ergonomics. */
+.md-typeset table:not([class]) {
+  font-variant-numeric: tabular-nums;
+}
+
+.md-typeset table:not([class]) thead th {
+  background-color: var(--md-code-bg-color);
+  border-bottom: 1px solid var(--md-default-fg-color--lighter);
+}
+
+/* Keep dense multi-column matrices (e.g. Compatibility) within the desktop column. */
+.md-typeset table:not([class]):has(th:nth-child(5)) th,
+.md-typeset table:not([class]):has(th:nth-child(5)) td {
+  min-width: 0;
+  padding: 0.65em 0.7em;
+}
+
+.md-typeset table:not([class]) td {
+  line-height: 1.6;
+}
+
+.md-typeset table:not([class]) td code {
+  padding: 0.1em 0.35em;
+}
+
+.md-typeset table:not([class]) tbody tr {
+  transition: background-color 120ms ease;
+}
+
+.md-typeset table:not([class]) tbody tr:hover {
+  background-color: var(--sterling-table-row-hover);
+}
+
+/* Keep single-identifier cells such as attachToCheck whole; prose cells wrap instead. */
+.md-typeset table:not([class]) td:first-child > code:only-child,
+.md-typeset table:not([class]) td:first-child > strong:only-child > code:only-child {
+  white-space: nowrap;
+}
+
+/* Allow long inline code (such as Maven coordinates) to wrap in multi-code prose tables. */
+.md-typeset table:not([class]):has(td:first-child code:nth-of-type(2)) td code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media screen and (min-width: 45em) {
+  .md-typeset table:not([class]):has(td:first-child code:nth-of-type(2)) {
+    table-layout: fixed;
+    width: 100%;
+  }
+
+  .md-typeset table:not([class]):has(td:first-child code:nth-of-type(2)) th:nth-child(1) {
+    width: 36%;
+  }
+
+  .md-typeset table:not([class]):has(td:first-child code:nth-of-type(2)) th:nth-child(2) {
+    width: 32%;
+  }
+
+  .md-typeset table:not([class]):has(td:first-child code:nth-of-type(2)) th:nth-child(3) {
+    width: 32%;
+  }
+}
+
+.md-typeset__scrollwrap {
+  scrollbar-width: thin;
+  scrollbar-color: var(--md-default-fg-color--lighter) transparent;
+}
+
 @media screen and (max-width: 44.984375em) {
+  .md-typeset img[src$="assets/banner.png"] {
+    border-radius: 0.35rem;
+  }
+
+  .md-typeset:has(> h1#sterling) h2#where-next + ul {
+    grid-template-columns: 1fr;
+  }
+
   .md-typeset table:not([class]) code {
     white-space: nowrap;
+  }
+
+  .md-typeset table:not([class]):has(td:first-child code:nth-of-type(2)) td code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .md-typeset table:not([class]):has(td:first-child code:nth-of-type(2)) th,
+  .md-typeset table:not([class]):has(td:first-child code:nth-of-type(2)) td {
+    min-width: 12rem;
+  }
+
+  .md-typeset table:not([class]) th,
+  .md-typeset table:not([class]) td {
+    padding: 0.55em 0.75em;
+  }
+}
+
+/* Windows Forced Colors (High Contrast) and Reduced Motion support. */
+@media (forced-colors: active) {
+  .md-header {
+    border-bottom: 1px solid CanvasText;
+  }
+
+  .md-typeset img[src$="assets/banner.png"],
+  .md-typeset pre > code {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+
+  .md-typeset blockquote {
+    border-left: 0.25rem solid Highlight;
+    background-color: Canvas;
+  }
+
+  .md-typeset .language-diff.highlight .gi {
+    box-shadow: none;
+    border-left: 3px solid Highlight;
+  }
+
+  .md-typeset .language-diff.highlight .gd {
+    box-shadow: none;
+    border-left: 3px solid GrayText;
+  }
+
+  .md-nav__link--active {
+    outline: 1px solid Highlight;
+  }
+
+  .md-typeset:has(> h1#sterling) h2#where-next + ul > li {
+    border: 1px solid CanvasText;
+  }
+
+  .md-typeset .admonition {
+    border: 1px solid CanvasText;
+    border-left: 3px solid Highlight;
+    background-color: Canvas;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-typeset table:not([class]) tbody tr,
+  .md-typeset:has(> h1#sterling) h2#where-next + ul > li,
+  .md-code__button {
+    transition: none;
+  }
+}
+
+@media print {
+  .md-header,
+  .md-sidebar,
+  .md-footer,
+  .md-path,
+  .md-content__button,
+  .md-code__nav,
+  .md-top {
+    display: none;
+  }
+
+  .md-typeset pre,
+  .md-typeset blockquote,
+  .md-typeset .admonition,
+  .md-typeset tr {
+    break-inside: avoid;
   }
 }
