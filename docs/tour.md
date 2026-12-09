@@ -3,7 +3,7 @@
 A small billing service with the kind of bugs that pass code review and a
 green test run, then show up in production. Run the gate, see what each tool
 reports and why, tune it in the `sterling { }` block, then hand the findings
-to a coding agent. The output below is real, from Sterling 0.7.0 on Java 25,
+to a coding agent. The output below is real, from Sterling 0.8.0 on Java 25,
 with paths shortened.
 
 ## The project
@@ -106,7 +106,7 @@ strict the profile makes it.
 
 ```console
 $ ./gradlew -q stlInfo
-Sterling 0.7.0
+Sterling 0.8.0
 Project:              billing
 Profile:              STANDARD
 Gate wired to check:  yes
