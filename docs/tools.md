@@ -105,7 +105,10 @@ finding has none, as with coverage. `stlInfo --json` reports the version as
 To turn these lines and javac's into pull request annotations in GitHub
 Actions, copy [`sterling-problem-matcher.json`](sterling-problem-matcher.json)
 to `.github/` in your repository, and register it in a step before the build:
-`echo "::add-matcher::.github/sterling-problem-matcher.json"`.
+
+```bash
+echo "::add-matcher::.github/sterling-problem-matcher.json"
+```
 
 SpotBugs findings and coverage shortfalls are also reported through Gradle's
 Problems API, as problems in a `Sterling` group, so they appear in
@@ -150,87 +153,81 @@ gate found, for a coding agent or a CI step to read without parsing the
 console. `stlInfo --json` names it in its `findings` key.
 
 ```json
-{"schemaVersion":1,"sterling":"0.8.0","project":":core","profile":"STANDARD","notCompiled":[],"findings":[
-{"tool":"NullAway","rule":"NullAway","severity":"error","file":"src/main/java/app/U.java","line":5,"message":"dereferenced expression 'g.get()' is @Nullable","task":":core:compileJava","stale":false}
-]}
+{
+  "schemaVersion": 1,
+  "sterling": "0.8.0",
+  "project": ":core",
+  "profile": "STANDARD",
+  "notCompiled": [],
+  "findings": [
+    {
+      "tool": "NullAway",
+      "rule": "NullAway",
+      "severity": "error",
+      "file": "src/main/java/app/U.java",
+      "line": 5,
+      "message": "dereferenced expression 'g.get()' is @Nullable",
+      "task": ":core:compileJava",
+      "stale": false
+    }
+  ]
+}
 ```
 
-- `tool` is `ErrorProne`, `NullAway` (its `RequireExplicitNullMarking` too),
-  `javac`, `SpotBugs` or `JaCoCo`. `rule` is the check, lint key, bug pattern
-  or counter, such as `removal`, `NP_ALWAYS_NULL` or `BRANCH`; null for a javac
-  error or warning without one, such as a missing symbol or an annotation
-  processor's warning.
-- `severity` is `error` when the finding fails the gate and `warning` when it
-  doesn't. On `LENIENT` every compile finding is a warning; with
-  `errorProne.warningsAsErrors` on, every one is an error. SpotBugs and
-  coverage findings are always errors.
-- `file` is relative to the module's directory, with `/` separators, like the
-  report paths in `stlInfo --json`; `projectDir` there is the module's
-  directory relative to the root. A file outside the module is absolute. The
-  console's SpotBugs and coverage lines are relative to the root instead.
-  `line` is 1-based. Both are null for a coverage total, and for a SpotBugs
-  finding or a coverage file whose source isn't found (a coverage file's
-  message then starts with its package path); `line` is null for a coverage
-  file.
-- `message` is the first line of javac's diagnostic, and the console line's
-  message for SpotBugs and coverage. `task` is the task that ran the tool: the
-  compile task, `spotbugsMain`, `jacocoTestCoverageVerification`, or
-  `stlCovNewCode` while `coverage.newCodeFrom` is set.
-- Nothing is capped: the file has every SpotBugs finding and every uncovered
-  new line, where the console prints 50. Whole-project coverage lists the same
-  ten files as the console. Whenever `coverage.instructionFloor` fails,
-  `stlCovNewCode` adds the ten files with the most missed instructions, which
-  the console doesn't print. Coverage that couldn't be measured,
-  because no test ran, the report is missing or git can't find
-  `coverage.newCodeFrom`, is a `JaCoCo` finding with no rule, file or line.
-- Generated code, under `build/generate*` or written by an annotation
-  processor, adds its compile errors, and its warnings only while
-  `warningsAsErrors` makes them errors. A tool that's off adds nothing, even
-  when its old report is still in `build/`.
-- `profile` is the module's profile in the build that wrote the file.
-- `notCompiled` lists the module's compile tasks that have sources but have
-  never run, such as `:core:compileJava` when another module's failure skipped
-  it in the first build. Their findings aren't known, so an empty `findings`
-  doesn't mean the module is clean. Once a compile has run, its last findings
-  stay in the file.
-- `stale` is true for a compile finding, made by a compile that didn't run
-  since, whose `severity` this build's settings could change, as after a change
-  of profile when another module's failure skipped the compile. Compile again
-  to refresh it. `warningsAsErrors` makes every compile finding an error and
-  `errorsAsWarnings` every Error Prone and NullAway one a warning, so a finding
-  that already has that severity stays fresh: an error made under `STANDARD`
-  isn't stale under `STRICT`. SpotBugs and coverage findings are never stale:
-  their severity is `error` on every profile. A SpotBugs finding a
-  `spotbugsMain` that didn't run left in the file, as after a failed compile,
-  is about the classes that run analysed.
-- Findings are sorted by file, line, tool, rule and message, one per line, so
-  two runs that find the same things write the same file. javac prints some
-  diagnostics more than once, such as two on one line with the same message;
-  the file has each once, so it can count fewer than javac's "N warnings". A
-  run that finds nothing writes `"findings":[]`.
+| Field | Meaning |
+|---|---|
+| `tool` | `ErrorProne`, `NullAway` (its `RequireExplicitNullMarking` too), `javac`, `SpotBugs` or `JaCoCo` |
+| `rule` | The check, lint key, bug pattern or counter, such as `removal`, `NP_ALWAYS_NULL` or `BRANCH`; `null` for a javac error or warning without one (such as a missing symbol or annotation processor warning) |
+| `severity` | `error` when the finding fails the gate, `warning` when it doesn't. On `LENIENT` every compile finding is `warning`; with `errorProne.warningsAsErrors` on, every one is `error`. SpotBugs and coverage findings are always `error` |
+| `file` | Relative to the module's directory with `/` separators, matching `stlInfo --json` report paths (`projectDir` is the module relative to root). A file outside the module is absolute; `null` for a coverage total or a finding whose source isn't found (where the coverage message starts with its package path). Console SpotBugs and coverage lines are relative to root instead |
+| `line` | 1-based line number, or `null` for a coverage file or total and for a SpotBugs finding whose source isn't found |
+| `message` | First line of javac's diagnostic, or the console line's message for SpotBugs and coverage |
+| `task` | Task that ran the tool: the compile task, `spotbugsMain`, `jacocoTestCoverageVerification`, or `stlCovNewCode` while `coverage.newCodeFrom` is set |
+| `profile` | The module's profile in the build that wrote the file |
+| `notCompiled` | Module compile tasks that have sources but have never run (such as `:core:compileJava` when another module's failure skipped it in the first build). Their findings aren't known, so an empty `findings` doesn't mean the module is clean; once a compile has run, its last findings stay in the file |
+| `stale` | `true` for a compile finding from a compile that didn't run since whose `severity` this build's settings could change (as after a profile change when another module skipped the compile); compile again to refresh it. `warningsAsErrors` makes every compile finding an error and `errorsAsWarnings` every Error Prone and NullAway one a warning, so a finding that already has that severity stays fresh (an error under `STANDARD` isn't stale under `STRICT`). SpotBugs and coverage findings are never stale (`error` on every profile); any left by a `spotbugsMain` that didn't run reflect the classes that run analysed |
 
-`stlFindings`, an internal task, writes it after every source set's compile
-task, `spotbugsMain`, the coverage tasks, and `stlLint`, `stlSec`, `stlCov`
-and `stlCheck`, also when one fails, with or without `--continue`. With
-`--continue`, it also runs in a module whose compile another module's failure
-skipped. A task that
-didn't run keeps its last run's findings, marked `stale` when its severities
-may have changed. Sterling keeps each compile's
-findings as one of its outputs, so an up-to-date compile, or one from the
-build cache, keeps them. An incremental compile reports only the sources it
-recompiles, and Sterling keeps the other sources' findings, so the file
-matches what a full compile would report. After a failed compile the file
-lists what it reported in place of the same files' earlier findings, or in
-place of all of them when its compiler arguments changed, as with the profile;
-a deleted file's findings go. Fixing or reverting the change brings back what
-a successful compile reports.
-`stlFix`'s compile records nothing, since it patches the code and hides
-warnings.
+- **No caps:** the file includes every SpotBugs finding and every uncovered new
+  line (the console caps at 50), plus the same ten files for whole-project
+  coverage — and when `coverage.instructionFloor` fails, `stlCovNewCode` adds
+  the ten files with the most missed instructions. Unmeasurable coverage (no
+  test ran, missing report, or unreadable `coverage.newCodeFrom`) is recorded as
+  a `JaCoCo` finding with no rule, file or line.
+- **Generated code and disabled tools:** code under `build/generate*` or
+  written by an annotation processor adds its compile errors, and its warnings
+  only while `warningsAsErrors` makes them errors. A tool that's off adds
+  nothing, even when its old report is still in `build/`.
+- **Sorted and deduplicated:** findings are sorted by file, line, tool, rule
+  and message, one per line, so two runs with the same findings write the same
+  file. Duplicate javac diagnostics on one line are deduplicated, so the file
+  can list fewer items than javac's `"N warnings"`. A clean run writes
+  `"findings":[]`.
 
-javac prints `error` and `warning` in the JVM's language, and has German,
-Japanese and Simplified Chinese words besides English ones; any other locale
-prints English. Sterling recognises all four, so the file, and
-`warningsAsErrors`, work in each. The messages stay in javac's language.
+### How findings stay fresh
+
+`stlFindings`, an internal task, writes the file after every source set's
+compile task, `spotbugsMain`, the coverage tasks, and `stlLint`, `stlSec`,
+`stlCov` and `stlCheck` — including when one fails, with or without
+`--continue`. With `--continue`, it also runs in a module whose compile another
+module's failure skipped.
+
+- **Incremental and cached compiles:** Sterling keeps each compile's findings
+  as one of its outputs, so an up-to-date or cached compile preserves them. An
+  incremental compile reports only the sources it recompiles, and Sterling
+  keeps the other sources' findings so the file matches a full compile.
+- **Failed compiles and deletions:** after a failed compile, the file updates
+  findings for the recompiled files — or replaces all of them when compiler
+  arguments changed, as with the profile — and drops deleted files' findings.
+  Fixing or reverting the change brings back what a successful compile reports.
+- **`stlFix`:** its compile records nothing, since it patches code and hides
+  warnings.
+
+### Locales and diagnostic caps
+
+javac prints `error` and `warning` in the JVM's language, with German, Japanese
+and Simplified Chinese translations alongside English (other locales print
+English). Sterling recognises all four, so the findings file and
+`warningsAsErrors` work in each; messages stay in javac's language.
 
 javac stops printing after 100 errors and 100 warnings; Sterling raises both
 caps to 10,000, so the console and the file list them all.

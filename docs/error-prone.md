@@ -1,14 +1,17 @@
 # Error Prone
 
-Error Prone runs inside every Java compilation. Error-level findings fail it
-unless `errorsAsWarnings` is on, as it is in `LENIENT`, where they print as
-warnings. On every profile javac's caps of 100 printed warnings and errors are
-raised to 10,000.
-Warnings fail it only with `warningsAsErrors`; the two settings together are
-rejected while Error Prone is on. [Generated code](#generated-code) under
-`build/generate*` is skipped entirely, and warnings in code annotated
-`@Generated` are ignored. `stlLint` compiles every source set, except Spring
-Boot's AOT ones (see [Spring Boot AOT](#spring-boot-aot)).
+Error Prone runs inside every Java compilation (`stlLint` compiles every source
+set except Spring Boot's AOT ones):
+
+- **Error-level findings** fail compilation unless `errorsAsWarnings` is on (as
+  in `LENIENT`, where they print as warnings).
+- **Warnings** fail compilation only with `warningsAsErrors` (as in `STRICT`).
+  Setting both `errorsAsWarnings` and `warningsAsErrors` together is rejected
+  while Error Prone is on.
+- **Diagnostic caps:** on every profile, javac's limits of 100 printed warnings
+  and 100 errors are raised to 10,000.
+- **Generated code:** sources under `build/generate*` are skipped, and warnings
+  in code annotated `@Generated` are ignored.
 
 ## Check severities
 
@@ -39,13 +42,16 @@ the checks at each severity, and `stlInfo --json` lists them in `disabledChecks`
 ## Generated code
 
 Sources in a directory under `build` whose name starts with `generate` count as
-generated: `build/generated`, `build/generate-resources` (OpenAPI Generator's
-default), `build/generated-src` (jOOQ and ANTLR) and
-`build/generated-main-avro-java` (Avro). Error Prone and NullAway skip them, and so
-do formatting, SpotBugs and coverage.
+generated:
 
-Code a generator writes anywhere else is checked like your own. Point the generator
-at a directory under `build/generated`.
+- `build/generated`
+- `build/generate-resources` (OpenAPI Generator's default)
+- `build/generated-src` (jOOQ and ANTLR)
+- `build/generated-main-avro-java` (Avro)
+
+Error Prone and NullAway skip them, and so do formatting, SpotBugs and coverage.
+Code a generator writes anywhere else is checked like your own — point the
+generator at a directory under `build/generated`.
 
 ## Lombok
 
@@ -102,7 +108,12 @@ isn't formatted, and `stlFmt` never runs `processAot` (see
 
 ## Fixing with stlFix
 
-`stlFix` applies Error Prone's own fixes to your sources, then runs `stlFmt`.
+`stlFix` applies Error Prone's own fixes to your sources, then runs `stlFmt`:
+
+```bash
+./gradlew stlFix
+```
+
 It compiles every source set with Error Prone in patch mode (Spring Boot's AOT
 ones aside), so it rewrites the files in place, and it's never up to date and
 never taken from the build cache. It fixes the checks in `errorProne.patchChecks`:
@@ -124,10 +135,21 @@ Prone off, `stlFix` only formats. It doesn't fail on findings it can't patch:
 run `stlLint` afterwards to see what's left. [Generated code](#generated-code)
 is never touched.
 
-Not every fix keeps behaviour. Removing an unused variable can drop a side
-effect, so those checks aren't in the default list. Read what a check rewrites
-before adding it with `patchChecks.add("...")`, and review the diff.
+```kotlin
+sterling {
+    errorProne {
+        patchChecks.add("UnusedMethod")
+    }
+}
+```
 
-`stlFix` changes sources, so it can't run in the same build as `stlCheck`,
-`stlLint`, `stlSec`, `stlCov`, `stlFmtCheck` or `check`: run it, review and
-commit the result, then verify.
+> [!WARNING]
+> Not every Error Prone fix keeps behaviour. Removing an unused variable can
+> drop a side effect, so those checks aren't in the default list. Read what a
+> check rewrites before adding it with `patchChecks.add("...")`, and review the
+> diff.
+
+> [!NOTE]
+> `stlFix` changes sources, so it can't run in the same build as `stlCheck`,
+> `stlLint`, `stlSec`, `stlCov`, `stlFmtCheck` or `check`: run it, review and
+> commit the result, then verify.

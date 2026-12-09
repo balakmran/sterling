@@ -4,93 +4,90 @@
 
 Each step is one pull request, and `main` stays green throughout:
 
-1. **Apply Sterling on `LENIENT`.** `sterling.profile=lenient` in
-   `gradle.properties`. The tools run on demand, but `check` doesn't run the
-   gate, and Error Prone's and NullAway's errors are reported as warnings, so
-   nothing new fails `build`. Take inventory there with
-   `./gradlew stlLint --continue`: every module compiles, and each module's
-   [findings file](tools.md#the-findings-file) lists what Error Prone and
-   NullAway report.
-   On `STANDARD`, a compile error in one module skips every module that
-   depends on it, even with `--continue`, so their findings stay hidden until
-   it's fixed.
-2. **Reformat, or choose not to.** See [below](#reformatting-and-first-findings).
-3. **Clear Error Prone's findings.** Fix them, or disable a check by name
-   while you work through it.
-4. **Switch to `STANDARD`.** Remove the property. SpotBugs and coverage join
-   the gate. If coverage is below the thresholds, set `coverage.newCodeFrom` to
-   your default branch (`origin/main`) so the thresholds apply to new code only
-   (see [New-code coverage](coverage.md#new-code-coverage)); that holds new lines to
-   80% without a number tuned to today's codebase. A project that would rather
-   measure everything sets `coverage.instruction` and `coverage.branch` to where
-   the codebase is today, and raises them as tests are added. If SpotBugs reports
-   more than you can fix first, take a
-   [baseline](spotbugs.md#spotbugs-baseline) so only new findings fail.
-   `stlCheck`, and `check` with it, runs every `Test` task, integration tests
-   included, also with coverage off (see [Coverage](coverage.md)). On a large build, try it first where those tests
-   can run, such as with Docker for Testcontainers.
-5. **Mark packages `@NullMarked`, one at a time.** NullAway checks only
-   those (see [Null checking](nullaway.md)), and
-   `stlInfo` counts how many of the main packages are marked. The ones left
-   are listed under `nullAway.packages.unmarked` in `./gradlew -q stlInfo --json`;
-   mark a few per pull request, leaf packages first, and fix what NullAway then
-   reports. The `null-mark-packages` skill of the
-   [agent plugin](agents.md)
-   does that in batches of up to five packages, one commit each. Once every
-   main package is marked (`N of N` in `stlInfo`, and `unmarked` empty), set
-   `nullAway.requireExplicitNullMarking = true` so a new package can't slip in
-   unmarked (see
-   [Locking `main`](nullaway.md#locking-main-with-requireexplicitnullmarking)).
-6. **Move to `STRICT`** once the codebase is clean, or run it in CI only with
-   `-Psterling.profile=strict`.
+1. **Start on `LENIENT` and take inventory.** Set `sterling.profile=lenient` in
+   `gradle.properties` so `check` skips the gate and compile errors print as
+   warnings. Run `./gradlew stlLint --continue` to populate each module's
+   [findings file](tools.md#the-findings-file) — on `LENIENT`, findings in one
+   module never block downstream modules from compiling.
+2. **Reformat, or ratchet.** Run a one-time `stlFmt`, switch to `AOSP`, or
+   ratchet changed files only (see
+   [Reformatting and first findings](#reformatting-and-first-findings)).
+3. **Clear Error Prone findings.** Fix what `stlLint` reported (start with
+   `stlFix`), or disable individual checks by name while you work through them.
+4. **Switch to `STANDARD`.** Remove `sterling.profile=lenient` so SpotBugs and
+   coverage join the gate:
+   - **Coverage:** set `coverage.newCodeFrom = "origin/main"` to hold only
+     [new code](coverage.md#new-code-coverage) to 80% / 70%, or set
+     `coverage.instruction` and `coverage.branch` to today's figures and raise
+     them over time.
+   - **SpotBugs:** take a [baseline](spotbugs.md#spotbugs-baseline) if there
+     are too many findings to fix upfront, so only new ones fail.
+   - **Integration tests:** `stlCheck` (and `check`) runs every `Test` task
+     even with [coverage](coverage.md) off — try it first where those tests can
+     run (such as with Docker for Testcontainers).
+5. **Mark packages `@NullMarked` gradually.** [NullAway](nullaway.md) checks
+   only marked packages. Track progress in `stlInfo` (and list unmarked ones
+   via `nullAway.packages.unmarked` in `./gradlew -q stlInfo --json`), marking
+   a few leaf packages per pull request — or let the
+   [agent plugin](agents.md)'s `null-mark-packages` skill do it in batches of
+   five. Once none are left, lock it in with
+   [`nullAway.requireExplicitNullMarking = true`](nullaway.md#locking-main-with-requireexplicitnullmarking).
+6. **Move to `STRICT`.** Switch once the codebase is clean, or enforce it in CI
+   with `-Psterling.profile=strict`.
 
 ## Reformatting and first findings
 
 Sterling enforces google-java-format 2.0, which formats some code
-differently from 1.x and indents by 2. There are three ways in:
+differently from 1.x and indents by 2. There are three ways in.
 
-- **Reformat once** (the default). One commit touches every file, and
-  `git blame` is told to skip it:
+### Reformat once
 
-  ```bash
-  ./gradlew stlFmt
-  git commit -am "style: reformat with google-java-format 2.0"
-  git rev-parse HEAD >> .git-blame-ignore-revs
-  git config blame.ignoreRevsFile .git-blame-ignore-revs
-  ```
+The default: one commit touches every file, and `git blame` is told to skip it:
 
-- **AOSP style**, for a codebase that already indents by 4. The same
-  formatter with 4-space indentation, so the reformat is far smaller:
+```bash
+./gradlew stlFmt
+git commit -am "style: reformat with google-java-format 2.0"
+git rev-parse HEAD >> .git-blame-ignore-revs
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
 
-  ```kotlin
-  import dev.balakmran.sterling.FormatSettings
+### AOSP style
 
-  sterling {
-      format { style = FormatSettings.Style.AOSP }
-  }
-  ```
+For a codebase that already indents by 4: the same formatter with 4-space
+indentation, so the reformat is far smaller:
 
-- **Ratchet**: format only what changes. `stlFmtCheck` and `stlFmt` then
-  cover only files that differ from a git reference, so untouched files keep
-  their layout until someone edits them:
+```kotlin
+import dev.balakmran.sterling.FormatSettings
 
-  ```kotlin
-  sterling {
-      format { ratchetFrom = "origin/main" }
-  }
-  ```
+sterling {
+    format { style = FormatSettings.Style.AOSP }
+}
+```
 
-  Spotless compares each file with the merge base of `HEAD` and the
-  reference, not with the reference's tip, so commits on `main` since the
-  branch started don't count. The reference must exist locally. A shallow CI
-  checkout fails with Spotless's "No such reference" error, or can't find
-  the merge base. Fetch the full history (`fetch-depth: 0` with
-  `actions/checkout`), or fetch the branch with its history before the
-  build:
+### Ratchet
 
-  ```bash
-  git fetch --unshallow origin main
-  ```
+Format only what changes: `stlFmtCheck` and `stlFmt` then cover only files
+that differ from a git reference, so untouched files keep their layout until
+someone edits them:
+
+```kotlin
+sterling {
+    format { ratchetFrom = "origin/main" }
+}
+```
+
+> [!WARNING]
+> Spotless compares each file with the merge base of `HEAD` and the
+> reference, not with the reference's tip, so commits on `main` since the
+> branch started don't count. The reference must exist locally: a shallow CI
+> checkout fails with Spotless's "No such reference" error, or can't find the
+> merge base. Fetch the full history (`fetch-depth: 0` with
+> `actions/checkout`), or fetch the branch with its history before the
+> build:
+>
+> ```bash
+> git fetch --unshallow origin main
+> ```
 
 AOSP and ratchet combine. Either can be dropped later: run `stlFmt` once
 without it, as in the first option.
@@ -204,11 +201,12 @@ plugins { id("java-conventions") }
 sterling { profile = Profile.LENIENT }
 ```
 
-`sterling.profile` in a module's own `gradle.properties` has no effect: Gradle
-reads that property from the root's `gradle.properties`, `-P` and the Gradle
-user home only. A `profile` set in the script also wins over
-`-Psterling.profile=strict`, so a CI run on `STRICT` leaves that module
-`LENIENT`.
+> [!NOTE]
+> `sterling.profile` in a module's own `gradle.properties` has no effect:
+> Gradle reads that property from the root's `gradle.properties`, `-P` and the
+> Gradle user home only. A `profile` set in the script also wins over
+> `-Psterling.profile=strict`, so a CI run on `STRICT` leaves that module
+> `LENIENT`.
 
 For a SpotBugs [baseline](spotbugs.md#spotbugs-baseline), set
 `spotbugs.baselineFile` once in the convention plugin and run

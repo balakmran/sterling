@@ -1,12 +1,23 @@
 # Coverage
 
 Coverage is measured on every `Test` task in the project: `test`, and any
-JVM test suite such as `integrationTest`. `stlCov` runs them all, then
-`jacocoTestReport` writes HTML and XML reports from their combined execution
-data and `stlCov` checks them against the thresholds. To count only some of
-them, name them in `coverage.testTasks`; the others run without the JaCoCo
-agent. With coverage off, no test task gets the agent at all, but `stlCheck`
-still runs the same test tasks, so a failing test always fails the gate.
+JVM test suite such as `integrationTest`. `stlCov` runs them all, combines
+their execution data in `jacocoTestReport`, and fails if coverage is below the
+thresholds:
+
+```kotlin
+sterling {
+    coverage {
+        instruction = 80
+        branch = 70
+    }
+}
+```
+
+To count only some test tasks, name them in `coverage.testTasks`; the others
+run without the JaCoCo agent. With coverage off, no test task gets the agent at
+all, but `stlCheck` still runs the same test tasks, so a failing test always
+fails the gate.
 
 ## Code without tests
 
@@ -56,44 +67,55 @@ in `:core`, beside `:core`'s own tests. New-code coverage counts them too.
 
 ## What is left out
 
-Classes compiled from generated sources are always left out of the report
-and the verification: the same classes SpotBugs skips, from source
-directories under `build/generate*` (OpenAPI generators and the like) and
-annotation processors' output (MapStruct and others), each with its nested
-classes. `stlGeneratedClasses` lists them in
-`build/sterling/generated-classes.txt`. There's no setting for this: JaCoCo
-can't filter by source path, and the `@Generated` those generators add
-(`javax` or `jakarta`) is kept only in source, where JaCoCo can't see it.
+- **Generated sources:** classes compiled from generated sources are always
+  left out of the report and the verification — the same classes SpotBugs
+  skips, from source directories under `build/generate*` (OpenAPI generators
+  and the like) and annotation processors' output (MapStruct and others), each
+  with its nested classes. `stlGeneratedClasses` lists them in
+  `build/sterling/generated-classes.txt`. There's no setting for this: JaCoCo
+  can't filter by source path, and the `@Generated` those generators add
+  (`javax` or `jakarta`) is kept only in source, where JaCoCo can't see it.
+- **Spring Boot main class:** with `org.springframework.boot` applied, the
+  application's main class is left out too, with its nested classes: the class
+  Spring Boot's `resolveMainClassName` finds, or the one
+  `springBoot { mainClass }` names. Tests rarely run its `main` method, and
+  every Boot service used to need an exclude for it.
+- **`@Generated` annotations:** JaCoCo ignores classes and methods annotated
+  with any annotation whose name contains `Generated` and that's kept in the
+  class file (`@Retention(CLASS)` or `RUNTIME`), such as one of your own. It's
+  Java's equivalent of `# pragma: no cover`.
+- **Custom exclusions:** for generated or legacy code elsewhere, add patterns
+  matching class files under the classes directory:
 
-With the `org.springframework.boot` plugin applied, the application's main
-class is left out too, with its nested classes: the class Spring Boot's
-`resolveMainClassName` finds, or the one `springBoot { mainClass }` names.
-Tests rarely run its `main` method, and every Boot service used to need an
-exclude for it.
+```kotlin
+sterling {
+    coverage {
+        excludes.add("com/example/Legacy*")
+    }
+}
+```
 
-JaCoCo itself ignores classes and methods annotated with any annotation whose
-name contains `Generated` and that's kept in the class file, such as one of
-your own. It's Java's equivalent of `# pragma: no cover`. For generated code
-that lives somewhere else, use `coverage.excludes`.
-
-`coverage.excludes` patterns match class files under the classes directory,
-such as `com/example/Legacy*`. End them with `*`: nested and anonymous
-classes compile to their own files, like `Legacy$1.class`, which
-`com/example/Legacy.class` alone would miss.
+> [!TIP]
+> End `coverage.excludes` patterns with `*`: nested and anonymous classes
+> compile to their own files, such as `Legacy$1.class`, which
+> `com/example/Legacy.class` alone would miss.
 
 ## Lombok
 
-Lombok 1.18.34 and later mark the code they write with
-`@lombok.Generated`, so getters, `equals`, builders and the rest don't count
-against coverage. Error Prone skips its warnings in that code, and NullAway
-relies on the annotation to leave Lombok's code unchecked, so don't turn it
-off with `lombok.addLombokGeneratedAnnotation = false`. On an older Lombok,
-turn it on in a `lombok.config` at the project root:
+Lombok 1.18.34 and later mark the code they write with `@lombok.Generated`, so
+getters, `equals`, builders and the rest don't count against coverage. On an
+older Lombok, turn it on in a `lombok.config` at the project root:
 
 ```properties
 config.stopBubbling = true
 lombok.addLombokGeneratedAnnotation = true
 ```
+
+> [!WARNING]
+> Don't turn `@lombok.Generated` off with
+> `lombok.addLombokGeneratedAnnotation = false`: Error Prone skips its warnings
+> in generated code and NullAway relies on the annotation to leave Lombok's
+> code unchecked.
 
 NullAway's Lombok support is best effort: `@Builder`, `@Data`, `@Value` and
 `@Builder.Default` on a `@Nullable` field work in `@NullMarked` code. A builder
@@ -115,11 +137,18 @@ sterling {
 }
 ```
 
-CI can pass the pull request's base without a script change:
-`-Psterling.coverage.newCodeFrom=origin/main`.
-The setting defaults to that property; a value in the build script wins over it.
-`format.ratchetFrom` doesn't set it, so a project that ratchets formatting too sets
-both.
+CI can pass the base branch via `-Psterling.coverage.newCodeFrom=origin/main`
+without editing the build script. The setting defaults to that property; a value
+in the build script wins over it. `format.ratchetFrom` doesn't set it, so a
+project that ratchets formatting too sets both.
+
+> [!IMPORTANT]
+> A reference git can't read **fails the build** rather than passing it: a
+> missing ref (fetch it or fix the setting), a shallow clone without history
+> back to the merge base (check out with `fetch-depth: 0` in GitHub Actions,
+> or fetch the base branch), or a project outside a git work tree. A project in
+> a subdirectory of the repository works; paths print relative to the root
+> project.
 
 - **Which lines are new.** The lines on the new side of a diff from the merge base
   of the reference and `HEAD` to the working tree. That counts commits on this
@@ -132,7 +161,7 @@ both.
   and `HEAD` and look at the working tree, but Spotless's ratchet judges whole files
   (a renamed file is all new), counts tracked files `.gitignore` names, and quietly
   uses the reference's own tree when a shallow clone has no merge base. New-code
-  coverage counts lines, follows renames, and fails there, as below.
+  coverage counts lines, follows renames, and fails there, as above.
 - **What is measured.** The instructions and branches JaCoCo reports on those
   lines, in the same classes as the overall check: generated classes, the Spring
   Boot main class and `coverage.excludes` stay out. Comments, imports, blank
@@ -146,22 +175,17 @@ both.
   floor (below).
 - **Failures** name the lines, at most 50, then how many more:
 
-  ```text
-  New code since origin/main (merge base 1a2b3c4) is below the thresholds:
-    instruction: 40.0% (4 of 10; below minimum 80%)
-    branch: 50.0% (1 of 2; below minimum 70%)
-  src/main/java/com/example/Foo.java:42 [JaCoCo:INSTRUCTION] new line not covered
-  src/main/java/com/example/Foo.java:57 [JaCoCo:BRANCH] new line: 1 of 2 branches missed
-  ```
+    ```text
+    New code since origin/main (merge base 1a2b3c4) is below the thresholds:
+      instruction: 40.0% (4 of 10; below minimum 80%)
+      branch: 50.0% (1 of 2; below minimum 70%)
+    src/main/java/com/example/Foo.java:42 [JaCoCo:INSTRUCTION] new line not covered
+    src/main/java/com/example/Foo.java:57 [JaCoCo:BRANCH] new line: 1 of 2 branches missed
+    ```
 
-  Only a counter below its threshold lists lines. They're also reported through
-  Gradle's Problems API with their file and line.
-- **A reference git can't read fails the build,** never passes it: one that
-  isn't found (fetch it, or fix the setting), a shallow clone without history
-  back to the merge base (check out with `fetch-depth: 0` in GitHub Actions,
-  or fetch the base branch), and a project that isn't in a git work tree. A
-  project in a subdirectory of the repository works; paths print relative to
-  the root project.
+    Only a counter below its threshold lists lines. They're also reported through
+    Gradle's Problems API with their file and line.
+
 - **No tests, no pass.** When `main` has code and no test ran, `stlCovNewCode` fails
   even if no line of `main` changed, so deleting every test fails the gate (see
   [Code without tests](#code-without-tests)).

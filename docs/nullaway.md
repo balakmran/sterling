@@ -14,11 +14,13 @@ import org.jspecify.annotations.NullMarked;
 Inside that package, anything that may be null must be annotated `@Nullable`,
 and NullAway fails compilation where such a value is used without a check.
 
-`stlInfo` shows how far along you are: `3 of 7 main packages @NullMarked`
-counts the directories under main's source directories (outside
-`build/generate*`) that hold Java files, and those whose `package-info.java`
-carries `@NullMarked`; a `@NullMarked` module (in `module-info.java`) marks
-them all. Classes marked one by one aren't counted.
+## Tracking progress
+
+`stlInfo` shows how far along you are: `3 of 7 main packages @NullMarked` counts
+the directories under main's source directories (outside `build/generate*`) that
+hold Java files, and those whose `package-info.java` carries `@NullMarked`. A
+`@NullMarked` module (in `module-info.java`) marks them all; classes marked one
+by one aren't counted.
 
 A package whose `package-info.java` carries `@NullUnmarked` is counted apart,
 as in `5 of 7 main packages @NullMarked, 2 @NullUnmarked`, and it wins over a
@@ -28,6 +30,8 @@ packages with neither annotation, which is empty once the module is
 `@NullMarked`. A class in the default package, which can't have a
 `package-info.java`, shows as `""`.
 
+## JSpecify mode and library APIs
+
 `nullAway.jspecifyMode` also checks nullness in generic type arguments
 (`List<@Nullable String>`), arrays and varargs. It's on only in `STRICT`:
 Spring calls the mode still under development and recommends turning it on as
@@ -36,11 +40,14 @@ positives on generic and lambda-heavy code come from it.
 
 Sterling adds [JSpecify](https://jspecify.dev) to every source set's compile-only
 configuration (`compileOnly`, `testCompileOnly`, `integrationTestCompileOnly`,
-`testFixturesCompileOnly` and so on) while NullAway is on, so the annotations work without a
-dependency of your own. Spring Boot 4 apps get it through `spring-core` too.
-A **library** whose public API uses these annotations should still declare
-`api("org.jspecify:jspecify:1.0.1")`, so Kotlin callers and other tools see
-them.
+`testFixturesCompileOnly` and so on) while NullAway is on, so the annotations
+work without a dependency of your own. Spring Boot 4 apps get it through
+`spring-core` too.
+
+> [!TIP]
+> A **library** whose public API uses JSpecify annotations should still declare
+> `api("org.jspecify:jspecify:1.0.1")`, so Kotlin callers and other downstream
+> tools see them.
 
 ## Locking main with requireExplicitNullMarking
 
@@ -89,7 +96,7 @@ compilation:
 | `NullAway:OnlyNullMarked` | `true` | Checks only `@NullMarked` code |
 | `NullAway:CheckContracts` | `true` | Checks that a method's body keeps its `@Contract` when the contract ends in `!null`, such as `!null -> !null`; NullAway doesn't verify `-> fail` |
 | `NullAway:HandleTestAssertionLibraries` | `true` | Treats AssertJ's and JUnit's assertions, such as `assertThat(x).isNotNull()`, as null checks |
-| `NullAway:JSpecifyMode` | `true` when `nullAway.jspecifyMode` is on | See [above](#nullaway) |
+| `NullAway:JSpecifyMode` | `true` when `nullAway.jspecifyMode` is on | See [above](#jspecify-mode-and-library-apis) |
 
 Spring's `CustomContractAnnotations=org.springframework.lang.Contract` isn't
 needed: NullAway honours any annotation named `Contract`, so after
@@ -115,10 +122,11 @@ on `LENIENT` and `STANDARD` because libraries often declare `@Nullable` on
 results that can't be null where you call them; with `nullAway.jspecifyMode` on,
 as in `STRICT`, it's always on.
 
-JSpecify mode needs javac to keep type annotations on compiled classes: JDK
-22 or later, or JDK 21.0.8+ with `-XDaddTypeAnnotationsToSymbol=true`, which
-the Error Prone Gradle plugin adds. Some vendors' JDK 21 builds don't
-support the flag; use a JDK 22+ toolchain for `STRICT` if yours doesn't.
+> [!NOTE]
+> JSpecify mode needs javac to keep type annotations on compiled classes:
+> JDK 22 or later, or JDK 21.0.8+ with `-XDaddTypeAnnotationsToSymbol=true`,
+> which the Error Prone Gradle plugin adds. Some vendors' JDK 21 builds don't
+> support the flag; use a JDK 22+ toolchain for `STRICT` if yours doesn't.
 
 NullAway can't follow every Spring pattern. Spring's
 [null-safety guide](https://docs.spring.io/spring-framework/reference/core/null-safety.html)
@@ -134,11 +142,15 @@ lists the known limits and how it suppresses each:
 | Overriding a method whose superclass doesn't declare nullness | `@SuppressWarnings("NullAway") // Overridden method does not define nullability`; nullness annotations aren't inherited, so repeat them on overrides |
 | Nullness of a generic method's type variable | `@SuppressWarnings("NullAway")`, see [NullAway#1075](https://github.com/apache/nullaway/issues/1075) |
 
-Arrays need the annotation in the right place: `@Nullable Object[]` allows
-null elements, `Object @Nullable []` a null array, and both together allow
-both. NullAway checks array elements only in JSpecify mode. For a nested or
-qualified type, the annotation goes after the last dot:
-`Cache.@Nullable ValueWrapper`.
+Type-use `@Nullable` placement for arrays and nested types (array elements are
+checked in JSpecify mode):
+
+| Syntax | Meaning |
+|---|---|
+| `@Nullable Object[]` | Array with nullable elements |
+| `Object @Nullable []` | Nullable reference to an array |
+| `@Nullable Object @Nullable []` | Nullable array of nullable elements |
+| `Cache.@Nullable ValueWrapper` | Annotation goes after the last dot on a qualified type |
 
 ## Test code
 

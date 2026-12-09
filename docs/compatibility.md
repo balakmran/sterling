@@ -24,25 +24,26 @@ Every release since 0.1.0:
 | Project toolchain | Java 21 or later | 21 and 25 |
 | Gradle daemon JVM | Java 21 or later | 21 |
 
-The Linux build runs one cell of this matrix on every pull request that changes
-the plugin. The Windows build runs some of its functional tests on those pull
-requests, and the full build and cell on `main` and release pull requests. The
-other three cells run locally before each release.
+- **CI matrix:** the Linux build runs one cell of this matrix on every pull
+  request that changes the plugin. The Windows build runs some of its
+  functional tests on those pull requests, and the full build and cell on
+  `main` and release pull requests. The other three cells run locally before
+  each release.
+- **Isolated Projects:** from 0.4.0, Sterling is tested in a multi-module build
+  with `org.gradle.isolated-projects=true` on Gradle 9.7 and later, on every
+  pull request that changes the plugin, and declares it on the Plugin Portal.
+  Gradle calls the feature incubating, so a release of Spotless, SpotBugs,
+  Error Prone or a plugin of yours can still report a violation that Sterling
+  can't fix.
+- **Pre-release checks:** before each release the next Gradle (a release
+  candidate or nightly) and the latest JDK are tried once. A problem found there
+  is reported, not a promise: the matrix above is what a release is held to.
 
-**Isolated Projects.** From 0.4.0, Sterling is tested in a multi-module build with
-`org.gradle.isolated-projects=true` on Gradle 9.7 and later, on every pull
-request that changes the plugin, and declares it on the Plugin Portal. Gradle calls the feature incubating, so a release of Spotless,
-SpotBugs, Error Prone or a plugin of yours can still report a violation that
-Sterling can't fix.
-
-Java 17 isn't supported: Error Prone runs inside javac, and google-java-format
-runs inside the Gradle daemon. A project can still ship older bytecode with
-`options.release`. Sterling's own bytecode targets Java 17, so on a daemon older
-than 21 it can say so rather than fail to load.
-
-Before each release the next Gradle (a release candidate or nightly) and the
-latest JDK are tried once. A problem found there is reported, not a promise:
-the matrix above is what a release is held to.
+> [!NOTE]
+> Java 17 isn't supported: Error Prone runs inside javac, and
+> google-java-format runs inside the Gradle daemon. A project can still ship
+> older bytecode with `options.release`. Sterling's own bytecode targets
+> Java 17, so on a daemon older than 21 it can say so rather than fail to load.
 
 ## Not supported
 

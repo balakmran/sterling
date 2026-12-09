@@ -16,10 +16,12 @@ All in the `sterling` group:
 | `stlCheck` | Runs the tests, `stlFmtCheck`, `stlLint`, `stlSec` and `stlCov`. `check` depends on it unless `attachToCheck` is off. |
 | `stlInfo` | Prints Sterling's resolved settings; `--json` prints them as one line of JSON per project. |
 
-`stlFindings`, in no group, writes the [findings file](tools.md#the-findings-file)
-after each compile task and after the verification tasks. It's internal: run the gate, not it.
-So are Sterling's other tasks in no group, such as `stlToolchainCheck`, which
-`compileJava` runs, and `stlSpotbugsFilter`, which `spotbugsMain` runs.
+> [!NOTE]
+> `stlFindings`, in no group, writes the
+> [findings file](tools.md#the-findings-file) after each compile task and after
+> the verification tasks. It's internal: run the gate, not it. So are
+> Sterling's other tasks in no group, such as `stlToolchainCheck`, which
+> `compileJava` runs, and `stlSpotbugsFilter`, which `spotbugsMain` runs.
 
 A tool that's off makes its task do nothing, though `stlCheck` runs the tests even
 with coverage off. The tools' own tasks
