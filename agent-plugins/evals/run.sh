@@ -17,7 +17,7 @@
 # null-mark-packages; without it the fixture's own profile applies.
 #
 # By default the run simulates the release: the repository is copied, its version bumped to
-# --sterling-version (default 0.7.0) in version.txt, the three manifests and every skill, and the
+# --sterling-version (default 0.8.0) in version.txt, the three manifests and every skill, and the
 # Gradle plugin is published to a throwaway file repository the fixture's settings point to. That
 # lets a skill apply "its" Sterling version before it is on the Plugin Portal. --published skips
 # this and uses the plugin as it is, from the Plugin Portal.
@@ -48,7 +48,7 @@ fi
 agent=$1 skill=$2 fixture=$3
 shift 3
 
-style="google" profile="" published=false version="0.7.0" model="" keep=false prepare_only=false
+style="google" profile="" published=false version="0.8.0" model="" keep=false prepare_only=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --style) style=$2; shift 2 ;;
