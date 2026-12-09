@@ -435,6 +435,42 @@ class DocsTest {
                 .isEmpty());
   }
 
+  @Test
+  void listContinuationsUseFourSpaces() {
+    assertThat(guidePages())
+        .isNotEmpty()
+        .allSatisfy(page ->
+            assertThat(twoSpaceListBlocks(read(page)))
+                .describedAs(page.getFileName().toString())
+                .isEmpty());
+  }
+
+  @Test
+  void llmsTxtAndRobotsTxtCoverTheSite() {
+    String llms = guide("llms.txt");
+    for (String page : navigation()) {
+      String url = "index.md".equals(page) ? SITE : SITE + page.replaceFirst("\\.md$", "/");
+      assertThat(llms).describedAs(page).contains("(" + url + ")");
+    }
+    assertThat(guide("robots.txt")).contains("Sitemap: " + SITE + "sitemap.xml");
+  }
+
+  // Python-Markdown needs 4 spaces to keep blocks inside a list item; 2 splits the list.
+  private static List<String> twoSpaceListBlocks(String markdown) {
+    Pattern twoSpaceBlock = Pattern.compile("^ {2}(?:```|> \\[!).*");
+    List<String> matches = new ArrayList<>();
+    boolean inCode = false;
+    for (String line : markdown.lines().toList()) {
+      if (!inCode && twoSpaceBlock.matcher(line).matches()) {
+        matches.add(line);
+      }
+      if (line.stripLeading().startsWith("```")) {
+        inCode = !inCode;
+      }
+    }
+    return matches;
+  }
+
   // Admonitions, content tabs and snippet includes: clutter on GitHub and in raw fetches.
   private static boolean isSiteOnly(String line) {
     String start = line.stripLeading();
