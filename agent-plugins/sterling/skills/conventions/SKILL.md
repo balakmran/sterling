@@ -91,8 +91,8 @@ the build, except on `LENIENT`, which reports them (NullAway's included) as
 warnings; fix them there too. (STRICT) warnings fail it too, javac's own
 (`[removal]`, `[deprecation]`) included. Each message names the check and the
 fix, and `https://errorprone.info/bugpattern/<CheckName>` explains it. The ones
-that code written by an agent trips most, first checked against Error Prone
-2.52.0 (2.53.0 adds `EqualsHashCode` for `hashCode` without `equals`):
+that code written by an agent trips most, checked against Error Prone
+2.53.0:
 
 Errors (fail except on `LENIENT`):
 
