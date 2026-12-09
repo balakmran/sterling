@@ -114,10 +114,3 @@ Install it for Copilot or Codex, and see what each skill does, in
 - **[Tasks](tasks.md):** every `stl*` task, plus
   [Compatibility](compatibility.md), [Upgrading](upgrading.md), and
   [Sterling in plain Gradle](plain-gradle.md).
-
-The [roadmap](https://github.com/balakmran/sterling/blob/main/ROADMAP.md),
-[changelog](https://github.com/balakmran/sterling/blob/main/CHANGELOG.md),
-[security policy](https://github.com/balakmran/sterling/blob/main/SECURITY.md)
-and [contributing guide](https://github.com/balakmran/sterling/blob/main/CONTRIBUTING.md)
-are in the repository, and Sterling is under the
-[Apache License 2.0](https://github.com/balakmran/sterling/blob/main/LICENSE).
