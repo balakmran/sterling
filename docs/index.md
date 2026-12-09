@@ -10,7 +10,7 @@ One code-quality gate for Java 21+ Gradle builds: google-java-format, Error Pron
 ```kotlin
 plugins {
     java
-    id("dev.balakmran.sterling") version "0.7.0"
+    id("dev.balakmran.sterling") version "0.7.1"
 }
 
 repositories { mavenCentral() }

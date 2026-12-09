@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.7.1](https://github.com/balakmran/sterling/compare/v0.7.0...v0.7.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* count only state a compile wrote, and leave AOT out of notCompiled ([bc17ef9](https://github.com/balakmran/sterling/commit/bc17ef97578ce76f9b1d834a9e6be5d2342403ad))
+* flag a toolchain below 21 in stlInfo ([bf45c34](https://github.com/balakmran/sterling/commit/bf45c3408b3b64d7721751bad71187aabb563522))
+* keep a finding fresh when the settings can't change its severity ([a78b38d](https://github.com/balakmran/sterling/commit/a78b38d4130477df5c57544182e84fce49580181))
+* keep helper tasks out of the sterling group ([73355fd](https://github.com/balakmran/sterling/commit/73355fdacd3433fb1129cadb75e7c5b0941eab08))
+* leave immutable compiler arguments alone and put -Werror back ([d6b6f16](https://github.com/balakmran/sterling/commit/d6b6f160c07ef94fee1bb45bfe9752ea3a78fc89))
+* mark stale findings and drop duplicates in findings.json ([83a80d6](https://github.com/balakmran/sterling/commit/83a80d6cd8b16425241b0b71bde57865c0ba4e60))
+* name compiles that never ran in findings.json ([6ca248b](https://github.com/balakmran/sterling/commit/6ca248b8cf7e2538542cc197a1a8033dbfe04f58))
+* point format failures to stlFmt ([afb5272](https://github.com/balakmran/sterling/commit/afb5272e7dffea8485fd263c1dac181c14b83db9))
+* report Error Prone findings before failing on javac warnings ([3b4cf29](https://github.com/balakmran/sterling/commit/3b4cf29f032a720dee6b03363d7272ca7b1b801c))
+* report everything before failing on a build's own -Werror ([4f9f3c9](https://github.com/balakmran/sterling/commit/4f9f3c9bd4008a65a950d1c42c4a58f0cd72695c))
+* show an inactive instructionFloor in stlInfo ([a7f19f9](https://github.com/balakmran/sterling/commit/a7f19f99bdd70b69d1abdab1cbdb7d510637395e))
+* **skills:** ignore an unused catalog entry in detect.sh ([225fbfe](https://github.com/balakmran/sterling/commit/225fbfed9861e10de2983e6f5d97888cbbce8ffc))
+* use the JDK's XML factories, not the build classpath's ([5ac91dc](https://github.com/balakmran/sterling/commit/5ac91dc1fe047805ca89d752fdf0beb2dc8e0110))
+* write no SpotBugs baseline for a module without classes ([1f4470b](https://github.com/balakmran/sterling/commit/1f4470b501b3f49714c87517cde605b72e101bdf))
+
 ## [0.7.0](https://github.com/balakmran/sterling/compare/v0.6.0...v0.7.0) (2026-12-07)
 
 
