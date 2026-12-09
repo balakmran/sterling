@@ -135,6 +135,14 @@ Prone off, `stlFix` only formats. It doesn't fail on findings it can't patch:
 run `stlLint` afterwards to see what's left. [Generated code](#generated-code)
 is never touched.
 
+> [!WARNING]
+> Not every Error Prone fix keeps behaviour. Removing an unused variable can
+> drop a side effect, and removing an unused method breaks code that calls it
+> by reflection, so those checks aren't in the default list. Read what a check
+> rewrites before you add it, and review the diff.
+
+To add a check to the defaults:
+
 ```kotlin
 sterling {
     errorProne {
@@ -142,12 +150,6 @@ sterling {
     }
 }
 ```
-
-> [!WARNING]
-> Not every Error Prone fix keeps behaviour. Removing an unused variable can
-> drop a side effect, so those checks aren't in the default list. Read what a
-> check rewrites before adding it with `patchChecks.add("...")`, and review the
-> diff.
 
 > [!NOTE]
 > `stlFix` changes sources, so it can't run in the same build as `stlCheck`,

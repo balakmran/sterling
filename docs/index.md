@@ -75,7 +75,7 @@ all five.
 | Requirement | Details |
 |---|---|
 | **Java 21 or later** | Needed for both the project toolchain (Error Prone runs inside `javac`) and the Gradle daemon JVM (google-java-format runs inside it; pin with `./gradlew updateDaemonJvm --jvm-version=21` or `25`). Sterling fails fast on older JDKs; you can still ship Java 17 bytecode with `options.release = 17` |
-| **Gradle 9.0 or later** | Tested on Gradle 9.0.0 and latest stable, including the Configuration Cache and Isolated Projects |
+| **Gradle 9.0 or later** | Tested on Gradle 9.0.0 and the latest stable release, with the configuration cache on (see [Compatibility](compatibility.md)) |
 | **Java project** | Android projects and modules with Kotlin sources aren't supported; Sterling warns when it finds one (see [Compatibility](compatibility.md#not-supported)) |
 | **`mavenCentral()`** | Downloads google-java-format, Error Prone, NullAway, JSpecify, SpotBugs and JaCoCo only for the tools that are on |
 
