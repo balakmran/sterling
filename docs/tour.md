@@ -150,10 +150,13 @@ line that fits in 100 columns:
 $ ./gradlew stlFmtCheck
 > Task :spotlessJavaCheck FAILED
       src/test/java/com/example/billing/InvoiceServiceTest.java
-           import·static·org.assertj.core.api.Assertions.assertThat;
+```
 
-          -import·java.math.BigDecimal;
-           import·java.time.LocalDate;
+```diff
+ import·static·org.assertj.core.api.Assertions.assertThat;
+
+-import·java.math.BigDecimal;
+ import·java.time.LocalDate;
 ```
 
 `./gradlew stlFmt` fixes both. Formatting is never a review comment again,
@@ -216,7 +219,7 @@ Warnings don't fail the build at `STANDARD`, and do at `STRICT`.
 `patchChecks`, then formats. It changes code, so it's never part of
 `stlCheck`. With `DefaultCharset` added to them:
 
-```console
+```diff
 $ ./gradlew stlFix
 $ git diff
 +import static java.nio.charset.StandardCharsets.UTF_8;
