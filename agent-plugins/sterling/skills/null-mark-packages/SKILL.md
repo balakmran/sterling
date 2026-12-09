@@ -12,7 +12,7 @@ description: >-
 license: Apache-2.0
 allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/outcomes.sh:*)
 metadata:
-  sterling-version: "0.7.1" # x-release-please-version
+  sterling-version: "0.7.0" # x-release-please-version
 ---
 
 # Mark packages @NullMarked
