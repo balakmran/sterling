@@ -99,18 +99,25 @@
   --md-accent-bg-color--light: #0e1513b3;
 }
 
-/* A wider page for console output and tables; prose keeps a readable line length. */
+/* A wide page puts the navigation at the window's edges; text, code and tables share one readable column between them. */
 .md-grid {
   max-width: 76rem;
 }
 
-.md-typeset > :is(p, ul, ol, dl, blockquote, .admonition) {
-  max-width: 43em;
+:root {
+  --sterling-column: 34.5rem;
 }
 
-/* A diagram alone in its paragraph takes the page's width, not the prose's. */
-.md-typeset > p:has(> img[src$=".svg"]:only-child) {
-  max-width: none;
+.md-content__inner,
+.md-path {
+  max-width: var(--sterling-column);
+}
+
+/* Centred between the sidebars; specific enough to beat the theme's sidebar margins. */
+@media screen and (min-width: 60em) {
+  .md-container .md-main .md-main__inner.md-grid .md-content > :is(.md-content__inner, .md-path) {
+    margin-inline: max(1.2rem, (100% - var(--sterling-column)) / 2);
+  }
 }
 
 /* Header, breadcrumbs, and active navigation link. */
