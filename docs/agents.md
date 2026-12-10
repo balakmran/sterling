@@ -24,9 +24,9 @@ codex plugin marketplace add balakmran/agent-plugins
 codex plugin add sterling@balakmran
 ```
 
-In VS Code, open the Agents window, then Customizations, Plugins and
-Configure Marketplaces, add `balakmran/agent-plugins`, and install Sterling
-under **User**. The Codex IDE extension doesn't support plugins.
+In VS Code, enable the `chat.plugins.enabled` setting, open the Agents window,
+then Customizations, Plugins and Configure Marketplaces, add
+`balakmran/agent-plugins`, and install Sterling under **User**. The Codex IDE extension doesn't support plugins.
 
 ## What each skill does
 
@@ -55,7 +55,12 @@ shows, and join each finding's path to its module's directory.
 ## Updating the plugin
 
 Each skill applies the Sterling version it was released with, never "latest",
-so keep the plugin and Sterling in step. To update the plugin, run
-`claude plugin update sterling@balakmran` (auto-update is off for third-party
-marketplaces), `copilot plugin update`, `codex plugin marketplace upgrade`, or
-*Chat: Update Plugins* in VS Code.
+so keep the plugin and Sterling in step. Each agent caches the marketplace, so
+refresh it, then update the plugin:
+
+| Agent | Commands |
+|---|---|
+| Claude Code | `claude plugin marketplace update balakmran`, then `claude plugin update sterling@balakmran`, then restart Claude Code. Auto-update is off for third-party marketplaces unless you turn it on under Marketplaces in `/plugin`. |
+| Copilot CLI | `copilot plugin marketplace update balakmran`, then `copilot plugin update sterling` |
+| VS Code | **Plugins** > **Check for and Apply Updates**, or the *Chat: Update Plugins* command |
+| Codex CLI | `codex plugin marketplace upgrade balakmran` (it also reinstalls installed plugins from the marketplace) |
