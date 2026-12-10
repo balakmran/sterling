@@ -350,6 +350,13 @@
   border: 1px solid var(--md-default-fg-color--lightest);
 }
 
+/* Troubleshooting quotes whole messages, which read better wrapped than scrolled. */
+.md-typeset:has(> h1#troubleshooting) .language-text pre > code {
+  padding-right: 4.5em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* A snippet's file name, as a header joined to its block. */
 .md-typeset .highlight > .filename {
   border: 1px solid var(--md-default-fg-color--lightest);
