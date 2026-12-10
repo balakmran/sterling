@@ -87,6 +87,11 @@
   max-width: 43em;
 }
 
+/* A diagram alone in its paragraph takes the page's width, not the prose's. */
+.md-typeset > p:has(> img[src$=".svg"]:only-child) {
+  max-width: none;
+}
+
 /* Header, breadcrumbs, and active navigation link. */
 .md-header {
   border-bottom: 1px solid var(--md-default-fg-color--lightest);
