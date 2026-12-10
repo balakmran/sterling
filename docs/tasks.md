@@ -28,6 +28,8 @@ with coverage off. The tools' own tasks
 (`spotlessApply`, `spotbugsMain`, `jacocoTestReport` and so on) keep working,
 but none of them attaches itself to `check`: only `stlCheck` does.
 
+![check runs stlCheck, which runs stlFmtCheck, stlLint, stlSec, stlCov and the tests, each through the tool's own task; stlFmt and stlFix change sources and stay out of the gate.](assets/tasks.svg)
+
 ## What stlInfo prints
 
 `./gradlew stlInfo` prints Sterling's settings, after the profile, the
