@@ -365,6 +365,17 @@
   border-top: 0;
 }
 
+/* Console prompts in the brand colour, never selected with the command. */
+.md-typeset .language-console .gp {
+  color: var(--md-primary-fg-color);
+  user-select: none;
+}
+
+/* The copy button copies the text left visible, so a console block copies its commands alone. */
+.md-typeset .language-console code[data-md-copying]:has(.gp) :is(.gp, [id^="__span-"]:not(:has(.gp))) {
+  display: none;
+}
+
 .md-code__nav {
   right: 1px;
   padding-right: 0.4rem;
