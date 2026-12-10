@@ -100,7 +100,8 @@ NullAway itself? See [Migrating](https://balakmran.github.io/sterling/migrating/
 More in the guide:
 
 - **Spring Boot:** apply Sterling next to the Spring Boot plugin; see
-  [Spring Boot](https://balakmran.github.io/sterling/adopting/#spring-boot).
+  [Spring Boot](https://balakmran.github.io/sterling/adopting/#spring-boot), and
+  [an example service](https://github.com/balakmran/sterling-example-spring-boot).
 - **Brownfield coverage:** hold new code to the threshold with
   `coverage.newCodeFrom`; see [New-code coverage](https://balakmran.github.io/sterling/coverage/#new-code-coverage).
 - **Multi-module builds:** apply Sterling from a convention plugin; see

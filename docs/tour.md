@@ -481,6 +481,9 @@ multi-module builds, Spring Boot and a pre-push hook.
 ## Where next
 
 - [Adopting Sterling](adopting.md) for an existing codebase.
+- [The example Spring Boot 4 service](https://github.com/balakmran/sterling-example-spring-boot) for Sterling on a
+  service with Lombok, MapStruct, OpenAPI-generated code and an integration
+  test suite, and a demo that breaks the code for each tool.
 - [Configuration](configuration.md) for every setting and profile default.
 - [Tasks](tasks.md) for every `stl*` task.
 - [Using Sterling with a coding agent](agents.md) for Copilot, Codex and

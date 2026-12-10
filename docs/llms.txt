@@ -32,6 +32,7 @@
 ## Repository
 
 - [GitHub repository](https://github.com/balakmran/sterling): Source code, issue tracker and releases.
+- [Example Spring Boot 4 service](https://github.com/balakmran/sterling-example-spring-boot): Sterling on a service with Lombok, MapStruct, OpenAPI-generated code and an integration test suite, with a demo for each tool.
 - [Changelog](https://github.com/balakmran/sterling/blob/main/CHANGELOG.md): Release notes and breaking or finding-changing updates.
 - [Roadmap](https://github.com/balakmran/sterling/blob/main/ROADMAP.md): Milestones and design decisions.
 - [Security policy](https://github.com/balakmran/sterling/blob/main/SECURITY.md): Supported versions and how to report vulnerabilities.
