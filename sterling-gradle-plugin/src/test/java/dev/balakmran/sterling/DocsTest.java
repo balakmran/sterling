@@ -74,11 +74,49 @@ class DocsTest {
 
   @Test
   void everySettingIsInTheSettingsReference() {
-    String reference = section(configuration, "### Settings reference");
+    String reference = section(configuration, "## Settings reference");
 
     assertThat(settings())
         .isNotEmpty()
         .allSatisfy(setting -> assertThat(reference).contains(setting));
+  }
+
+  @Test
+  void everySettingHasAnEntryOfItsOwn() {
+    assertThat(settings())
+        .isNotEmpty()
+        .allSatisfy(setting -> assertThat(configuration).contains("\n#### " + setting + "\n"));
+  }
+
+  @Test
+  void settingEntriesGiveEachProfilesDefault() {
+    Project project = ProjectBuilder.builder().build();
+    project.getPluginManager().apply(SterlingPlugin.class);
+    SterlingExtension sterling = project.getExtensions().getByType(SterlingExtension.class);
+    Matcher row =
+        Pattern.compile("(?m)^\\| `([a-zA-Z.]+)` \\|")
+            .matcher(section(configuration, "## Profile defaults"));
+    List<String> checked = new ArrayList<>();
+    while (row.find()) {
+      String setting = row.group(1);
+      Map<Profile, String> values = new LinkedHashMap<>();
+      for (Profile profile : List.of(Profile.LENIENT, Profile.STANDARD, Profile.STRICT)) {
+        sterling.getProfile().set(profile);
+        values.put(profile, asDocumented(value(sterling, setting)));
+      }
+      String expected =
+          Set.copyOf(values.values()).size() == 1
+              ? values.get(Profile.STANDARD) + " in every profile"
+              : values.entrySet().stream()
+                  .map(entry -> "`" + entry.getKey().name() + "` " + entry.getValue())
+                  .collect(Collectors.joining(", ", "from the profile: ", ""));
+      assertThat(section(configuration, "#### `" + setting + "`"))
+          .describedAs(setting)
+          .contains("- **Default:** " + expected + "\n");
+      checked.add(setting);
+    }
+
+    assertThat(checked).isNotEmpty();
   }
 
   @Test
@@ -480,12 +518,15 @@ class DocsTest {
               .toList();
     }
 
+    // A key named after a setting is documented by the setting's own entry.
     assertThat(keys)
         .isNotEmpty()
         .allSatisfy(key ->
-            assertThat(section)
+            assertThat(
+                    section.contains("| `" + key + "` |")
+                        || configuration.contains("\n#### `" + key + "`\n"))
                 .describedAs(key)
-                .containsPattern("\\| `" + Pattern.quote(key) + "` \\|"));
+                .isTrue());
   }
 
   @Test

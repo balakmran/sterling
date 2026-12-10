@@ -24,7 +24,7 @@ and [a hand-written `build-logic`](#from-a-hand-written-build-logic).
 | JaCoCo `violationRules` | A second set of thresholds, checked by `jacocoTestCoverageVerification` | `coverage.instruction` and `coverage.branch` |
 | JaCoCo class excludes | Still apply | `coverage.excludes`; classes from generated sources and the Spring Boot main class are left out without them |
 | `check { dependsOn(...) }` on a JaCoCo or SpotBugs task | Runs the tool a second time beside `stlCheck`, which `check` already depends on | Remove it |
-| Test tasks wired to `jacocoTestReport` | `stlCov` runs every `Test` task and reports them together | Remove the wiring, or narrow `coverage.testTasks` |
+| Test tasks wired to `jacocoTestReport` | `stlCov` runs every `Test` task and reports them together | Remove the wiring, or narrow [`coverage.testTasks`](configuration.md#coveragetesttasks) |
 | Checkstyle and PMD | Not managed by Sterling | Keep them |
 
 Spotless settings you set explicitly win over Sterling's, as with every tool.

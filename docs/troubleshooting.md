@@ -86,8 +86,9 @@ Sterling's jar and the tools' plugins are added to it.
 Unknown sterling.profile 'relaxed'. Allowed values: lenient, standard, strict.
 ```
 
-The `sterling.profile` property, from `gradle.properties` or `-P`, takes one of
-the three [profiles](configuration.md#profile-defaults), in any case.
+The [`sterling.profile`](configuration.md#profile) property, from
+`gradle.properties` or `-P`, takes one of the three
+[profiles](configuration.md#profile-defaults), in any case.
 
 ### A percentage outside 0 to 100
 
@@ -95,7 +96,9 @@ the three [profiles](configuration.md#profile-defaults), in any case.
 sterling.coverage.instruction must be between 0 and 100 (was 800).
 ```
 
-`coverage.instruction`, `coverage.branch` and `coverage.instructionFloor` are
+[`coverage.instruction`](configuration.md#coverageinstruction),
+[`coverage.branch`](configuration.md#coveragebranch) and
+[`coverage.instructionFloor`](configuration.md#coverageinstructionfloor) are
 percentages.
 
 ### An empty git reference
@@ -104,7 +107,9 @@ percentages.
 sterling.coverage.newCodeFrom must not be empty. Leave it unset to turn it off.
 ```
 
-`coverage.newCodeFrom` and `format.ratchetFrom` take a git reference, or nothing.
+[`coverage.newCodeFrom`](configuration.md#coveragenewcodefrom) and
+[`format.ratchetFrom`](configuration.md#formatratchetfrom) take a git reference,
+or nothing.
 An empty one usually comes from a CI variable that's empty on some builds, as in
 `-Psterling.coverage.newCodeFrom=$BASE_REF` on a push rather than a pull request.
 Pass the property only when the variable is set.
@@ -116,7 +121,9 @@ sterling.errorProne.errorsAsWarnings and sterling.errorProne.warningsAsErrors ar
 ```
 
 Usually one comes from the profile and the other from the `sterling { }` block.
-Set the profile that matches instead, or turn the other setting off.
+Set the profile that matches instead, or turn the other setting off:
+[`errorsAsWarnings`](configuration.md#errorproneerrorsaswarnings) or
+[`warningsAsErrors`](configuration.md#errorpronewarningsaserrors).
 
 ### A test task that isn't a Test task
 
@@ -124,7 +131,8 @@ Set the profile that matches instead, or turn the other setting off.
 sterling.coverage.testTasks names integTest, which isn't a Test task. The Test tasks are: integrationTest, test.
 ```
 
-`coverage.testTasks` names the project's own `Test` tasks. A suite in another
+[`coverage.testTasks`](configuration.md#coveragetesttasks) names the project's
+own `Test` tasks. A suite in another
 module is named with `sterlingTestedBy` instead (see [Another module has no coverage
 data](#another-module-has-no-coverage-data)).
 

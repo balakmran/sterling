@@ -6,7 +6,7 @@
 - **Profiles:** on in all three. Errors fail compilation in `STANDARD`, warnings
   too in `STRICT`, and nothing in `LENIENT`
 - **Fixes:** [`stlFix`](#fixing-with-stlfix) applies the fixes of six checks,
-  and of any you add to `patchChecks`
+  and of any you add to [`patchChecks`](configuration.md#errorpronepatchchecks)
 - **Report:** the compile task's output, and the [findings
   file](tools.md#the-findings-file)
 - **Turn off:** `sterling { errorProne { enabled = false } }`, which turns

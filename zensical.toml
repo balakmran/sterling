@@ -143,6 +143,8 @@ toggle.name = "Switch to system preference"
 # Setting any extension replaces Zensical's defaults, so the ones the guide needs are listed.
 [project.markdown_extensions.toc]
 permalink = true
+# Settings keep their #### anchors; the sidebar lists their groups, the index table each one.
+toc_depth = 3
 
 [project.markdown_extensions.pymdownx.highlight]
 anchor_linenums = true
