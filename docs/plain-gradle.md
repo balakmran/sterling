@@ -18,7 +18,7 @@ defaults. The settings below are `STANDARD`'s.
 plugins { id("com.diffplug.spotless") version "8.12.0" }
 
 spotless {
-    enforceCheck = false                       // only your gate runs it, not check
+    isEnforceCheck = false                     // only your gate runs it, not check
     lineEndings = com.diffplug.spotless.LineEnding.PRESERVE
     java {
         googleJavaFormat("2.0.0")              // .aosp() for 4-space indentation
@@ -100,8 +100,9 @@ tasks.spotbugsMain {
         create("sarif") { required = true }
     }
 }
-// Test classes aren't analysed.
+// Test classes aren't analysed, nor Spring Boot AOT's generated ones.
 tasks.spotbugsTest { enabled = false }
+tasks.matching { it.name.startsWith("spotbugsAot") }.configureEach { enabled = false }
 ```
 
 Sterling uses `com.github.spotbugs-base` and registers `spotbugsMain` itself, so
