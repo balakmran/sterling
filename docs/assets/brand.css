@@ -16,6 +16,8 @@
   --sterling-important-bg: rgba(92, 75, 214, 0.065);
   --sterling-warning-fg: #b85d00;
   --sterling-warning-bg: rgba(184, 93, 0, 0.075);
+  --sterling-code-fg: #1f4a3e;
+  --sterling-code-bg: rgba(14, 75, 61, 0.07);
 }
 
 [data-md-color-primary="custom"] {
@@ -54,6 +56,8 @@
   --sterling-important-bg: rgba(165, 152, 255, 0.1);
   --sterling-warning-fg: #ffb74d;
   --sterling-warning-bg: rgba(255, 183, 77, 0.1);
+  --sterling-code-fg: #bfe6d8;
+  --sterling-code-bg: rgba(108, 197, 169, 0.1);
 }
 
 [data-md-color-scheme="slate"][data-md-color-primary="custom"] {
@@ -348,6 +352,12 @@
 /* Code blocks, action-button backdrop, and full-width diff highlights. */
 .md-typeset pre > code {
   border: 1px solid var(--md-default-fg-color--lightest);
+}
+
+/* Inline code in the brand's green-grey rather than the theme's blue-grey; linked code keeps the link colour. */
+.md-typeset :not(pre, a) > code {
+  color: var(--sterling-code-fg);
+  background-color: var(--sterling-code-bg);
 }
 
 /* Troubleshooting quotes whole messages, which read better wrapped than scrolled. */
