@@ -96,22 +96,172 @@
   font-weight: 600;
 }
 
-/* Homepage hero banner and lead paragraph. */
-.md-typeset h1#sterling {
-  margin-bottom: 0.75rem;
+/* Homepage hero; it replaces index.md's title, banner and tagline, which GitHub still shows. */
+.md-typeset:has(> h1#sterling) > :is(h1#sterling, p:has(> img[src$="assets/banner.png"])),
+.md-typeset:has(> h1#sterling) > p:has(> img[src$="assets/banner.png"]) + p {
+  display: none;
 }
 
-.md-typeset img[src$="assets/banner.png"] {
-  display: block;
-  width: 100%;
+.sterling-hero {
+  color: #fff;
+  background: linear-gradient(135deg, #0e4b3d 0%, #146650 60%, #1e8267 100%);
+  border-bottom: 1px solid var(--sterling-banner-border);
+}
+
+[data-md-color-scheme="slate"] .sterling-hero {
+  background: linear-gradient(135deg, #0b1512 0%, #0f2620 60%, #14352c 100%);
+}
+
+.sterling-hero__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  align-items: center;
+  padding: 2.4rem 1.2rem 2.6rem;
+}
+
+.sterling-hero__eyebrow {
+  margin: 0 0 0.6rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #9fe0cb;
+}
+
+.sterling-hero h1 {
+  margin: 0 0 0.8rem;
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+
+.sterling-hero__lead {
+  max-width: 32rem;
+  margin: 0 0 1.4rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.sterling-hero__lead code {
+  padding: 0.05em 0.3em;
+  border-radius: 0.2rem;
+  font-size: 0.85em;
+  color: #fff;
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+.sterling-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.sterling-hero__button {
+  display: inline-block;
+  padding: 0.55rem 1.1rem;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #fff;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.sterling-hero__button:is(:hover, :focus-visible) {
+  color: #fff;
+  border-color: #fff;
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.sterling-hero__button--primary,
+.sterling-hero__button--primary:is(:hover, :focus-visible) {
+  border-color: #fff;
+  color: #0e4b3d;
+  background-color: #fff;
+}
+
+.sterling-hero__button--primary:is(:hover, :focus-visible) {
+  background-color: #e3f5ef;
+}
+
+.sterling-hero__button:focus-visible {
+  outline: 2px solid #9fe0cb;
+  outline-offset: 2px;
+}
+
+.sterling-hero__terminal {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 0.5rem;
-  border: 1px solid var(--sterling-banner-border);
-  box-shadow: var(--md-shadow-z1);
+  background-color: #0b0f0e;
+  box-shadow: 0 0.8rem 2rem rgba(0, 0, 0, 0.28);
 }
 
-.md-typeset p:has(> img[src$="assets/banner.png"]) + p {
-  font-size: 1.04em;
-  line-height: 1.65;
+.sterling-hero__terminal figcaption {
+  padding: 0.5rem 0.9rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.6rem;
+  color: #8fa59e;
+}
+
+/* Lines are blocks, so the newlines between them in the template are ignored. */
+.sterling-hero__terminal pre {
+  margin: 0;
+  padding: 0.8rem 0.9rem 0.9rem;
+  white-space: normal;
+}
+
+.sterling-hero__terminal code {
+  display: block;
+  font-family: var(--md-code-font-family);
+  font-size: 0.6rem;
+  line-height: 1.75;
+  color: #e3ece9;
+  background: none;
+}
+
+/* Each finding on one line: the tour has them whole. */
+.sterling-hero__line {
+  display: block;
+  overflow: hidden;
+  white-space: pre;
+  text-overflow: ellipsis;
+}
+
+.sterling-hero__out {
+  color: #a9bab5;
+}
+
+.sterling-hero__out + .sterling-hero__line:not(.sterling-hero__out) {
+  margin-top: 0.6rem;
+}
+
+.sterling-hero__out b {
+  font-weight: 600;
+  color: #ff9c94;
+}
+
+.sterling-hero__prompt {
+  color: #6cc5a9;
+  user-select: none;
+}
+
+@media screen and (min-width: 60em) {
+  .sterling-hero__inner {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 3rem;
+    padding: 3.2rem 1.2rem 3.4rem;
+  }
+
+  .sterling-hero h1 {
+    font-size: 2.2rem;
+  }
 }
 
 /* Homepage "Where next" 2-column card grid. */
@@ -316,10 +466,6 @@
 }
 
 @media screen and (max-width: 44.984375em) {
-  .md-typeset img[src$="assets/banner.png"] {
-    border-radius: 0.35rem;
-  }
-
   .md-typeset:has(> h1#sterling) h2#where-next + ul {
     grid-template-columns: 1fr;
   }
@@ -353,7 +499,8 @@
     border-bottom: 1px solid CanvasText;
   }
 
-  .md-typeset img[src$="assets/banner.png"],
+  .sterling-hero__terminal,
+  .sterling-hero__button,
   .md-typeset pre > code {
     border: 1px solid CanvasText;
     box-shadow: none;
@@ -391,6 +538,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .md-typeset table:not([class]) tbody tr,
+  .sterling-hero__button,
   .md-code__button {
     transition: none;
   }
@@ -398,6 +546,7 @@
 
 @media print {
   .md-header,
+  .sterling-hero,
   .md-sidebar,
   .md-footer,
   .md-path,
@@ -405,6 +554,10 @@
   .md-code__nav,
   .md-top {
     display: none;
+  }
+
+  .md-typeset:has(> h1#sterling) > h1#sterling {
+    display: block;
   }
 
   .md-typeset pre,
