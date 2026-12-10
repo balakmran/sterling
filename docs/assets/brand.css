@@ -354,6 +354,51 @@
   outline-offset: 2px;
 }
 
+/* A list straight after a page's title is its summary, as on the tool pages: labels in a column of their own.
+   .md-content makes it specific enough to beat the theme's list indents. */
+.md-content .md-typeset > h1 + ul {
+  --sterling-summary-label: 4rem;
+  margin: 0 0 1.6em;
+  padding: 0.2rem 0.9rem;
+  list-style: none;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.45rem;
+  background-color: var(--sterling-blockquote-bg);
+}
+
+.md-content .md-typeset > h1 + ul > li {
+  margin: 0;
+  padding: 0.45rem 0 0.45rem var(--sterling-summary-label);
+  line-height: 1.55;
+}
+
+.md-content .md-typeset > h1 + ul > li + li {
+  border-top: 1px solid var(--md-default-fg-color--lightest);
+}
+
+.md-content .md-typeset > h1 + ul > li > strong:first-child {
+  /* Floated, so the space after it collapses and line 1 aligns with wrapped lines. */
+  float: left;
+  width: var(--sterling-summary-label);
+  margin-left: calc(-1 * var(--sterling-summary-label));
+  font-weight: 600;
+  color: var(--md-default-fg-color--light);
+}
+
+/* On a phone each label sits above its value, so paths and snippets get the full width. */
+@media screen and (max-width: 44.984375em) {
+  .md-content .md-typeset > h1 + ul > li {
+    padding-left: 0;
+  }
+
+  .md-content .md-typeset > h1 + ul > li > strong:first-child {
+    display: block;
+    float: none;
+    width: auto;
+    margin-left: 0;
+  }
+}
+
 /* Blockquotes (status note, agent prompts). */
 .md-typeset blockquote {
   border-left: 0.2rem solid var(--md-primary-fg-color);
@@ -638,6 +683,11 @@
 
   .md-typeset:has(> h1#sterling) h2#where-next + ul > li {
     border: 1px solid CanvasText;
+  }
+
+  .md-content .md-typeset > h1 + ul {
+    border: 1px solid CanvasText;
+    background-color: Canvas;
   }
 
   .md-typeset .admonition {
