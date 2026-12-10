@@ -31,7 +31,8 @@ without it), and uses the same `sterling { }` block in Groovy (`id
 
 See Sterling on a sample service in [A tour of Sterling](tour.md), add it to an
 existing codebase in [Adopting Sterling](adopting.md), or replace an existing
-setup in [Migrating](migrating.md).
+setup in [Migrating](migrating.md). [An example Spring Boot 4
+service](https://github.com/balakmran/sterling-example-spring-boot) runs the gate in CI, with a demo for each tool.
 
 ## What Sterling checks
 

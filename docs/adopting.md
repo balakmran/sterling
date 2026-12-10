@@ -235,6 +235,11 @@ class out of coverage, with the classes compiled from generated sources (see
 coverage too. For NullAway on Spring code, see
 [NullAway with Spring](nullaway.md#nullaway-with-spring).
 
+[sterling-example-spring-boot](https://github.com/balakmran/sterling-example-spring-boot) is a Spring Boot 4
+service with Lombok, MapStruct, an OpenAPI-generated API and an integration
+test suite, gated by Sterling with nothing in its build but the plugin, a
+coverage threshold and explicit null marking.
+
 ## Running the gate before you push
 
 To check formatting before every commit and run the whole gate before every
