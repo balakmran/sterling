@@ -11,7 +11,7 @@ with paths shortened.
 The build applies `java` and Sterling, and nothing else:
 
 <!-- x-release-please-start-version -->
-```kotlin
+```kotlin title="build.gradle.kts"
 plugins {
     java
     id("dev.balakmran.sterling") version "0.8.0"
@@ -26,7 +26,7 @@ java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
 `InvoiceService` prices orders and numbers invoices. Its package is marked
 `@NullMarked`, so NullAway checks it:
 
-```java
+```java title="InvoiceService.java"
 public final class InvoiceService {
   private static final DateTimeFormatter INVOICE_DATE = DateTimeFormatter.ofPattern("YYYY-MM-dd");
 
@@ -63,7 +63,7 @@ public final class InvoiceService {
 
 `ReportExporter` writes and reads the daily sales report:
 
-```java
+```java title="ReportExporter.java"
 public class ReportExporter {
   private static final SimpleDateFormat TIMESTAMP = new SimpleDateFormat("yyyy-MM-dd HH:mm");
 
@@ -89,7 +89,7 @@ public class ReportExporter {
 
 It compiles, and its one test passes:
 
-```java
+```java title="InvoiceServiceTest.java"
 @Test
 void numbersInvoicesByDate() {
   assertThat(service.invoiceNumber(42, LocalDate.of(2026, 6, 1)))
@@ -163,7 +163,7 @@ $ ./gradlew stlFmtCheck
 and a task either changes sources or verifies them, never both, so
 `stlCheck` never rewrites a file.
 
-```kotlin
+```kotlin title="build.gradle.kts"
 sterling {
     format {
         enabled = true                      // false: no stlFmtCheck in the gate
@@ -235,7 +235,7 @@ $ git diff
 The three errors need a decision about intent, so they're left to a person
 or an agent.
 
-```kotlin
+```kotlin title="build.gradle.kts"
 sterling {
     errorProne {
         enabled = true                      // false: also turns NullAway off
@@ -251,7 +251,7 @@ sterling {
 NullAway checks only code that opts in with JSpecify's `@NullMarked`, so a
 project adopts it a package at a time. Here, the billing package is marked:
 
-```java
+```java title="package-info.java"
 @NullMarked
 package com.example.billing;
 ```
@@ -270,7 +270,7 @@ InvoiceService.java:33: error: [NullAway] dereferenced expression 'discountsByCo
 The fix: `discountsByCode.getOrDefault(promoCode, BigDecimal.ZERO)`, or
 reject unknown codes before they get here.
 
-```kotlin
+```kotlin title="build.gradle.kts"
 sterling {
     nullAway {
         enabled = true                      // false: Error Prone without NullAway
@@ -304,7 +304,7 @@ ReportExporter.java:15 [SpotBugs:STCAL_INVOKE_ON_STATIC_DATE_FORMAT_INSTANCE] Ca
 The same lines can become annotations on a pull request; see
 [Reading Sterling's output](tools.md#reading-sterlings-output).
 
-```kotlin
+```kotlin title="build.gradle.kts"
 sterling {
     spotbugs {
         enabled = true                                     // false in LENIENT
@@ -340,7 +340,7 @@ The HTML report is in `build/reports/jacoco/test/html/`. On an existing
 codebase far below the threshold, `newCodeFrom` holds only the lines a
 branch changes to it.
 
-```kotlin
+```kotlin title="build.gradle.kts"
 sterling {
     coverage {
         enabled = true                      // false in LENIENT
@@ -365,7 +365,7 @@ nothing. All of them, with each profile's defaults, are in
 Each tool has an `enabled` flag. A tool that's off doesn't run, and its
 artifacts aren't even downloaded. `stlCheck` still runs the tests:
 
-```kotlin
+```kotlin title="build.gradle.kts"
 sterling {
     format { enabled = false }
     errorProne { enabled = false }

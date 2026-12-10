@@ -54,7 +54,7 @@ own in the `sterling { }` block.
 Set the `sterling.profile` Gradle property, in any case. A project keeps its
 choice in `gradle.properties`, and CI can override it:
 
-```properties
+```properties title="gradle.properties"
 sterling.profile=standard
 ```
 
@@ -75,7 +75,7 @@ in the file, and have CI change that line before it builds.
 Set any setting to override that setting alone. The values below are
 `STANDARD`'s defaults:
 
-```kotlin
+```kotlin title="build.gradle.kts"
 import dev.balakmran.sterling.FormatSettings
 import dev.balakmran.sterling.Profile
 import dev.balakmran.sterling.SpotbugsSettings
@@ -144,7 +144,7 @@ ignored.
 
 In a Groovy build script, the block is the same apart from quotes:
 
-```groovy
+```groovy title="build.gradle"
 import dev.balakmran.sterling.Profile
 import dev.balakmran.sterling.SpotbugsSettings
 
@@ -395,7 +395,7 @@ through its own DSL; that configuration applies alongside Sterling's:
 
 For example:
 
-```kotlin
+```kotlin title="build.gradle.kts"
 import com.github.spotbugs.snom.SpotBugsTask
 import net.ltgt.gradle.errorprone.errorprone
 

@@ -350,6 +350,21 @@
   border: 1px solid var(--md-default-fg-color--lightest);
 }
 
+/* A snippet's file name, as a header joined to its block. */
+.md-typeset .highlight > .filename {
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-bottom: 0;
+  box-shadow: inset 0 -1px 0 var(--md-default-fg-color--lightest);
+  font-family: var(--md-code-font-family);
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--md-default-fg-color--light);
+}
+
+.md-typeset .highlight > .filename + pre > code {
+  border-top: 0;
+}
+
 .md-code__nav {
   right: 1px;
   padding-right: 0.4rem;

@@ -38,7 +38,7 @@ configuring, which stops the configuration cache from being reused.
 shows a `JavaCompile` block that turns Error Prone down to NullAway alone, and
 the `io.spring.nullability` plugin does the same job. Both go away:
 
-```kotlin
+```kotlin title="build.gradle.kts"
 // Remove: the plugin, or this block and its dependencies
 plugins { id("io.spring.nullability") version "<version>" }
 

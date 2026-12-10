@@ -6,7 +6,7 @@ their execution data in `jacocoTestReport`, and fails if coverage is below the
 profile's thresholds (80% instruction and 70% branch in `STANDARD`). To
 override them:
 
-```kotlin
+```kotlin title="build.gradle.kts"
 sterling {
     coverage {
         instruction = 60
@@ -28,7 +28,7 @@ one empty test. Add a test, or set both thresholds to 0.
 If the tests live in another module, [name that module](#tests-in-another-module).
 To stop checking coverage in a module, turn it off there:
 
-```kotlin
+```kotlin title="build.gradle.kts"
 sterling { coverage { enabled = false } }
 ```
 
@@ -88,7 +88,7 @@ in `:core`, beside `:core`'s own tests. New-code coverage counts them too.
 - **Custom exclusions:** for generated or legacy code elsewhere, add patterns
   matching class files under the classes directory:
 
-```kotlin
+```kotlin title="build.gradle.kts"
 sterling {
     coverage {
         excludes.add("com/example/Legacy*")
@@ -107,7 +107,7 @@ Lombok 1.18.34 and later mark the code they write with `@lombok.Generated`, so
 getters, `equals`, builders and the rest don't count against coverage. On an
 older Lombok, turn it on in a `lombok.config` at the project root:
 
-```properties
+```properties title="lombok.config"
 config.stopBubbling = true
 lombok.addLombokGeneratedAnnotation = true
 ```
@@ -130,7 +130,7 @@ threshold to 35% lets new code in untested. Set `coverage.newCodeFrom` to a git
 reference and `stlCov` measures only the lines changed since it, against the same
 `coverage.instruction` and `coverage.branch` thresholds:
 
-```kotlin
+```kotlin title="build.gradle.kts"
 sterling {
     coverage {
         newCodeFrom = "origin/main"
@@ -201,7 +201,7 @@ line of `main`, so it passes. `coverage.instructionFloor` sets a minimum for the
 whole project's instruction coverage while `newCodeFrom` is set. Set it a little
 under today's figure:
 
-```kotlin
+```kotlin title="build.gradle.kts"
 sterling {
     coverage {
         newCodeFrom = "origin/main"

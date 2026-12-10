@@ -18,7 +18,7 @@ set except Spring Boot's AOT ones):
 `errorProne { }` sets a check's severity, by the name Error Prone prints with each
 finding:
 
-```kotlin
+```kotlin title="build.gradle.kts"
 sterling {
     errorProne {
         disable("UnusedVariable")                // off
@@ -60,7 +60,7 @@ Sterling turns `StringConcatToTextBlock` off. It suggests text blocks, and
 Lombok generates for `@NonNull`, which fails the compilation in every profile.
 To turn it back on in a project without Lombok:
 
-```kotlin
+```kotlin title="build.gradle.kts"
 sterling {
     errorProne { warn("StringConcatToTextBlock") }
 }
@@ -79,7 +79,7 @@ reject that: the first is an error, the second a warning that fails under
 `warningsAsErrors`. The order the two plugins are applied in doesn't matter,
 and a severity you set still wins:
 
-```kotlin
+```kotlin title="build.gradle.kts"
 sterling {
     errorProne { error("JavaxInjectOnAbstractMethod") }
 }
@@ -143,7 +143,7 @@ is never touched.
 
 To add a check to the defaults:
 
-```kotlin
+```kotlin title="build.gradle.kts"
 sterling {
     errorProne {
         patchChecks.add("UnusedMethod")
