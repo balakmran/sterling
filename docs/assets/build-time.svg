@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 810 316" width="810" height="316" role="img" aria-labelledby="title desc">
+  <title id="title">What Sterling adds to Spring PetClinic's build, beside a build-logic</title>
+  <desc id="desc">Median build times of Spring PetClinic with Gradle 9.9.3 and Java 25: with Gradle alone, with the same five tools set up by a build-logic convention plugin, and with Sterling in the STANDARD profile. Fresh checkout, no daemon and no build cache: 14.4, 24.1 and 19.0 seconds. Clean build with a warm daemon: 11.0, 13.8 and 13.7 seconds. One file changed: 9.0, 11.4 and 11.5 seconds.</desc>
+  <style>
+    .panel { fill: #f6faf8; stroke: #d5e6df; }
+    .plain { fill: #c4d3ce; }
+    .logic { fill: #8aa39b; }
+    .sterling { fill: #146650; }
+    .grid { stroke: #d5e6df; }
+    .name { font: 600 13px system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1f2b28; }
+    .sub, .tick { font: 11px system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #5b6b66; }
+    .value { font: 500 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #1f2b28; paint-order: stroke; stroke: #f6faf8; stroke-width: 4px; stroke-linejoin: round; }
+    .legend { font: 12px system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1f2b28; }
+    @media (prefers-color-scheme: dark) {
+      .panel { fill: #101a17; stroke: #24332e; }
+      .plain { fill: #3a4a45; }
+      .logic { fill: #5f7d74; }
+      .sterling { fill: #6cc5a9; }
+      .grid { stroke: #24332e; }
+      .name, .value, .legend { fill: #e3ece9; }
+      .value { stroke: #101a17; }
+      .sub, .tick { fill: #9db0aa; }
+    }
+  </style>
+
+  <rect class="panel" x="0.5" y="0.5" width="809" height="315" rx="12"/>
+
+  <!-- Legend. -->
+  <rect class="plain" x="230" y="22" width="14" height="14" rx="3"/>
+  <text class="legend" x="250" y="33.5">Gradle alone</text>
+  <rect class="logic" x="350" y="22" width="14" height="14" rx="3"/>
+  <text class="legend" x="370" y="33.5">The same tools in build-logic</text>
+  <rect class="sterling" x="566" y="22" width="14" height="14" rx="3"/>
+  <text class="legend" x="586" y="33.5">Sterling, STANDARD</text>
+
+  <!-- Seconds axis: x = 230 + 19.2 px per second. -->
+  <line class="grid" x1="230.0" y1="52" x2="230.0" y2="280"/>
+  <text class="tick" x="230.0" y="298" text-anchor="middle">0 s</text>
+  <line class="grid" x1="326.0" y1="52" x2="326.0" y2="280"/>
+  <text class="tick" x="326.0" y="298" text-anchor="middle">5 s</text>
+  <line class="grid" x1="422.0" y1="52" x2="422.0" y2="280"/>
+  <text class="tick" x="422.0" y="298" text-anchor="middle">10 s</text>
+  <line class="grid" x1="518.0" y1="52" x2="518.0" y2="280"/>
+  <text class="tick" x="518.0" y="298" text-anchor="middle">15 s</text>
+  <line class="grid" x1="614.0" y1="52" x2="614.0" y2="280"/>
+  <text class="tick" x="614.0" y="298" text-anchor="middle">20 s</text>
+  <line class="grid" x1="710.0" y1="52" x2="710.0" y2="280"/>
+  <text class="tick" x="710.0" y="298" text-anchor="middle">25 s</text>
+
+  <!-- Fresh checkout, no daemon, no build cache: 14.4 s, 24.1 s and 19.0 s. -->
+  <text class="name" x="24" y="86">Fresh checkout</text>
+  <text class="sub" x="24" y="103">no daemon, no build cache</text>
+  <rect class="plain" x="230" y="62" width="276.48" height="16" rx="3"/>
+  <text class="value" x="514.48" y="74.5">14.4 s</text>
+  <rect class="logic" x="230" y="82" width="462.72" height="16" rx="3"/>
+  <text class="value" x="700.72" y="94.5">24.1 s</text>
+  <rect class="sterling" x="230" y="102" width="364.8" height="16" rx="3"/>
+  <text class="value" x="602.8" y="114.5">19.0 s</text>
+
+  <!-- Clean build, warm daemon: 11.0 s, 13.8 s and 13.7 s. -->
+  <text class="name" x="24" y="162">Clean build</text>
+  <text class="sub" x="24" y="179">warm daemon</text>
+  <rect class="plain" x="230" y="138" width="211.2" height="16" rx="3"/>
+  <text class="value" x="449.2" y="150.5">11.0 s</text>
+  <rect class="logic" x="230" y="158" width="264.96" height="16" rx="3"/>
+  <text class="value" x="502.96" y="170.5">13.8 s</text>
+  <rect class="sterling" x="230" y="178" width="263.04" height="16" rx="3"/>
+  <text class="value" x="501.04" y="190.5">13.7 s</text>
+
+  <!-- One file changed, warm daemon: 9.0 s, 11.4 s and 11.5 s. -->
+  <text class="name" x="24" y="238">One file changed</text>
+  <text class="sub" x="24" y="255">warm daemon</text>
+  <rect class="plain" x="230" y="214" width="172.8" height="16" rx="3"/>
+  <text class="value" x="410.8" y="226.5">9.0 s</text>
+  <rect class="logic" x="230" y="234" width="218.88" height="16" rx="3"/>
+  <text class="value" x="456.88" y="246.5">11.4 s</text>
+  <rect class="sterling" x="230" y="254" width="220.8" height="16" rx="3"/>
+  <text class="value" x="458.8" y="266.5">11.5 s</text>
+</svg>

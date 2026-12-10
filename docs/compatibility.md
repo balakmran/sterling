@@ -46,6 +46,71 @@ Every release since 0.1.0:
 > older bytecode with `options.release`. Sterling's own bytecode targets
 > Java 17, so on a daemon older than 21 it can say so rather than fail to load.
 
+## Build time
+
+What Sterling adds to a build, and what the same five tools cost when a
+`build-logic` convention plugin sets them up instead, measured on [Spring
+PetClinic](https://github.com/spring-projects/spring-petclinic) at commit
+`1a87d29`: 30 main classes, about 1,900 lines, and 20 test classes. Each time
+is the median of five runs after one warm-up, or of three for a new daemon or
+a fresh checkout:
+
+![Median build times of Spring PetClinic with Gradle alone, with the same five tools set up by a build-logic convention plugin, and with Sterling in STANDARD: a fresh checkout takes 14.4 s, 24.1 s and 19.0 s, a clean build with a warm daemon 11.0 s, 13.8 s and 13.7 s, and a build after one file changed 9.0 s, 11.4 s and 11.5 s.](assets/build-time.svg)
+
+| Build | Gradle alone | `build-logic` | Sterling `STANDARD` | Sterling `STRICT` |
+|---|---|---|---|---|
+| Fresh checkout | 14.4 s | 24.1 s | 19.0 s | not measured |
+| Clean build, new daemon | 13.1 s | 17.6 s | 17.2 s | 17.9 s |
+| Clean build, warm daemon | 11.0 s | 13.8 s | 13.7 s | 13.6 s |
+| One file changed | 9.0 s | 11.4 s | 11.5 s | 11.3 s |
+| Nothing changed | 0.37 s | 0.48 s | 0.45 s | 0.38 s |
+
+- **Sterling adds about 3 seconds** to a clean build with a warm daemon and to
+  a build after a one-file change, about 25% to 30% of PetClinic's build. Its
+  share of another build depends on how long that build already takes.
+- **The tools cost the same either way.** Once the daemon is warm, a
+  `build-logic` that runs the same tools, set up as [Sterling in plain
+  Gradle](plain-gradle.md) shows, takes as long as Sterling. A `build-logic`
+  that does more, such as analysing test classes with SpotBugs or running
+  without the configuration cache, takes longer; that wasn't measured here.
+- **A fresh checkout is where `build-logic` costs more:** 5 seconds here, to
+  compile its Kotlin convention plugin before anything else runs. That's every
+  CI build whose runner keeps no Gradle build cache between runs. Sterling is a
+  published plugin, so there's nothing to compile.
+- **`STRICT` costs no more** than `STANDARD` on PetClinic.
+
+In one profiled clean build, SpotBugs took 1.7 s, the tests 1.3 s longer with
+JaCoCo's agent, the two compiles 1.2 s longer with Error Prone and NullAway,
+and the formatting check 0.3 s. SpotBugs runs while the tests do, so the build
+takes about 3 s longer rather than their sum.
+
+How it was measured:
+
+- **Gradle alone:** PetClinic's own `build.gradle` with its Checkstyle,
+  Spring Java Format, nohttp and JaCoCo setup removed, a Java 25 toolchain,
+  and the configuration cache on.
+- **`build-logic`:** the same build applying a precompiled Kotlin convention
+  plugin from an included `build-logic`, which holds the scripts in [Sterling
+  in plain Gradle](plain-gradle.md) with `STANDARD`'s settings and a
+  `stlCheck` task wired to `check`. It also turns off SpotBugs on Spring Boot's
+  AOT source sets, as Sterling does.
+- **Sterling:** the same build with the Sterling plugin applied, and one
+  `gradle.properties` per profile.
+- **In every copy with the tools,** every main package is `@NullMarked`, so
+  NullAway checks all of it, and findings are made non-failing so every tool
+  runs to the end: Error Prone's errors are warnings, its warnings aren't
+  errors, `STRICT` included, and coverage thresholds are 0.
+  Every copy has the sources `stlFmt` formatted.
+- **The builds:** `./gradlew build --no-build-cache`. A clean build runs
+  `clean` first, untimed; a new daemon is `--no-daemon`. A fresh checkout also
+  deletes the project's `.gradle` and `build` directories, `build-logic`'s
+  included, but keeps the downloaded dependencies and plugins in
+  `~/.gradle`. "One file changed" edits a private constant in `Owner.java`, so
+  compilation, the tests and every check run again. Docker was off, so the two
+  Testcontainers tests were skipped.
+- **The machine:** Apple M5 Pro (18 cores), macOS 27.2.1, JDK 25.0.5 and
+  Gradle 9.9.3, on 2026-12-10.
+
 ## Not supported
 
 - **Android.** Sterling configures the `java` plugin's source sets, which an
