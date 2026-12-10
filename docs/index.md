@@ -112,7 +112,9 @@ Install it for Copilot or Codex, and see what each skill does, in
   `STANDARD`, `STRICT`), the `sterling { }` block, and every setting.
 - **[Versions and reports](tools.md):** pinned tool versions, console and
   JSON findings, and suppressing individual findings.
-- **[Tasks](tasks.md):** every `stl*` task, plus
-  [Compatibility](compatibility.md), [Upgrading](upgrading.md),
-  [Troubleshooting](troubleshooting.md), and
-  [Sterling in plain Gradle](plain-gradle.md).
+- **[Tasks](tasks.md):** every `stl*` task, what each one runs, and
+  what `stlInfo` prints.
+
+The reference also has [Compatibility](compatibility.md),
+[Upgrading](upgrading.md), [Troubleshooting](troubleshooting.md) and
+[Sterling in plain Gradle](plain-gradle.md).
