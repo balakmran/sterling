@@ -19,6 +19,41 @@
   {% endif %}
 {% endblock %}
 
+{# The homepage's hero. index.md keeps its own title and banner for GitHub; brand.css hides them here. #}
+{% block hero %}
+  {% if page and page.canonical_url == config.site_url %}
+    <section class="sterling-hero" aria-labelledby="sterling-hero-title">
+      <div class="sterling-hero__inner md-grid">
+        <div class="sterling-hero__copy">
+          <p class="sterling-hero__eyebrow">Gradle plugin · Java 21+</p>
+          <h1 id="sterling-hero-title">One code-quality gate for Java</h1>
+          <p class="sterling-hero__lead">
+            google-java-format, Error Prone, NullAway, SpotBugs and JaCoCo, at versions tested
+            together, run by <code>stlCheck</code> and tuned by one profile.
+          </p>
+          <div class="sterling-hero__actions">
+            <a class="sterling-hero__button sterling-hero__button--primary" href="{{ base_url }}/tour/">Take the tour</a>
+            <a class="sterling-hero__button" href="#installation">Install</a>
+          </div>
+        </div>
+        {# Lines from the tour's output; DocsTest checks each one is there. #}
+        <figure class="sterling-hero__terminal">
+          <figcaption>What the gate finds in the tour's billing service</figcaption>
+          <pre><code><span class="sterling-hero__line"><span class="sterling-hero__prompt">$</span> ./gradlew stlLint</span>
+<span class="sterling-hero__line sterling-hero__out">InvoiceService.java:12: error: <b>[MisusedWeekYear]</b> Use of "YYYY" (week year) in a date pattern without "ww" (week in year). You probably meant to use "yyyy" (year) instead.</span>
+<span class="sterling-hero__line sterling-hero__out">InvoiceService.java:26: error: <b>[ReturnValueIgnored]</b> Return value of 'add' must be used</span>
+<span class="sterling-hero__line sterling-hero__out">InvoiceService.java:33: error: <b>[NullAway]</b> dereferenced expression 'discountsByCode.get(promoCode)' is @Nullable</span>
+<span class="sterling-hero__line"><span class="sterling-hero__prompt">$</span> ./gradlew stlSec</span>
+<span class="sterling-hero__line sterling-hero__out">ReportExporter.java:25 <b>[SpotBugs:OS_OPEN_STREAM]</b> com.example.export.ReportExporter.firstLine(String) may fail to close stream</span>
+<span class="sterling-hero__line"><span class="sterling-hero__prompt">$</span> ./gradlew stlCov</span>
+<span class="sterling-hero__line sterling-hero__out">Coverage is below the thresholds:</span>
+<span class="sterling-hero__line sterling-hero__out">  instruction: <b>17.5%</b> (below minimum 80%)</span></code></pre>
+        </figure>
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}
+
 {% block extrahead %}
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0f0e">

@@ -284,6 +284,25 @@ class DocsTest {
   }
 
   @Test
+  void theHomepageHeroQuotesTheTour() {
+    List<String> tour = guide("tour.md").lines().toList();
+    Matcher line =
+        Pattern.compile(
+                "<span class=\"sterling-hero__line[^\"]*\">(.*?)</span>(?:</code></pre>)?$",
+                Pattern.MULTILINE)
+            .matcher(guide("overrides/main.html"));
+    List<String> lines = new ArrayList<>();
+    while (line.find()) {
+      lines.add(line.group(1).replaceAll("<[^>]+>", ""));
+    }
+
+    assertThat(lines)
+        .describedAs("the hero's terminal lines in overrides/main.html")
+        .hasSize(9)
+        .allSatisfy(shown -> assertThat(tour).describedAs("tour.md").contains(shown));
+  }
+
+  @Test
   void troubleshootingQuotesSterlingsOwnErrors() {
     Project project = ProjectBuilder.builder().build();
     project.getPluginManager().apply("java");
