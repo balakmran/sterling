@@ -18,7 +18,7 @@ the Google Java Style Guide:
 
 `AOSP` and `ratchetFrom` combine:
 
-```kotlin
+```kotlin title="build.gradle.kts"
 import dev.balakmran.sterling.FormatSettings
 
 sterling {
@@ -45,7 +45,7 @@ annotations by name rather than by `@Target`, and joined stacked Bean Validation
 annotations onto lines past the 100-column limit. Turn it back on if your build
 expects Spotless's grouping:
 
-```kotlin
+```kotlin title="build.gradle.kts"
 sterling {
     format {
         formatAnnotations = true

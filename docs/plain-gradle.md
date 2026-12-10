@@ -14,7 +14,7 @@ defaults. The settings below are `STANDARD`'s.
 
 ## Formatting
 
-```kotlin
+```kotlin title="build.gradle.kts"
 plugins { id("com.diffplug.spotless") version "8.12.0" }
 
 spotless {
@@ -32,7 +32,7 @@ spotless {
 
 ## Error Prone and NullAway
 
-```kotlin
+```kotlin title="build.gradle.kts"
 plugins { id("net.ltgt.errorprone") version "5.2.0" }
 
 dependencies {
@@ -82,7 +82,7 @@ of each.
 
 ## SpotBugs
 
-```kotlin
+```kotlin title="build.gradle.kts"
 plugins { id("com.github.spotbugs") version "6.5.15" }   // Sterling uses the -base plugin
 
 spotbugs {
@@ -124,7 +124,7 @@ list to `build/sterling/generated-classes.txt`.
 
 ## Coverage
 
-```kotlin
+```kotlin title="build.gradle.kts"
 plugins { jacoco }
 
 jacoco { toolVersion = "0.8.16" }
@@ -167,7 +167,7 @@ Sterling reads git itself.
 
 ## The gate
 
-```kotlin
+```kotlin title="build.gradle.kts"
 tasks.register("stlCheck") {
     dependsOn(tasks.withType<Test>(),
               "spotlessCheck", "compileJava", "compileTestJava", // and every other source set's

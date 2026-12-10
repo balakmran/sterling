@@ -33,7 +33,7 @@ Error Prone runs inside javac, so the toolchain that compiles the project needs
 Java 21 or later. `stlToolchainCheck` fails before `compileJava` starts. To keep
 shipping older bytecode, compile with 21 and set the release:
 
-```kotlin
+```kotlin title="build.gradle.kts"
 java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
 
 tasks.withType<JavaCompile>().configureEach { options.release = 17 }
@@ -153,7 +153,7 @@ Error Prone needs Guava's `failureaccess` artifact, and the build removed it, fo
 example through a dependency rule that patches Guava's metadata. Put it back for
 Error Prone only:
 
-```kotlin
+```kotlin title="build.gradle.kts"
 dependencies {
     errorprone("com.google.guava:failureaccess:1.0.3")
 }

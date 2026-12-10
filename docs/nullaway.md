@@ -57,7 +57,7 @@ marks goes unchecked without a word. With
 `RequireExplicitNullMarking` check for `main`, and an unmarked class fails
 compilation with `[RequireExplicitNullMarking]`:
 
-```kotlin
+```kotlin title="build.gradle.kts"
 sterling {
     nullAway { requireExplicitNullMarking = true }
 }
@@ -107,7 +107,7 @@ that compiled before; it reports only in `@NullMarked` code.
 To change one of these, set it on the compilation. A project's own option
 wins over Sterling's:
 
-```kotlin
+```kotlin title="build.gradle.kts"
 import net.ltgt.gradle.errorprone.errorprone
 
 tasks.withType<JavaCompile>().configureEach {
@@ -173,7 +173,7 @@ Spring and JUnit inject, such as `@Mock`, `@Autowired`, `@MockitoBean` and
 `@TempDir` ones, and fields a `@BeforeEach` method sets. To skip another
 annotation's fields on tests only, add it to NullAway's list:
 
-```kotlin
+```kotlin title="build.gradle.kts"
 import net.ltgt.gradle.errorprone.errorprone
 
 tasks.named<JavaCompile>("compileTestJava") {

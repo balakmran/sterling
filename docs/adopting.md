@@ -59,7 +59,7 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs
 For a codebase that already indents by 4: the same formatter with 4-space
 indentation, so the reformat is far smaller:
 
-```kotlin
+```kotlin title="build.gradle.kts"
 import dev.balakmran.sterling.FormatSettings
 
 sterling {
@@ -73,7 +73,7 @@ Format only what changes: `stlFmtCheck` and `stlFmt` then cover only files
 that differ from a git reference, so untouched files keep their layout until
 someone edits them:
 
-```kotlin
+```kotlin title="build.gradle.kts"
 sterling {
     format { ratchetFrom = "origin/main" }
 }
@@ -246,7 +246,7 @@ To check formatting before every commit and run the whole gate before every
 push, with [prek](https://github.com/j178/prek) or pre-commit, add this
 `.pre-commit-config.yaml`:
 
-```yaml
+```yaml title=".pre-commit-config.yaml"
 repos:
   - repo: local
     hooks:
@@ -288,7 +288,7 @@ it finishes a turn, add a `Stop` hook to `.claude/settings.json`:
 Clone Sterling next to your project and include its build from your
 project's `settings.gradle.kts`:
 
-```kotlin
+```kotlin title="settings.gradle.kts"
 pluginManagement {
     includeBuild("../sterling")
 }

@@ -7,7 +7,7 @@ One code-quality gate for Java 21+ Gradle builds: google-java-format, Error Pron
 ## Installation
 
 <!-- x-release-please-start-version -->
-```kotlin
+```kotlin title="build.gradle.kts"
 plugins {
     java
     id("dev.balakmran.sterling") version "0.8.0"

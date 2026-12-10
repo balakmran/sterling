@@ -24,7 +24,7 @@ aren't analysed at all.
 `spotbugs.excludeFilter` adds your own exclusions to Sterling's, for example
 for generated code that lives somewhere else:
 
-```kotlin
+```kotlin title="build.gradle.kts"
 sterling {
     spotbugs {
         excludeFilter = file("config/spotbugs-exclude.xml")
@@ -32,7 +32,7 @@ sterling {
 }
 ```
 
-```xml
+```xml title="config/spotbugs-exclude.xml"
 <FindBugsFilter>
   <Match>
     <Package name="~com\.example\.api\.generated(\..*)?"/>
@@ -55,7 +55,7 @@ and the [findings file](tools.md#the-findings-file) leave the known ones out.
 Take one when you adopt SpotBugs on a codebase with many findings. Set the
 file, then let `stlSecBaseline` write it:
 
-```kotlin
+```kotlin title="build.gradle.kts"
 sterling {
     spotbugs {
         baselineFile = file("config/spotbugs/baseline.xml")

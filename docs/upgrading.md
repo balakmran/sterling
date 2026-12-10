@@ -109,7 +109,7 @@ checking anything.
   `ratchetFrom` goes back to thresholds on the whole project, so `stlCov` can newly
   fail. To keep measuring new code, set the same reference:
 
-    ```kotlin
+    ```kotlin title="build.gradle.kts"
     sterling {
         format { ratchetFrom = "origin/main" }
         coverage { newCodeFrom = "origin/main" }
@@ -209,7 +209,7 @@ missing, or a shallow clone doesn't reach the merge base, `stlCov` fails where i
 passed (in GitHub Actions, check out with `fetch-depth: 0`). To keep whole-project
 coverage, remove the default in the upgrade commit:
 
-```kotlin
+```kotlin title="build.gradle.kts"
 sterling {
     coverage { newCodeFrom.convention(null) } // the same in Groovy
 }
