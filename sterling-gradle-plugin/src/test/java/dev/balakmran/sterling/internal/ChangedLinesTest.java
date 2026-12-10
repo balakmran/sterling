@@ -310,7 +310,9 @@ class ChangedLinesTest {
 
     assertThatThrownBy(() -> since("origin/mian"))
         .isInstanceOf(GradleException.class)
-        .hasMessageContaining("sterling.coverage.newCodeFrom is origin/mian, which git can't find");
+        .hasMessageContaining("sterling.coverage.newCodeFrom is origin/mian, which git can't find")
+        .satisfies(e ->
+            assertQuoted(String.valueOf(e.getMessage()).replace("origin/mian", "origin/main")));
   }
 
   @Test
@@ -326,7 +328,10 @@ class ChangedLinesTest {
   void aDirectoryOutsideAnyWorkTreeSaysSo(@TempDir Path elsewhere) {
     assertThatThrownBy(() -> ChangedLines.since(elsewhere.toFile(), "main"))
         .isInstanceOf(GradleException.class)
-        .hasMessageContaining("needs a git work tree");
+        .hasMessageContaining("needs a git work tree")
+        .satisfies(e ->
+            assertQuoted(
+                String.valueOf(e.getMessage()).replace(elsewhere.toString(), "/work/build-dir")));
   }
 
   @Test
@@ -353,6 +358,16 @@ class ChangedLinesTest {
     assertThatThrownBy(() -> ChangedLines.since(shallow.toFile(), "origin/main"))
         .isInstanceOf(GradleException.class)
         .hasMessageContaining("shallow clone")
-        .hasMessageContaining("fetch-depth: 0");
+        .hasMessageContaining("fetch-depth: 0")
+        .satisfies(e -> assertQuoted(String.valueOf(e.getMessage())));
+  }
+
+  // The troubleshooting page quotes the message whole, so a search for it finds the fix.
+  private static void assertQuoted(String message) throws IOException {
+    assertThat(
+            Files.readString(
+                Path.of(System.getProperty("sterling.guide"), "troubleshooting.md"),
+                StandardCharsets.UTF_8))
+        .contains("```text\n" + message + "\n```");
   }
 }

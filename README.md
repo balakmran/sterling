@@ -131,6 +131,8 @@ More in the guide:
 - [Compatibility](https://balakmran.github.io/sterling/compatibility/): the Gradle, Java and tool
   versions each release was tested with.
 - [Upgrading Sterling](https://balakmran.github.io/sterling/upgrading/): what each release changes.
+- [Troubleshooting](https://balakmran.github.io/sterling/troubleshooting/): each error Sterling prints, by
+  its exact text, and the fix.
 - [Sterling in plain Gradle](https://balakmran.github.io/sterling/plain-gradle/): what Sterling
   configures, as build scripts you can copy.
 - [Security policy](SECURITY.md).
