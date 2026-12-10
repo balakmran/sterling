@@ -18,6 +18,7 @@
   --sterling-warning-bg: rgba(184, 93, 0, 0.075);
   --sterling-code-fg: #1f4a3e;
   --sterling-code-bg: rgba(14, 75, 61, 0.07);
+  --sterling-column-bg: rgba(14, 75, 61, 0.045);
 }
 
 [data-md-color-primary="custom"] {
@@ -58,6 +59,7 @@
   --sterling-warning-bg: rgba(255, 183, 77, 0.1);
   --sterling-code-fg: #bfe6d8;
   --sterling-code-bg: rgba(108, 197, 169, 0.1);
+  --sterling-column-bg: rgba(108, 197, 169, 0.06);
 }
 
 [data-md-color-scheme="slate"][data-md-color-primary="custom"] {
@@ -465,6 +467,11 @@
 
 .md-typeset table:not([class]) tbody tr:hover {
   background-color: var(--sterling-table-row-hover);
+}
+
+/* The profile table shades STANDARD, the default. */
+.md-typeset h2#profile-defaults + :is(table, .md-typeset__scrollwrap) :is(th, td):nth-child(3) {
+  background-color: var(--sterling-column-bg);
 }
 
 /* Keep single-identifier cells such as attachToCheck whole; prose cells wrap instead. */
