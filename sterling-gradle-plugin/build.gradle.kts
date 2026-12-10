@@ -117,7 +117,7 @@ testing {
                     inputs
                         .files(
                             guide.asFileTree.matching {
-                                include("**/*.md", "**/*.json")
+                                include("**/*.md", "**/*.json", "**/*.txt", "**/*.html")
                                 exclude("plans/**", "reviews/**")
                             }
                         )
