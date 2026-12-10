@@ -162,3 +162,8 @@ After the build compiles, run `./gradlew stlInfo` to see what Sterling
 resolved, and compare it with what the old setup enforced, in particular the
 coverage thresholds: move them to `coverage.instruction` and
 `coverage.branch`, and set them to where the codebase is today.
+
+The tools take as long to run under Sterling as under a `build-logic`. If
+Sterling lets you drop `build-logic` altogether, a fresh checkout without a
+build cache no longer compiles it first: 5 seconds on Spring PetClinic, as
+[Build time](compatibility.md#build-time) shows.
