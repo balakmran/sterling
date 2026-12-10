@@ -9,7 +9,7 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Sterling",
-    "shortDescription": "Adopt and maintain Sterling, the Java code-quality gate",
+    "shortDescription": "Adopt and maintain Sterling, the code-quality gate for Java",
     "developerName": "Balakumaran Manoharan",
     "category": "Coding",
     "websiteURL": "https://balakmran.github.io/sterling/agents/"
