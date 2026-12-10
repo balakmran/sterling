@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -273,5 +274,14 @@ class CoverageSummaryTaskTest {
 
     CoverageSummaryTask.clearFailed(location).execute(task);
     assertThat(marker).doesNotExist();
+  }
+
+  @Test
+  void theTroubleshootingPageQuotesTheNoTestsMessage() throws IOException {
+    assertThat(
+            Files.readString(
+                Path.of(System.getProperty("sterling.guide"), "troubleshooting.md"),
+                StandardCharsets.UTF_8))
+        .contains("```text\n" + CoverageSummaryTask.NO_TESTS + "\n```");
   }
 }

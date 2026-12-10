@@ -43,6 +43,7 @@ nav = [
     { "Tasks" = "tasks.md" },
     { "Compatibility" = "compatibility.md" },
     { "Upgrading" = "upgrading.md" },
+    { "Troubleshooting" = "troubleshooting.md" },
     { "Sterling in plain Gradle" = "plain-gradle.md" },
   ] },
 ]
@@ -70,6 +71,7 @@ plain-gradle = "The plain Gradle build scripts behind Sterling, to copy if you o
 spotbugs = "What SpotBugs analyses under Sterling, how to exclude code, and how to baseline known findings."
 tasks = "What each stl* task does, from stlFmt and stlCheck to stlInfo."
 tools = "The tool versions Sterling pins, where each tool writes its report, how to read the console output and how to suppress one finding."
+troubleshooting = "Sterling's error messages by their exact text, why each happens and the fix, and failures other plugins cause once Sterling is added."
 tour = "See Sterling run on a small Java service: what each tool reports and why, how to tune it, and an agent fixing the findings."
 upgrading = "What changes between Sterling releases: settings, defaults, and tool updates that can add findings."
 

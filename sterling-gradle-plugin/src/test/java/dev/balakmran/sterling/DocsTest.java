@@ -1,8 +1,12 @@
 package dev.balakmran.sterling;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
+import dev.balakmran.sterling.internal.ErrorsAsWarnings;
+import dev.balakmran.sterling.internal.SpotbugsBaselineTask;
 import dev.balakmran.sterling.internal.SterlingInfoTask;
+import dev.balakmran.sterling.internal.ToolchainCheckTask;
 import java.beans.Introspector;
 import java.io.IOException;
 import java.io.InputStream;
@@ -17,10 +21,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
+import org.gradle.api.JavaVersion;
 import org.gradle.api.Project;
 import org.gradle.testfixtures.ProjectBuilder;
 import org.jspecify.annotations.Nullable;
@@ -274,6 +281,52 @@ class DocsTest {
       checked++;
     }
     assertThat(checked).describedAs("stlInfo samples in tour.md").isEqualTo(3);
+  }
+
+  @Test
+  void troubleshootingQuotesSterlingsOwnErrors() {
+    Project project = ProjectBuilder.builder().build();
+    project.getPluginManager().apply("java");
+    project.getPluginManager().apply(SterlingPlugin.class);
+    SterlingExtension sterling = project.getExtensions().getByType(SterlingExtension.class);
+    project.getTasks().register("integrationTest", org.gradle.api.tasks.testing.Test.class);
+    sterling.getCoverage().getTestTasks().set(Set.of("integTest"));
+    ToolchainCheckTask toolchain =
+        project.getTasks().register("toolchain17", ToolchainCheckTask.class).get();
+    toolchain.getLanguageVersion().set(17);
+    ErrorsAsWarnings bothSeverities =
+        new ErrorsAsWarnings(
+            project.provider(() -> true),
+            project.provider(() -> true),
+            project.provider(() -> true));
+
+    // Each with the example values the page uses.
+    List<String> messages =
+        List.of(
+            messageOf(() -> SterlingPlugin.checkDaemonJvm(JavaVersion.VERSION_17)),
+            messageOf(toolchain::check),
+            Spotbugs.FULL_PLUGIN_MESSAGE,
+            Formatting.duplicateStepMessage(false),
+            messageOf(() -> Profile.parse("relaxed")),
+            messageOf(() ->
+                Validation.percent(project.provider(() -> 800), "coverage.instruction").get()),
+            messageOf(() ->
+                Validation.notEmpty(project.provider(() -> ""), "coverage.newCodeFrom").get()),
+            messageOf(bothSeverities::isEnabled),
+            messageOf(() -> Coverage.countedTests(project.getTasks(), sterling.getCoverage())),
+            Fix.conflictMessage(":stlFix", List.of(":stlLint")),
+            SpotbugsBaselineTask.NO_BASELINE);
+
+    String page = guide("troubleshooting.md");
+    assertThat(messages)
+        .allSatisfy(message -> assertThat(page).contains("```text\n" + message + "\n```"));
+  }
+
+  // The message of the exception an action throws.
+  private static String messageOf(ThrowingCallable action) {
+    Throwable thrown = catchThrowable(action);
+    assertThat(thrown).isNotNull();
+    return Objects.requireNonNull(thrown.getMessage());
   }
 
   @Test

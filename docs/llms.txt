@@ -26,6 +26,7 @@
 - [Tasks](https://balakmran.github.io/sterling/tasks/): What each stl* task does, from stlFmt and stlCheck to stlInfo.
 - [Compatibility](https://balakmran.github.io/sterling/compatibility/): The tool, Gradle and Java versions each Sterling release was tested with, and what isn't supported.
 - [Upgrading](https://balakmran.github.io/sterling/upgrading/): What changes between Sterling releases: settings, defaults, and tool updates that can add findings.
+- [Troubleshooting](https://balakmran.github.io/sterling/troubleshooting/): Sterling's error messages by their exact text, why each happens and the fix, and failures other plugins cause once Sterling is added.
 - [Sterling in plain Gradle](https://balakmran.github.io/sterling/plain-gradle/): The plain Gradle build scripts behind Sterling, to copy if you outgrow it or want to override one piece.
 
 ## Repository
