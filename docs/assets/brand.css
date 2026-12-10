@@ -293,6 +293,34 @@
   white-space: nowrap;
 }
 
+/* The whole card follows its link: the link's box is stretched over it. */
+.md-typeset:has(> h1#sterling) h2#where-next + ul > li {
+  position: relative;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.md-typeset:has(> h1#sterling) h2#where-next + ul > li > strong > a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.md-typeset:has(> h1#sterling) h2#where-next + ul > li:hover,
+.md-typeset:has(> h1#sterling) h2#where-next + ul > li:focus-within {
+  border-color: var(--md-primary-fg-color);
+  background-color: var(--sterling-blockquote-bg);
+}
+
+.md-typeset:has(> h1#sterling) h2#where-next + ul > li > strong > a:focus-visible {
+  outline: none;
+}
+
+.md-typeset:has(> h1#sterling) h2#where-next + ul > li:has(> strong > a:focus-visible) {
+  outline: 2px solid var(--md-accent-fg-color);
+  outline-offset: 2px;
+}
+
 /* Blockquotes (status note, agent prompts). */
 .md-typeset blockquote {
   border-left: 0.2rem solid var(--md-primary-fg-color);
@@ -588,6 +616,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .md-typeset table:not([class]) tbody tr,
+  .md-typeset:has(> h1#sterling) h2#where-next + ul > li,
   .sterling-hero__button,
   .md-code__button {
     transition: none;
