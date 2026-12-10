@@ -52,7 +52,7 @@ nav = [
 # Hides "Made with Zensical" in the footer.
 generator = false
 # The homepage's title in browser tabs, search results and link previews.
-home_title = "Sterling: code-quality gate for Java Gradle builds"
+home_title = "Sterling: one code-quality gate for Java 21+ Gradle builds"
 
 # What each page covers, for search results and link previews. Kept here because front matter
 # would show as a table on GitHub. A page that isn't listed uses site_description.
@@ -64,7 +64,7 @@ configuration = "Every Sterling setting, its default in the LENIENT, STANDARD an
 coverage = "How Sterling measures test coverage with JaCoCo: thresholds, what is left out, Lombok, and holding only new code to them."
 error-prone = "How Sterling runs Error Prone on every Java compilation, skips generated code, and applies fixes with stlFix."
 formatting = "How Sterling formats Java with google-java-format through Spotless, and which sources it leaves alone."
-index = "A code-quality gate for Java 21+ Gradle builds: formatting, compile-time bug and null checks, SpotBugs and test coverage, from one plugin."
+index = "One code-quality gate for Java 21+ Gradle builds: formatting, compile-time bug and null checks, SpotBugs and test coverage."
 migrating = "Move to Sterling from Spring's NullAway snippet or a hand-written build-logic, and see which build lines to remove."
 nullaway = "Adopt NullAway one @NullMarked package at a time with JSpecify, lock it in, and use it with Spring."
 plain-gradle = "The plain Gradle build scripts behind Sterling, to copy if you outgrow it or want to override one piece."
