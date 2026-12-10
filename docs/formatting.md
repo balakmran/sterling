@@ -1,5 +1,13 @@
 # Formatting
 
+- **Task:** `stlFmtCheck` in the gate, and `stlFmt` to format
+- **Version:** google-java-format 2.0.0, which [can't be
+  changed](tools.md#using-a-different-tool-version), through Spotless 8.12.0
+- **Profiles:** on in all three, in the `GOOGLE` style
+- **Fixes:** `stlFmt` fixes every finding
+- **Report:** `stlFmtCheck` lists the files that aren't formatted
+- **Turn off:** `sterling { format { enabled = false } }`
+
 Sterling formats Java sources with google-java-format through Spotless, following
 the Google Java Style Guide:
 

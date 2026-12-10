@@ -1,5 +1,17 @@
 # Error Prone
 
+- **Task:** `stlLint`, which compiles every source set with it
+- **Version:** Error Prone 2.53.0, [or another you
+  choose](tools.md#using-a-different-tool-version)
+- **Profiles:** on in all three. Errors fail compilation in `STANDARD`, warnings
+  too in `STRICT`, and nothing in `LENIENT`
+- **Fixes:** [`stlFix`](#fixing-with-stlfix) applies the fixes of six checks,
+  and of any you add to `patchChecks`
+- **Report:** the compile task's output, and the [findings
+  file](tools.md#the-findings-file)
+- **Turn off:** `sterling { errorProne { enabled = false } }`, which turns
+  NullAway off too
+
 Error Prone runs inside every Java compilation (`stlLint` compiles every source
 set except Spring Boot's AOT ones):
 

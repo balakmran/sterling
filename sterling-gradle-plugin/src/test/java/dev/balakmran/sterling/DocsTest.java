@@ -51,6 +51,20 @@ class DocsTest {
   private static final List<String> TOOLS_IN_JSON =
       List.of("format", "errorProne", "nullAway", "spotbugs", "coverage");
 
+  // Each tool's page, and the tools whose pinned versions its summary names.
+  private static final Map<String, List<String>> TOOL_PAGES =
+      Map.of(
+          "formatting.md", List.of("google-java-format", "spotless"),
+          "error-prone.md", List.of("errorprone"),
+          "nullaway.md", List.of("nullaway", "jspecify"),
+          "spotbugs.md", List.of("spotbugs"),
+          "coverage.md", List.of("jacoco"));
+
+  private static final List<String> SUMMARY_LABELS =
+      List.of("Task", "Version", "Profiles", "Fixes", "Report", "Turn off");
+
+  private static final Pattern SUMMARY_ITEM = Pattern.compile("^- \\*\\*([^*]+):\\*\\* (.*)$");
+
   private final String readme = read(Path.of(System.getProperty("sterling.readme")));
   private final String configuration = guide("configuration.md");
   private final String tools = guide("tools.md");
@@ -186,6 +200,27 @@ class DocsTest {
     }
 
     assertThat(versions).isNotEmpty().containsOnly(ToolVersions.get("spotbugs"));
+  }
+
+  @Test
+  void everyToolPageOpensWithTheSameSummary() {
+    assertThat(TOOL_PAGES.keySet())
+        .allSatisfy(page ->
+            assertThat(summary(guide(page)).keySet())
+                .describedAs(page)
+                .containsExactlyElementsOf(SUMMARY_LABELS));
+  }
+
+  @Test
+  void toolPageSummariesNameTheVersionsSterlingPins() {
+    TOOL_PAGES.forEach((page, keys) -> {
+      String version = summary(guide(page)).getOrDefault("Version", "");
+      for (String key : keys) {
+        assertThat(version)
+            .describedAs(page)
+            .contains(TOOL_NAMES.get(key) + " " + ToolVersions.get(key));
+      }
+    });
   }
 
   @Test
@@ -713,6 +748,22 @@ class DocsTest {
   // How the table writes a value: enum constants in backticks, everything else as is.
   private static String asDocumented(Object value) {
     return value instanceof Enum<?> constant ? "`" + constant.name() + "`" : String.valueOf(value);
+  }
+
+  // The list straight after a page's title, by label: "- **Task:** `stlLint`" is Task.
+  private static Map<String, String> summary(String page) {
+    Map<String, String> items = new LinkedHashMap<>();
+    String label = "";
+    for (String line : page.lines().skip(2).takeWhile(row -> !row.isBlank()).toList()) {
+      Matcher item = SUMMARY_ITEM.matcher(line);
+      if (item.matches()) {
+        label = item.group(1);
+        items.put(label, item.group(2));
+      } else {
+        items.merge(label, line.strip(), (text, more) -> text + " " + more);
+      }
+    }
+    return items;
   }
 
   private static String section(String doc, String heading) {

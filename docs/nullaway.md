@@ -1,5 +1,17 @@
 # NullAway
 
+- **Task:** `stlLint`, inside Error Prone
+- **Version:** NullAway 0.14.4 and JSpecify 1.0.1, [or others you
+  choose](tools.md#using-a-different-tool-version)
+- **Profiles:** on in all three, for `@NullMarked` code only. Findings fail
+  compilation except in `LENIENT`, and `STRICT` adds [JSpecify
+  mode](#jspecify-mode-and-library-apis)
+- **Fixes:** none automatic: annotate what may be null, or check it before use
+- **Report:** the compile task's output, the [findings
+  file](tools.md#the-findings-file), and `stlInfo`'s count of `@NullMarked`
+  packages
+- **Turn off:** `sterling { nullAway { enabled = false } }`
+
 NullAway only checks packages marked `@NullMarked`, so you adopt it one package
 at a time:
 

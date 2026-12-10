@@ -1,5 +1,16 @@
 # SpotBugs
 
+- **Task:** `stlSec`, which runs `spotbugsMain` on the main classes
+- **Version:** SpotBugs 4.10.5, [or another you
+  choose](tools.md#using-a-different-tool-version)
+- **Profiles:** off in `LENIENT`. `STANDARD` reports medium- and high-confidence
+  findings, and `STRICT` also analyses at maximum effort
+- **Fixes:** none automatic: a [baseline](#spotbugs-baseline) accepts the
+  findings a codebase already has
+- **Report:** `build/reports/spotbugs/main.html`, `main.xml` and `main.sarif`,
+  and the [findings file](tools.md#the-findings-file)
+- **Turn off:** `sterling { spotbugs { enabled = false } }`
+
 `stlSec` analyses the main classes, not tests, and writes HTML, XML and SARIF
 reports under `build/reports/spotbugs`.
 

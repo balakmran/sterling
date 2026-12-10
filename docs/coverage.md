@@ -1,5 +1,18 @@
 # Coverage
 
+- **Task:** `stlCov`, which runs the tests and fails if coverage is below the
+  thresholds
+- **Version:** JaCoCo 0.8.16, [or another you
+  choose](tools.md#using-a-different-tool-version)
+- **Profiles:** off in `LENIENT`. `STANDARD` needs 80% instruction and 70%
+  branch coverage, and `STRICT` 95% and 85%
+- **Fixes:** none automatic: add tests, or hold only [new
+  code](#new-code-coverage) to the thresholds
+- **Report:** `build/reports/jacoco/test/html/index.html` and
+  `jacocoTestReport.xml`, and the [findings file](tools.md#the-findings-file)
+- **Turn off:** `sterling { coverage { enabled = false } }`, though `stlCheck`
+  still runs the tests
+
 Coverage is measured on every `Test` task in the project: `test`, and any
 JVM test suite such as `integrationTest`. `stlCov` runs them all, combines
 their execution data in `jacocoTestReport`, and fails if coverage is below the
