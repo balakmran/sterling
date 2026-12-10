@@ -230,6 +230,53 @@ class DocsTest {
   }
 
   @Test
+  void tourStlInfoSamplesMatchWhatStlInfoPrints() throws IOException {
+    String tour = guide("tour.md");
+    int toolsOff = tour.indexOf("### Turning tools off");
+    int strictness = tour.indexOf("### One setting for strictness");
+    assertThat(toolsOff).describedAs("tour's tools-off section").isLessThan(strictness);
+    // A sample ends at the end of its block or, before another command, at a blank line.
+    Matcher sample =
+        Pattern.compile("(?s)```console\\n\\$ ./gradlew -q stlInfo([^\\n]*)\\n(.*?)\\n(?:\\n|```)")
+            .matcher(tour);
+    int checked = 0;
+    while (sample.find()) {
+      String arguments = sample.group(1).strip();
+      // The tour's billing service: a Java 25 toolchain, 1 of its 2 packages @NullMarked, and
+      // coverage measured by the test suite.
+      Project project =
+          ProjectBuilder.builder()
+              .withName("billing")
+              .withProjectDir(Files.createDirectories(dir.resolve("tour" + checked)).toFile())
+              .build();
+      project.getPluginManager().apply(SterlingPlugin.class);
+      SterlingExtension sterling = project.getExtensions().getByType(SterlingExtension.class);
+      Matcher profile = Pattern.compile("-Psterling\\.profile=(\\w+)").matcher(arguments);
+      if (profile.find()) {
+        sterling.getProfile().set(Profile.parse(profile.group(1)));
+      }
+      if (sample.start() > toolsOff && sample.start() < strictness) {
+        sterling.getFormat().getEnabled().set(false);
+        sterling.getErrorProne().getEnabled().set(false);
+        sterling.getNullAway().getEnabled().set(false);
+        sterling.getSpotbugs().getEnabled().set(false);
+        sterling.getCoverage().getEnabled().set(false);
+      }
+      SterlingInfoTask task =
+          sampleTask(project, dir.resolve("tour" + checked + "/src/main/java"), 2, 1);
+      task.getCoverageTestTasks().set(List.of("test"));
+
+      // Sterling's own release version is set by hand after each release, as in tasks.md.
+      assertThat(task.render("25").lines().skip(1).toList())
+          .describedAs("stlInfo %s in tour.md", arguments)
+          .containsAll(
+              sample.group(2).lines().filter(line -> !line.startsWith("Sterling ")).toList());
+      checked++;
+    }
+    assertThat(checked).describedAs("stlInfo samples in tour.md").isEqualTo(3);
+  }
+
+  @Test
   void jsonSampleMatchesWhatStlInfoJsonPrints() throws IOException {
     Project project = ProjectBuilder.builder().build();
     project.getPluginManager().apply("java");
@@ -278,11 +325,17 @@ class DocsTest {
 
   // stlInfo for the samples' project: a Java 25 toolchain, and 3 of 7 main packages @NullMarked.
   private SterlingInfoTask sampleTask(Project project) throws IOException {
-    Path source = dir.resolve("src/main/java");
-    for (int i = 1; i <= 7; i++) {
+    return sampleTask(project, dir.resolve("src/main/java"), 7, 3);
+  }
+
+  // A stlInfo task on a Java 25 toolchain whose main sources have the given packages, the first
+  // `marked` of them @NullMarked.
+  private static SterlingInfoTask sampleTask(Project project, Path source, int packages, int marked)
+      throws IOException {
+    for (int i = 1; i <= packages; i++) {
       Path pkg = Files.createDirectories(source.resolve("app/p" + i));
       Files.writeString(pkg.resolve("A.java"), "package app.p" + i + ";\nclass A {}\n");
-      if (i <= 3) {
+      if (i <= marked) {
         Files.writeString(
             pkg.resolve("package-info.java"),
             "@org.jspecify.annotations.NullMarked\npackage app.p" + i + ";\n");
