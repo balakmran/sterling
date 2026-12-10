@@ -72,6 +72,15 @@
   --md-accent-bg-color--light: #0e1513b3;
 }
 
+/* A wider page for console output and tables; prose keeps a readable line length. */
+.md-grid {
+  max-width: 76rem;
+}
+
+.md-typeset > :is(p, ul, ol, dl, blockquote, .admonition) {
+  max-width: 43em;
+}
+
 /* Header, breadcrumbs, and active navigation link. */
 .md-header {
   border-bottom: 1px solid var(--md-default-fg-color--lightest);
