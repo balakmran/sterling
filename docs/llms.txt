@@ -2,7 +2,7 @@
 
 > One code-quality gate for Java 21+ Gradle builds: google-java-format, Error Prone, NullAway with JSpecify, SpotBugs and JaCoCo, at versions tested together, run by stlCheck and tuned by one profile.
 
-- [Home](https://balakmran.github.io/sterling/): A code-quality gate for Java 21+ Gradle builds: formatting, compile-time bug and null checks, SpotBugs and test coverage, from one plugin.
+- [Home](https://balakmran.github.io/sterling/): One code-quality gate for Java 21+ Gradle builds: formatting, compile-time bug and null checks, SpotBugs and test coverage.
 
 ## Getting started
 
