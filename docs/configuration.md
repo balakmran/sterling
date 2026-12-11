@@ -49,6 +49,35 @@ own in the `sterling { }` block.
   `@Bean` method declared `throws Exception` because Spring's API requires it.
   `STRICT` analyses at maximum effort.
 
+## What fails the build
+
+What each kind of finding does on each profile, with no setting changed:
+
+| Finding | `LENIENT` | `STANDARD` (default) | `STRICT` |
+|---|---|---|---|
+| An Error Prone check at error level | Warns | Fails | Fails |
+| An Error Prone check at warning level | Warns | Warns | Fails |
+| A NullAway finding in `@NullMarked` code | Warns | Fails | Fails |
+| A NullAway finding in generics, arrays or varargs (JSpecify mode) | Not checked | Not checked | Fails |
+| A javac warning, such as `[removal]` | Warns | Warns | Fails |
+| A file google-java-format would change | `stlCheck` fails; `build` passes | Fails | Fails |
+| A SpotBugs finding at medium or high confidence | Not checked | Fails | Fails |
+| Coverage below the instruction / branch thresholds | Not checked | Fails below 80% / 70% | Fails below 95% / 85% |
+| A failing test | Fails | Fails | Fails |
+
+- **Fails:** both `./gradlew build` and `./gradlew stlCheck` fail.
+- **Warns:** both pass. The warning is printed and kept in the
+  [findings file](tools.md#the-findings-file).
+- **Not checked:** the tool, or that part of it, is off on that profile.
+
+`LENIENT` doesn't run the gate from `check` (`attachToCheck` is false), so
+`build` only compiles and runs the tests; run `stlCheck` for the rest.
+A setting changed on its own changes its rows: `errorsAsWarnings` turns
+**Fails** into **Warns** for Error Prone and NullAway, `warningsAsErrors`
+turns **Warns** into **Fails**, and the two can't both be on while Error
+Prone is. A severity set on `options.errorprone` doesn't follow
+`errorsAsWarnings` (see [Where a value comes from](#where-a-value-comes-from)).
+
 ## Choosing the profile without editing the build script
 
 Set the `sterling.profile` Gradle property, in any case. A project keeps its

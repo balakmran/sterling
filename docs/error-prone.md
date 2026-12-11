@@ -42,7 +42,8 @@ sterling {
 
 An `error` check is a warning while `errorsAsWarnings` is on, as in `LENIENT`, and a
 `warn` check fails compilation only with `warningsAsErrors`, as in `STRICT`. On
-`STANDARD`, only `error` enforces a rule.
+`STANDARD`, only `error` enforces a rule. [What fails the build](configuration.md#what-fails-the-build)
+shows every kind of finding on each profile.
 
 The last setting for a check wins, so a module can enforce a check its convention
 plugin turned off. A severity set on `options.errorprone` in your own `JavaCompile`
