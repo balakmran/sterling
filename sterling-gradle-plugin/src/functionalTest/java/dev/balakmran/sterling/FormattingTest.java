@@ -1,11 +1,13 @@
 package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.Fixture.outcome;
+import static java.nio.charset.StandardCharsets.ISO_8859_1;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -249,6 +251,69 @@ class FormattingTest {
 
   private static final String AOSP =
       "sterling { format { style = dev.balakmran.sterling.FormatSettings.Style.AOSP } }\n";
+
+  // App.java with a comment only ISO-8859-1 can decode, as its bytes.
+  private static byte[] latin1(String source) {
+    return ("// Gr\u00fc\u00dfe\n" + source).getBytes(ISO_8859_1);
+  }
+
+  @Test
+  void sourcesAreFormattedInTheEncodingTheCompileReadsThemIn() throws IOException {
+    Fixture fixture =
+        fixture("tasks.withType<JavaCompile>().configureEach { options.encoding = \"ISO-8859-1\" }")
+            .file("src/main/java/App.java", "");
+    Path app = dir.resolve("src/main/java/App.java");
+    Files.write(app, latin1("public class App {   void f( ) { } }\n"));
+
+    BuildResult check = fixture.buildAndFail("stlFmtCheck");
+    assertThat(check.getOutput())
+        .contains(" stlFmt' to fix all violations.")
+        .doesNotContain("Encoding error");
+
+    fixture.build("stlFmt");
+    assertThat(Files.readAllBytes(app)).isEqualTo(latin1(FORMATTED));
+    fixture.build("stlFmtCheck");
+  }
+
+  @Test
+  void spotlesssOwnEncodingWinsOverTheCompiles() throws IOException {
+    assertFormattedAsLatin1("spotless { encoding(\"ISO-8859-1\") }\n");
+  }
+
+  @Test
+  void theJavaFormatsOwnEncodingWinsOverTheCompiles() throws IOException {
+    assertFormattedAsLatin1("spotless { java { setEncoding(\"ISO-8859-1\") } }\n");
+  }
+
+  // Spotless rejects the file in the compile's encoding here, so passing means its own was used.
+  private void assertFormattedAsLatin1(String ownEncoding) throws IOException {
+    Fixture fixture =
+        fixture(
+                "tasks.withType<JavaCompile>().configureEach { options.encoding = \"US-ASCII\" }\n"
+                    + ownEncoding)
+            .file("src/main/java/App.java", "");
+    Files.write(dir.resolve("src/main/java/App.java"), latin1(FORMATTED));
+
+    BuildResult result = fixture.build("stlFmtCheck");
+
+    assertThat(outcome(result, ":spotlessJavaCheck")).isEqualTo(TaskOutcome.SUCCESS);
+  }
+
+  @Test
+  void anEncodingJavaDoesntKnowIsLeftForJavacToReport() {
+    for (String unknown : List.of("no-such-charset", "not a charset name")) {
+      Fixture fixture =
+          fixture(
+                  "tasks.withType<JavaCompile>().configureEach { options.encoding = \""
+                      + unknown
+                      + "\" }\n")
+              .file("src/main/java/App.java", FORMATTED);
+
+      assertThat(outcome(fixture.build("stlFmtCheck"), ":stlFmtCheck"))
+          .as(unknown)
+          .isIn(TaskOutcome.SUCCESS, TaskOutcome.UP_TO_DATE);
+    }
+  }
 
   @Test
   void aospStyleAcceptsFourSpaceSources() {

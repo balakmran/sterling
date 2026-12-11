@@ -2,16 +2,22 @@ package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.Flags.whenOn;
 
+import com.diffplug.gradle.spotless.FormatExtension;
 import com.diffplug.gradle.spotless.SpotlessCheck;
 import com.diffplug.gradle.spotless.SpotlessExtension;
 import com.diffplug.spotless.LineEnding;
 import dev.balakmran.sterling.internal.Troubleshooting;
+import java.nio.charset.Charset;
+import java.nio.charset.IllegalCharsetNameException;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.Callable;
 import org.gradle.api.GradleException;
 import org.gradle.api.Project;
+import org.gradle.api.plugins.JavaPlugin;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.SourceSetContainer;
+import org.gradle.api.tasks.compile.JavaCompile;
 
 /**
  * Configures Spotless with google-java-format for {@code stlFmt} and {@code stlFmtCheck}.
@@ -76,6 +82,7 @@ final class Formatting {
         }
         throw e;
       }
+      useCompileEncoding(project, java);
       // Plain directories: Spotless's default target runs every generator that writes a source set.
       var sourceSets = project.getExtensions().getByType(SourceSetContainer.class);
       var plugins = project.getPluginManager();
@@ -119,6 +126,40 @@ final class Formatting {
             task.dependsOn(
                 whenOn(
                     project.getProviders(), enabled, project.getTasks().named("spotlessCheck"))));
+  }
+
+  /**
+   * Has Spotless read and write Java sources in {@code compileJava}'s encoding, when the project
+   * sets one, instead of Spotless's UTF-8.
+   *
+   * <p>An encoding the project gave Spotless wins: one other than UTF-8 is left alone here, and a
+   * {@code spotless { java { } }} block after Sterling's runs later.
+   *
+   * @param project a project with the {@code java} plugin applied
+   * @param java Spotless's Java format
+   */
+  private static void useCompileEncoding(Project project, FormatExtension java) {
+    String encoding =
+        project
+            .getTasks()
+            .named(JavaPlugin.COMPILE_JAVA_TASK_NAME, JavaCompile.class)
+            .get()
+            .getOptions()
+            .getEncoding();
+    // javac reports an encoding it doesn't know; formatting needn't fail the configuration first.
+    if (encoding != null
+        && StandardCharsets.UTF_8.equals(java.getEncoding())
+        && isCharset(encoding)) {
+      java.setEncoding(encoding);
+    }
+  }
+
+  private static boolean isCharset(String name) {
+    try {
+      return Charset.isSupported(name);
+    } catch (IllegalCharsetNameException e) {
+      return false;
+    }
   }
 
   /**

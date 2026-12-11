@@ -84,5 +84,9 @@ sterling {
   `spotless { java { } }` still wins, since Spotless runs those actions in order
   and Sterling's comes first; one set before Sterling is applied, as in a
   convention plugin, is replaced.
+- **Encoding:** Java sources are read and written in `compileJava`'s
+  `options.encoding`, or UTF-8 when the build sets none. An encoding set in
+  your `spotless { java { } }` wins, and so does one other than UTF-8 in
+  `spotless { }`.
 - **Line endings:** each file keeps the line endings it has; enforce them with
   `.gitattributes` or Spotless's own `lineEndings` setting.
