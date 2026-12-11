@@ -404,6 +404,37 @@ class ErrorProneTest {
   }
 
   @Test
+  void aWerrorFromAnArgumentProviderFailsAfterErrorProneReportedEverything() {
+    Fixture fixture =
+        fixture(
+                """
+                tasks.compileJava {
+                    options.compilerArgumentProviders.add(CommandLineArgumentProvider {
+                        listOf("-Werror")
+                    })
+                }
+                """)
+            .file("src/main/java/app/Old.java", OLD)
+            .file("src/main/java/app/App.java", CALLS_OLD)
+            .file("src/main/java/app/Named.java", MISSING_OVERRIDE.replace("App", "Named"));
+
+    BuildResult result = fixture.buildAndFail("compileJava");
+
+    assertThat(outcome(result, COMPILE)).isEqualTo(TaskOutcome.FAILED);
+    assertThat(result.getOutput())
+        .contains("[MissingOverride]")
+        .contains("Compilation reported 2 warnings, and its compiler arguments have -Werror.")
+        .doesNotContain("warnings found and -Werror specified");
+    assertThat(FindingsTest.findings(fixture.read("build/sterling/findings.json")))
+        .containsExactly(
+            "javac removal error src/main/java/app/App.java:5 :compileJava",
+            "ErrorProne MissingOverride error src/main/java/app/Named.java:4 :compileJava");
+    assertThat(outcome(fixture.buildAndFail("compileJava"), COMPILE)).isEqualTo(TaskOutcome.FAILED);
+    assertThat(fixture.build("stlInfo").getOutput())
+        .contains("warnings are errors in compileJava, whose own arguments have -Werror");
+  }
+
+  @Test
   void compilerArgumentsGivenAsAnImmutableListAreLeftAlone() {
     BuildResult result =
         fixture("tasks.compileJava { options.compilerArgs = listOf(\"-parameters\") }\n")

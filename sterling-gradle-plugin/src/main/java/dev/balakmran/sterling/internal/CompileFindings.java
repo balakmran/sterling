@@ -74,7 +74,7 @@ public final class CompileFindings {
   static final String SETTINGS = "settings.txt";
 
   /** In {@code run/}, marks a compile that ran without the {@code -Werror} its project gave it. */
-  public static final String OWN_WERROR = "own-werror";
+  static final String OWN_WERROR = "own-werror";
 
   // Sources under build/generate*, which Error Prone skips too; either separator.
   private static final String GENERATED = ".*[/\\\\]build[/\\\\]generate[^/\\\\]*[/\\\\].*";
@@ -385,6 +385,20 @@ public final class CompileFindings {
     return Files.isRegularFile(run.resolve(DIAGNOSTICS))
         ? readString(run.resolve(SETTINGS))
         : readString(state.resolve(SETTINGS));
+  }
+
+  /**
+   * Whether a compilation's own arguments have {@code -Werror}, in {@code compilerArgs} or from an
+   * argument provider, also after a compile in this build failed while it had taken it out for its
+   * run ({@link OwnWerror#given}).
+   *
+   * @param compile the compilation
+   * @param state its directory under {@code build/sterling/compile/}
+   * @return true when the project passes {@code -Werror} to it
+   */
+  public static boolean passesWerror(JavaCompile compile, File state) {
+    return OwnWerror.given(compile.getOptions())
+        || new File(new File(state, RUN), OWN_WERROR).isFile();
   }
 
   /**
