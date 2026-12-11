@@ -106,7 +106,6 @@ features = [
   "content.code.select",
   "content.footnote.tooltips",
   "content.tooltips",
-  "header.autohide",
   "navigation.footer",
   "navigation.instant",
   "navigation.instant.prefetch",
