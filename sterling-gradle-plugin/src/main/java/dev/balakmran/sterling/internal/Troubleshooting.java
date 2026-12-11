@@ -1,7 +1,7 @@
 package dev.balakmran.sterling.internal;
 
 /**
- * The entries of the guide's Troubleshooting page that Sterling's own error messages link to.
+ * The entries of the guide's Troubleshooting page that Sterling's own messages link to.
  *
  * <p>Each message ends with its entry's link, on the same line so a message stays one line in the
  * console and in the findings file. The page follows the latest release, and each constant holds
@@ -20,6 +20,8 @@ public enum Troubleshooting {
   FULL_SPOTBUGS_PLUGIN("the-full-spotbugs-plugin-is-applied"),
   /** The project's Spotless block adds google-java-format, as Sterling does. */
   SPOTLESS_STEP("spotless-already-runs-google-java-format"),
+  /** The project's Spotless block adds another Java formatter beside google-java-format. */
+  SECOND_FORMATTER("two-java-formatters-in-spotless"),
   /** The {@code sterling.profile} property names no profile. */
   UNKNOWN_PROFILE("an-unknown-profile"),
   /** A coverage percentage is outside 0 to 100. */

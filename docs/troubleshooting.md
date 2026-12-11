@@ -68,10 +68,28 @@ project's own `spotless { java { } }`, often from a convention plugin, is a
 duplicate. With `format.formatAnnotations = true` the message names
 `formatAnnotations()` too.
 
-A different Java formatter in the same block, such as `palantirJavaFormat()` or
-`eclipse()`, fails nothing: both run, and google-java-format's output is kept.
-`spotlessApply` then writes code that `stlFmtCheck` rejects. Remove the other
-formatter.
+### Two Java formatters in Spotless
+
+```text
+Spotless runs palantirJavaFormat() after Sterling's google-java-format in project ':api', so stlFmt and stlFmtCheck follow palantirJavaFormat(). Remove palantirJavaFormat() from the project's spotless { java { } } block.
+```
+
+A warning: the build goes on, but not in the layout you may expect. Spotless runs
+every formatter in the project's `spotless { java { } }` in the order they were
+added, and the last one decides. A `palantirJavaFormat()`, `eclipse()` or
+`princeOfSpace()` in the build script comes after Sterling's, so the code isn't
+in google-java-format's layout, though `stlFmtCheck` passes.
+
+In a convention plugin applied before Sterling, the other formatter runs first and
+does nothing that lasts:
+
+```text
+Spotless runs palantirJavaFormat() before Sterling's google-java-format in project ':api', which overwrites it. Remove palantirJavaFormat() from the project's spotless { java { } } block.
+```
+
+Either way, remove the other formatter. After removing one that ran last, run
+`stlFmt` once. The warning appears when Gradle configures the build, so a reused
+configuration cache doesn't repeat it.
 
 ### Dependency verification fails
 
