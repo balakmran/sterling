@@ -251,15 +251,10 @@ public final class CompileFindings {
       long warnings = findings.stream().distinct().count();
       if (warnings > 0 && errors) {
         throw new GradleException(
-            "Compilation reported "
-                + warnings
-                + (warnings == 1 ? " warning" : " warnings")
-                + (warningsAsErrors.get()
-                    ? ", and sterling.errorProne.warningsAsErrors is on."
-                    : ", and its compiler arguments have -Werror.")
-                + " They are listed above and in "
-                + SourcePaths.relative(rootDir.toPath(), findingsFile.get().getAsFile())
-                + ".");
+            warningsFailMessage(
+                warnings,
+                warningsAsErrors.get(),
+                SourcePaths.relative(rootDir.toPath(), findingsFile.get().getAsFile())));
       }
     }
   }
@@ -602,5 +597,28 @@ public final class CompileFindings {
         return null;
       }
     }
+  }
+
+  /**
+   * Why a compile that only warned failed, and where the warnings are.
+   *
+   * @param warnings how many warnings the compile reported
+   * @param warningsAsErrors whether {@code errorProne.warningsAsErrors} failed it, rather than
+   *     {@code -Werror} in the compile's own arguments
+   * @param findingsFile the findings file, relative to the root project
+   * @return the message, ending with its troubleshooting link
+   */
+  public static String warningsFailMessage(
+      long warnings, boolean warningsAsErrors, String findingsFile) {
+    return Troubleshooting.WARNINGS_FAIL.after(
+        "Compilation reported "
+            + warnings
+            + (warnings == 1 ? " warning" : " warnings")
+            + (warningsAsErrors
+                ? ", and sterling.errorProne.warningsAsErrors is on."
+                : ", and its compiler arguments have -Werror.")
+            + " They are listed above and in "
+            + findingsFile
+            + ".");
   }
 }

@@ -50,10 +50,11 @@ public abstract class SpotbugsBaselineTask extends DefaultTask {
 
   /** Why the task fails without a baseline, and what to set. */
   public static final String NO_BASELINE =
-      "stlSecBaseline writes the baseline spotbugsMain reads, and none is set. Set"
-          + " sterling { spotbugs { baselineFile = file(\""
-          + SUGGESTED
-          + "\") } }, then run it again.";
+      Troubleshooting.NO_BASELINE.after(
+          "stlSecBaseline writes the baseline spotbugsMain reads, and none is set. Set"
+              + " sterling { spotbugs { baselineFile = file(\""
+              + SUGGESTED
+              + "\") } }, then run it again.");
 
   /** Creates the task. Sterling registers it as {@code stlSecBaseline}; Gradle instantiates it. */
   public SpotbugsBaselineTask() {}

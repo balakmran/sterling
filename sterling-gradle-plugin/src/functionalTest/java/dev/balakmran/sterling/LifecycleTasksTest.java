@@ -89,7 +89,9 @@ class LifecycleTasksTest {
 
     BuildResult bogus = fixture.buildAndFail("stlInfo", "-Psterling.profile=bogus");
     assertThat(bogus.getOutput())
-        .contains("Unknown sterling.profile 'bogus'. Allowed values: lenient, standard, strict.");
+        .contains(
+            "Unknown sterling.profile 'bogus'. Allowed values: lenient, standard, strict. See"
+                + " https://balakmran.github.io/sterling/troubleshooting/#an-unknown-profile");
   }
 
   @Test

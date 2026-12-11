@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.SortedSet;
 import java.util.TreeSet;
@@ -312,7 +313,9 @@ class ChangedLinesTest {
         .isInstanceOf(GradleException.class)
         .hasMessageContaining("sterling.coverage.newCodeFrom is origin/mian, which git can't find")
         .satisfies(e ->
-            assertQuoted(String.valueOf(e.getMessage()).replace("origin/mian", "origin/main")));
+            assertQuoted(
+                Troubleshooting.UNKNOWN_REFERENCE,
+                String.valueOf(e.getMessage()).replace("origin/mian", "origin/main")));
   }
 
   @Test
@@ -331,6 +334,7 @@ class ChangedLinesTest {
         .hasMessageContaining("needs a git work tree")
         .satisfies(e ->
             assertQuoted(
+                Troubleshooting.NO_WORK_TREE,
                 String.valueOf(e.getMessage()).replace(elsewhere.toString(), "/work/build-dir")));
   }
 
@@ -359,15 +363,25 @@ class ChangedLinesTest {
         .isInstanceOf(GradleException.class)
         .hasMessageContaining("shallow clone")
         .hasMessageContaining("fetch-depth: 0")
-        .satisfies(e -> assertQuoted(String.valueOf(e.getMessage())));
+        .satisfies(
+            e -> assertQuoted(Troubleshooting.SHALLOW_CLONE, String.valueOf(e.getMessage())));
   }
 
-  // The troubleshooting page quotes the message whole, so a search for it finds the fix.
-  private static void assertQuoted(String message) throws IOException {
-    assertThat(
-            Files.readString(
-                Path.of(System.getProperty("sterling.guide"), "troubleshooting.md"),
-                StandardCharsets.UTF_8))
-        .contains("```text\n" + message + "\n```");
+  // The message links to its entry, and the page quotes the rest whole, so a search finds it.
+  private static void assertQuoted(Troubleshooting entry, String message) throws IOException {
+    String link = " See " + Troubleshooting.PAGE + "#" + entry.anchor();
+    assertThat(message).endsWith(link);
+    String quote = "```text\n" + message.substring(0, message.length() - link.length()) + "\n```";
+    String page =
+        Files.readString(
+            Path.of(System.getProperty("sterling.guide"), "troubleshooting.md"),
+            StandardCharsets.UTF_8);
+    assertThat(page).contains(quote);
+    // Under the linked heading, the last before the quote, slugged as DocsTest does.
+    String before = page.substring(0, page.indexOf(quote));
+    int start = before.lastIndexOf("\n### ") + 5;
+    String heading = before.substring(start, before.indexOf('\n', start));
+    assertThat(heading.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9 _-]", "").replace(' ', '-'))
+        .isEqualTo(entry.anchor());
   }
 }

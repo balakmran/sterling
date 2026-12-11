@@ -11,6 +11,7 @@ import dev.balakmran.sterling.internal.SpotbugsBaselineTask;
 import dev.balakmran.sterling.internal.SpotbugsFilterTask;
 import dev.balakmran.sterling.internal.SpotbugsSummaryTask;
 import dev.balakmran.sterling.internal.SterlingInfoTask;
+import dev.balakmran.sterling.internal.Troubleshooting;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -55,8 +56,9 @@ final class Spotbugs {
 
   /** Why a project can't apply {@link #FULL_PLUGIN} as well as Sterling, and what to do. */
   static final String FULL_PLUGIN_MESSAGE =
-      "Sterling applies SpotBugs itself, with com.github.spotbugs-base, and registers spotbugsMain."
-          + " Remove the com.github.spotbugs plugin; spotbugs { } settings keep working.";
+      Troubleshooting.FULL_SPOTBUGS_PLUGIN.after(
+          "Sterling applies SpotBugs itself, with com.github.spotbugs-base, and registers spotbugsMain."
+              + " Remove the com.github.spotbugs plugin; spotbugs { } settings keep working.");
 
   private Spotbugs() {}
 

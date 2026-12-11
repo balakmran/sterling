@@ -5,6 +5,7 @@ import static dev.balakmran.sterling.Flags.whenOn;
 import com.diffplug.gradle.spotless.SpotlessCheck;
 import com.diffplug.gradle.spotless.SpotlessExtension;
 import com.diffplug.spotless.LineEnding;
+import dev.balakmran.sterling.internal.Troubleshooting;
 import java.util.concurrent.Callable;
 import org.gradle.api.GradleException;
 import org.gradle.api.Project;
@@ -128,14 +129,15 @@ final class Formatting {
    */
   static String duplicateStepMessage(boolean formatAnnotations) {
     String steps = "google-java-format " + ToolVersions.get("google-java-format");
-    return formatAnnotations
-        ? "Sterling adds "
-            + steps
-            + " and formatAnnotations() to Spotless itself. Remove both from the project's"
-            + " spotless { java { } } block; its other steps keep working."
-        : "Sterling adds "
-            + steps
-            + " to Spotless itself. Remove googleJavaFormat() from the project's"
-            + " spotless { java { } } block; its other steps keep working.";
+    return Troubleshooting.SPOTLESS_STEP.after(
+        formatAnnotations
+            ? "Sterling adds "
+                + steps
+                + " and formatAnnotations() to Spotless itself. Remove both from the project's"
+                + " spotless { java { } } block; its other steps keep working."
+            : "Sterling adds "
+                + steps
+                + " to Spotless itself. Remove googleJavaFormat() from the project's"
+                + " spotless { java { } } block; its other steps keep working.");
   }
 }

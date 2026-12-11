@@ -3,6 +3,7 @@ package dev.balakmran.sterling;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.balakmran.sterling.internal.Troubleshooting;
 import org.gradle.api.InvalidUserDataException;
 import org.junit.jupiter.api.Test;
 
@@ -18,6 +19,8 @@ class ProfileTest {
   void rejectsUnknownNamesListingTheAllowedValues() {
     assertThatThrownBy(() -> Profile.parse("bogus"))
         .isInstanceOf(InvalidUserDataException.class)
-        .hasMessage("Unknown sterling.profile 'bogus'. Allowed values: lenient, standard, strict.");
+        .hasMessage(
+            Troubleshooting.UNKNOWN_PROFILE.after(
+                "Unknown sterling.profile 'bogus'. Allowed values: lenient, standard, strict."));
   }
 }

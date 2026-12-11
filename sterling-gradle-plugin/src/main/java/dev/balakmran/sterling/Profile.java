@@ -2,6 +2,7 @@ package dev.balakmran.sterling;
 
 import dev.balakmran.sterling.SpotbugsSettings.Confidence;
 import dev.balakmran.sterling.SpotbugsSettings.Effort;
+import dev.balakmran.sterling.internal.Troubleshooting;
 import org.gradle.api.InvalidUserDataException;
 
 /**
@@ -111,6 +112,11 @@ public enum Profile {
       }
     }
     throw new InvalidUserDataException(
-        "Unknown " + PROPERTY + " '" + value + "'. Allowed values: lenient, standard, strict.");
+        Troubleshooting.UNKNOWN_PROFILE.after(
+            "Unknown "
+                + PROPERTY
+                + " '"
+                + value
+                + "'. Allowed values: lenient, standard, strict."));
   }
 }

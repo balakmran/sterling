@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.balakmran.sterling.SpotbugsSettings.Confidence;
 import dev.balakmran.sterling.SpotbugsSettings.Effort;
+import dev.balakmran.sterling.internal.Troubleshooting;
 import java.util.List;
 import java.util.Map;
 import org.gradle.api.InvalidUserDataException;
@@ -107,6 +108,8 @@ class SterlingExtensionTest {
     instruction.set(-1);
     assertThatThrownBy(() -> Validation.percent(instruction, "coverage.instruction").get())
         .isInstanceOf(InvalidUserDataException.class)
-        .hasMessage("sterling.coverage.instruction must be between 0 and 100 (was -1).");
+        .hasMessage(
+            Troubleshooting.PERCENT.after(
+                "sterling.coverage.instruction must be between 0 and 100 (was -1)."));
   }
 }

@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.github.spotbugs.snom.SpotBugsExtension;
 import com.github.spotbugs.snom.SpotBugsTask;
 import dev.balakmran.sterling.internal.SterlingInfoTask;
+import dev.balakmran.sterling.internal.Troubleshooting;
 import java.io.File;
 import java.util.List;
 import org.gradle.api.GradleException;
@@ -30,8 +31,9 @@ class SterlingPluginTest {
     assertThatThrownBy(() -> SterlingPlugin.checkDaemonJvm(JavaVersion.VERSION_17))
         .isInstanceOf(GradleException.class)
         .hasMessage(
-            "Sterling requires Gradle to run on JDK 21+ (found 17). "
-                + "Run ./gradlew updateDaemonJvm --jvm-version=21, or point JAVA_HOME at JDK 21+.");
+            Troubleshooting.DAEMON_JVM.after(
+                "Sterling requires Gradle to run on JDK 21+ (found 17). "
+                    + "Run ./gradlew updateDaemonJvm --jvm-version=21, or point JAVA_HOME at JDK 21+."));
   }
 
   @Test

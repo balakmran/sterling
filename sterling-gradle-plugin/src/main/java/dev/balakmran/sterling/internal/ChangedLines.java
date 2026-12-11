@@ -74,11 +74,12 @@ final class ChangedLines {
       ObjectId reference = resolve(repository, ref);
       if (reference == null) {
         throw new GradleException(
-            "sterling.coverage.newCodeFrom is "
-                + ref
-                + ", which git can't find. Fetch it, or set the setting to a reference that"
-                + " exists."
-                + WHOLE_PROJECT);
+            Troubleshooting.UNKNOWN_REFERENCE.after(
+                "sterling.coverage.newCodeFrom is "
+                    + ref
+                    + ", which git can't find. Fetch it, or set the setting to a reference that"
+                    + " exists."
+                    + WHOLE_PROJECT));
       }
       ObjectId head = repository.resolve("HEAD");
       if (head == null) {
@@ -118,10 +119,11 @@ final class ChangedLines {
 
   private static GradleException notInRepository(File projectDir) {
     return new GradleException(
-        "sterling.coverage.newCodeFrom needs a git work tree, and "
-            + projectDir
-            + " isn't in one."
-            + WHOLE_PROJECT);
+        Troubleshooting.NO_WORK_TREE.after(
+            "sterling.coverage.newCodeFrom needs a git work tree, and "
+                + projectDir
+                + " isn't in one."
+                + WHOLE_PROJECT));
   }
 
   private static RevCommit mergeBase(
@@ -141,7 +143,8 @@ final class ChangedLines {
                 + ref
                 + ". Fetch the full history (in GitHub Actions, `fetch-depth: 0` on checkout).";
     throw new GradleException(
-        "sterling.coverage.newCodeFrom is " + ref + ". " + shallow + WHOLE_PROJECT);
+        Troubleshooting.SHALLOW_CLONE.after(
+            "sterling.coverage.newCodeFrom is " + ref + ". " + shallow + WHOLE_PROJECT));
   }
 
   private static Map<String, SortedSet<Integer>> diff(Repository repository, RevCommit base)

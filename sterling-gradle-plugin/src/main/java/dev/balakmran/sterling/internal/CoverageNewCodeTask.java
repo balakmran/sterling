@@ -177,11 +177,7 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
         return;
       }
       if (changesSources(changed)) {
-        throw new GradleException(
-            "There is no coverage report, so the lines changed since "
-                + ref
-                + " can't be measured: no test ran with coverage. Run the tests, or check that"
-                + " coverage.enabled and coverage.testTasks match the tests that run.");
+        throw new GradleException(noReportMessage(ref));
       }
       getLogger().lifecycle(title + ": no changed lines with code");
       return;
@@ -651,5 +647,19 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
     } catch (IOException e) {
       return path.toAbsolutePath().normalize();
     }
+  }
+
+  /**
+   * Why changed lines can't be measured without a coverage report, and what to check.
+   *
+   * @param ref the {@code coverage.newCodeFrom} reference
+   * @return the message, ending with its troubleshooting link
+   */
+  public static String noReportMessage(String ref) {
+    return Troubleshooting.NO_TESTS.after(
+        "There is no coverage report, so the lines changed since "
+            + ref
+            + " can't be measured: no test ran with coverage. Run the tests, or check that"
+            + " coverage.enabled and coverage.testTasks match the tests that run.");
   }
 }
