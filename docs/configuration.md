@@ -1,6 +1,6 @@
 # Configuring Sterling
 
-Every setting defaults from the profile, and any of them can be set on its
+Most settings default from the profile, and any of them can be set on its
 own in the `sterling { }` block.
 
 ## Profile defaults
@@ -63,12 +63,50 @@ sterling.profile=standard
 ```
 
 A `profile = ...` in the build script wins over the property, so leave it out
-of the script if CI should choose.
+of the script if CI should choose (see
+[Where a value comes from](#where-a-value-comes-from)).
 
 Some convention plugins, such as GradleX's build parameters, fail the build on
 a `-P` name they don't declare, so `-Psterling.profile` stops at
 configuration. GradleX's doesn't check `gradle.properties`: keep the profile
 in the file, and have CI change that line before it builds.
+
+## Where a value comes from
+
+Each setting takes the first of these that sets it:
+
+| | Where | Example |
+|---|---|---|
+| 1 | `sterling { }` in the module's build script | `sterling { coverage { instruction = 60 } }` |
+| 2 | `sterling { }` in a convention plugin that applies Sterling, such as one in `build-logic` | The same block, in `java-conventions.gradle.kts` |
+| 3 | The profile's default (see [Profile defaults](#profile-defaults)) | `coverage.instruction` is 80 on `STANDARD` |
+
+The build script comes first because it runs after the plugins it applies. A
+setting not in the profile table has a fixed default instead, given in its
+entry under [Settings reference](#settings-reference).
+
+The profile is chosen the same way, with the `sterling.profile` Gradle
+property before the default:
+
+| | Where | Example |
+|---|---|---|
+| 1 | `profile` in the module's build script | `sterling { profile = Profile.LENIENT }` |
+| 2 | `profile` in a convention plugin | The same block, in `java-conventions.gradle.kts` |
+| 3 | `-Psterling.profile` on the command line | `./gradlew build -Psterling.profile=strict` |
+| 4 | `sterling.profile` in the Gradle user home's `gradle.properties` | `~/.gradle/gradle.properties` |
+| 5 | `sterling.profile` in the root project's `gradle.properties` | `sterling.profile=lenient` |
+| 6 | `STANDARD` | |
+
+So `-P` can't change a profile a script sets, and a module's own
+`gradle.properties` is never read: of the project files, Gradle reads only
+the root's. `coverage.newCodeFrom` works the same way, with the
+`sterling.coverage.newCodeFrom` property. No other setting has a property.
+
+A tool's own DSL is outside this order. A value you set there that Sterling
+also sets, such as `spotbugs { effort = ... }` or a check's severity on
+`options.errorprone`, wins over Sterling's, and Sterling's settings no longer
+reach it: a severity set on `options.errorprone` ignores `errorsAsWarnings`,
+for example. See [Configuring the tools directly](#configuring-the-tools-directly).
 
 ## Settings
 
