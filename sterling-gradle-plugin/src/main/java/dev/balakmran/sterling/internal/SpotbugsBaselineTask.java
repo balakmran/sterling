@@ -112,7 +112,9 @@ public abstract class SpotbugsBaselineTask extends DefaultTask {
                   + shown
                   + (baseline.isFile()
                       ? " was left as it is."
-                      : " wasn't written. Run stlSecBaseline here again once it has classes."));
+                      : " wasn't written. Run "
+                          + getPath()
+                          + " again once the project has classes."));
       return;
     }
     File raw = getRawReport().get().getAsFile();

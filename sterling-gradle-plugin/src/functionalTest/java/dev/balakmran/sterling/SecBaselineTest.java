@@ -206,7 +206,8 @@ class SecBaselineTest {
         .contains(
             "No classes for SpotBugs to analyse: empty/"
                 + BASELINE
-                + " wasn't written. Run stlSecBaseline here again once it has classes.");
+                + " wasn't written. Run :empty:stlSecBaseline again once the project has"
+                + " classes.");
     // Classes and no findings: spotbugsMain needs the file, so it's written empty.
     assertThat(outcome(result, ":clean" + SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
     assertThat(fixture.read("clean/" + BASELINE))
