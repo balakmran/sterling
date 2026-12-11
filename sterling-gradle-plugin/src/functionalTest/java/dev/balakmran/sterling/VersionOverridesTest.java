@@ -122,4 +122,27 @@ class VersionOverridesTest {
 
     assertThat(result.getOutput()).doesNotContain("project override");
   }
+
+  @Test
+  void stlInfoShowsNoOverrideWhenTheSameBuildResolvesSterlingsOwnVersions() {
+    BuildResult result =
+        new Fixture(dir)
+            .file(
+                "build.gradle.kts",
+                """
+                plugins {
+                    java
+                    id("dev.balakmran.sterling")
+                }
+
+                repositories { mavenCentral() }
+                """)
+            .file("src/main/java/demo/App.java", "package demo;\n\npublic class App {}\n")
+            .build("compileJava", "stlInfo");
+
+    assertThat(outcome(result, ":compileJava")).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(result.getOutput())
+        .contains("Error Prone:          on   (" + pinned("errorprone") + "; ")
+        .doesNotContain("project override");
+  }
 }

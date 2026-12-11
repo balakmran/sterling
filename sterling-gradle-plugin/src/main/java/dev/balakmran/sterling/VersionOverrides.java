@@ -19,7 +19,9 @@ import org.jspecify.annotations.Nullable;
  * <p>Error Prone and NullAway are overridden by declaring them in the {@code errorprone}
  * configuration, and JSpecify by declaring it in {@code compileOnly}: {@link ToolDependencies} then
  * leaves its own out. SpotBugs and JaCoCo are overridden through their extensions' {@code
- * toolVersion}. Only declared dependencies are read, so finding overrides resolves nothing.
+ * toolVersion}. Only declared dependencies are read, so finding overrides resolves nothing. Once a
+ * configuration has been resolved, Sterling's own dependency is among them too; its {@link
+ * ToolDependencies#REASON} tells it apart.
  */
 final class VersionOverrides {
   /** Shown for a dependency declared without a version, such as one a platform manages. */
@@ -84,12 +86,14 @@ final class VersionOverrides {
    * @param group the module's group
    * @param name the module's name
    * @return the declared version, {@link #MANAGED} when declared without one, or null when the
-   *     module isn't declared
+   *     module isn't declared, or only Sterling added it
    */
   static @Nullable String declaredVersion(
       Collection<Dependency> dependencies, String group, String name) {
     for (Dependency dependency : dependencies) {
-      if (group.equals(dependency.getGroup()) && name.equals(dependency.getName())) {
+      if (group.equals(dependency.getGroup())
+          && name.equals(dependency.getName())
+          && !ToolDependencies.REASON.equals(dependency.getReason())) {
         String version = dependency.getVersion();
         return version == null || version.isEmpty() ? MANAGED : version;
       }
