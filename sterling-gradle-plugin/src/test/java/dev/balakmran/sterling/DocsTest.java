@@ -666,7 +666,7 @@ class DocsTest {
     assertThat(guidePages())
         .isNotEmpty()
         .allSatisfy(page ->
-            assertThat(twoSpaceListBlocks(read(page)))
+            assertThat(shortIndentListBlocks(read(page)))
                 .describedAs(page.getFileName().toString())
                 .isEmpty());
   }
@@ -691,13 +691,14 @@ class DocsTest {
     }
   }
 
-  // Python-Markdown needs 4 spaces to keep blocks inside a list item; 2 splits the list.
-  private static List<String> twoSpaceListBlocks(String markdown) {
-    Pattern twoSpaceBlock = Pattern.compile("^ {2}(?:```|> \\[!).*");
+  // Python-Markdown needs 4 spaces to keep a block or nested list inside a list item; GitHub
+  // accepts fewer, but the site then splits the list or numbers the sub-items as steps.
+  private static List<String> shortIndentListBlocks(String markdown) {
+    Pattern shortIndentBlock = Pattern.compile("^ {1,3}(?:```|> \\[!|[-*+] |\\d+\\. ).*");
     List<String> matches = new ArrayList<>();
     boolean inCode = false;
     for (String line : markdown.lines().toList()) {
-      if (!inCode && twoSpaceBlock.matcher(line).matches()) {
+      if (!inCode && shortIndentBlock.matcher(line).matches()) {
         matches.add(line);
       }
       if (line.stripLeading().startsWith("```")) {
