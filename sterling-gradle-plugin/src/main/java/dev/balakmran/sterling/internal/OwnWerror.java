@@ -43,8 +43,11 @@ final class OwnWerror {
     }
     List<String> given = options.getCompilerArgs();
     if (given.contains(WERROR)) {
-      // A new list: the project's may be immutable.
-      options.setCompilerArgs(given.stream().filter(argument -> !WERROR.equals(argument)).toList());
+      // A new list, as the project's may be immutable; mutable, as an action that runs after
+      // this one may add to it.
+      List<String> without = new ArrayList<>(given);
+      without.removeIf(WERROR::equals);
+      options.setCompilerArgs(without);
       providers.add(new Removed());
       removed = true;
     }
