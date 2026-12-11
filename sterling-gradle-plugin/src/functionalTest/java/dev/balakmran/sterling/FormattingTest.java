@@ -316,6 +316,77 @@ class FormattingTest {
   }
 
   @Test
+  void aSecondJavaFormatterInTheBuildScriptIsWarnedAbout() {
+    Fixture fixture =
+        fixture("spotless { java { palantirJavaFormat() } }\n")
+            .file("settings.gradle.kts", "rootProject.name = \"demo\"\n")
+            .file("src/main/java/App.java", UNFORMATTED);
+
+    BuildResult result = fixture.build("stlFmt");
+
+    assertThat(result.getOutput())
+        .containsOnlyOnce(
+            "Warning: Spotless runs palantirJavaFormat() after Sterling's google-java-format in root"
+                + " project 'demo', so stlFmt and stlFmtCheck follow palantirJavaFormat().");
+    // As the warning says, the project's formatter, which indents by 4, decides.
+    assertThat(fixture.read("src/main/java/App.java")).contains("\n    void f() {}");
+    assertThat(fixture.build("help").getOutput()).doesNotContain("palantirJavaFormat()");
+  }
+
+  @Test
+  void aSecondJavaFormatterAddedBeforeSterlingIsWarnedAbout() {
+    Fixture fixture =
+        new Fixture(dir)
+            .file(
+                "build.gradle.kts",
+                """
+                plugins {
+                    java
+                    id("com.diffplug.spotless")
+                    id("dev.balakmran.sterling") apply false
+                }
+
+                repositories { mavenCentral() }
+                spotless { java { eclipse() } }
+                apply(plugin = "dev.balakmran.sterling")
+                """)
+            .file("settings.gradle.kts", "rootProject.name = \"demo\"\n")
+            .file("src/main/java/App.java", UNFORMATTED);
+
+    BuildResult result = fixture.build("stlFmt");
+
+    assertThat(result.getOutput())
+        .containsOnlyOnce(
+            "Warning: Spotless runs eclipse() before Sterling's google-java-format in root project"
+                + " 'demo', which overwrites it.");
+    assertThat(fixture.read("src/main/java/App.java")).isEqualTo(FORMATTED);
+  }
+
+  @Test
+  void aFormatterThatReplacesSterlingsIsNotWarnedAbout() {
+    BuildResult result =
+        fixture("spotless { java { clearSteps(); palantirJavaFormat() } }\n")
+            .file("src/main/java/App.java", UNFORMATTED)
+            .build("stlFmt");
+
+    assertThat(result.getOutput()).doesNotContain("Warning:");
+  }
+
+  @Test
+  void aSecondJavaFormatterIsNoConcernWithFormatOff() {
+    BuildResult result =
+        fixture(
+                """
+                spotless { java { palantirJavaFormat() } }
+                sterling { format { enabled = false } }
+                """)
+            .file("src/main/java/App.java", UNFORMATTED)
+            .build("spotlessApply");
+
+    assertThat(result.getOutput()).doesNotContain("Warning:");
+  }
+
+  @Test
   void aospStyleAcceptsFourSpaceSources() {
     BuildResult result =
         fixture(AOSP).file("src/main/java/App.java", FOUR_SPACE).build("stlFmtCheck");

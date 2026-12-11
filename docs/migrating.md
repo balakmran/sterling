@@ -14,6 +14,7 @@ and [a hand-written `build-logic`](#from-a-hand-written-build-logic).
 | `spotbugs { effort }` and `spotbugs { reportLevel }` | Win over Sterling's profile | `sterling { spotbugs { effort; reportLevel } }` |
 | `spotbugs { excludeFilter }` | Replaces Sterling's default filter | `sterling { spotbugs { excludeFilter } }`, which adds to it |
 | `googleJavaFormat()` in `spotless { java { } }` | Fails: "Multiple steps with name 'google-java-format'" | Remove it; Sterling adds it at its pinned version |
+| `palantirJavaFormat()`, `eclipse()` or `princeOfSpace()` in `spotless { java { } }` | Runs as well as google-java-format, and [the last one added decides the layout](troubleshooting.md#two-java-formatters-in-spotless), with a warning | Remove it, then run `stlFmt` |
 | `formatAnnotations()` in `spotless { java { } }` | Works alongside Sterling's, unless `format.formatAnnotations = true`, which fails the same way | Keep it, or remove it to get google-java-format's own layout |
 | `removeUnusedImports()`, `trimTrailingWhitespace()` and `endWithNewline()` on Java | Redundant: google-java-format does all three | Remove them |
 | Other Spotless steps, such as a license header | Work alongside Sterling's | Keep them |

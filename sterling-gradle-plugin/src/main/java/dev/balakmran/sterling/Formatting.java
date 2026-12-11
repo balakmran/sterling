@@ -5,14 +5,19 @@ import static dev.balakmran.sterling.Flags.whenOn;
 import com.diffplug.gradle.spotless.FormatExtension;
 import com.diffplug.gradle.spotless.SpotlessCheck;
 import com.diffplug.gradle.spotless.SpotlessExtension;
+import com.diffplug.gradle.spotless.SpotlessTask;
+import com.diffplug.spotless.FormatterStep;
 import com.diffplug.spotless.LineEnding;
 import dev.balakmran.sterling.internal.Troubleshooting;
 import java.nio.charset.Charset;
 import java.nio.charset.IllegalCharsetNameException;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import org.gradle.api.GradleException;
 import org.gradle.api.Project;
+import org.gradle.api.logging.Logger;
 import org.gradle.api.plugins.JavaPlugin;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
@@ -39,6 +44,16 @@ final class Formatting {
 
   // Spotless's message when a format gets a second step of the same name.
   private static final String DUPLICATE_STEP = "Multiple steps with name '";
+
+  private static final String SPOTLESS_JAVA = "spotlessJava";
+
+  // Sterling's own step, and the steps that lay out a whole Java file too, by Spotless's names.
+  private static final String GOOGLE_JAVA_FORMAT = "google-java-format";
+  private static final Map<String, String> OTHER_FORMATTERS =
+      Map.of(
+          "palantir-java-format", "palantirJavaFormat()",
+          "eclipse jdt formatter", "eclipse()",
+          "prince-of-space", "princeOfSpace()");
 
   private Formatting() {}
 
@@ -101,6 +116,7 @@ final class Formatting {
     });
 
     Provider<Boolean> enabled = sterling.getFormat().getEnabled();
+    warnAboutSecondFormatter(project, enabled);
     // A convention, so a project's own message wins; stlFmt fixes the files only while it's on.
     project
         .getTasks()
@@ -160,6 +176,83 @@ final class Formatting {
     } catch (IllegalCharsetNameException e) {
       return false;
     }
+  }
+
+  /**
+   * Warns when the project's own {@code spotless { java { } }} block adds another Java formatter:
+   * both run, and the last one decides the layout.
+   *
+   * <p>It's a warning because such a build works, only not in the layout one of the two promises.
+   * The steps are complete once the task graph is, and a build that doesn't format isn't warned,
+   * nor is one that took Sterling's step out with {@code clearSteps()}. A configuration cache hit
+   * doesn't repeat the warning.
+   *
+   * @param project a project with Spotless's Java format configured
+   * @param enabled whether Sterling's formatting is on
+   */
+  private static void warnAboutSecondFormatter(Project project, Provider<Boolean> enabled) {
+    // Taken out here: the listener must not hold on to the project.
+    var spotlessJava = project.getTasks().named(SPOTLESS_JAVA, SpotlessTask.class);
+    String path = project.absoluteProjectPath(SPOTLESS_JAVA);
+    String name = project.getDisplayName();
+    Logger logger = project.getLogger();
+    project
+        .getGradle()
+        .getTaskGraph()
+        .whenReady(graph -> {
+          if (!enabled.get() || !graph.hasTask(path)) {
+            return;
+          }
+          List<String> steps = stepNames(spotlessJava.get());
+          int sterlings = steps.indexOf(GOOGLE_JAVA_FORMAT);
+          if (sterlings < 0) {
+            return;
+          }
+          for (int i = 0; i < steps.size(); i++) {
+            String other = OTHER_FORMATTERS.get(steps.get(i));
+            if (other != null) {
+              logger.warn("Warning: " + secondFormatterMessage(name, other, i > sterlings));
+            }
+          }
+        });
+  }
+
+  // Spotless gives a task's steps only through an internal method. The build may load a newer
+  // Spotless without it, and a warning isn't worth failing for.
+  private static List<String> stepNames(SpotlessTask task) {
+    try {
+      return task.getStepsInternalRoundtrip().getSteps().stream()
+          .map(FormatterStep::getName)
+          .toList();
+    } catch (LinkageError e) {
+      return List.of();
+    }
+  }
+
+  /**
+   * What a second Java formatter in Spotless does, and what to do about it.
+   *
+   * @param project the project's display name, such as {@code project ':api'}
+   * @param formatter the Spotless method that adds the other formatter
+   * @param runsLast whether it runs after google-java-format
+   * @return the message
+   */
+  static String secondFormatterMessage(String project, String formatter, boolean runsLast) {
+    String effect =
+        runsLast
+            ? " after Sterling's google-java-format in "
+                + project
+                + ", so stlFmt and stlFmtCheck follow "
+                + formatter
+                + "."
+            : " before Sterling's google-java-format in " + project + ", which overwrites it.";
+    return Troubleshooting.SECOND_FORMATTER.after(
+        "Spotless runs "
+            + formatter
+            + effect
+            + " Remove "
+            + formatter
+            + " from the project's spotless { java { } } block.");
   }
 
   /**

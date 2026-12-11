@@ -131,7 +131,9 @@ After each, `git status` is clean.
    "<version>"`; Groovy builds use `id 'dev.balakmran.sterling' version
    '<version>'`) and `sterling.profile=lenient` in `gradle.properties`. Sterling
    refuses to configure beside the `com.github.spotbugs` plugin or Spotless's
-   `googleJavaFormat()` step, so remove exactly those in this commit and name
+   `googleJavaFormat()` step, and another Java formatter there, such as
+   `palantirJavaFormat()` or `eclipse()`, could decide the layout of commit 2,
+   so remove exactly those in this commit and name
    them in its body. A project's own `formatAnnotations()` step stays: it only
    clashes when `format.formatAnnotations` is on, which the skill never sets; the rest of the duplicates go in
    commit 4. A `spotbugs { }` block and its `com.github.spotbugs.snom` imports

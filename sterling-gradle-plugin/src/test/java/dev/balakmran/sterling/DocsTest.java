@@ -653,6 +653,8 @@ class DocsTest {
             messageOf(toolchain::check),
             Spotbugs.FULL_PLUGIN_MESSAGE,
             Formatting.duplicateStepMessage(false),
+            Formatting.secondFormatterMessage("project ':api'", "palantirJavaFormat()", true),
+            Formatting.secondFormatterMessage("project ':api'", "palantirJavaFormat()", false),
             messageOf(() -> Profile.parse("relaxed")),
             messageOf(() ->
                 Validation.percent(project.provider(() -> 800), "coverage.instruction").get()),
