@@ -11,7 +11,8 @@ site_dir = "build/site"
 strict = true
 extra_css = ["assets/brand.css", "assets/profile-picker.css"]
 # A profile picker on the Configuration page's two profile tables; the tables read the same without it.
-extra_javascript = ["assets/profile-picker.js"]
+# Diagrams follow the site's light/dark toggle, not only the browser's own setting.
+extra_javascript = ["assets/profile-picker.js", "assets/diagram-theme.js"]
 copyright = """\
 <a href="https://github.com/balakmran/sterling/blob/main/LICENSE">Apache License 2.0</a> · \
 <a href="https://github.com/balakmran/sterling/blob/main/ROADMAP.md">Roadmap</a> · \
