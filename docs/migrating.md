@@ -96,6 +96,11 @@ up already. Sterling applies them itself, so:
   settings keep working; a convention plugin that sets them applies
   `com.github.spotbugs-base` instead. Effort and report level set there win
   over Sterling's profile, so prefer `sterling { spotbugs { } }` for those.
+- **Toolchain:** Sterling needs Java 21 or later. When a convention plugin sets 17,
+  [set the toolchain in the build script](troubleshooting.md#the-toolchain-is-below-java-21),
+  which wins.
+- **Dependency rules:** one that takes `failureaccess` out of Guava makes Error Prone
+  crash. [Put it back for Error Prone only](troubleshooting.md#error-prone-crashes-with-noclassdeffounderror).
 
 A convention plugin like this:
 
