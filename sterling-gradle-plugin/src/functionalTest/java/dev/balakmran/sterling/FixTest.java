@@ -264,6 +264,50 @@ class FixTest {
   }
 
   @Test
+  void stlFixPatchesDespiteTheProjectsOwnWerrorAndLeavesItInForTheGate() {
+    // A [removal] warning, which -nowarn doesn't silence, beside a MissingOverride finding.
+    Fixture fixture =
+        fixture(
+                """
+                tasks.withType<JavaCompile>().configureEach {
+                    options.compilerArgs.addAll(listOf("-Xlint:all", "-Werror"))
+                }
+                """)
+            .file(
+                "src/main/java/app/Old.java",
+                """
+                package app;
+
+                public class Old {
+                  @Deprecated(forRemoval = true)
+                  public static void gone() {}
+                }
+                """)
+            .file(
+                "src/main/java/app/App.java",
+                """
+                package app;
+
+                public class App {
+                  public String toString() {
+                    Old.gone();
+                    return "app";
+                  }
+                }
+                """);
+
+    BuildResult result = fixture.build("stlFix");
+
+    assertThat(outcome(result, ":compileJava")).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(fixture.read("src/main/java/app/App.java")).contains("@Override");
+    BuildResult lint = fixture.buildAndFail("stlLint");
+    assertThat(outcome(lint, ":compileJava")).isEqualTo(TaskOutcome.FAILED);
+    assertThat(lint.getOutput())
+        .contains("[removal]")
+        .contains("and its compiler arguments have -Werror.");
+  }
+
+  @Test
   void stlFixPatchesBesideErrorsItCantFixAndLeavesThemForStlLint() {
     // On STANDARD, DeadException and NullAway fail compilation; stlFix runs only the checks it
     // patches.
