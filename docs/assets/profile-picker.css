@@ -1,0 +1,89 @@
+/* The profile picker (profile-picker.js), in brand.css's colours. */
+
+.stl-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.3rem;
+  overflow: hidden;
+}
+
+.stl-seg button {
+  padding: 0.25rem 0.6rem;
+  border: 0;
+  border-right: 1px solid var(--md-default-fg-color--lightest);
+  background: none;
+  color: var(--md-default-fg-color--light);
+  font: 600 0.62rem/1.4 var(--md-code-font-family);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.stl-seg button:last-child {
+  border-right: 0;
+}
+
+.stl-seg button:hover {
+  color: var(--md-default-fg-color);
+}
+
+.stl-seg button[aria-pressed="true"] {
+  background-color: var(--md-primary-fg-color);
+  color: var(--md-primary-bg-color);
+}
+
+.stl-seg button:focus-visible,
+.stl-toggle input:focus-visible {
+  outline: 2px solid var(--md-accent-fg-color);
+  outline-offset: 2px;
+}
+
+.md-typeset .stl-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.9rem;
+  margin: 1em 0 0.6em;
+  font-size: 0.64rem;
+}
+
+.stl-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  cursor: pointer;
+}
+
+.md-typeset .stl-controls .stl-note {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--md-default-fg-color--light);
+}
+
+/* The picked column replaces brand.css's static STANDARD shading, which needs the table right
+   after its heading. */
+.md-typeset table[data-stl-matrix] :is(th, td)[data-stl-picked] {
+  background-color: var(--sterling-column-bg);
+}
+
+.md-typeset table[data-stl-matrix] td[data-stl-changed] {
+  color: var(--md-default-fg-color);
+  font-weight: 700;
+  box-shadow: inset 2px 0 0 0 var(--md-primary-fg-color);
+}
+
+.md-typeset table[data-stl-only] tr[data-stl-same] {
+  display: none;
+}
+
+/* A phone can't fit four columns: keep the first, STANDARD and the picked profile. */
+@media screen and (max-width: 44.9375em) {
+  .md-typeset table[data-stl-matrix] [data-stl-narrow-hide] {
+    display: none;
+  }
+
+  /* Long settings wrap after a dot (profile-picker.js adds the break points). */
+  .md-typeset table[data-stl-matrix] td:first-child > code:only-child {
+    white-space: normal;
+  }
+}

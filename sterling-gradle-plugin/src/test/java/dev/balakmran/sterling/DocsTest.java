@@ -345,6 +345,34 @@ class DocsTest {
     assertThat(documented).containsExactlyElementsOf(rows.keySet());
   }
 
+  @Test
+  void profilePickerTablesHaveAColumnPerProfile() {
+    Matcher list =
+        Pattern.compile("const TABLES = \\[([^\\]]*)\\];")
+            .matcher(guide("assets/profile-picker.js"));
+    assertThat(list.find()).describedAs("TABLES in profile-picker.js").isTrue();
+    List<String> ids =
+        Pattern.compile("\"([a-z0-9-]+)\"")
+            .matcher(list.group(1))
+            .results()
+            .map(id -> id.group(1))
+            .toList();
+    assertThat(ids)
+        .isNotEmpty()
+        .allSatisfy(id -> {
+          String heading =
+              configuration
+                  .lines()
+                  .filter(line -> line.startsWith("## ") && anchors(line).equals(List.of(id)))
+                  .findFirst()
+                  .orElseThrow(() -> new AssertionError("No heading for #" + id));
+          assertThat(section(configuration, heading))
+              .describedAs(heading)
+              .containsPattern(
+                  "(?m)^\\| [^|]+ \\| `LENIENT` \\| `STANDARD`[^|]* \\| `STRICT` \\|$");
+        });
+  }
+
   private static boolean on(SterlingExtension sterling, String setting) {
     return (Boolean) value(sterling, setting);
   }
