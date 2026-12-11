@@ -63,6 +63,12 @@ No release does: CI runs one test cell, so a release PR waits for the
 `changes-findings` instead: reword its commit to `feat(deps):` and say what
 may newly fail, because it can fail builds that changed nothing.
 
+A bump of a tool in [Compatibility](docs/compatibility.md)'s table adds a
+row above the newest one, for the release it will ship in, with the new
+version in bold and a link to that release's section of
+[Upgrading](docs/upgrading.md) if it has one. The unit tests check the bold
+and the link.
+
 A change to the plugin's behaviour needs a functional test, and a new or
 changed setting needs its line in the
 [settings reference](docs/configuration.md#settings-reference); the
@@ -92,9 +98,10 @@ rebuild its PR, and CI doesn't run on it, after every change that lands on
    marker: set the version on the first line of the `stlInfo` samples in
    `docs/tasks.md` and `docs/tour.md`, and in the `"sterling"` key of the
    JSON samples in `docs/configuration.md` and `docs/tools.md`. Update
-   `docs/tour.md`'s output where the release changed it, add the release's
-   row to `docs/compatibility.md`, and move the `previous-sterling` eval
-   fixture and `verify/upgrade.sh` to the release before this one.
+   `docs/tour.md`'s output where the release changed it, extend the newest
+   row of `docs/compatibility.md` to the release (a release that moved a pin
+   has its own row already, from the bump), and move the `previous-sterling`
+   eval fixture and `verify/upgrade.sh` to the release before this one.
 5. Merge the release PR, then run `gh workflow run release.yml --ref main`
    again. That run tags the release and creates it, and the `publish` job
    uploads to the Plugin Portal and attests the jars' build provenance; then

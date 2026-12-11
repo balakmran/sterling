@@ -1,19 +1,20 @@
 # Compatibility
 
-What each Sterling release was tested with, newest first. The tool versions are
-the ones Sterling pins (see [the tools](tools.md#pinned-tool-versions)), and
-[Upgrading Sterling](upgrading.md) says what changed between releases.
+What each Sterling release was tested with: the tools it pins, Gradle and
+Java, and what it adds to a build's time.
+
+## Tool versions
 
 | Sterling | Error Prone | NullAway | JSpecify | SpotBugs | JaCoCo | google-java-format | Spotless |
 |---|---|---|---|---|---|---|---|
-| 0.8.0 | 2.53.0 | 0.14.4 | 1.0.1 | 4.10.5 | 0.8.16 | 2.0.0 | 8.12.0 |
-| 0.7.0 | 2.53.0 | 0.14.4 | 1.0.1 | 4.10.5 | 0.8.16 | 2.0.0 | 8.12.0 |
-| 0.6.0 | 2.53.0 | 0.14.4 | 1.0.1 | 4.10.5 | 0.8.16 | 2.0.0 | 8.12.0 |
-| 0.5.0 | 2.53.0 | 0.14.4 | 1.0.1 | 4.10.5 | 0.8.16 | 2.0.0 | 8.12.0 |
-| 0.4.0 | 2.53.0 | 0.14.4 | 1.0.1 | 4.10.5 | 0.8.16 | 2.0.0 | 8.12.0 |
-| 0.3.0 | 2.53.0 | 0.14.4 | 1.0.1 | 4.10.5 | 0.8.16 | 2.0.0 | 8.12.0 |
-| 0.2.0 | 2.52.0 | 0.14.3 | 1.0.1 | 4.10.5 | 0.8.16 | 2.0.0 | 8.11.0 |
-| 0.1.0 | 2.52.0 | 0.14.3 | 1.0.1 | 4.10.5 | 0.8.16 | 2.0.0 | 8.11.0 |
+| [0.3.0](upgrading.md#020-to-030) to 0.8.0 | **2.53.0** | **0.14.4** | 1.0.1 | 4.10.5 | 0.8.16 | 2.0.0 | **8.12.0** |
+| 0.1.0 to 0.2.0 | 2.52.0 | 0.14.3 | 1.0.1 | 4.10.5 | 0.8.16 | 2.0.0 | 8.11.0 |
+
+Newest first. A row covers every release that pinned the same versions,
+patch releases included. **Bold** marks a version that changed from the row
+below, and the row's first release links to the [upgrade notes](upgrading.md)
+that say what the change did. These are the versions Sterling pins (see
+[the tools](tools.md#pinned-tool-versions)).
 
 ## Gradle and Java
 

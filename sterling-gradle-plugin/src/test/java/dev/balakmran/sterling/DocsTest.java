@@ -23,6 +23,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -163,13 +164,10 @@ class DocsTest {
 
   @Test
   void theNewestCompatibilityRowListsTheVersionsSterlingPins() {
-    String table = guide("compatibility.md");
-    Matcher row = Pattern.compile("(?m)^\\| (\\d+\\.\\d+\\.\\d+) \\|(.+)\\|$").matcher(table);
-    assertThat(row.find()).isTrue();
+    List<CompatibilityRow> rows = compatibilityRows();
+    assertThat(rows).isNotEmpty();
 
-    List<String> cells = Stream.of(row.group(2).split("\\|")).map(String::strip).toList();
-
-    assertThat(cells)
+    assertThat(rows.get(0).versions())
         .containsExactly(
             ToolVersions.get("errorprone"),
             ToolVersions.get("nullaway"),
@@ -178,6 +176,92 @@ class DocsTest {
             ToolVersions.get("jacoco"),
             ToolVersions.get("google-java-format"),
             ToolVersions.get("spotless"));
+  }
+
+  @Test
+  void theNewestCompatibilityRowReachesTheCurrentRelease() {
+    List<CompatibilityRow> rows = compatibilityRows();
+    assertThat(rows).isNotEmpty();
+    String current = read(Path.of(System.getProperty("sterling.versionFile"))).trim();
+
+    // A row may name a release still to come, as when a pin moves before it.
+    assertThat(release(rows.get(0).last()))
+        .describedAs("the newest row ends at %s; Sterling is %s", rows.get(0).last(), current)
+        .isGreaterThanOrEqualTo(release(current));
+  }
+
+  @Test
+  void compatibilityRowsBoldWhatChangedAndLinkToItsUpgradeNotes() {
+    List<CompatibilityRow> rows = compatibilityRows();
+    assertThat(rows).hasSizeGreaterThan(1);
+    String upgrading = guide("upgrading.md");
+
+    for (int i = 0; i < rows.size() - 1; i++) {
+      CompatibilityRow row = rows.get(i);
+      CompatibilityRow older = rows.get(i + 1);
+      assertThat(release(older.last()))
+          .describedAs("%s follows %s", row.first(), older.last())
+          .isLessThan(release(row.first()));
+      for (int column = 0; column < row.versions().size(); column++) {
+        boolean changed = !row.versions().get(column).equals(older.versions().get(column));
+        assertThat(row.bold().get(column))
+            .describedAs("bold in column %d of the row from %s", column + 2, row.first())
+            .isEqualTo(changed);
+      }
+      // A patch release has no upgrade notes of its own, so its row links nowhere.
+      String notes =
+          upgrading
+              .lines()
+              .filter(line -> line.startsWith("## ") && line.endsWith(" to " + row.first()))
+              .findFirst()
+              .map(heading -> "upgrading.md#" + anchors(heading).get(0))
+              .orElse(null);
+      assertThat(row.link()).describedAs("the link from %s", row.first()).isEqualTo(notes);
+    }
+    CompatibilityRow oldest = rows.get(rows.size() - 1);
+    assertThat(oldest.bold()).describedAs("the oldest row").doesNotContain(true);
+  }
+
+  // Rows like: | [0.3.0](upgrading.md#020-to-030) to 0.8.0 | **2.53.0** | 0.14.4 |, newest first.
+  private static final Pattern COMPATIBILITY_ROW =
+      Pattern.compile(
+          "(?m)^\\| (?:\\[(\\d+\\.\\d+\\.\\d+)\\]\\(([^)]+)\\)|(\\d+\\.\\d+\\.\\d+))"
+              + "(?: to (\\d+\\.\\d+\\.\\d+))? \\|(.+)\\|$");
+
+  /** A row of the compatibility table: the releases it covers and the versions they pin. */
+  private record CompatibilityRow(
+      String first,
+      String last,
+      @Nullable String link,
+      List<String> versions,
+      List<Boolean> bold) {}
+
+  private static List<CompatibilityRow> compatibilityRows() {
+    Matcher row = COMPATIBILITY_ROW.matcher(guide("compatibility.md"));
+    List<CompatibilityRow> rows = new ArrayList<>();
+    while (row.find()) {
+      String linked = row.group(1);
+      String first = linked != null ? linked : Objects.requireNonNull(row.group(3));
+      String last = row.group(4);
+      List<String> cells = Stream.of(row.group(5).split("\\|")).map(String::strip).toList();
+      rows.add(
+          new CompatibilityRow(
+              first,
+              last != null ? last : first,
+              row.group(2),
+              cells.stream().map(cell -> cell.replaceAll("^\\*\\*(.+)\\*\\*$", "$1")).toList(),
+              cells.stream().map(cell -> cell.startsWith("**")).toList()));
+    }
+    return rows;
+  }
+
+  // A release as one number that orders like the release, such as 8000 for 0.8.0.
+  private static int release(String version) {
+    Matcher parts = Pattern.compile("(\\d+)\\.(\\d+)\\.(\\d+)").matcher(version);
+    assertThat(parts.matches()).describedAs("a release: %s", version).isTrue();
+    return Integer.parseInt(parts.group(1)) * 1_000_000
+        + Integer.parseInt(parts.group(2)) * 1_000
+        + Integer.parseInt(parts.group(3));
   }
 
   @Test
@@ -371,6 +455,66 @@ class DocsTest {
               .containsPattern(
                   "(?m)^\\| [^|]+ \\| `LENIENT` \\| `STANDARD`[^|]* \\| `STRICT` \\|$");
         });
+  }
+
+  @Test
+  void brandCssStylesAHeadingsTableOrListOnlyWhereItFollowsTheHeading() {
+    // A rule like "h2#tool-versions + table" stops matching, silently, if a paragraph comes
+    // between. A rule scoped to a page by its title, "h1#sterling", looks at that page only.
+    Set<HeadingRule> rules =
+        Pattern.compile(
+                "(?:\\.md-typeset:has\\(> h1#([a-z0-9-]+)\\) )?h2#([a-z0-9-]+) \\+ "
+                    + "(ul|table|:is\\(table|\\.md-typeset__scrollwrap)")
+            .matcher(guide("assets/brand.css"))
+            .results()
+            .map(rule ->
+                new HeadingRule(
+                    Objects.requireNonNullElse(rule.group(1), ""),
+                    rule.group(2),
+                    rule.group(3).equals("ul") ? "- " : "| "))
+            .collect(Collectors.toCollection(LinkedHashSet::new));
+    assertThat(rules.stream().map(HeadingRule::id))
+        .contains("profile-defaults", "tool-versions", "what-to-remove", "where-next");
+
+    for (HeadingRule rule : rules) {
+      List<String> next =
+          guidePages().stream()
+              .map(DocsTest::read)
+              .filter(page -> rule.page().isEmpty() || title(page).equals(rule.page()))
+              .flatMap(page -> nextLines(page, rule.id()).stream())
+              .toList();
+      assertThat(next).describedAs("a '## ' heading for %s", rule).hasSize(1);
+      assertThat(next.get(0)).describedAs("the line after %s", rule).startsWith(rule.block());
+    }
+  }
+
+  /** A brand.css rule that styles the table or list straight after a heading. */
+  private record HeadingRule(String page, String id, String block) {}
+
+  // The anchor of a page's "# " title.
+  private static String title(String markdown) {
+    return markdown
+        .lines()
+        .filter(line -> line.startsWith("# "))
+        .findFirst()
+        .map(line -> anchors(line).get(0))
+        .orElse("");
+  }
+
+  // The first non-blank line after each "## " heading whose anchor is id.
+  private static List<String> nextLines(String markdown, String id) {
+    List<String> lines = markdown.lines().toList();
+    List<String> next = new ArrayList<>();
+    for (int i = 0; i < lines.size(); i++) {
+      if (lines.get(i).startsWith("## ") && anchors(lines.get(i)).equals(List.of(id))) {
+        lines.stream()
+            .skip(i + 1L)
+            .filter(line -> !line.isBlank())
+            .findFirst()
+            .ifPresent(next::add);
+      }
+    }
+    return next;
   }
 
   private static boolean on(SterlingExtension sterling, String setting) {
