@@ -31,6 +31,17 @@ class OwnWerrorTest {
   }
 
   @Test
+  void compilerArgsGivenImmutableStayMutableWhileWerrorIsOut() {
+    options.setCompilerArgs(List.of("-parameters", "-Werror"));
+
+    OwnWerror.remove(options);
+    // As a doFirst action that runs after Sterling's would.
+    options.getCompilerArgs().add("-g");
+
+    assertThat(options.getCompilerArgs()).containsExactly("-parameters", "-g");
+  }
+
+  @Test
   void aProvidersWerrorIsLeftOutAndItsOtherArgumentsKept() {
     CommandLineArgumentProvider lint = () -> List.of("-Xlint:all", "-Werror");
     options.getCompilerArgumentProviders().add(lint);
