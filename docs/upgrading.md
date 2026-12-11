@@ -8,6 +8,37 @@ in [What an upgrade can change](tools.md#what-an-upgrade-can-change).
 Move one minor release at a time, in its own pull request: bump the version,
 run `./gradlew build`, and fix or disable what newly fails.
 
+## 0.8.0 to 0.9.0
+
+**Can add findings:** no. A compile that failed on a `-Werror` from an argument
+provider now also lists Error Prone's and NullAway's findings.
+
+**Behaviour changes.**
+
+- **A `-Werror` your build adds through a `CommandLineArgumentProvider` is handled
+  like one in `compilerArgs`:** the compile fails once Error Prone has reported
+  everything, not at javac's first warning, and `stlInfo` names the compile task.
+- **`stlFix` works in a build that adds `-Werror` itself.** A javac warning such as
+  `[removal]` used to stop it before it patched anything. The gate still fails on
+  that warning.
+- **Java sources are formatted in `compileJava`'s `options.encoding`,** where
+  Spotless read them as UTF-8 and failed on, say, ISO-8859-1 sources. An encoding
+  you set in `spotless { java { } }` still wins (see
+  [Formatting](formatting.md#what-is-formatted-and-what-is-left-alone)).
+- **A second Java formatter in `spotless { java { } }` is warned about,** such as
+  `palantirJavaFormat()` or `eclipse()`. Both run, as before, and the last one
+  added decides the layout (see
+  [Two Java formatters in Spotless](troubleshooting.md#two-java-formatters-in-spotless)).
+- **Sterling's own errors end with a link** to their entry in
+  [Troubleshooting](troubleshooting.md), in the console and in the findings file. A
+  script that matches a whole message needs to allow for it.
+- **`stlInfo` and `spotbugs.excludeFilter` read files that aren't UTF-8:** a
+  `package-info.java` or `module-info.java` in an encoding such as ISO-8859-1, and
+  an exclude filter in the one its XML declaration names. Both failed with a
+  `MalformedInputException`.
+- **`stlInfo` no longer shows Sterling's own versions as `(project override)`** when
+  it runs in the same build as a compile.
+
 ## 0.7.0 to 0.8.0
 
 **Can add findings:** no build that passed fails now. A `STRICT` build that failed
