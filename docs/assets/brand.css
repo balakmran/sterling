@@ -40,6 +40,7 @@
   --sterling-code-fg: #1f4a3e;
   --sterling-code-bg: rgba(14, 75, 61, 0.07);
   --sterling-column-bg: rgba(14, 75, 61, 0.045);
+  --sterling-changed-bg: rgba(20, 102, 80, 0.1);
 }
 
 [data-md-color-primary="custom"] {
@@ -81,6 +82,7 @@
   --sterling-code-fg: #bfe6d8;
   --sterling-code-bg: rgba(108, 197, 169, 0.1);
   --sterling-column-bg: rgba(108, 197, 169, 0.06);
+  --sterling-changed-bg: rgba(108, 197, 169, 0.16);
 }
 
 [data-md-color-scheme="slate"][data-md-color-primary="custom"] {
@@ -580,6 +582,12 @@
   background-color: var(--sterling-column-bg);
 }
 
+/* Compatibility bolds a version that changed; bold alone is faint in the dark scheme. */
+.md-typeset h2#tool-versions + :is(table, .md-typeset__scrollwrap) td:has(> strong:only-child) {
+  background-color: var(--sterling-changed-bg);
+  box-shadow: inset 2px 0 0 0 var(--md-primary-fg-color);
+}
+
 /* Keep single-identifier cells such as attachToCheck whole; prose cells wrap instead. */
 .md-typeset table:not([class]) td:first-child > code:only-child,
 .md-typeset table:not([class]) td:first-child > strong:only-child > code:only-child,
@@ -676,6 +684,11 @@
   .md-typeset .language-diff.highlight .gd {
     box-shadow: none;
     border-left: 3px solid GrayText;
+  }
+
+  .md-typeset h2#tool-versions + :is(table, .md-typeset__scrollwrap) td:has(> strong:only-child) {
+    box-shadow: none;
+    border-left: 3px solid Highlight;
   }
 
   .md-nav__link--active {
