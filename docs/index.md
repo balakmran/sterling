@@ -48,6 +48,11 @@ enforces test coverage:
 | [SpotBugs](https://spotbugs.github.io) | Finds bug patterns in bytecode | `stlSec` | [SpotBugs](spotbugs.md) |
 | [JaCoCo](https://www.jacoco.org/jacoco/) | Measures and enforces test coverage | `stlCov` | [Coverage](coverage.md) |
 
+They run at different points of a build, so a compile error hides what
+SpotBugs and JaCoCo would find until it's fixed:
+
+![google-java-format reads the source files and needs no compile; Error Prone and NullAway run inside javac as it compiles; SpotBugs then reads main's compiled classes, and JaCoCo records coverage while the tests run. A compile error stops the build before SpotBugs, the tests and JaCoCo.](assets/tool-order.svg)
+
 One setting, the [**profile**](configuration.md#profile-defaults) (`LENIENT`,
 `STANDARD`, or `STRICT`), decides how strict all of them are. Every tool can
 also be switched off or tuned on its own.

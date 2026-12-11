@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 810 356" width="810" height="356" role="img" aria-labelledby="title desc">
+  <title id="title">When each tool runs in a build</title>
+  <desc id="desc">Formatting reads the source files, so it needs no compile. Error Prone and NullAway run inside javac while it compiles. SpotBugs then reads main's compiled classes, and JaCoCo records coverage while the tests run on the compiled code. A compile error stops the build before SpotBugs, the tests and JaCoCo; with --continue, formatting still reports.</desc>
+  <style>
+    .panel { fill: #f6faf8; stroke: #d5e6df; }
+    .tool { fill: #ffffff; stroke: #c4d3ce; }
+    .edge { fill: none; stroke: #7f938d; stroke-width: 1.4; }
+    .head { fill: #7f938d; }
+    .tool-name { font: 600 13px system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1f2b28; }
+    .task { font: 600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #0e4b3d; }
+    .sub { font: 11px system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #5b6b66; }
+    .label { font: 600 11px system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #5b6b66; letter-spacing: 0.04em; }
+    .stop { stroke: #b45309; stroke-width: 1.6; stroke-dasharray: 5 4; }
+    .stop-text { font: 600 11px system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #b45309; }
+    @media (prefers-color-scheme: dark) {
+      .panel { fill: #101a17; stroke: #24332e; }
+      .tool { fill: #0b0f0e; stroke: #2f403a; }
+      .edge { stroke: #5f746d; }
+      .head { fill: #5f746d; }
+      .tool-name { fill: #e3ece9; }
+      .task { fill: #c9efe1; }
+      .sub, .label { fill: #9db0aa; }
+      .stop { stroke: #f0a35e; }
+      .stop-text { fill: #f0a35e; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto">
+      <path class="head" d="M0,0 L8,4 L0,8 z"/>
+    </marker>
+  </defs>
+
+  <rect class="panel" x="0.5" y="0.5" width="809" height="355" rx="12"/>
+
+  <!-- The stages, in the order a build reaches them. -->
+  <text class="label" x="115" y="34" text-anchor="middle">1 · SOURCES</text>
+  <text class="sub" x="115" y="51" text-anchor="middle">the .java files as written</text>
+  <text class="label" x="305" y="34" text-anchor="middle">2 · COMPILE</text>
+  <text class="sub" x="305" y="51" text-anchor="middle">checks run inside javac</text>
+  <text class="label" x="495" y="34" text-anchor="middle">3 · BYTECODE</text>
+  <text class="sub" x="495" y="51" text-anchor="middle">main's compiled classes</text>
+  <text class="label" x="685" y="34" text-anchor="middle">4 · TESTS</text>
+  <text class="sub" x="685" y="51" text-anchor="middle">an agent records what runs</text>
+  <path class="edge" d="M20,66 H786" marker-end="url(#arrow)"/>
+
+  <!-- One tool per stage, each with the Sterling task that runs it. -->
+  <rect class="tool" x="23" y="84" width="184" height="44" rx="6"/>
+  <text class="tool-name" x="35" y="102">google-java-format</text>
+  <text class="task" x="35" y="119">stlFmtCheck</text>
+  <text class="sub" x="221" y="110">Needs no compile, so with --continue it still reports when compiling fails</text>
+
+  <rect class="tool" x="213" y="146" width="184" height="44" rx="6"/>
+  <text class="tool-name" x="225" y="164">Error Prone, NullAway</text>
+  <text class="task" x="225" y="181">stlLint</text>
+
+  <rect class="tool" x="403" y="208" width="184" height="44" rx="6"/>
+  <text class="tool-name" x="415" y="226">SpotBugs</text>
+  <text class="task" x="415" y="243">stlSec</text>
+
+  <rect class="tool" x="593" y="270" width="184" height="44" rx="6"/>
+  <text class="tool-name" x="605" y="288">JaCoCo</text>
+  <text class="task" x="605" y="305">stlCov</text>
+
+  <!-- SpotBugs needs the classes; the tests, and so JaCoCo, need them too. -->
+  <path class="edge" d="M290,190 V218 Q290,230 302,230 H399" marker-end="url(#arrow)"/>
+  <path class="edge" d="M250,190 V280 Q250,292 262,292 H589" marker-end="url(#arrow)"/>
+
+  <!-- Nothing past the compile runs until it passes. -->
+  <line class="stop" x1="400" y1="138" x2="400" y2="322"/>
+  <text class="stop-text" x="400" y="342" text-anchor="middle">A compile error stops the build here: SpotBugs, the tests and JaCoCo wait until the code compiles</text>
+</svg>
