@@ -7,6 +7,7 @@
 ## Getting started
 
 - [A tour of Sterling](https://balakmran.github.io/sterling/tour/): See Sterling run on a small Java service: what each tool reports and why, how to tune it, and an agent fixing the findings.
+- [Design principles](https://balakmran.github.io/sterling/principles/): Why Sterling works the way it does: one gate and one profile, tested versions, new checks off at first, and a gate that only verifies.
 - [Adopting Sterling](https://balakmran.github.io/sterling/adopting/): Add Sterling to an existing Java codebase one pull request at a time: the first reformat, multi-module builds, Spring Boot and git hooks.
 - [Migrating](https://balakmran.github.io/sterling/migrating/): Move to Sterling from Spring's NullAway snippet or a hand-written build-logic, and see which build lines to remove.
 - [Coding agents](https://balakmran.github.io/sterling/agents/): Use Sterling with Claude Code, GitHub Copilot or Codex: an agent plugin that adopts Sterling, fixes its findings and upgrades it.

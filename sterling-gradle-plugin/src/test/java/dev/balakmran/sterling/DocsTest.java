@@ -129,23 +129,12 @@ class DocsTest {
     Path readmeFile = Path.of(System.getProperty("sterling.readme"));
 
     assertThat(readmeFile.resolveSibling("SECURITY.md")).isRegularFile();
-    assertThat(readme)
-        .contains("(SECURITY.md)")
-        .contains("<" + SITE + ">")
-        .contains("(" + SITE + "adopting/)")
-        .contains("(" + SITE + "migrating/)")
-        .contains("(" + SITE + "upgrading/)")
-        .contains("(" + SITE + "configuration/)")
-        .contains("(" + SITE + "tasks/)")
-        .contains("(" + SITE + "tools/)")
-        .contains("(" + SITE + "formatting/)")
-        .contains("(" + SITE + "error-prone/)")
-        .contains("(" + SITE + "nullaway/)")
-        .contains("(" + SITE + "spotbugs/)")
-        .contains("(" + SITE + "coverage/)")
-        .contains("(" + SITE + "agents/)")
-        .contains("(" + SITE + "plain-gradle/)")
-        .contains("(" + SITE + "compatibility/)");
+    assertThat(readme).contains("(SECURITY.md)").contains("<" + SITE + ">");
+    // Every page in the site's nav, so a new one can't be left out.
+    assertThat(navigation())
+        .filteredOn(page -> !page.equals("index.md"))
+        .allSatisfy(page ->
+            assertThat(readme).contains("(" + SITE + page.replaceFirst("\\.md$", "/") + ")"));
     assertThat(guide("sterling-problem-matcher.json")).contains("\"problemMatcher\"");
   }
 

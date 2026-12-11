@@ -112,6 +112,8 @@ More in the guide:
 ## Documentation
 
 - [A tour of Sterling](https://balakmran.github.io/sterling/tour/): the gate on a small Java service, tool by tool.
+- [Design principles](https://balakmran.github.io/sterling/principles/): why Sterling works the way
+  it does.
 - [Adopting Sterling](https://balakmran.github.io/sterling/adopting/): a first reformat, multi-module
   builds, Spring Boot, git hooks, unreleased builds.
 - [Migrating to Sterling](https://balakmran.github.io/sterling/migrating/): from Spring's NullAway

@@ -66,7 +66,7 @@ also be switched off or tuned on its own.
 
 Spring's own `io.spring.nullability` plugin sets up Error Prone and NullAway
 only. Sterling adds formatting, SpotBugs and coverage, and one profile for
-all five.
+all five. [Design principles](principles.md) says why it works the way it does.
 
 > [!NOTE]
 > **Status: release candidate for 1.0.** No setting, profile default, Gradle
