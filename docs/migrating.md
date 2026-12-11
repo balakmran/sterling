@@ -28,9 +28,10 @@ and [a hand-written `build-logic`](#from-a-hand-written-build-logic).
 | Checkstyle and PMD | Not managed by Sterling | Keep them |
 
 Spotless settings you set explicitly win over Sterling's, as with every tool.
-`enforceCheck = true` attaches `spotlessCheck` to `check` beside Sterling's
-gate, and a `lineEndings` other than `PRESERVE` can read git settings while
-configuring, which stops the configuration cache from being reused.
+Spotless's `enforceCheck`, when on, attaches `spotlessCheck` to `check` beside
+Sterling's gate, and a `lineEndings` other than `PRESERVE` can read git
+settings while configuring, which stops the configuration cache from being
+reused.
 
 ## From Spring's NullAway snippet
 
@@ -86,10 +87,10 @@ up already. Sterling applies them itself, so:
 
 - **Spotless:** keeping `com.diffplug.spotless` is fine, at any version.
   Gradle loads one Spotless for the whole build script, the higher of yours
-  and Sterling's (8.12.0). Remove `googleJavaFormat()` from your
-  `spotless { java { } }` block: Sterling adds it at its pinned version, and a
-  second one fails. `formatAnnotations()` only clashes with
-  `format.formatAnnotations = true`.
+  and [Sterling's](tools.md#pinned-tool-versions). Remove
+  `googleJavaFormat()` from your `spotless { java { } }` block: Sterling adds
+  it at its pinned version, and a second one fails. `formatAnnotations()` only
+  clashes with `format.formatAnnotations = true`.
 - **SpotBugs:** remove the `com.github.spotbugs` plugin. Your `spotbugs { }`
   settings keep working; a convention plugin that sets them applies
   `com.github.spotbugs-base` instead. Effort and report level set there win
