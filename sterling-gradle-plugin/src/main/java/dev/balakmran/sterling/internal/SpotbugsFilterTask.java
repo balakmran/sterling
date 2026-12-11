@@ -1,10 +1,13 @@
 package dev.balakmran.sterling.internal;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.StringReader;
 import java.io.StringWriter;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilder;
@@ -98,17 +101,15 @@ public abstract class SpotbugsFilterTask extends DefaultTask {
    */
   @TaskAction
   public void write() {
-    String consumer = null;
+    Path consumer =
+        getConsumerFilter().isPresent() ? getConsumerFilter().get().getAsFile().toPath() : null;
+    List<String> generated = GeneratedClassesTask.read(getGeneratedClasses().get().getAsFile());
+    Path merged = getMergedFilter().get().getAsFile().toPath();
     try {
-      if (getConsumerFilter().isPresent()) {
-        consumer = Files.readString(getConsumerFilter().get().getAsFile().toPath());
-      }
-      List<String> generated = GeneratedClassesTask.read(getGeneratedClasses().get().getAsFile());
       Files.writeString(
-          getMergedFilter().get().getAsFile().toPath(),
-          merge(getSterlingFilter().get(), consumer, generated));
+          merged, merge(getSterlingFilter().get(), consumer, generated), StandardCharsets.UTF_8);
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("Couldn't write " + merged, e);
     }
   }
 
@@ -120,21 +121,39 @@ public abstract class SpotbugsFilterTask extends DefaultTask {
    * declarations are rejected, so a filter can't pull in external entities. Each generated class
    * gets a {@code <Match>} on its name that also covers its nested classes.
    *
+   * <p>The project's filter is parsed from its bytes, so it may be in any encoding its XML
+   * declaration names, such as ISO-8859-1. The merged filter is written as UTF-8.
+   *
    * @param sterlingFilter the XML of Sterling's default filter
-   * @param consumerFilter the XML of the project's filter, or null when it has none
+   * @param consumerFilter the project's filter file, or null when it has none
    * @param generatedClasses fully qualified names of classes compiled from generated sources
    * @return the merged filter's XML
    * @throws GradleException if either filter can't be parsed or has another root element
+   * @throws UncheckedIOException if the project's filter can't be read
    */
   public static String merge(
-      String sterlingFilter, @Nullable String consumerFilter, List<String> generatedClasses) {
+      String sterlingFilter, @Nullable Path consumerFilter, List<String> generatedClasses) {
     DocumentBuilder builder = Xml.strictBuilder();
     Document merged = builder.newDocument();
     Element root = merged.createElement(ROOT);
     merged.appendChild(root);
-    copyMatches(builder, sterlingFilter, "Sterling's default SpotBugs filter", root);
+    copyMatches(
+        builder,
+        new InputSource(new StringReader(sterlingFilter)),
+        "Sterling's default SpotBugs filter",
+        root);
     if (consumerFilter != null) {
-      copyMatches(builder, consumerFilter, "sterling.spotbugs.excludeFilter", root);
+      byte[] bytes;
+      try {
+        bytes = Files.readAllBytes(consumerFilter);
+      } catch (IOException e) {
+        throw new UncheckedIOException("Couldn't read " + consumerFilter, e);
+      }
+      copyMatches(
+          builder,
+          new InputSource(new ByteArrayInputStream(bytes)),
+          "sterling.spotbugs.excludeFilter (" + consumerFilter + ")",
+          root);
     }
     for (String name : generatedClasses) {
       Element match = merged.createElement(MATCH);
@@ -148,10 +167,10 @@ public abstract class SpotbugsFilterTask extends DefaultTask {
   }
 
   private static void copyMatches(
-      DocumentBuilder builder, String xml, String source, Element target) {
+      DocumentBuilder builder, InputSource xml, String source, Element target) {
     Element filter;
     try {
-      filter = builder.parse(new InputSource(new StringReader(xml))).getDocumentElement();
+      filter = builder.parse(xml).getDocumentElement();
     } catch (SAXException | IOException e) {
       throw new GradleException(source + " isn't valid XML: " + e.getMessage(), e);
     }
@@ -191,6 +210,7 @@ public abstract class SpotbugsFilterTask extends DefaultTask {
       factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
       factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_STYLESHEET, "");
       Transformer transformer = factory.newTransformer();
+      transformer.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
       transformer.setOutputProperty(OutputKeys.INDENT, "yes");
       transformer.setOutputProperty("{http://xml.apache.org/xslt}indent-amount", "2");
       StringWriter out = new StringWriter();

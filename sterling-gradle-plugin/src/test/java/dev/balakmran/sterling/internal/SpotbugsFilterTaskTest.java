@@ -4,8 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -27,6 +29,10 @@ class SpotbugsFilterTaskTest {
 
   @TempDir Path dir;
 
+  private Path filter(String xml) throws IOException {
+    return Files.writeString(dir.resolve("exclude.xml"), xml);
+  }
+
   @Test
   void anotherXmlLibraryOnTheBuildClasspathIsntUsed() throws IOException {
     // As Saxon on a build's classpath: Gradle runs a task with its plugin's loader as the context
@@ -46,7 +52,7 @@ class SpotbugsFilterTaskTest {
   }
 
   @Test
-  void keepsSterlingsMatchesFirstThenTheProjects() {
+  void keepsSterlingsMatchesFirstThenTheProjects() throws IOException {
     String consumer =
         """
         <FindBugsFilter xmlns="https://github.com/spotbugs/filter/3.0.0">
@@ -56,7 +62,7 @@ class SpotbugsFilterTaskTest {
         </FindBugsFilter>
         """;
 
-    String merged = SpotbugsFilterTask.merge(STERLING, consumer, List.of());
+    String merged = SpotbugsFilterTask.merge(STERLING, filter(consumer), List.of());
 
     assertThat(merged)
         .contains("<FindBugsFilter>")
@@ -84,7 +90,43 @@ class SpotbugsFilterTaskTest {
   }
 
   @Test
-  void rejectsDocumentTypeDeclarations() {
+  void readsAProjectFilterInTheEncodingItDeclares() throws IOException {
+    // \u00fc is one byte in ISO-8859-1, and not a UTF-8 sequence.
+    Path latin1 =
+        Files.write(
+            dir.resolve("exclude.xml"),
+            """
+            <?xml version="1.0" encoding="ISO-8859-1"?>
+            <!-- M\u00fcller's exclusions -->
+            <FindBugsFilter>
+              <Match>
+                <Class name="app.Gr\u00fc\u00dfe"/>
+              </Match>
+            </FindBugsFilter>
+            """
+                .getBytes(StandardCharsets.ISO_8859_1));
+
+    assertThat(SpotbugsFilterTask.merge(STERLING, latin1, List.of()))
+        .contains("<Class name=\"app.Gr\u00fc\u00dfe\"/>");
+  }
+
+  @Test
+  void aProjectFilterInAnotherEncodingThanItDeclaresIsNamed() throws IOException {
+    // No declaration: XML is then UTF-8, and a lone Latin-1 byte isn't valid UTF-8.
+    Path undeclared =
+        Files.write(
+            dir.resolve("exclude.xml"),
+            "<FindBugsFilter><!-- M\u00fcller --></FindBugsFilter>"
+                .getBytes(StandardCharsets.ISO_8859_1));
+
+    assertThatThrownBy(() -> SpotbugsFilterTask.merge(STERLING, undeclared, List.of()))
+        .isInstanceOf(GradleException.class)
+        .hasMessageStartingWith(
+            "sterling.spotbugs.excludeFilter (" + undeclared + ") isn't valid XML");
+  }
+
+  @Test
+  void rejectsDocumentTypeDeclarations() throws IOException {
     String withEntity =
         """
         <?xml version="1.0"?>
@@ -92,17 +134,31 @@ class SpotbugsFilterTaskTest {
         <FindBugsFilter><Match><Class name="&secret;"/></Match></FindBugsFilter>
         """;
 
-    assertThatThrownBy(() -> SpotbugsFilterTask.merge(STERLING, withEntity, List.of()))
+    Path file = filter(withEntity);
+
+    assertThatThrownBy(() -> SpotbugsFilterTask.merge(STERLING, file, List.of()))
         .isInstanceOf(GradleException.class)
-        .hasMessageStartingWith("sterling.spotbugs.excludeFilter isn't valid XML");
+        .hasMessageStartingWith("sterling.spotbugs.excludeFilter (" + file + ") isn't valid XML");
   }
 
   @Test
-  void rejectsAnotherRootElement() {
-    assertThatThrownBy(() -> SpotbugsFilterTask.merge(STERLING, "<Filters/>", List.of()))
+  void rejectsAnotherRootElement() throws IOException {
+    Path file = filter("<Filters/>");
+
+    assertThatThrownBy(() -> SpotbugsFilterTask.merge(STERLING, file, List.of()))
         .isInstanceOf(GradleException.class)
         .hasMessage(
-            "sterling.spotbugs.excludeFilter must have a <FindBugsFilter> root element, not"
-                + " <Filters>.");
+            "sterling.spotbugs.excludeFilter ("
+                + file
+                + ") must have a <FindBugsFilter> root element, not <Filters>.");
+  }
+
+  @Test
+  void aProjectFilterThatCantBeReadIsNamed() {
+    Path missing = dir.resolve("missing.xml");
+
+    assertThatThrownBy(() -> SpotbugsFilterTask.merge(STERLING, missing, List.of()))
+        .isInstanceOf(UncheckedIOException.class)
+        .hasMessage("Couldn't read " + missing);
   }
 }
