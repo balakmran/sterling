@@ -22,6 +22,21 @@ class VersionOverridesTest {
   }
 
   @Test
+  void sterlingsOwnDependenciesAreNotOverridesOnceAddedForResolution() {
+    // Asking for a resolvable configuration's dependencies runs its parents' withDependencies.
+    project.getConfigurations().getByName("annotationProcessor").getIncoming().getDependencies();
+    project.getConfigurations().getByName("compileClasspath").getIncoming().getDependencies();
+
+    assertThat(project.getConfigurations().getByName("errorprone").getDependencies())
+        .extracting(org.gradle.api.artifacts.Dependency::getName)
+        .contains("error_prone_core", "nullaway");
+    assertThat(project.getConfigurations().getByName("compileOnly").getDependencies())
+        .extracting(org.gradle.api.artifacts.Dependency::getName)
+        .contains("jspecify");
+    assertThat(VersionOverrides.of(project).get()).isEmpty();
+  }
+
+  @Test
   void declaredDependenciesAndExtensionVersionsAreOverrides() {
     var dependencies = project.getDependencies();
     dependencies.add("errorprone", "com.google.errorprone:error_prone_core:9.9.9");
