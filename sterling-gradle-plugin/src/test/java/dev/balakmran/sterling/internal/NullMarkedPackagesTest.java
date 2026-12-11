@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -42,6 +43,40 @@ class NullMarkedPackagesTest {
 
     assertThat(count("src/a"))
         .isEqualTo(new NullMarkedPackages(5, 2, 0, List.of("", "four", "three")));
+  }
+
+  @Test
+  void aPackageInfoThatIsntUtf8IsStillRead() throws IOException {
+    java("src/a/one/A.java", "package one;\nclass A {}\n");
+    // A Latin-1 licence header: \u00a9 and \u00fc are single bytes no UTF-8 decoder accepts.
+    Files.write(
+        dir.resolve("src/a/one/package-info.java"),
+        "/* \u00a9 M\u00fcller GmbH */\n@NullMarked\npackage one;\n"
+            .getBytes(StandardCharsets.ISO_8859_1));
+
+    assertThat(count("src/a")).isEqualTo(new NullMarkedPackages(1, 1, 0, List.of()));
+  }
+
+  @Test
+  void aModuleInfoThatIsntUtf8IsStillRead() throws IOException {
+    java("src/a/one/A.java", "package one;\nclass A {}\n");
+    Files.write(
+        dir.resolve("src/a/module-info.java"),
+        "/* \u00a9 M\u00fcller GmbH */\n@NullMarked\nmodule app {}\n"
+            .getBytes(StandardCharsets.ISO_8859_1));
+
+    assertThat(count("src/a")).isEqualTo(new NullMarkedPackages(1, 1, 0, List.of()));
+  }
+
+  @Test
+  void aUtf8PackageInfoWithABomAndNonAsciiTextReadsAsBefore() throws IOException {
+    java("src/a/one/A.java", "package one;\nclass A {}\n");
+    Files.write(
+        dir.resolve("src/a/one/package-info.java"),
+        "\ufeff/* \u00a9 M\u00fcller, \u6771\u4eac */\n@NullMarked\npackage one;\n"
+            .getBytes(StandardCharsets.UTF_8));
+
+    assertThat(count("src/a")).isEqualTo(new NullMarkedPackages(1, 1, 0, List.of()));
   }
 
   @Test
