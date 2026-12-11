@@ -76,8 +76,6 @@ public final class CompileFindings {
   /** In {@code run/}, marks a compile that ran without the {@code -Werror} its project gave it. */
   public static final String OWN_WERROR = "own-werror";
 
-  static final String WERROR = "-Werror";
-
   // Sources under build/generate*, which Error Prone skips too; either separator.
   private static final String GENERATED = ".*[/\\\\]build[/\\\\]generate[^/\\\\]*[/\\\\].*";
 
@@ -116,20 +114,13 @@ public final class CompileFindings {
     @Override
     public void execute(Task task) {
       JavaCompile compile = (JavaCompile) task;
+      // The project's own -Werror would stop Error Prone at javac's first warning, before it
+      // reports or, in stlFix's compile, patches: Finish enforces it instead.
+      boolean ownWerror = OwnWerror.remove(compile.getOptions());
       if (patching(compile)) {
         return;
       }
       Path run = stateDir.get().getAsFile().toPath().resolve(RUN);
-      // The project's own -Werror would stop Error Prone at javac's first warning too: Finish
-      // enforces it instead. Removed for this run only; the task's inputs still carry it.
-      List<String> given = compile.getOptions().getCompilerArgs();
-      boolean ownWerror = given.contains(WERROR);
-      if (ownWerror) {
-        // A new list: the project's may be immutable. Finish puts -Werror back.
-        compile
-            .getOptions()
-            .setCompilerArgs(given.stream().filter(argument -> !argument.equals(WERROR)).toList());
-      }
       boolean errors = warningsAsErrors.get() || ownWerror;
       try {
         deleteContents(run);
@@ -181,7 +172,8 @@ public final class CompileFindings {
    * {@code [options]} one, isn't captured and doesn't.
    *
    * <p>A {@code -Werror} the project gives the compilation itself is handled the same way: {@link
-   * Start} takes it out of javac's arguments for the run, and this action fails on the warnings.
+   * Start} takes it out of javac's arguments for the run, and this action fails on the warnings
+   * ({@link OwnWerror}).
    */
   public static final class Finish implements Action<Task> {
     private final File projectDir;
@@ -216,6 +208,7 @@ public final class CompileFindings {
     public void execute(Task task) {
       JavaCompile compile = (JavaCompile) task;
       if (patching(compile)) {
+        OwnWerror.restore(compile.getOptions());
         return;
       }
       Path base = projectDir.toPath().toAbsolutePath().normalize();
@@ -241,11 +234,7 @@ public final class CompileFindings {
               sources,
               arguments(compile, base, rootDir.toPath(), errors));
       // After merge, which hashes the arguments the compile ran with; for what reads them later.
-      if (ownWerror) {
-        List<String> given = new ArrayList<>(compile.getOptions().getCompilerArgs());
-        given.add(WERROR);
-        compile.getOptions().setCompilerArgs(given);
-      }
+      OwnWerror.restore(compile.getOptions());
       // javac only warned: an error would have failed it before this action. Counted as the
       // findings file lists them, since javac prints some twice.
       long warnings = findings.stream().distinct().count();
