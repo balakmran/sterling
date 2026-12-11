@@ -209,7 +209,7 @@ sterling { profile = Profile.LENIENT }
 > Gradle reads that property from the root's `gradle.properties`, `-P` and the
 > Gradle user home only. A `profile` set in the script also wins over
 > `-Psterling.profile=strict`, so a CI run on `STRICT` leaves that module
-> `LENIENT`.
+> `LENIENT` (see [Where a value comes from](configuration.md#where-a-value-comes-from)).
 
 For a SpotBugs [baseline](spotbugs.md#spotbugs-baseline), set
 `spotbugs.baselineFile` once in the convention plugin and run
