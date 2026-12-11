@@ -19,15 +19,15 @@ Each step is one pull request, and `main` stays green throughout:
    `stlFix`), or disable individual checks by name while you work through them.
 4. **Switch to `STANDARD`.** Remove `sterling.profile=lenient` so SpotBugs and
    coverage join the gate:
-   - **Coverage:** set `coverage.newCodeFrom = "origin/main"` to hold only
-     [new code](coverage.md#new-code-coverage) to 80% / 70%, or set
-     `coverage.instruction` and `coverage.branch` to today's figures and raise
-     them over time.
-   - **SpotBugs:** take a [baseline](spotbugs.md#spotbugs-baseline) if there
-     are too many findings to fix upfront, so only new ones fail.
-   - **Integration tests:** `stlCheck` (and `check`) runs every `Test` task
-     even with [coverage](coverage.md) off: try it first where those tests can
-     run (such as with Docker for Testcontainers).
+    - **Coverage:** set `coverage.newCodeFrom = "origin/main"` to hold only
+      [new code](coverage.md#new-code-coverage) to 80% / 70%, or set
+      `coverage.instruction` and `coverage.branch` to today's figures and raise
+      them over time.
+    - **SpotBugs:** take a [baseline](spotbugs.md#spotbugs-baseline) if there
+      are too many findings to fix upfront, so only new ones fail.
+    - **Integration tests:** `stlCheck` (and `check`) runs every `Test` task
+      even with [coverage](coverage.md) off: try it first where those tests can
+      run (such as with Docker for Testcontainers).
 5. **Mark packages `@NullMarked` gradually.** [NullAway](nullaway.md) checks
    only marked packages. Track progress in `stlInfo` (and list unmarked ones
    via `nullAway.packages.unmarked` in `./gradlew -q stlInfo --json`), marking
