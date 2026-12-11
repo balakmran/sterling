@@ -76,7 +76,10 @@ record NullMarkedPackages(int total, int nullMarked, int nullUnmarked, List<Stri
             walk.filter(file -> file.toString().endsWith(".java") && Files.isRegularFile(file))
                 .toList();
       } catch (IOException e) {
-        throw new UncheckedIOException(e);
+        throw new UncheckedIOException("Couldn't list the sources in " + root, e);
+      } catch (UncheckedIOException e) {
+        // The walk's own, for a directory below the root.
+        throw new UncheckedIOException("Couldn't list the sources in " + root, e.getCause());
       }
       for (Path file : files) {
         Path relative = root.relativize(file);
@@ -112,15 +115,17 @@ record NullMarkedPackages(int total, int nullMarked, int nullUnmarked, List<Stri
   }
 
   // Whether the annotations before the package or module declaration include the annotation.
+  // ISO-8859-1 decodes any bytes, and the tokens matched are ASCII: right for a UTF-8 source too.
   private static boolean annotatedIn(Path file, Pattern declarationPattern, Pattern annotation) {
+    String text;
     try {
-      String source =
-          COMMENTS.matcher(Files.readString(file, StandardCharsets.UTF_8)).replaceAll(" ");
-      Matcher declaration = declarationPattern.matcher(source);
-      return declaration.find()
-          && annotation.matcher(source.substring(0, declaration.start())).find();
+      text = Files.readString(file, StandardCharsets.ISO_8859_1);
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("Couldn't read " + file, e);
     }
+    String source = COMMENTS.matcher(text).replaceAll(" ");
+    Matcher declaration = declarationPattern.matcher(source);
+    return declaration.find()
+        && annotation.matcher(source.substring(0, declaration.start())).find();
   }
 }
