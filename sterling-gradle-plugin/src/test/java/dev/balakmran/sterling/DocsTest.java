@@ -3,10 +3,15 @@ package dev.balakmran.sterling;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import dev.balakmran.sterling.internal.CompileFindings;
+import dev.balakmran.sterling.internal.CoverageDataTask;
+import dev.balakmran.sterling.internal.CoverageNewCodeTask;
+import dev.balakmran.sterling.internal.CoverageSummaryTask;
 import dev.balakmran.sterling.internal.ErrorsAsWarnings;
 import dev.balakmran.sterling.internal.SpotbugsBaselineTask;
 import dev.balakmran.sterling.internal.SterlingInfoTask;
 import dev.balakmran.sterling.internal.ToolchainCheckTask;
+import dev.balakmran.sterling.internal.Troubleshooting;
 import java.beans.Introspector;
 import java.io.IOException;
 import java.io.InputStream;
@@ -406,12 +411,43 @@ class DocsTest {
                 Validation.notEmpty(project.provider(() -> ""), "coverage.newCodeFrom").get()),
             messageOf(bothSeverities::isEnabled),
             messageOf(() -> Coverage.countedTests(project.getTasks(), sterling.getCoverage())),
+            CompileFindings.warningsFailMessage(1, true, "build/sterling/findings.json"),
             Fix.conflictMessage(":stlFix", List.of(":stlLint")),
-            SpotbugsBaselineTask.NO_BASELINE);
+            SpotbugsBaselineTask.NO_BASELINE,
+            CoverageSummaryTask.NO_TESTS,
+            CoverageDataTask.noDataMessage(List.of(":integration-tests")),
+            CoverageNewCodeTask.noReportMessage("origin/main"));
 
+    // Each message ends with its entry's link, and that entry quotes the rest of it.
     String page = guide("troubleshooting.md");
+    Pattern linked =
+        Pattern.compile("(?s)(.*) See " + Pattern.quote(Troubleshooting.PAGE) + "#([a-z0-9-]+)");
     assertThat(messages)
-        .allSatisfy(message -> assertThat(page).contains("```text\n" + message + "\n```"));
+        .allSatisfy(message -> {
+          Matcher parts = linked.matcher(message);
+          assertThat(parts.matches()).describedAs(message).isTrue();
+          assertThat(entry(page, parts.group(2)))
+              .describedAs(parts.group(2))
+              .contains("```text\n" + parts.group(1) + "\n```");
+        });
+  }
+
+  @Test
+  void everyTroubleshootingLinkNamesAnEntry() {
+    List<String> anchors = anchors(guide("troubleshooting.md"));
+
+    assertThat(Troubleshooting.values())
+        .allSatisfy(entry -> assertThat(anchors).contains(entry.anchor()));
+  }
+
+  // The section under the heading with this anchor, up to the next heading.
+  private static String entry(String page, String anchor) {
+    String heading =
+        page.lines()
+            .filter(line -> line.startsWith("#") && anchors(line).equals(List.of(anchor)))
+            .findFirst()
+            .orElseThrow(() -> new AssertionError("No heading for #" + anchor));
+    return section(page, heading);
   }
 
   // The message of the exception an action throws.

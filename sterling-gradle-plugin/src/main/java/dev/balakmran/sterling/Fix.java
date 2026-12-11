@@ -3,6 +3,7 @@ package dev.balakmran.sterling;
 import com.diffplug.gradle.spotless.SpotlessTask;
 import dev.balakmran.sterling.internal.NoWarn;
 import dev.balakmran.sterling.internal.PatchChecks;
+import dev.balakmran.sterling.internal.Troubleshooting;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -142,11 +143,12 @@ final class Fix {
    * @return the message, naming each
    */
   static String conflictMessage(String fixPath, List<String> conflicts) {
-    return fixPath
-        + " changes sources, so it can't run in the same build as "
-        + String.join(", ", conflicts)
-        + ", which verify them. Run "
-        + fixPath
-        + " first, then the verification.";
+    return Troubleshooting.FIX_WITH_GATE.after(
+        fixPath
+            + " changes sources, so it can't run in the same build as "
+            + String.join(", ", conflicts)
+            + ", which verify them. Run "
+            + fixPath
+            + " first, then the verification.");
   }
 }

@@ -83,12 +83,7 @@ public abstract class CoverageDataTask extends DefaultTask {
   public void copy() {
     List<String> without = getWithoutSterling().get();
     if (!without.isEmpty()) {
-      throw new GradleException(
-          "sterlingTestedBy names "
-              + String.join(", ", without)
-              + (without.size() == 1 ? ", which has" : ", which have")
-              + " no coverage data to share. Apply the java and dev.balakmran.sterling"
-              + " plugins there.");
+      throw new GradleException(noDataMessage(without));
     }
     List<File> data = new ArrayList<>();
     boolean testsInBuild = true;
@@ -114,5 +109,20 @@ public abstract class CoverageDataTask extends DefaultTask {
         throw new UncheckedIOException(e);
       }
     }
+  }
+
+  /**
+   * Why modules named by {@code sterlingTestedBy} can't share their coverage, and what to do.
+   *
+   * @param without the paths of the modules without Sterling
+   * @return the message, ending with its troubleshooting link
+   */
+  public static String noDataMessage(List<String> without) {
+    return Troubleshooting.TESTED_BY.after(
+        "sterlingTestedBy names "
+            + String.join(", ", without)
+            + (without.size() == 1 ? ", which has" : ", which have")
+            + " no coverage data to share. Apply the java and dev.balakmran.sterling"
+            + " plugins there.");
   }
 }

@@ -52,11 +52,12 @@ public abstract class CoverageSummaryTask extends DefaultTask {
   /** The most source files printed. */
   public static final int TOP = 10;
 
-  /** What to do when code has no tests: the last line of the failure. */
-  static final String NO_TESTS =
-      "No test ran with coverage. Add a test or, if another module tests this one, name it with"
-          + " dependencies { sterlingTestedBy(project(\":...\")) }. To stop checking coverage here,"
-          + " set sterling { coverage { enabled = false } }.";
+  /** What to do when code has no tests: the last line of the failure, with its link. */
+  public static final String NO_TESTS =
+      Troubleshooting.NO_TESTS.after(
+          "No test ran with coverage. Add a test or, if another module tests this one, name it"
+              + " with dependencies { sterlingTestedBy(project(\":...\")) }. To stop checking"
+              + " coverage here, set sterling { coverage { enabled = false } }.");
 
   /** Creates the task. Sterling registers it as {@code stlCovSummary}; Gradle instantiates it. */
   public CoverageSummaryTask() {}

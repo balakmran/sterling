@@ -5,6 +5,7 @@ import static dev.balakmran.sterling.internal.ToolchainCheckTask.MIN_JAVA;
 import dev.balakmran.sterling.internal.SpotbugsBaselineTask;
 import dev.balakmran.sterling.internal.SterlingInfoTask;
 import dev.balakmran.sterling.internal.ToolchainCheckTask;
+import dev.balakmran.sterling.internal.Troubleshooting;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.List;
@@ -118,15 +119,16 @@ public class SterlingPlugin implements Plugin<Project> {
   static void checkDaemonJvm(JavaVersion current) {
     if (Integer.parseInt(current.getMajorVersion()) < MIN_JAVA) {
       throw new GradleException(
-          "Sterling requires Gradle to run on JDK "
-              + MIN_JAVA
-              + "+ (found "
-              + current.getMajorVersion()
-              + "). Run ./gradlew updateDaemonJvm --jvm-version="
-              + MIN_JAVA
-              + ", or point JAVA_HOME at JDK "
-              + MIN_JAVA
-              + "+.");
+          Troubleshooting.DAEMON_JVM.after(
+              "Sterling requires Gradle to run on JDK "
+                  + MIN_JAVA
+                  + "+ (found "
+                  + current.getMajorVersion()
+                  + "). Run ./gradlew updateDaemonJvm --jvm-version="
+                  + MIN_JAVA
+                  + ", or point JAVA_HOME at JDK "
+                  + MIN_JAVA
+                  + "+."));
     }
   }
 

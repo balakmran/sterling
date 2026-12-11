@@ -48,9 +48,10 @@ public final class ErrorsAsWarnings implements CommandLineArgumentProvider {
     }
     if (errorsAsWarnings.get() && warningsAsErrors.get()) {
       throw new InvalidUserDataException(
-          "sterling.errorProne.errorsAsWarnings and sterling.errorProne.warningsAsErrors are both"
-              + " true: warnings as errors would turn the demoted errors back into failures. Turn one off;"
-              + " the LENIENT profile sets errorsAsWarnings, and STRICT sets warningsAsErrors.");
+          Troubleshooting.BOTH_SEVERITIES.after(
+              "sterling.errorProne.errorsAsWarnings and sterling.errorProne.warningsAsErrors are both"
+                  + " true: warnings as errors would turn the demoted errors back into failures. Turn one off;"
+                  + " the LENIENT profile sets errorsAsWarnings, and STRICT sets warningsAsErrors."));
     }
     return errorsAsWarnings.get();
   }

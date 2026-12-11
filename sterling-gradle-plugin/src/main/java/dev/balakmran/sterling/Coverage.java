@@ -8,6 +8,7 @@ import dev.balakmran.sterling.internal.CoverageSummaryTask;
 import dev.balakmran.sterling.internal.CoverageTestsTask;
 import dev.balakmran.sterling.internal.GeneratedClassesTask;
 import dev.balakmran.sterling.internal.SterlingInfoTask;
+import dev.balakmran.sterling.internal.Troubleshooting;
 import java.io.File;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -304,12 +305,15 @@ final class Coverage {
     List<String> unknown = chosen.stream().filter(name -> !all.contains(name)).toList();
     if (!unknown.isEmpty()) {
       throw new InvalidUserDataException(
-          "sterling.coverage.testTasks names "
-              + String.join(", ", unknown)
-              + (unknown.size() == 1 ? ", which isn't a Test task" : ", which aren't Test tasks")
-              + ". The Test tasks are: "
-              + String.join(", ", all)
-              + ".");
+          Troubleshooting.TEST_TASKS.after(
+              "sterling.coverage.testTasks names "
+                  + String.join(", ", unknown)
+                  + (unknown.size() == 1
+                      ? ", which isn't a Test task"
+                      : ", which aren't Test tasks")
+                  + ". The Test tasks are: "
+                  + String.join(", ", all)
+                  + "."));
     }
     return List.copyOf(chosen);
   }

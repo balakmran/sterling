@@ -1,5 +1,6 @@
 package dev.balakmran.sterling;
 
+import dev.balakmran.sterling.internal.Troubleshooting;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.provider.Provider;
 
@@ -22,7 +23,8 @@ final class Validation {
     return value.map(v -> {
       if (v < 0 || v > 100) {
         throw new InvalidUserDataException(
-            "sterling." + setting + " must be between 0 and 100 (was " + v + ").");
+            Troubleshooting.PERCENT.after(
+                "sterling." + setting + " must be between 0 and 100 (was " + v + ")."));
       }
       return v;
     });
@@ -40,7 +42,8 @@ final class Validation {
     return value.map(v -> {
       if (v.isBlank()) {
         throw new InvalidUserDataException(
-            "sterling." + setting + " must not be empty. Leave it unset to turn it off.");
+            Troubleshooting.EMPTY_REFERENCE.after(
+                "sterling." + setting + " must not be empty. Leave it unset to turn it off."));
       }
       return v;
     });

@@ -55,13 +55,14 @@ public abstract class ToolchainCheckTask extends DefaultTask {
     int version = getLanguageVersion().get();
     if (version < MIN_JAVA) {
       throw new GradleException(
-          "Sterling requires a Java "
-              + MIN_JAVA
-              + "+ toolchain (found "
-              + version
-              + "). Set java.toolchain.languageVersion to "
-              + MIN_JAVA
-              + " or later.");
+          Troubleshooting.TOOLCHAIN.after(
+              "Sterling requires a Java "
+                  + MIN_JAVA
+                  + "+ toolchain (found "
+                  + version
+                  + "). Set java.toolchain.languageVersion to "
+                  + MIN_JAVA
+                  + " or later."));
     }
     try {
       Files.writeString(getMarker().get().getAsFile().toPath(), version + "\n");

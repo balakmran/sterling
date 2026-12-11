@@ -1,8 +1,13 @@
 # Troubleshooting
 
+<!-- Sterling's errors link to these headings' anchors (internal/Troubleshooting.java), and
+released jars keep printing them. Never rename a heading that has shipped: to reword one, keep
+its old anchor working with a hash redirect in overrides/main.html, as tools/ has. -->
+
 Each of Sterling's own errors names the setting or task at fault and what to do.
 This page lists them by their exact text, with why they happen, followed by
-failures that come from other plugins once Sterling is added. Search for the line
+failures that come from other plugins once Sterling is added. Each of Sterling's
+errors listed here ends with a link to its entry, which the quotes leave out. Search for the line
 Gradle printed.
 
 Findings themselves, such as an Error Prone check or a SpotBugs pattern, aren't
@@ -197,6 +202,12 @@ The baseline has no default path: set it, then run `stlSecBaseline`
 
 ```text
 No test ran with coverage. Add a test or, if another module tests this one, name it with dependencies { sterlingTestedBy(project(":...")) }. To stop checking coverage here, set sterling { coverage { enabled = false } }.
+```
+
+With `coverage.newCodeFrom` set, the same cause reads:
+
+```text
+There is no coverage report, so the lines changed since origin/main can't be measured: no test ran with coverage. Run the tests, or check that coverage.enabled and coverage.testTasks match the tests that run.
 ```
 
 The module has code, a threshold above 0 and no test that ran. A module tested
