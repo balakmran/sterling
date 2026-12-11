@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -279,6 +280,93 @@ class DocsTest {
     }
 
     assertThat(checked).isNotEmpty();
+  }
+
+  @Test
+  void whatFailsTheBuildFollowsEachProfilesDefaults() {
+    Project project = ProjectBuilder.builder().build();
+    project.getPluginManager().apply(SterlingPlugin.class);
+    SterlingExtension sterling = project.getExtensions().getByType(SterlingExtension.class);
+    // The rules the section states, applied to each profile's settings.
+    Map<String, Function<SterlingExtension, String>> rows = new LinkedHashMap<>();
+    rows.put("An Error Prone check at error level", s -> errorProne(s, compileError(s)));
+    rows.put("An Error Prone check at warning level", s -> errorProne(s, compileWarning(s)));
+    rows.put(
+        "A NullAway finding in `@NullMarked` code",
+        s -> errorProne(s, on(s, "nullAway.enabled") ? compileError(s) : "Not checked"));
+    rows.put(
+        "A NullAway finding in generics, arrays or varargs (JSpecify mode)",
+        s ->
+            errorProne(
+                s,
+                on(s, "nullAway.enabled") && on(s, "nullAway.jspecifyMode")
+                    ? compileError(s)
+                    : "Not checked"));
+    rows.put("A javac warning, such as `[removal]`", DocsTest::compileWarning);
+    rows.put("A file google-java-format would change", s -> gate(s, "format.enabled", "Fails"));
+    rows.put(
+        "A SpotBugs finding at medium or high confidence",
+        s -> gate(s, "spotbugs.enabled", "Fails"));
+    rows.put(
+        "Coverage below the instruction / branch thresholds",
+        s ->
+            gate(
+                s,
+                "coverage.enabled",
+                "Fails below "
+                    + value(s, "coverage.instruction")
+                    + "% / "
+                    + value(s, "coverage.branch")
+                    + "%"));
+    rows.put("A failing test", s -> "Fails");
+    // Rows like: | A failing test | Fails | Fails | Fails |, in LENIENT, STANDARD, STRICT order.
+    Matcher row =
+        Pattern.compile("(?m)^\\| ([^|]+) \\| ([^|]+) \\| ([^|]+) \\| ([^|]+) \\|$")
+            .matcher(section(configuration, "## What fails the build"));
+    List<String> documented = new ArrayList<>();
+    while (row.find()) {
+      String finding = row.group(1);
+      if ("Finding".equals(finding)) {
+        continue;
+      }
+      Function<SterlingExtension, String> expected =
+          Objects.requireNonNull(rows.get(finding), () -> "No rule for the row: " + finding);
+      List<Profile> columns = List.of(Profile.LENIENT, Profile.STANDARD, Profile.STRICT);
+      for (int column = 0; column < columns.size(); column++) {
+        Profile profile = columns.get(column);
+        sterling.getProfile().set(profile);
+        assertThat(row.group(column + 2).trim())
+            .describedAs(finding + " in " + profile)
+            .isEqualTo(expected.apply(sterling));
+      }
+      documented.add(finding);
+    }
+
+    assertThat(documented).containsExactlyElementsOf(rows.keySet());
+  }
+
+  private static boolean on(SterlingExtension sterling, String setting) {
+    return (Boolean) value(sterling, setting);
+  }
+
+  private static String errorProne(SterlingExtension sterling, String outcome) {
+    return on(sterling, "errorProne.enabled") ? outcome : "Not checked";
+  }
+
+  private static String compileError(SterlingExtension sterling) {
+    return on(sterling, "errorProne.errorsAsWarnings") ? "Warns" : "Fails";
+  }
+
+  private static String compileWarning(SterlingExtension sterling) {
+    return on(sterling, "errorProne.warningsAsErrors") ? "Fails" : "Warns";
+  }
+
+  // A verification task fails the build only through check, which attachToCheck wires to the gate.
+  private static String gate(SterlingExtension sterling, String enabled, String fails) {
+    if (!on(sterling, enabled)) {
+      return "Not checked";
+    }
+    return on(sterling, "attachToCheck") ? fails : "`stlCheck` fails; `build` passes";
   }
 
   @Test
