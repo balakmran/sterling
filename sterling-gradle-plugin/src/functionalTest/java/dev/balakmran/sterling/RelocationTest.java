@@ -171,6 +171,15 @@ class RelocationTest {
                 "assertTrue(new Legacy().same((Object) \"a\", \"a\"));"));
   }
 
+  // Gradle 9.0 can't analyse Java 25 class files, so it would compile everything again.
+  private Fixture java21Service(String checkout) {
+    Fixture fixture = service(checkout);
+    return fixture.file(
+        "build.gradle.kts",
+        fixture.read("build.gradle.kts")
+            + "\ntasks.withType<JavaCompile>().configureEach { options.release = 21 }\n");
+  }
+
   // core's only tests are in it.
   private Fixture modules(String checkout) {
     String module =
@@ -264,8 +273,8 @@ class RelocationTest {
 
   @Test
   void anIncrementalCompileAfterARestoreKeepsTheOtherFilesFindings() {
-    service("first").build("compileJava", "--build-cache");
-    Fixture moved = service("moved/second");
+    java21Service("first").build("compileJava", "--build-cache");
+    Fixture moved = java21Service("moved/second");
     moved.build("compileJava", "--build-cache");
     String restored = moved.read(FINDINGS);
 
