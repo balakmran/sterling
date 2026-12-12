@@ -113,6 +113,17 @@ class SpotbugsTest {
   }
 
   @Test
+  void spotbugsJvmRunsHeadlessWithFewCompilerThreads() {
+    BuildResult result =
+        fixture("").file("src/main/java/app/Holder.java", HOLDER).build("stlBugs", "--info");
+
+    assertThat(outcome(result, SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(result.getOutput())
+        .containsPattern(
+            "Command: .*-Djava\\.awt\\.headless=true -XX:CICompilerCount=3 .*FindBugs2");
+  }
+
+  @Test
   void aBugIsPrintedWithItsPathLineAndPattern() {
     BuildResult result =
         fixture("").file("src/main/java/app/Bad.java", BAD).buildAndFail("stlBugs");

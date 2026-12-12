@@ -41,8 +41,15 @@ import org.gradle.language.base.plugins.LifecycleBasePlugin;
 final class Spotbugs {
   static final String TASK = "spotbugsMain";
 
-  /** The JVM argument SpotBugs runs with unless the project sets its own {@code jvmArgs}. */
-  static final String HEADLESS = "-Djava.awt.headless=true";
+  /**
+   * The JVM arguments SpotBugs runs with unless the project sets its own {@code jvmArgs}.
+   *
+   * <p>It runs in its own JVM, which macOS would otherwise give a Dock icon and focus. It analyses
+   * on one thread, but on a machine with many CPUs the JVM compiles its code on a dozen more,
+   * taking CPU time from the tests that run beside it. Three compiler threads are what the JVM
+   * picks on four CPUs. The number is fixed because the arguments are part of the build cache key.
+   */
+  static final List<String> JVM_ARGS = List.of("-Djava.awt.headless=true", "-XX:CICompilerCount=3");
 
   static final String FILTER_TASK = "stlSpotbugsFilter";
   static final String SUMMARY_TASK = "stlBugsSummary";
@@ -80,8 +87,7 @@ final class Spotbugs {
     extension.getEffort().convention(settings.getEffort().map(Spotbugs::effort));
     extension.getReportLevel().convention(settings.getReportLevel().map(Spotbugs::confidence));
     extension.getBaselineFile().convention(settings.getBaselineFile());
-    // SpotBugs runs in its own JVM, which macOS would otherwise give a Dock icon and focus.
-    extension.getJvmArgs().convention(List.of(HEADLESS));
+    extension.getJvmArgs().convention(JVM_ARGS);
 
     TaskContainer tasks = project.getTasks();
     SourceSet main = project.getExtensions().getByType(SourceSetContainer.class).getByName("main");
