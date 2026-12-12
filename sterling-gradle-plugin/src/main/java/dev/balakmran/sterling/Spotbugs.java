@@ -6,6 +6,7 @@ import com.github.spotbugs.snom.Confidence;
 import com.github.spotbugs.snom.Effort;
 import com.github.spotbugs.snom.SpotBugsExtension;
 import com.github.spotbugs.snom.SpotBugsTask;
+import dev.balakmran.sterling.internal.FileErrors;
 import dev.balakmran.sterling.internal.GeneratedClassesTask;
 import dev.balakmran.sterling.internal.SpotbugsBaselineTask;
 import dev.balakmran.sterling.internal.SpotbugsFilterTask;
@@ -14,7 +15,6 @@ import dev.balakmran.sterling.internal.SterlingInfoTask;
 import dev.balakmran.sterling.internal.Troubleshooting;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.gradle.api.Project;
@@ -258,7 +258,7 @@ final class Spotbugs {
       }
       return new String(in.readAllBytes(), StandardCharsets.UTF_8);
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw FileErrors.of("Couldn't read Sterling's " + DEFAULT_FILTER + " from the jar", e);
     }
   }
 }

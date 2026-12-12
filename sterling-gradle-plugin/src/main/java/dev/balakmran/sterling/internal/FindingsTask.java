@@ -2,7 +2,6 @@ package dev.balakmran.sterling.internal;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -322,7 +321,7 @@ public abstract class FindingsTask extends DefaultTask {
     try (Stream<Path> files = Files.walk(directory.toPath())) {
       return files.anyMatch(file -> file.toString().endsWith(".java") && Files.isRegularFile(file));
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw FileErrors.of("Couldn't list the sources in " + directory, e);
     }
   }
 
@@ -352,7 +351,7 @@ public abstract class FindingsTask extends DefaultTask {
       }
       Files.writeString(file, text, StandardCharsets.UTF_8);
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw FileErrors.of("Couldn't write " + file, e);
     }
   }
 }

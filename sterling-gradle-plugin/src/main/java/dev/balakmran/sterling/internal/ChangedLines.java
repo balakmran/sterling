@@ -2,7 +2,6 @@ package dev.balakmran.sterling.internal;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Map;
 import java.util.SortedSet;
@@ -91,7 +90,7 @@ final class ChangedLines {
       RevCommit base = mergeBase(repository, walk, reference, head, ref);
       return new Result(base.name(), repository.getWorkTree(), diff(repository, base));
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw FileErrors.of("Couldn't read the git repository of " + projectDir, e);
     }
   }
 

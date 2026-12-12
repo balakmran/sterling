@@ -2,8 +2,8 @@ package dev.balakmran.sterling.internal;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import javax.inject.Inject;
@@ -103,10 +103,11 @@ public abstract class CoverageDataTask extends DefaultTask {
           }
         });
     if (testsInBuild) {
+      Path empty = getDestination().file(EMPTY).get().getAsFile().toPath();
       try {
-        Files.createFile(getDestination().file(EMPTY).get().getAsFile().toPath());
+        Files.createFile(empty);
       } catch (IOException e) {
-        throw new UncheckedIOException(e);
+        throw FileErrors.of("Couldn't write " + empty, e);
       }
     }
   }

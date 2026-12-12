@@ -2,7 +2,6 @@ package dev.balakmran.sterling.internal;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
@@ -135,7 +134,7 @@ public final class CompileFindings {
           Files.writeString(run.resolve(OWN_WERROR), "", StandardCharsets.UTF_8);
         }
       } catch (IOException e) {
-        throw new UncheckedIOException(e);
+        throw FileErrors.of("Couldn't write to " + run, e);
       }
       ClassFiles.writeMap(
           run.resolve(BEFORE),
@@ -334,7 +333,7 @@ public final class CompileFindings {
           state.resolve(SETTINGS), readString(run.resolve(SETTINGS)), StandardCharsets.UTF_8);
       deleteContents(run);
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw FileErrors.of("Couldn't update " + state, e);
     }
     return merged;
   }
@@ -456,7 +455,7 @@ public final class CompileFindings {
     try {
       return Files.isRegularFile(file) ? Files.readString(file, StandardCharsets.UTF_8) : "";
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw FileErrors.of("Couldn't read " + file, e);
     }
   }
 
@@ -520,7 +519,7 @@ public final class CompileFindings {
         } catch (NoSuchFileException e) {
           // The compile finished, and another task printed a line about the same source.
         } catch (IOException e) {
-          throw new UncheckedIOException(e);
+          throw FileErrors.of("Couldn't write " + out, e);
         }
       }
     }

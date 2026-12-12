@@ -2,7 +2,6 @@ package dev.balakmran.sterling.internal;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -62,10 +61,11 @@ public abstract class GeneratedClassesTask extends DefaultTask {
     List<String> names = generatedClasses(getGeneratedSources().getFiles());
     StringBuilder text = new StringBuilder();
     names.forEach(name -> text.append(name).append('\n'));
+    Path list = getClassList().get().getAsFile().toPath();
     try {
-      Files.writeString(getClassList().get().getAsFile().toPath(), text, StandardCharsets.UTF_8);
+      Files.writeString(list, text, StandardCharsets.UTF_8);
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw FileErrors.of("Couldn't write " + list, e);
     }
   }
 
@@ -94,7 +94,7 @@ public abstract class GeneratedClassesTask extends DefaultTask {
             .map(path -> path.replace(File.separatorChar, '.'))
             .forEach(names::add);
       } catch (IOException e) {
-        throw new UncheckedIOException(e);
+        throw FileErrors.of("Couldn't list the sources in " + root, e);
       }
     }
     names.sort(null);
@@ -117,7 +117,7 @@ public abstract class GeneratedClassesTask extends DefaultTask {
           .filter(line -> !line.isEmpty())
           .toList();
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw FileErrors.of("Couldn't read " + list, e);
     }
   }
 }

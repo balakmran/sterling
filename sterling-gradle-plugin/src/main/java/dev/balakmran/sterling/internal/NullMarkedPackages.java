@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
@@ -76,10 +77,11 @@ record NullMarkedPackages(int total, int nullMarked, int nullUnmarked, List<Stri
             walk.filter(file -> file.toString().endsWith(".java") && Files.isRegularFile(file))
                 .toList();
       } catch (IOException e) {
-        throw new UncheckedIOException("Couldn't list the sources in " + root, e);
+        throw FileErrors.of("Couldn't list the sources in " + root, e);
       } catch (UncheckedIOException e) {
         // The walk's own, for a directory below the root.
-        throw new UncheckedIOException("Couldn't list the sources in " + root, e.getCause());
+        throw FileErrors.of(
+            "Couldn't list the sources in " + root, Objects.requireNonNull(e.getCause()));
       }
       for (Path file : files) {
         Path relative = root.relativize(file);
@@ -121,7 +123,7 @@ record NullMarkedPackages(int total, int nullMarked, int nullUnmarked, List<Stri
     try {
       text = Files.readString(file, StandardCharsets.ISO_8859_1);
     } catch (IOException e) {
-      throw new UncheckedIOException("Couldn't read " + file, e);
+      throw FileErrors.of("Couldn't read " + file, e);
     }
     String source = COMMENTS.matcher(text).replaceAll(" ");
     Matcher declaration = declarationPattern.matcher(source);

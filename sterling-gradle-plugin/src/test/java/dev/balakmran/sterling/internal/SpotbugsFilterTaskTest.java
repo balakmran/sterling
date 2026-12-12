@@ -159,6 +159,6 @@ class SpotbugsFilterTaskTest {
 
     assertThatThrownBy(() -> SpotbugsFilterTask.merge(STERLING, missing, List.of()))
         .isInstanceOf(UncheckedIOException.class)
-        .hasMessage("Couldn't read " + missing);
+        .hasMessageStartingWith("Couldn't read " + missing + ": ");
   }
 }

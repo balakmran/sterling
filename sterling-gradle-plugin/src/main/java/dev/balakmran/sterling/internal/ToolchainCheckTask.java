@@ -1,8 +1,8 @@
 package dev.balakmran.sterling.internal;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.GradleException;
 import org.gradle.api.file.RegularFileProperty;
@@ -64,10 +64,11 @@ public abstract class ToolchainCheckTask extends DefaultTask {
                   + MIN_JAVA
                   + " or later."));
     }
+    Path marker = getMarker().get().getAsFile().toPath();
     try {
-      Files.writeString(getMarker().get().getAsFile().toPath(), version + "\n");
+      Files.writeString(marker, version + "\n");
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw FileErrors.of("Couldn't write " + marker, e);
     }
   }
 }
