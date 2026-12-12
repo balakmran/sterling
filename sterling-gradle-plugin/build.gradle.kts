@@ -76,6 +76,20 @@ val versionResource =
 
 sourceSets.main { resources.srcDir(files(generatedResources).builtBy(versionResource)) }
 
+// A javac plugin that runs in Gradle's compiler process, so it's a jar of its own in Sterling's.
+val errorProneLoader = sourceSets.create("errorProneLoader")
+val errorProneLoaderJar =
+    tasks.register<Jar>("errorProneLoaderJar") {
+        description = "Packs the javac plugin that keeps Error Prone loaded."
+        from(errorProneLoader.output)
+        archiveFileName = "errorprone-loader.jar"
+        destinationDirectory = layout.buildDirectory.dir("errorprone-loader")
+        isPreserveFileTimestamps = false
+        isReproducibleFileOrder = true
+    }
+
+tasks.processResources { from(errorProneLoaderJar) { into("dev/balakmran/sterling") } }
+
 // The Plugin Portal description, and the tagline the README, CLAUDE.md and package-info repeat.
 val pluginDescription =
     "One code-quality gate for Java 21+ Gradle builds: google-java-format, " +

@@ -52,6 +52,7 @@ sterling/
 │       ├── main/java/dev/balakmran/sterling/  # public API and the plugin
 │       ├── main/java/.../sterling/internal/   # task types; not for consumers
 │       ├── main/resources/          # SpotBugs exclude filter (versions.properties is generated)
+│       ├── errorProneLoader/        # javac plugin, packed as a jar inside the plugin's
 │       ├── test/java/...            # unit tests (ProjectBuilder)
 │       └── functionalTest/java/...  # TestKit tests (the important ones)
 ├── README.md                        # landing page: tool table, install, first run; links into docs/
@@ -98,7 +99,7 @@ Run `./gradlew build` before declaring any change done. Add
 `functionalTestLocal` when the change can alter what a TestKit build does:
 
 - plugin code, resources or functional tests (`sterling-gradle-plugin/src/main`,
-  `src/functionalTest`);
+  `src/errorProneLoader`, `src/functionalTest`);
 - versions or the build itself (`gradle/libs.versions.toml`, the wrapper,
   settings or build scripts), except a change confined to the unit `test` task;
 - the agent plugin's scripts (`agent-plugins/sterling/skills/*/scripts/`),
