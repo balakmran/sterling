@@ -101,6 +101,26 @@ sterling {
 A `buildSrc` or `build-logic` build that applies only `java` keeps both checks;
 apply `java-gradle-plugin` there, as Gradle recommends for plugins.
 
+## Kept loaded between compiles
+
+Gradle keeps its compiler process running between compiles, but loads the annotation
+processor path afresh for each one. Error Prone and NullAway would start cold in every
+module and every source set, however warm the process is.
+
+Sterling keeps them loaded. `stlErrorProneLoader` writes a small jar to `build/sterling`,
+and the `errorprone` configuration puts it ahead of Error Prone's own. It holds a javac
+plugin that starts the same Error Prone, with the same options, from classes the process
+keeps. On a five-module sample, a clean build with a warm daemon drops from 4.2 to 2.9
+seconds. A build that starts a new compiler process gains only from the second compile on.
+
+Findings don't change, and there's nothing to set. Error Prone is loaded afresh, as it is
+without Sterling, when:
+
+- a jar on the annotation processor path isn't one Gradle downloaded, such as checks built
+  by another module, or a file from `mavenLocal()` or a `libs` directory: its contents can
+  change under the same name.
+- the compile runs inside the Gradle daemon, not in a compiler process of its own.
+
 ## Spring Boot AOT
 
 With the `org.springframework.boot.aot` plugin applied, `stlLint` and `stlFix`

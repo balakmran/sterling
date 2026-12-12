@@ -13,10 +13,11 @@ runs the other three. CLAUDE.md ("Commands") says which changes need them.
 
 1. Decide from the diff against `main` (`git diff --name-only main...HEAD`
    plus uncommitted changes) whether `functionalTestLocal` is needed. It is
-   when any file is under `sterling-gradle-plugin/src/main` or
-   `src/functionalTest`, is `gradle/libs.versions.toml`, the wrapper, a
-   settings or build script (unless the change only configures the unit
-   `test` task), or is under `agent-plugins/sterling/skills/*/scripts/`. Docs,
+   when any file is under `sterling-gradle-plugin/src/main`,
+   `src/errorProneLoader` or `src/functionalTest`, is
+   `gradle/libs.versions.toml`, the wrapper, a settings or build script
+   (unless the change only configures the unit `test` task), or is under
+   `agent-plugins/sterling/skills/*/scripts/`. Docs,
    unit tests, CI workflows and skill text don't need it. A release PR always
    does. When unsure, it's needed. Say which files decided it.
 
@@ -47,9 +48,9 @@ runs the other three. CLAUDE.md ("Commands") says which changes need them.
      infrastructure: rerun once before treating it as a failure.
 
 4. If the change touches plugin behaviour (anything under
-   `sterling-gradle-plugin/src/main`), run the dogfood step from CLAUDE.md
-   ("Dogfooding after a plugin change") in `../blade-svc-java-webmvc`, with
-   `--include-build ../sterling`. Skip it when the earlier commands failed.
+   `sterling-gradle-plugin/src/main` or `src/errorProneLoader`), run the
+   dogfood step from CLAUDE.md ("Dogfooding after a plugin change") in
+   `../blade-svc-java-webmvc`, with `--include-build ../sterling`. Skip it when the earlier commands failed.
 
 5. Report in a short table: each cell (and the build), pass or fail, or
    skipped with the reason from step 1, and per failure the test (class and

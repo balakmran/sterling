@@ -19,6 +19,13 @@ run `./gradlew build`, and fix or disable what newly fails.
   change. A JaCoCo report of your own that measures a library's classes would find them
   uncovered: set the agent's `includes` yourself (see
   [What the agent instruments](coverage.md#what-the-agent-instruments)).
+- **SpotBugs' JVM compiles its code on three threads,** not on up to a dozen, leaving
+  CPU time to your tests. If your build sets `spotbugs { jvmArgs = ... }`, nothing
+  changes; add `-XX:CICompilerCount=3` to your list to get it too.
+- **Error Prone and NullAway stay loaded between compiles,** which saves most in a build
+  with several modules. The `errorprone` configuration gets one more file,
+  `build/sterling/errorprone-loader.jar`, written by `stlErrorProneLoader`. Findings don't
+  change (see [Kept loaded between compiles](error-prone.md#kept-loaded-between-compiles)).
 
 ## 0.8.0 to 0.9.0
 

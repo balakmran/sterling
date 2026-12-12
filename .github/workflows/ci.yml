@@ -301,6 +301,7 @@ jobs:
           ./gradlew functionalTest --warning-mode=fail
           --tests dev.balakmran.sterling.BugsBaselineTest
           --tests dev.balakmran.sterling.CompatibilityTest
+          --tests dev.balakmran.sterling.ErrorProneLoaderTest
           --tests dev.balakmran.sterling.FindingsTest
           --tests dev.balakmran.sterling.GeneratedClassesTest
           --tests dev.balakmran.sterling.JavaPluginTest

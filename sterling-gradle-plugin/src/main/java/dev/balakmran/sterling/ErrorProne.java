@@ -85,6 +85,8 @@ final class ErrorProne {
     ErrorProneSettings settings = sterling.getErrorProne();
     Provider<Boolean> enabled = settings.getEnabled();
 
+    // Before Error Prone's own jars: javac starts the first plugin of that name on the path.
+    ErrorProneLoader.configure(project, enabled);
     ToolDependencies.addWhenOn(
         project,
         "errorprone",
