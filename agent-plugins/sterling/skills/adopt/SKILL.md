@@ -14,7 +14,7 @@ description: >-
 license: Apache-2.0
 allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/detect.sh) Bash(${CLAUDE_SKILL_DIR}/scripts/outcomes.sh:*) Bash(${CLAUDE_SKILL_DIR}/scripts/coverage.sh:*)
 metadata:
-  sterling-version: "0.8.0" # x-release-please-version
+  sterling-version: "0.9.0" # x-release-please-version
 ---
 
 # Adopt Sterling

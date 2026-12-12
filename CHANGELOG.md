@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.9.0](https://github.com/balakmran/sterling/compare/v0.8.0...v0.9.0) (2026-12-12)
+
+
+### Features
+
+* end each Sterling error with a link to its troubleshooting entry ([9db3eb4](https://github.com/balakmran/sterling/commit/9db3eb431695b100ff436fc5df3b97230502c0cd))
+* rename stlSec to stlBugs, and stlSecBaseline to stlBugsBaseline ([4d0d107](https://github.com/balakmran/sterling/commit/4d0d1078724b07da2d613121330c6aeb24c07cc9))
+
+
+### Bug Fixes
+
+* don't label Sterling's own pins a project override after the build resolves them ([188f568](https://github.com/balakmran/sterling/commit/188f56824a1b8daf6c4388b8e7f76a0bf89083dd))
+* format Java sources in the encoding the compile reads them in ([9f82d0a](https://github.com/balakmran/sterling/commit/9f82d0a0cc3a0a87e625490f20ca807eccb6eeb2))
+* leave compilerArgs mutable after taking a project's -Werror out ([8ba0b7c](https://github.com/balakmran/sterling/commit/8ba0b7c84d4c8d275f2a131492ed4cd2320ada81))
+* leave the project's Spotless Java format alone when formatting is off ([85d6d1f](https://github.com/balakmran/sterling/commit/85d6d1f5357358b44b53548f81eb0261cfde2984))
+* let stlFix patch when the project passes its own -Werror ([c10a591](https://github.com/balakmran/sterling/commit/c10a591b6a2d017a76497c8319a5dd7760ce53b9))
+* name the project in stlSecBaseline's hint for a project without classes ([859e1c9](https://github.com/balakmran/sterling/commit/859e1c9235c9b2646a51fc46f815f115436a60ee))
+* read a package-info or module-info that isn't UTF-8 in stlInfo ([c0885bb](https://github.com/balakmran/sterling/commit/c0885bb3edcb08d48f1aae4fabd846dc9c79cab9))
+* read a SpotBugs exclude filter in the encoding it declares ([c4d2f87](https://github.com/balakmran/sterling/commit/c4d2f871be5832d5f4fbbd609b169b5c28858cff))
+* report everything before failing on a -Werror from an argument provider ([a352b5f](https://github.com/balakmran/sterling/commit/a352b5f4127abe83f3d975f73caed37391474b7e))
+* **skills:** describe the agent plugin the way Sterling's docs do ([84645f6](https://github.com/balakmran/sterling/commit/84645f6e6fe3234cf53d01a7407ca46fff78b906))
+* **skills:** name Sterling the code-quality gate for Java in Codex's summary ([d753c2d](https://github.com/balakmran/sterling/commit/d753c2df3eb49316f9bb32e54986ad573ac6f451))
+* warn about a second Java formatter in the project's Spotless block ([77f9eaa](https://github.com/balakmran/sterling/commit/77f9eaa412d55c594a8199d42608d849e48d53ba))
+
 ## [0.8.0](https://github.com/balakmran/sterling/compare/v0.7.0...v0.8.0) (2026-12-09)
 
 

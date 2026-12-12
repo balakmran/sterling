@@ -1,6 +1,6 @@
 plugins {
     java
-    id("dev.balakmran.sterling") version "0.8.0" // x-release-please-version
+    id("dev.balakmran.sterling") version "0.9.0" // x-release-please-version
 }
 
 repositories { mavenCentral() }

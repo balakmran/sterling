@@ -48,7 +48,7 @@ fi
 agent=$1 skill=$2 fixture=$3
 shift 3
 
-style="google" profile="" published=false version="0.8.0" model="" keep=false prepare_only=false # x-release-please-version
+style="google" profile="" published=false version="0.9.0" model="" keep=false prepare_only=false # x-release-please-version
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --style) style=$2; shift 2 ;;
