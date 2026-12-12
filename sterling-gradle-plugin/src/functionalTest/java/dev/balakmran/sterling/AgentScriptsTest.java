@@ -154,6 +154,34 @@ class AgentScriptsTest {
   }
 
   @Test
+  void detectReadsTheVersionOfACandidateAndANightly() {
+    javaProject();
+    for (String suffix :
+        List.of("rc-1", "milestone-2", "20250401001234+0000", "20250401001234%2B0000")) {
+      write(
+          "gradle/wrapper/gradle-wrapper.properties",
+          "distributionUrl=https\\://services.gradle.org/distributions-snapshots/gradle-8.14-"
+              + suffix
+              + "-bin.zip\n");
+
+      assertThat(run("detect.sh").output())
+          .as(suffix)
+          .contains("Gradle 8.14: Sterling needs Gradle 9.0 or later");
+    }
+  }
+
+  @Test
+  void detectReadsWrapperPropertiesWithWindowsLineEndings() {
+    javaProject();
+    write(
+        "gradle/wrapper/gradle-wrapper.properties",
+        "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14-bin.zip\r\n");
+
+    assertThat(run("detect.sh").output())
+        .contains("Gradle 8.14: Sterling needs Gradle 9.0 or later");
+  }
+
+  @Test
   void detectStopsOnADaemonJdkBelow21() {
     javaProject();
     write("gradle/gradle-daemon-jvm.properties", "toolchainVersion=17\n");
@@ -252,10 +280,15 @@ class AgentScriptsTest {
     dir.resolve("gradlew").toFile().setExecutable(true);
     String version = Fixture.gradleVersion();
     if (!version.isBlank()) {
+      // Nightlies, whose version ends in a timestamp, are in a directory of their own.
+      String directory =
+          version.matches(".*-\\d{14}[+-]\\d{4}") ? "distributions-snapshots" : "distributions";
       write(
           "gradle/wrapper/gradle-wrapper.properties",
           read("gradle/wrapper/gradle-wrapper.properties")
-              .replaceAll("gradle-[0-9.]+-(bin|all)\\.zip", "gradle-" + version + "-bin.zip"));
+              .replaceAll(
+                  "distributions/gradle-[0-9.]+-(bin|all)\\.zip",
+                  directory + "/gradle-" + version + "-bin.zip"));
     }
   }
 
