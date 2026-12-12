@@ -569,7 +569,7 @@ lines on standard output. Here is one, laid out for reading:
 ```json
 {
   "schemaVersion": 1,
-  "sterling": "0.8.0",
+  "sterling": "0.9.0",
   "consoleFormat": 1,
   "project": ":",
   "profile": "STANDARD",

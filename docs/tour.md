@@ -106,7 +106,7 @@ strict the profile makes it.
 
 ```console
 $ ./gradlew -q stlInfo
-Sterling 0.8.0
+Sterling 0.9.0
 Project:              billing
 Profile:              STANDARD
 Gate wired to check:  yes
