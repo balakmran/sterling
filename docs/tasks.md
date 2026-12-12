@@ -45,7 +45,7 @@ isn't shown, except a tool version the project chose, which is marked
 `(project override)`:
 
 ```
-Sterling 0.8.0
+Sterling 0.9.0
 Project:              orders
 Profile:              STANDARD
 Gate wired to check:  yes

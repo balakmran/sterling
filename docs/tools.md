@@ -161,7 +161,7 @@ console. `stlInfo --json` names it in its `findings` key.
 ```json
 {
   "schemaVersion": 1,
-  "sterling": "0.8.0",
+  "sterling": "0.9.0",
   "project": ":core",
   "profile": "STANDARD",
   "notCompiled": [],
