@@ -37,6 +37,12 @@ Every release since 0.1.0:
   Gradle calls the feature incubating, so a release of Spotless, SpotBugs,
   Error Prone or a plugin of yours can still report a violation that Sterling
   can't fix.
+- **GraalVM native images:** Sterling works beside GraalVM's plugin,
+  `org.graalvm.buildtools.native`. The gate, `nativeCompile`, `nativeTest` and
+  the tracing agent (`-Pagent`) all passed on Spring PetClinic with Oracle
+  GraalVM 25 on 2026-12-12; no release repeats that run. Sterling adds nothing to
+  the image. Coverage comes from the tests that run on the JVM, not from
+  `nativeTest`.
 - **Pre-release checks:** before each release the next Gradle (a release
   candidate or nightly) and the latest JDK are tried once. A problem found there
   is reported, not a promise: the matrix above is what a release is held to.
