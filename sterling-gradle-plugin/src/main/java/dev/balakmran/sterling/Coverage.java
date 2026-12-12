@@ -55,6 +55,8 @@ import org.gradle.testing.jacoco.tasks.rules.JacocoLimit;
  * block, as Spring Initializr's {@code tasks.withType<Test> { }} does; it would see the profile's
  * defaults instead of the project's settings.
  *
+ * <p>The agent instruments only the classes the build compiles ({@link CoverageScope}).
+ *
  * <p>Classes compiled from generated sources are always left out of the report and the
  * verification, through a {@link CoverageExclusion} that reads {@code stlGeneratedClasses}' list.
  * With the {@code org.springframework.boot} plugin applied, so is the application's main class,
@@ -120,6 +122,14 @@ final class Coverage {
         });
     ProviderFactory providers = project.getProviders();
     TaskProvider<JacocoReport> report = tasks.named(REPORT, JacocoReport.class);
+    FileCollection mainClasses =
+        project
+            .getExtensions()
+            .getByType(SourceSetContainer.class)
+            .getByName("main")
+            .getOutput()
+            .getClassesDirs();
+    File caches = new File(project.getGradle().getGradleUserHomeDir(), "caches");
     // Each counted test task is followed by the report, including suites registered later.
     tasks
         .withType(Test.class)
@@ -128,6 +138,9 @@ final class Coverage {
           Provider<Boolean> reported =
               providers.provider(() -> enabled.get() && counts(coverage, name));
           test.finalizedBy(whenOn(providers, reported, report));
+          test.doFirst(
+              new CoverageScope(
+                  test.getExtensions().getByType(JacocoTaskExtension.class), mainClasses, caches));
         });
 
     // The verification runs the counted tests; the report only follows them. A report depending
@@ -139,15 +152,7 @@ final class Coverage {
             project, enabled, providers.provider(() -> recordedData(tasks, coverage)), counted);
 
     // Added to JaCoCo's condition, which stlCovTestedBy's empty data file satisfies.
-    var measurable =
-        new Measurable(
-            project
-                .getExtensions()
-                .getByType(SourceSetContainer.class)
-                .getByName("main")
-                .getOutput()
-                .getClassesDirs()
-                .getAsFileTree());
+    var measurable = new Measurable(mainClasses.getAsFileTree());
     report.configure(task -> {
       task.mustRunAfter(counted, testedBy);
       task.onlyIf("there is code or execution data", measurable);

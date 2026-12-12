@@ -114,6 +114,24 @@ sterling {
 > compile to their own files, such as `Legacy$1.class`, which
 > `com/example/Legacy.class` alone would miss.
 
+## What the agent instruments
+
+JaCoCo's agent instruments only the classes your build compiles: this module's, and
+those of the modules its tests load. By default it would rewrite every class the tests
+load, Spring's and Hibernate's included, and the report would then ignore them, which on
+a Spring Boot service is most of what coverage adds to a test run. The report and the
+thresholds don't change.
+
+The agent still instruments everything when one of your classes has no package. A
+report of your own that measures a library needs that library instrumented, so name what
+to include; Sterling leaves a list you set alone:
+
+```kotlin title="build.gradle.kts"
+tasks.test {
+    extensions.configure<JacocoTaskExtension> { includes = listOf("*") }
+}
+```
+
 ## Lombok
 
 Lombok 1.18.34 and later mark the code they write with `@lombok.Generated`, so

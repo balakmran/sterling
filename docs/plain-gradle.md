@@ -130,6 +130,11 @@ plugins { jacoco }
 
 jacoco { toolVersion = "0.8.16" }
 
+// Your own packages: without this, JaCoCo instruments every library the tests load.
+tasks.withType<Test>().configureEach {
+    extensions.configure<JacocoTaskExtension> { includes = listOf("com.example.*") }
+}
+
 tasks.jacocoTestReport {
     reports {
         xml.required = true
@@ -151,8 +156,9 @@ tasks.jacocoTestCoverageVerification {
 the verification when no test ran; Sterling runs it, so code without tests fails.
 Sterling counts every test task (an `integrationTest` suite too), leaves out the
 generated classes above and, with the Spring Boot plugin, the application's main
-class, and attaches the JaCoCo agent only while coverage is on. Thresholds are
-80% and 70% in `STANDARD`, 95% and 85% in `STRICT`.
+class, attaches the JaCoCo agent only while coverage is on, and reads the packages to
+instrument from the test classpath. Thresholds are 80% and 70% in `STANDARD`, 95% and
+85% in `STRICT`.
 
 `sterlingTestedBy` adds another module's execution data. In plain Gradle, publish the
 `.exec` files in a consumable configuration of the testing module, and add them to

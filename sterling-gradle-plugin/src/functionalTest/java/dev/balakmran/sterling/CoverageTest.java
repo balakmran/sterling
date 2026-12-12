@@ -105,6 +105,64 @@ class CoverageTest {
     assertThat(dir.resolve("build/reports/jacoco/test/html/index.html")).exists();
   }
 
+  // JaCoCo adds $jacocoInit to each class it instruments; the file lists which of these have it.
+  private static final String INSTRUMENTED_TEST =
+      """
+      package app;
+
+      import java.nio.file.Files;
+      import java.nio.file.Path;
+      import java.util.Arrays;
+      import org.junit.jupiter.api.Assertions;
+      import org.junit.jupiter.api.Test;
+
+      class CalcTest {
+        @Test
+        void instrumented() throws Exception {
+          new Calc().abs(5);
+          StringBuilder found = new StringBuilder();
+          for (Class<?> type : new Class<?>[] {Calc.class, Assertions.class}) {
+            if (Arrays.stream(type.getDeclaredMethods())
+                .anyMatch(method -> method.getName().equals("$jacocoInit"))) {
+              found.append(type.getSimpleName()).append(' ');
+            }
+          }
+          Files.writeString(Path.of("instrumented.txt"), found.toString().strip());
+        }
+      }
+      """;
+
+  @Test
+  void theAgentLeavesLibrariesAloneAndTheConfigurationCacheIsReused() throws IOException {
+    Fixture fixture = fixture("").file("src/test/java/app/CalcTest.java", INSTRUMENTED_TEST);
+
+    fixture.build("test");
+    assertThat(fixture.read("instrumented.txt")).isEqualTo("Calc");
+
+    // Without its output, the test task runs again from the cached configuration.
+    Files.delete(dir.resolve("build/jacoco/test.exec"));
+    Files.delete(dir.resolve("instrumented.txt"));
+    BuildResult second = fixture.build("test");
+    assertThat(second.getOutput()).contains("Reusing configuration cache.");
+    assertThat(fixture.read("instrumented.txt")).isEqualTo("Calc");
+  }
+
+  @Test
+  void theProjectsOwnAgentIncludesWin() {
+    Fixture fixture =
+        fixture(
+                """
+                tasks.test {
+                    extensions.configure<JacocoTaskExtension> { includes = listOf("*") }
+                }
+                """)
+            .file("src/test/java/app/CalcTest.java", INSTRUMENTED_TEST);
+
+    fixture.build("test");
+
+    assertThat(fixture.read("instrumented.txt")).isEqualTo("Calc Assertions");
+  }
+
   @Test
   void coverageBelowTheStandardThresholdsFailsStlCov() {
     BuildResult result = fixture("").buildAndFail("stlCov");
