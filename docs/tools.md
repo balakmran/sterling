@@ -221,9 +221,9 @@ console. `stlInfo --json` names it in its `findings` key.
   nothing, even when its old report is still in `build/`.
 - **Sorted and deduplicated:** findings are sorted by file, line, tool, rule
   and message, one per line, so two runs with the same findings write the same
-  file. Duplicate javac diagnostics on one line are deduplicated, so the file
-  can list fewer items than javac's `"N warnings"`. A clean run writes
-  `"findings":[]`.
+  file. A compile's or SpotBugs' identical findings are listed once, so the file
+  can have fewer than javac's `"N warnings"` or the SpotBugs lines on the
+  console. A clean run writes `"findings":[]`.
 
 ### How findings stay fresh
 
