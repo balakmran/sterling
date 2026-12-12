@@ -182,6 +182,17 @@ sterling {
 }
 ```
 
+Load the convention plugin once for every module, in the root's build script:
+
+```kotlin
+// build.gradle.kts
+plugins { id("java-conventions") apply false }
+```
+
+Without that line the build works only until one module adds a plugin of its own,
+such as Spring Boot. Gradle then loads Sterling's tools twice, and Spotless
+[fails on the mismatch](troubleshooting.md#spotless-cant-set-the-property-taskservice).
+
 Each module applies the convention plugin, and can override any setting for
 itself:
 
