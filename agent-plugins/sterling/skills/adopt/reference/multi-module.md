@@ -30,7 +30,17 @@ version and settings. Detection's `buildLogic` says whether the build has
    then `implementation(libs.sterling.gradle.plugin)`.
 2. In the convention plugin, apply `id("dev.balakmran.sterling")` last in
    `plugins { }`. The modules that apply the convention plugin get Sterling.
-3. Shared settings (`format.style`, `errorProne { disable(...) }`) go in the
+3. In the root's `build.gradle.kts`, load the convention plugin once for every
+   module, unless the root already lists or applies it. Use its own name:
+
+   ```kotlin
+   plugins { id("java-conventions") apply false }
+   ```
+
+   Without it, the build fails with `Cannot set the value of ... property
+   'taskService'` as soon as one module applies a plugin the others don't, such as
+   Spring Boot. A `buildSrc` is loaded once already and needs no line.
+4. Shared settings (`format.style`, `errorProne { disable(...) }`) go in the
    convention plugin's `sterling { }` block.
 
 ## No convention plugin
