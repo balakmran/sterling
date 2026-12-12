@@ -3,6 +3,12 @@
 ## [0.9.0](https://github.com/balakmran/sterling/compare/v0.8.0...v0.9.0) (2026-12-12)
 
 
+### ⚠ Can change findings
+
+* No new findings from the tools: their versions are unchanged. A build that failed on a `-Werror` passed through a `CommandLineArgumentProvider` now also lists Error Prone's and NullAway's findings, which `-Werror` used to hide.
+
+`stlSec` and `stlSecBaseline` are now `stlBugs` and `stlBugsBaseline`. The old names still work, with a warning, until 1.0. See [Upgrading Sterling](docs/upgrading.md#080-to-090).
+
 ### Features
 
 * end each Sterling error with a link to its troubleshooting entry ([9db3eb4](https://github.com/balakmran/sterling/commit/9db3eb431695b100ff436fc5df3b97230502c0cd))
