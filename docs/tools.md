@@ -122,6 +122,12 @@ and the console lines, which this doesn't replace, are unaffected. From Gradle
 9.7 on, every problem a plugin reports shows as a warning in that report,
 whatever its severity.
 
+With `--warning-mode=all`, or `org.gradle.warning.mode=all` in
+`gradle.properties`, Gradle also prints each of these problems to the console, so
+every SpotBugs and coverage finding shows twice: once as the line above, once as
+`Problem found: ...` with an absolute path. The problem matcher reads only the
+first.
+
 When `stlBugs` or `stlCov` fails, the console says why, so neither report has
 to be opened first:
 
