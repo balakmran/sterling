@@ -308,6 +308,8 @@ warning, and the findings file could hold stale and duplicate entries.
 
 ### v0.9.0 — Fixes before 1.0
 
+Released 2026-12-12.
+
 No new settings or tools: what an audit of 0.8.0 found, and one rename while it's
 still cheap. No plan of its own; the [upgrade notes](docs/upgrading.md#080-to-090)
 list every change.
