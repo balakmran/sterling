@@ -86,7 +86,9 @@ Commit the file, then fix findings and shrink it over time.
   the project's settings but without the baseline, and writes every finding to
   it: known findings still present, and new ones, which it accepts. Fixed
   findings drop out. Run it again after fixing findings, or to accept new ones
-  on purpose; it logs how many it wrote.
+  on purpose; it logs how many it wrote. `SpotBugs ended with exit code 1`
+  before that line means SpotBugs found something, and 3 that it also couldn't
+  find some classes the code uses. Neither fails the task.
 - **File format:** the baseline is sorted and holds no timestamps or absolute
   paths, so a refresh changes it only where a finding changed or moved. It's
   SpotBugs' XML report format, kept to the findings.
