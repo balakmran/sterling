@@ -16,8 +16,9 @@ public abstract class FormatSettings {
   /**
    * Whether {@code stlFmt} and {@code stlFmtCheck} run Spotless.
    *
-   * <p>Defaults to true in every profile. When false, both tasks do nothing and google-java-format
-   * isn't downloaded.
+   * <p>Defaults to true in every profile. When false, both tasks do nothing, google-java-format
+   * isn't downloaded, and Sterling leaves Spotless's Java format as the project configures it, so
+   * {@code spotlessApply} and {@code spotlessCheck} run the project's own formatter, if any.
    *
    * @return the enabled property
    */

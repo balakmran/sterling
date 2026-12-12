@@ -190,9 +190,9 @@ sterling {
 }
 ```
 
-`format.style`, `format.formatAnnotations` and `format.ratchetFrom` are read once, when Spotless
-configures `spotlessJava`, normally after every build script has run. A
-build that realises `spotlessJava` early and sets either later, in an `afterEvaluate` block for
+`format.enabled`, `format.style`, `format.formatAnnotations` and `format.ratchetFrom` are read once,
+when Spotless configures `spotlessJava`, normally after every build script has run. A
+build that realises `spotlessJava` early and sets one of them later, in an `afterEvaluate` block for
 example, fails with Gradle's "final" error rather than having the value
 ignored.
 
@@ -285,8 +285,9 @@ you run `stlCheck` or one of its tasks.
 
 #### `format.enabled`
 
-Whether `stlFmt` and `stlFmtCheck` format and check Java sources. See
-[Formatting](formatting.md).
+Whether `stlFmt` and `stlFmtCheck` format and check Java sources. When false,
+Spotless's Java format is yours to configure. See
+[Using another formatter](formatting.md#using-another-formatter).
 
 - **Type:** Boolean
 - **Default:** true in every profile

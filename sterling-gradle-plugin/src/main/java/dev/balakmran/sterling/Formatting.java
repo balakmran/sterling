@@ -27,8 +27,9 @@ import org.gradle.api.tasks.compile.JavaCompile;
 /**
  * Configures Spotless with google-java-format for {@code stlFmt} and {@code stlFmtCheck}.
  *
- * <p>Spotless is applied and configured whatever {@code format.enabled} says; the flag only decides
- * whether the Sterling tasks depend on Spotless's. Spotless has no lazy API for its steps, so
+ * <p>Spotless is applied whatever {@code format.enabled} says. While it's off, the Sterling tasks
+ * don't depend on Spotless's and its Java format is left as the project configures it, so a project
+ * can run another formatter. Spotless has no lazy API for its steps, so {@code format.enabled},
  * {@code format.style}, {@code format.formatAnnotations} and {@code format.ratchetFrom} are read in
  * the {@code spotless { java { } }} action, which Spotless runs in its {@code afterEvaluate} or
  * when {@code spotlessJava} is realised, whichever is later, and are final from then on.
@@ -73,6 +74,8 @@ final class Formatting {
     spotless.setLineEndings(LineEnding.PRESERVE);
     // Spotless runs this action in its afterEvaluate, or when spotlessJava is realised if that's
     // later; a set after that must fail rather than be ignored.
+    Property<Boolean> enabled = sterling.getFormat().getEnabled();
+    enabled.finalizeValueOnRead();
     Property<FormatSettings.Style> style = sterling.getFormat().getStyle();
     style.finalizeValueOnRead();
     Property<Boolean> formatAnnotations = sterling.getFormat().getFormatAnnotations();
@@ -81,6 +84,10 @@ final class Formatting {
     ratchet.finalizeValueOnRead();
     Provider<String> ratchetFrom = Validation.notEmpty(ratchet, "format.ratchetFrom");
     spotless.java(java -> {
+      // Off, the Java format is the project's own: its formatter, target and encoding.
+      if (!enabled.get()) {
+        return;
+      }
       try {
         // The google-java-format step also removes unused imports.
         var googleJavaFormat = java.googleJavaFormat(ToolVersions.get("google-java-format"));
@@ -115,7 +122,6 @@ final class Formatting {
       }
     });
 
-    Provider<Boolean> enabled = sterling.getFormat().getEnabled();
     warnAboutSecondFormatter(project, enabled);
     // A convention, so a project's own message wins; stlFmt fixes the files only while it's on.
     project

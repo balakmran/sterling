@@ -29,6 +29,12 @@ provider now also lists Error Prone's and NullAway's findings.
   `palantirJavaFormat()` or `eclipse()`. Both run, as before, and the last one
   added decides the layout (see
   [Two Java formatters in Spotless](troubleshooting.md#two-java-formatters-in-spotless)).
+- **`format.enabled = false` leaves `spotless { java { } }` to your build.** Sterling
+  still added google-java-format and set the target, so `spotlessApply` and
+  `spotlessCheck` ran it, over or under your own formatter. If you turned formatting
+  off but run those two tasks for google-java-format, add `googleJavaFormat()` to
+  your Spotless block (see
+  [Using another formatter](formatting.md#using-another-formatter)).
 - **Sterling's own errors end with a link** to their entry in
   [Troubleshooting](troubleshooting.md), in the console and in the findings file. A
   script that matches a whole message needs to allow for it.

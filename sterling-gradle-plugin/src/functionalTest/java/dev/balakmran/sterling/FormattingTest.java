@@ -85,9 +85,13 @@ class FormattingTest {
   }
 
   @Test
-  void withFormatOffSpotlessCheckStillNamesSpotlessApply() {
+  void withFormatOffTheProjectsOwnGoogleJavaFormatRunsAndNamesSpotlessApply() {
     BuildResult result =
-        fixture("sterling { format { enabled = false } }")
+        fixture(
+                """
+                spotless { java { googleJavaFormat() } }
+                sterling { format { enabled = false } }
+                """)
             .file("src/main/java/App.java", UNFORMATTED)
             .buildAndFail("spotlessCheck");
 
@@ -95,6 +99,63 @@ class FormattingTest {
     assertThat(result.getOutput())
         .contains(" spotlessApply' to fix all violations.")
         .doesNotContain("stlFmt'");
+  }
+
+  @Test
+  void withFormatOffAFormatterAndTargetSetBeforeSterlingAreKept() {
+    Fixture fixture =
+        new Fixture(dir)
+            .file(
+                "build.gradle.kts",
+                """
+                import dev.balakmran.sterling.SterlingExtension
+
+                plugins {
+                    java
+                    id("com.diffplug.spotless")
+                    id("dev.balakmran.sterling") apply false
+                }
+
+                repositories { mavenCentral() }
+                spotless { java { target("src/main/java/**/*.java"); eclipse() } }
+                apply(plugin = "dev.balakmran.sterling")
+                configure<SterlingExtension> { format { enabled = false } }
+                """)
+            .file("src/main/java/App.java", UNFORMATTED)
+            .file("src/test/java/App.java", UNFORMATTED);
+
+    fixture.build("spotlessApply");
+
+    // Eclipse's own layout indents with tabs.
+    assertThat(fixture.read("src/main/java/App.java")).contains("\n\tvoid f() {");
+    assertThat(fixture.read("src/test/java/App.java")).isEqualTo(UNFORMATTED);
+  }
+
+  @Test
+  void withFormatOffTheProjectsFormatterCanJoinTheGate() {
+    BuildResult result =
+        fixture(
+                """
+                sterling { format { enabled = false } }
+                spotless { java { palantirJavaFormat() } }
+                tasks.named("stlFmtCheck") { dependsOn("spotlessCheck") }
+                """)
+            .file("src/main/java/App.java", FORMATTED)
+            .buildAndFail("stlCheck");
+
+    assertThat(outcome(result, ":spotlessJavaCheck")).isEqualTo(TaskOutcome.FAILED);
+    assertThat(result.getOutput()).doesNotContain("Warning:");
+  }
+
+  @Test
+  void withFormatOffAndNoFormatterSpotlessChangesNoJava() {
+    Fixture fixture =
+        fixture("sterling { format { enabled = false } }")
+            .file("src/main/java/App.java", UNFORMATTED);
+
+    fixture.build("spotlessApply", "spotlessCheck");
+
+    assertThat(fixture.read("src/main/java/App.java")).isEqualTo(UNFORMATTED);
   }
 
   @Test
@@ -426,6 +487,21 @@ class FormattingTest {
             .buildAndFail("stlFmtCheck");
 
     assertThat(result.getOutput()).contains("style").contains("is final");
+    assertThat(outcome(result, ":spotlessJavaCheck")).isNull();
+  }
+
+  @Test
+  void turningFormattingOffAfterSpotlessReadItFailsInsteadOfBeingIgnored() {
+    BuildResult result =
+        fixture(
+                """
+                tasks.named("spotlessJava").get()
+                afterEvaluate { sterling { format { enabled = false } } }
+                """)
+            .file("src/main/java/App.java", FORMATTED)
+            .buildAndFail("stlFmtCheck");
+
+    assertThat(result.getOutput()).contains("enabled").contains("is final");
     assertThat(outcome(result, ":spotlessJavaCheck")).isNull();
   }
 
