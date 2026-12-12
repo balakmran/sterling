@@ -12,7 +12,7 @@ and [a hand-written `build-logic`](#from-a-hand-written-build-logic).
 |---|---|---|
 | The `com.github.spotbugs` plugin | Fails: it registers `spotbugsMain` and attaches SpotBugs to `check`, as Sterling does | Remove it. A convention plugin that must configure SpotBugs applies `com.github.spotbugs-base` |
 | `spotbugs { effort }` and `spotbugs { reportLevel }` | Win over Sterling's profile | `sterling { spotbugs { effort; reportLevel } }` |
-| `spotbugs { excludeFilter }` | Ignored: `spotbugsMain` uses Sterling's filter | `sterling { spotbugs { excludeFilter } }`, which adds to it |
+| `spotbugs { excludeFilter }` | [Ignored, with a warning](troubleshooting.md#an-exclude-filter-that-is-ignored): `spotbugsMain` uses Sterling's filter | `sterling { spotbugs { excludeFilter } }`, which adds to it |
 | `googleJavaFormat()` in `spotless { java { } }` | Fails: "Multiple steps with name 'google-java-format'" | Remove it; Sterling adds it at its pinned version |
 | `palantirJavaFormat()`, `eclipse()` or `princeOfSpace()` in `spotless { java { } }` | Runs as well as google-java-format, and [the last one added decides the layout](troubleshooting.md#two-java-formatters-in-spotless), with a warning | Remove it, then run `stlFmt`; or [keep it and turn Sterling's formatting off](formatting.md#using-another-formatter) |
 | `formatAnnotations()` in `spotless { java { } }` | Works alongside Sterling's, unless `format.formatAnnotations = true`, which fails the same way | Keep it, or remove it to get google-java-format's own layout |
