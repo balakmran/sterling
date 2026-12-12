@@ -109,7 +109,7 @@ public abstract class SpotbugsFilterTask extends DefaultTask {
       Files.writeString(
           merged, merge(getSterlingFilter().get(), consumer, generated), StandardCharsets.UTF_8);
     } catch (IOException e) {
-      throw new UncheckedIOException("Couldn't write " + merged, e);
+      throw FileErrors.of("Couldn't write " + merged, e);
     }
   }
 
@@ -147,7 +147,7 @@ public abstract class SpotbugsFilterTask extends DefaultTask {
       try {
         bytes = Files.readAllBytes(consumerFilter);
       } catch (IOException e) {
-        throw new UncheckedIOException("Couldn't read " + consumerFilter, e);
+        throw FileErrors.of("Couldn't read " + consumerFilter, e);
       }
       copyMatches(
           builder,

@@ -1,9 +1,9 @@
 package dev.balakmran.sterling;
 
+import dev.balakmran.sterling.internal.FileErrors;
 import dev.balakmran.sterling.internal.GeneratedClassesTask;
 import java.io.File;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.HashSet;
@@ -98,7 +98,7 @@ final class CoverageExclusion implements Spec<FileTreeElement> {
     try {
       return Files.readString(mainClassName.toPath(), StandardCharsets.UTF_8).strip();
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw FileErrors.of("Couldn't read " + mainClassName, e);
     }
   }
 

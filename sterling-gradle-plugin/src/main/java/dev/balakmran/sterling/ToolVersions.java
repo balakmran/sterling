@@ -1,8 +1,8 @@
 package dev.balakmran.sterling;
 
+import dev.balakmran.sterling.internal.FileErrors;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.util.Map;
 import java.util.Properties;
 import java.util.TreeMap;
@@ -55,7 +55,7 @@ final class ToolVersions {
       }
       props.load(in);
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw FileErrors.of("Couldn't read Sterling's " + RESOURCE + " from the jar", e);
     }
     Map<String, String> versions = new TreeMap<>();
     props.stringPropertyNames().forEach(key -> versions.put(key, props.getProperty(key)));

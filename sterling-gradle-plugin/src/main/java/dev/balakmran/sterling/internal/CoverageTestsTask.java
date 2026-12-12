@@ -2,7 +2,6 @@ package dev.balakmran.sterling.internal;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.file.RegularFileProperty;
@@ -55,7 +54,7 @@ public abstract class CoverageTestsTask extends DefaultTask {
     try {
       return Boolean.parseBoolean(Files.readString(marker.toPath()));
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw FileErrors.of("Couldn't read " + marker, e);
     }
   }
 
@@ -66,7 +65,7 @@ public abstract class CoverageTestsTask extends DefaultTask {
     try {
       Files.writeString(marker.toPath(), String.valueOf(getInBuild().get()));
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw FileErrors.of("Couldn't write " + marker, e);
     }
   }
 }

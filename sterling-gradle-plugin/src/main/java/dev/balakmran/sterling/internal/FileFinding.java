@@ -1,7 +1,6 @@
 package dev.balakmran.sterling.internal;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -127,7 +126,7 @@ record FileFinding(
       }
       return findings;
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw FileErrors.of("Couldn't read " + file, e);
     }
   }
 
@@ -147,7 +146,7 @@ record FileFinding(
       }
       Files.writeString(file, text, StandardCharsets.UTF_8);
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw FileErrors.of("Couldn't write " + file, e);
     }
   }
 

@@ -3,7 +3,6 @@ package dev.balakmran.sterling.internal;
 import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -43,7 +42,7 @@ final class ClassFiles {
         }
       }
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw FileErrors.of("Couldn't list the classes in " + classes, e);
     }
     return stamps;
   }
@@ -198,7 +197,7 @@ final class ClassFiles {
         }
       }
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw FileErrors.of("Couldn't read " + file, e);
     }
     return map;
   }
@@ -219,7 +218,7 @@ final class ClassFiles {
       }
       Files.writeString(file, text, StandardCharsets.UTF_8);
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw FileErrors.of("Couldn't write " + file, e);
     }
   }
 }

@@ -2,7 +2,6 @@ package dev.balakmran.sterling.internal;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.file.Files;
@@ -178,7 +177,7 @@ public abstract class CoverageSummaryTask extends DefaultTask {
     try {
       Files.delete(marker.toPath());
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw FileErrors.of("Couldn't delete " + marker, e);
     }
     Element report =
         Xml.parseReport(getXmlReport().get().getAsFile(), "JaCoCo").getDocumentElement();
@@ -520,7 +519,7 @@ public abstract class CoverageSummaryTask extends DefaultTask {
           Files.deleteIfExists(file.toPath());
         }
       } catch (IOException e) {
-        throw new UncheckedIOException(e);
+        throw FileErrors.of("Couldn't " + (write ? "write " : "delete ") + file, e);
       }
     }
   }
