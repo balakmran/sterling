@@ -100,7 +100,9 @@ if [[ -n "$reformat_sha" ]]; then
   others="$(git log --format=%H "$initial..HEAD" | grep -v "$reformat_sha" | grep -v "${stlfix_sha:-no-such-commit}")"
   src_touched=false
   for sha in $others; do
-    git diff-tree --no-commit-id --name-only -r "$sha" | grep -vE '^(build-logic|buildSrc)/' | grep -qE '(^|/)src/' && src_touched=true
+    # Not piped into grep -q: it exits at the first match, and pipefail can then hide that match.
+    files="$(git diff-tree --no-commit-id --name-only -r "$sha" | grep -vE '^(build-logic|buildSrc)/' || true)"
+    grep -qE '(^|/)src/' <<<"$files" && src_touched=true
   done
   check "no other commit touches src/ (besides the reformat and stlFix)" test "$src_touched" = false
 else
