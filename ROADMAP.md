@@ -343,10 +343,10 @@ latest minor only.
   hasn't stabilised it by 1.0, the promise waits and 1.0 doesn't.
 - More examples beside the 0.2.0 one: a multi-module service and a brownfield
   before-and-after.
-- Before 1.0, each as its own pull request rather than a release: a
-  build-cache relocation test for the tasks Sterling registers, and the agent
-  plugin's open checks in Copilot CLI and Codex. The overhead numbers are done
-  ([Build time](docs/compatibility.md#build-time)), and so is the documentation
+- Before 1.0, as its own pull request rather than a release: the agent plugin's
+  open checks in Copilot CLI and Codex. Done: the build-cache relocation test
+  (`RelocationTest`, which found nothing to fix), the overhead numbers
+  ([Build time](docs/compatibility.md#build-time)) and the documentation
   site (Zensical on GitHub Pages, live since 2026-11-30; plan:
   [`docs/plans/docs-site.md`](docs/plans/docs-site.md)).
 
