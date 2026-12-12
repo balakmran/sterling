@@ -12,6 +12,7 @@ import org.gradle.testkit.runner.BuildResult;
 import org.gradle.testkit.runner.TaskOutcome;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.io.TempDirDeletionStrategy;
 
 /** Error Prone kept loaded between the compilations one compiler process runs. */
 class ErrorProneLoaderTest {
@@ -46,7 +47,9 @@ class ErrorProneLoaderTest {
       }
       """;
 
-  @TempDir Path dir;
+  // The compiler process outlives the build with its log open, which Windows then can't delete.
+  @TempDir(deletionStrategy = TempDirDeletionStrategy.IgnoreFailures.class)
+  Path dir;
 
   // Logs each class the compiler process loads, one file per process.
   private Fixture fixture(String extra) {
