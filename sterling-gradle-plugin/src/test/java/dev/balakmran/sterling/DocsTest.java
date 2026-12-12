@@ -664,6 +664,7 @@ class DocsTest {
             messageOf(() -> Coverage.countedTests(project.getTasks(), sterling.getCoverage())),
             CompileFindings.warningsFailMessage(1, true, "build/sterling/findings.json"),
             Fix.conflictMessage(":stlFix", List.of(":stlLint")),
+            Spotbugs.ignoredFilterMessage("stlBugs", "project ':api'"),
             SpotbugsBaselineTask.NO_BASELINE,
             CoverageSummaryTask.NO_TESTS,
             CoverageDataTask.noDataMessage(List.of(":integration-tests")),

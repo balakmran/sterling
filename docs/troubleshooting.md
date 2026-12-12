@@ -206,6 +206,23 @@ them, never both in one build, so a check never reads half-patched code. Run
 
 ## SpotBugs
 
+### An exclude filter that is ignored
+
+```text
+stlBugs ignores spotbugs { excludeFilter } in project ':api', because Sterling gives SpotBugs a filter of its own. Move the setting to sterling { spotbugs { excludeFilter } }, which adds to Sterling's filter.
+```
+
+A warning: the build goes on, and the findings your filter excludes are reported.
+`stlBugsBaseline` gives it too, and writes those findings to the baseline.
+`spotbugsMain` reads the filter Sterling merges from its own exclusions and
+[`spotbugs.excludeFilter`](configuration.md#spotbugsexcludefilter) in the
+`sterling` block. The file itself needs no change.
+
+SpotBugs' own setting still works for a SpotBugs task you register yourself, such
+as `spotbugsTest`. Set both to keep it for that task; the warning then stops. It
+appears when Gradle configures the build, so a reused configuration cache doesn't
+repeat it.
+
 ### stlBugsBaseline without a baseline file
 
 ```text

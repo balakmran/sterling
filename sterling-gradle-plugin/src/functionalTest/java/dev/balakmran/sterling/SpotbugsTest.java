@@ -27,6 +27,15 @@ class SpotbugsTest {
       }
       """;
 
+  private static final String EXCLUDES_BAD =
+      """
+      <FindBugsFilter>
+        <Match>
+          <Class name="app.Bad"/>
+        </Match>
+      </FindBugsFilter>
+      """;
+
   // Returns a mutable field: EI_EXPOSE_REP, which Sterling's default filter excludes.
   private static final String HOLDER =
       """
@@ -223,21 +232,123 @@ class SpotbugsTest {
   void theProjectsFilterAndSterlingsDefaultFilterBothApply() {
     BuildResult result =
         fixture("sterling { spotbugs { excludeFilter = file(\"config/spotbugs-exclude.xml\") } }")
-            .file(
-                "config/spotbugs-exclude.xml",
-                """
-                <FindBugsFilter>
-                  <Match>
-                    <Class name="app.Bad"/>
-                  </Match>
-                </FindBugsFilter>
-                """)
+            .file("config/spotbugs-exclude.xml", EXCLUDES_BAD)
             .file("src/main/java/app/Bad.java", BAD)
             .file("src/main/java/app/Holder.java", HOLDER)
             .build("stlBugs");
 
     assertThat(outcome(result, SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
     assertThat(outcome(result, ":stlSpotbugsFilter")).isEqualTo(TaskOutcome.SUCCESS);
+  }
+
+  @Test
+  void aFilterInSpotBugsOwnBlockIsIgnoredWithAWarning() {
+    Fixture fixture =
+        fixture("spotbugs { excludeFilter = file(\"config/spotbugs-exclude.xml\") }")
+            .file("settings.gradle.kts", "rootProject.name = \"demo\"\n")
+            .file("config/spotbugs-exclude.xml", EXCLUDES_BAD)
+            .file("src/main/java/app/Bad.java", BAD);
+
+    BuildResult result = fixture.buildAndFail("stlBugs");
+
+    assertThat(outcome(result, SPOTBUGS)).isEqualTo(TaskOutcome.FAILED);
+    assertThat(result.getOutput())
+        .containsOnlyOnce(
+            "Warning: stlBugs ignores spotbugs { excludeFilter } in root project 'demo',");
+    assertThat(fixture.build("help").getOutput()).doesNotContain("Warning:");
+  }
+
+  @Test
+  void aFilterInBothBlocksIsNotWarnedAbout() {
+    BuildResult result =
+        fixture(
+                """
+                spotbugs { excludeFilter = file("config/spotbugs-exclude.xml") }
+                sterling { spotbugs { excludeFilter = file("config/spotbugs-exclude.xml") } }
+                """)
+            .file("config/spotbugs-exclude.xml", EXCLUDES_BAD)
+            .file("src/main/java/app/Bad.java", BAD)
+            .build("stlBugs");
+
+    assertThat(outcome(result, SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(result.getOutput()).doesNotContain("Warning:");
+  }
+
+  @Test
+  void anIgnoredFilterIsNoConcernWithSpotbugsOff() {
+    BuildResult result =
+        fixture(
+                """
+                spotbugs { excludeFilter = file("config/spotbugs-exclude.xml") }
+                sterling { spotbugs { enabled = false } }
+                """)
+            .file("src/main/java/app/Bad.java", BAD)
+            .build("stlBugs");
+
+    assertThat(outcome(result, ":stlBugs")).isEqualTo(TaskOutcome.UP_TO_DATE);
+    assertThat(outcome(result, SPOTBUGS)).isNull();
+    assertThat(result.getOutput()).doesNotContain("Warning:");
+  }
+
+  @Test
+  void aFilterOnTheTaskItselfIsUsedWithoutAWarning() {
+    BuildResult result =
+        fixture(
+                """
+                spotbugs { excludeFilter = file("config/spotbugs-exclude.xml") }
+                tasks.named<com.github.spotbugs.snom.SpotBugsTask>("spotbugsMain") {
+                    excludeFilter = file("config/spotbugs-exclude.xml")
+                }
+                """)
+            .file("config/spotbugs-exclude.xml", EXCLUDES_BAD)
+            .file("src/main/java/app/Bad.java", BAD)
+            .build("stlBugs");
+
+    assertThat(outcome(result, SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(result.getOutput()).doesNotContain("Warning:");
+  }
+
+  @Test
+  void anIgnoredFilterThatATaskWritesDoesntFailTheBuild() {
+    // Gradle refuses to read a value mapped from a task's output before that task ran.
+    BuildResult result =
+        fixture(
+                """
+                abstract class WriteFilter : DefaultTask() {
+                    @get:OutputFile abstract val out: RegularFileProperty
+
+                    @TaskAction fun write() = out.get().asFile.writeText("<FindBugsFilter/>")
+                }
+
+                val writeFilter = tasks.register<WriteFilter>("writeFilter") {
+                    out = layout.buildDirectory.file("filter.xml")
+                }
+
+                spotbugs {
+                    excludeFilter = layout.file(writeFilter.flatMap { it.out }.map { it.asFile })
+                }
+                """)
+            .file("src/main/java/app/Holder.java", HOLDER)
+            .build("stlBugs");
+
+    assertThat(outcome(result, SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(result.getOutput()).containsOnlyOnce("Warning: stlBugs ignores");
+  }
+
+  @Test
+  void aBaselineThatIgnoresTheFilterIsWarnedAbout() {
+    BuildResult result =
+        fixture(
+                """
+                spotbugs { excludeFilter = file("config/spotbugs-exclude.xml") }
+                sterling { spotbugs { baselineFile = file("config/baseline.xml") } }
+                """)
+            .file("config/spotbugs-exclude.xml", EXCLUDES_BAD)
+            .file("src/main/java/app/Bad.java", BAD)
+            .build("stlBugsBaseline");
+
+    assertThat(outcome(result, ":stlBugsBaseline")).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(result.getOutput()).containsOnlyOnce("Warning: stlBugsBaseline ignores");
   }
 
   @Test

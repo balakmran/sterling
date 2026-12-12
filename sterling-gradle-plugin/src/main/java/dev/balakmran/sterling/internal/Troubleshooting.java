@@ -36,6 +36,8 @@ public enum Troubleshooting {
   WARNINGS_FAIL("warnings-fail-the-compile"),
   /** {@code stlFix} runs in the same build as a verification task. */
   FIX_WITH_GATE("stlfix-in-the-same-build-as-the-gate"),
+  /** The exclude filter is in SpotBugs' own {@code spotbugs} block, which Sterling doesn't use. */
+  IGNORED_FILTER("an-exclude-filter-that-is-ignored"),
   /** {@code stlBugsBaseline} runs without {@code spotbugs.baselineFile} set. */
   NO_BASELINE("stlbugsbaseline-without-a-baseline-file"),
   /** No test ran with coverage. */

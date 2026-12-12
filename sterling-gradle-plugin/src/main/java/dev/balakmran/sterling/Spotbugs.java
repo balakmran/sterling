@@ -19,6 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.gradle.api.Project;
 import org.gradle.api.file.RegularFile;
+import org.gradle.api.logging.Logger;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.SourceSet;
 import org.gradle.api.tasks.SourceSetContainer;
@@ -153,6 +154,88 @@ final class Spotbugs {
                 whenOn(project.getProviders(), sterling.getSpotbugs().getEnabled(), spotbugsMain)));
 
     configureBaseline(project, sterling, extension, main, filter);
+    warnAboutIgnoredFilter(project, extension, settings, filter);
+  }
+
+  /**
+   * Warns when the project's exclude filter is in SpotBugs' own {@code spotbugs} block only, where
+   * Sterling's SpotBugs tasks don't read it: their filter is the one Sterling merges.
+   *
+   * <p>A project that sets Sterling's setting too isn't warned: a SpotBugs task it registers
+   * itself, such as one for the tests, does read SpotBugs' own. Nor is one that gives the task a
+   * filter directly, or a build that runs neither task. A configuration cache hit doesn't repeat
+   * the warning.
+   *
+   * @param project the project
+   * @param extension SpotBugs' extension
+   * @param settings Sterling's SpotBugs settings
+   * @param filter {@code stlSpotbugsFilter}, which merges the filter
+   */
+  private static void warnAboutIgnoredFilter(
+      Project project,
+      SpotBugsExtension extension,
+      SpotbugsSettings settings,
+      TaskProvider<SpotbugsFilterTask> filter) {
+    // Taken out here: the listener must not hold on to the project.
+    Provider<RegularFile> own = extension.getExcludeFilter();
+    Provider<RegularFile> sterlings = settings.getExcludeFilter();
+    Provider<RegularFile> merged = filter.flatMap(SpotbugsFilterTask::getMergedFilter);
+    var main = project.getTasks().named(TASK, SpotBugsTask.class);
+    var scan = project.getTasks().named(BASELINE_SCAN, SpotBugsTask.class);
+    String mainPath = project.absoluteProjectPath(TASK);
+    String scanPath = project.absoluteProjectPath(BASELINE_SCAN);
+    String name = project.getDisplayName();
+    Logger logger = project.getLogger();
+    project
+        .getGradle()
+        .getTaskGraph()
+        .whenReady(graph -> {
+          boolean checks = graph.hasTask(mainPath);
+          if (!checks && !graph.hasTask(scanPath)) {
+            return;
+          }
+          if (!isSet(own) || isSet(sterlings) || sameFile(own, merged)) {
+            return;
+          }
+          if (sameFile((checks ? main : scan).get().getExcludeFilter(), merged)) {
+            String task = checks ? SterlingPlugin.BUGS : SterlingPlugin.BUGS_BASELINE;
+            logger.warn("Warning: " + ignoredFilterMessage(task, name));
+          }
+        });
+  }
+
+  // Gradle won't look into a value made from a task's output before the task ran, but it is set.
+  private static boolean isSet(Provider<RegularFile> file) {
+    try {
+      return file.isPresent();
+    } catch (RuntimeException e) {
+      return true;
+    }
+  }
+
+  // False when either isn't known yet: a warning isn't worth failing the build for.
+  private static boolean sameFile(Provider<RegularFile> one, Provider<RegularFile> other) {
+    try {
+      return one.isPresent() && one.get().getAsFile().equals(other.get().getAsFile());
+    } catch (RuntimeException e) {
+      return false;
+    }
+  }
+
+  /**
+   * Why SpotBugs' own {@code excludeFilter} has no effect, and what to do about it.
+   *
+   * @param task the task that ignores it, {@code stlBugs} or {@code stlBugsBaseline}
+   * @param project the project's display name, such as {@code project ':api'}
+   * @return the message
+   */
+  static String ignoredFilterMessage(String task, String project) {
+    return Troubleshooting.IGNORED_FILTER.after(
+        task
+            + " ignores spotbugs { excludeFilter } in "
+            + project
+            + ", because Sterling gives SpotBugs a filter of its own. Move the setting to"
+            + " sterling { spotbugs { excludeFilter } }, which adds to Sterling's filter.");
   }
 
   // The settings spotbugsMain and stlBugsBaselineScan share, so a baseline matches what's checked.
