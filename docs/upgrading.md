@@ -8,6 +8,18 @@ in [What an upgrade can change](tools.md#what-an-upgrade-can-change).
 Move one minor release at a time, in its own pull request: bump the version,
 run `./gradlew build`, and fix or disable what newly fails.
 
+## 0.9.0 to 0.10.0
+
+**Can add findings:** no.
+
+**Behaviour changes.**
+
+- **JaCoCo instruments only the classes your build compiles,** so tests run faster:
+  about 1.3 seconds on a small Spring Boot service. Sterling's coverage numbers don't
+  change. A JaCoCo report of your own that measures a library's classes would find them
+  uncovered: set the agent's `includes` yourself (see
+  [What the agent instruments](coverage.md#what-the-agent-instruments)).
+
 ## 0.8.0 to 0.9.0
 
 **Can add findings:** no. A compile that failed on a `-Werror` from an argument
