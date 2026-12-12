@@ -80,6 +80,9 @@ Error Prone skips: an aggregate that lists their compile tasks runs `processAot`
 Every profile passes `-Xmaxwarns 10000 -Xmaxerrs 10000`, since javac stops printing after 100
 of each.
 
+Sterling also keeps Error Prone loaded between compiles, with [a javac plugin of its
+own](error-prone.md#kept-loaded-between-compiles). No setting does that in plain Gradle.
+
 ## SpotBugs
 
 ```kotlin title="build.gradle.kts"

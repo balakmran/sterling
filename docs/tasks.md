@@ -21,7 +21,8 @@ All in the `sterling` group:
 > [findings file](tools.md#the-findings-file) after each compile task and after
 > the verification tasks. It's internal: run the gate, not it. So are
 > Sterling's other tasks in no group, such as `stlToolchainCheck`, which
-> `compileJava` runs, and `stlSpotbugsFilter`, which `spotbugsMain` runs.
+> `compileJava` runs, `stlErrorProneLoader`, which every compile task runs, and
+> `stlSpotbugsFilter`, which `spotbugsMain` runs.
 >
 > `stlSec` and `stlSecBaseline`, the names `stlBugs` and `stlBugsBaseline` had
 > before 0.9.0, are in no group either. They run the new tasks and print a

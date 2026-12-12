@@ -254,6 +254,7 @@ class RelocationTest {
             ":stlCovSummary",
             ":stlCovTestedBy",
             ":stlCovTests",
+            ":stlErrorProneLoader",
             ":stlFindings",
             ":stlToolchainCheck");
     assertThat(restoredFromCache(restored))
@@ -308,9 +309,11 @@ class RelocationTest {
             ":core:stlCovSummary",
             ":core:stlCovTestedBy",
             ":core:stlCovTests",
+            ":core:stlErrorProneLoader",
             ":core:stlFindings",
             ":core:stlToolchainCheck",
             ":it:stlCovTests",
+            ":it:stlErrorProneLoader",
             ":it:stlFindings",
             ":it:stlToolchainCheck");
     assertThat(sterlingFiles("moved/second/core")).isEqualTo(sterlingFiles("first/core"));
