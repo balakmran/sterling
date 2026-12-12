@@ -83,16 +83,15 @@ all five. [Design principles](principles.md) says why it works the way it does.
 
 ## What it adds to a build
 
-![Median build times of Spring PetClinic with Gradle alone, with the same five tools set up by a build-logic convention plugin, and with Sterling in STANDARD: a fresh checkout takes 14.4 s, 24.1 s and 19.0 s, a clean build with a warm daemon 11.0 s, 13.8 s and 13.7 s, and a build after one file changed 9.0 s, 11.4 s and 11.5 s.](assets/build-time.svg)
+![Median build times of Spring PetClinic with Gradle alone, with the same five tools set up by a build-logic convention plugin, and with Sterling in STANDARD: a fresh checkout takes 14.3 s, 24.1 s and 17.0 s, a clean build with a warm daemon 10.0 s, 13.1 s and 10.9 s, and a build after one file changed 8.7 s, 11.1 s and 9.5 s.](assets/build-time.svg)
 
-On Spring PetClinic, the five tools add about 3 seconds to a clean `build`
-with a warm daemon and to a build after a one-file change, whether Sterling or
-a `build-logic` sets them up: that time is the tools' own, and Sterling adds
-none to it. On a fresh checkout without a build cache, as on many CI runners,
-Sterling is 5 seconds faster than the `build-logic`, which compiles its Kotlin
-first. [Compatibility](compatibility.md#build-time) has every number,
-`STRICT`'s and a new daemon's too, where the time goes, and how it was
-measured.
+On Spring PetClinic, Sterling adds less than a second to a clean `build` with a
+warm daemon and to a build after a one-file change. A `build-logic` that runs
+the same five tools at their default settings adds 2.4 to 3.1 seconds. On a fresh
+checkout without a build cache, as on many CI runners, Sterling is 7 seconds
+faster than that `build-logic`, which compiles its Kotlin first.
+[Compatibility](compatibility.md#build-time) has every number, `STRICT`'s and a
+tuned `build-logic`'s too, where the time goes, and how it was measured.
 
 ## Requirements
 
