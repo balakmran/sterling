@@ -27,14 +27,14 @@ import org.gradle.api.tasks.TaskProvider;
 import org.gradle.language.base.plugins.LifecycleBasePlugin;
 
 /**
- * Configures SpotBugs on the main classes for {@code stlSec}.
+ * Configures SpotBugs on the main classes for {@code stlBugs}.
  *
  * <p>Sterling applies {@code com.github.spotbugs-base}, which creates no tasks and doesn't attach
  * to {@code check}, and registers {@code spotbugsMain} itself. Test classes aren't analysed. The
  * exclude filter is Sterling's default merged with the project's own, plus every class compiled
  * from generated sources, as listed by {@code stlGeneratedClasses}, written by {@code
- * stlSpotbugsFilter}. When {@code spotbugsMain} runs, {@code stlSecSummary} prints its findings on
- * the console. {@code spotbugs.enabled} decides whether {@code stlSec} runs {@code spotbugsMain};
+ * stlSpotbugsFilter}. When {@code spotbugsMain} runs, {@code stlBugsSummary} prints its findings on
+ * the console. {@code spotbugs.enabled} decides whether {@code stlBugs} runs {@code spotbugsMain};
  * the task itself always exists.
  */
 final class Spotbugs {
@@ -44,8 +44,8 @@ final class Spotbugs {
   static final String HEADLESS = "-Djava.awt.headless=true";
 
   static final String FILTER_TASK = "stlSpotbugsFilter";
-  static final String SUMMARY_TASK = "stlSecSummary";
-  static final String BASELINE_SCAN = "stlSecBaselineScan";
+  static final String SUMMARY_TASK = "stlBugsSummary";
+  static final String BASELINE_SCAN = "stlBugsBaselineScan";
   static final String DEFAULT_FILTER = "spotbugs-exclude.xml";
 
   /**
@@ -63,7 +63,7 @@ final class Spotbugs {
   private Spotbugs() {}
 
   /**
-   * Applies and configures SpotBugs, and connects {@code spotbugsMain} to {@code stlSec}.
+   * Applies and configures SpotBugs, and connects {@code spotbugsMain} to {@code stlBugs}.
    *
    * @param project a project with the {@code java} plugin applied
    * @param sterling the project's {@code sterling} extension
@@ -115,7 +115,7 @@ final class Spotbugs {
                 task.getReports().create(format, report -> report.getRequired().set(true));
               }
               // A fresh baseline from the same build is the one checked.
-              task.mustRunAfter(SterlingPlugin.SEC_BASELINE);
+              task.mustRunAfter(SterlingPlugin.BUGS_BASELINE);
             });
 
     for (String format : List.of("xml", "sarif")) {
@@ -147,7 +147,7 @@ final class Spotbugs {
             whenOn(project.getProviders(), sterling.getSpotbugs().getEnabled(), summary)));
 
     tasks
-        .named(SterlingPlugin.SEC)
+        .named(SterlingPlugin.BUGS)
         .configure(task ->
             task.dependsOn(
                 whenOn(project.getProviders(), sterling.getSpotbugs().getEnabled(), spotbugsMain)));
@@ -155,7 +155,7 @@ final class Spotbugs {
     configureBaseline(project, sterling, extension, main, filter);
   }
 
-  // The settings spotbugsMain and stlSecBaselineScan share, so a baseline matches what's checked.
+  // The settings spotbugsMain and stlBugsBaselineScan share, so a baseline matches what's checked.
   private static void analyseMain(
       SpotBugsTask task, SourceSet main, TaskProvider<SpotbugsFilterTask> filter) {
     task.getClassDirs().from(main.getOutput().getClassesDirs());
@@ -181,7 +181,7 @@ final class Spotbugs {
               // Internal: no group, so tasks lists only the stl* tasks people run.
               task.setDescription(
                   "Analyses the main classes with SpotBugs, without the baseline, for"
-                      + " stlSecBaseline.");
+                      + " stlBugsBaseline.");
               analyseMain(task, main, filter);
               // Empty, not null: set(null) brings back the extension's baseline, hiding findings.
               task.getBaselineFile().set(project.getObjects().fileProperty());
@@ -196,14 +196,14 @@ final class Spotbugs {
               // Run directly, it still needs a baseline to have somewhere to write.
               task.doFirst(SpotbugsBaselineTask.requiresBaseline(extension.getBaselineFile()));
             });
-    // Without a baseline nothing compiles or runs: stlSecBaseline fails at once, naming it.
+    // Without a baseline nothing compiles or runs: stlBugsBaseline fails at once, naming it.
     Provider<Boolean> scanned =
         sterling
             .getSpotbugs()
             .getEnabled()
             .zip(extension.getBaselineFile().map(file -> true).orElse(false), Boolean::logicalAnd);
     tasks
-        .named(SterlingPlugin.SEC_BASELINE, SpotbugsBaselineTask.class)
+        .named(SterlingPlugin.BUGS_BASELINE, SpotbugsBaselineTask.class)
         .configure(task -> {
           task.getJavaApplied().set(true);
           task.getRawReport().set(raw);

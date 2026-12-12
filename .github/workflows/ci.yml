@@ -299,6 +299,7 @@ jobs:
         shell: bash
         run: >-
           ./gradlew functionalTest --warning-mode=fail
+          --tests dev.balakmran.sterling.BugsBaselineTest
           --tests dev.balakmran.sterling.CompatibilityTest
           --tests dev.balakmran.sterling.FindingsTest
           --tests dev.balakmran.sterling.GeneratedClassesTest
@@ -306,7 +307,6 @@ jobs:
           --tests dev.balakmran.sterling.NewCodeCoverageTest
           --tests dev.balakmran.sterling.NullAwayTest
           --tests dev.balakmran.sterling.ProblemsTest
-          --tests dev.balakmran.sterling.SecBaselineTest
           --tests dev.balakmran.sterling.ToolFindingsTest
           --tests dev.balakmran.sterling.VersionOverridesTest
           -Psterling.test.gradle=9.0.0

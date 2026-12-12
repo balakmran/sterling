@@ -6,7 +6,7 @@ import org.gradle.api.provider.Property;
 /**
  * Settings for SpotBugs, which analyses compiled bytecode for bug patterns.
  *
- * <p>{@code stlSec} runs SpotBugs on the main source set and writes HTML, XML and SARIF reports.
+ * <p>{@code stlBugs} runs SpotBugs on the main source set and writes HTML, XML and SARIF reports.
  * Sterling's default exclude filter skips patterns that Spring constructor injection and records
  * trigger in ordinary code, and every class compiled from generated sources: source directories
  * under {@code build/generate*} and annotation processors' output.
@@ -16,7 +16,7 @@ public abstract class SpotbugsSettings {
   public SpotbugsSettings() {}
 
   /**
-   * Whether {@code stlSec} runs SpotBugs.
+   * Whether {@code stlBugs} runs SpotBugs.
    *
    * <p>Defaults to false for {@link Profile#LENIENT} and true otherwise.
    *
@@ -36,7 +36,7 @@ public abstract class SpotbugsSettings {
   public abstract Property<Effort> getEffort();
 
   /**
-   * The lowest confidence a finding needs to be reported, and so to fail {@code stlSec}.
+   * The lowest confidence a finding needs to be reported, and so to fail {@code stlBugs}.
    *
    * <p>Defaults to {@link Confidence#HIGH} for {@link Profile#LENIENT} and {@link
    * Confidence#MEDIUM} otherwise. {@link Confidence#LOW} adds findings SpotBugs is unsure of, such
@@ -47,13 +47,13 @@ public abstract class SpotbugsSettings {
   public abstract Property<Confidence> getReportLevel();
 
   /**
-   * A SpotBugs baseline: the findings it lists are known and don't fail {@code stlSec}. Unset by
+   * A SpotBugs baseline: the findings it lists are known and don't fail {@code stlBugs}. Unset by
    * default.
    *
    * <p>It's a convention on the SpotBugs extension's {@code baselineFile}, so a project's own
    * {@code spotbugs { baselineFile }} or task setting wins. Only findings missing from the file are
    * reported, so a codebase can adopt SpotBugs at once and pay its findings down over time. {@code
-   * stlSecBaseline} writes it, in SpotBugs's XML report format; a file that doesn't exist fails
+   * stlBugsBaseline} writes it, in SpotBugs's XML report format; a file that doesn't exist fails
    * {@code spotbugsMain} with SpotBugs's own message.
    *
    * @return the baseline file

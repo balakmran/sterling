@@ -166,5 +166,5 @@ sterling {
 
 > [!NOTE]
 > `stlFix` changes sources, so it can't run in the same build as `stlCheck`,
-> `stlLint`, `stlSec`, `stlCov`, `stlFmtCheck` or `check`: run it, review and
+> `stlLint`, `stlBugs`, `stlCov`, `stlFmtCheck` or `check`: run it, review and
 > commit the result, then verify.

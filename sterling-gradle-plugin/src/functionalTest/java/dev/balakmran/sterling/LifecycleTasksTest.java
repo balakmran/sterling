@@ -45,8 +45,8 @@ class LifecycleTasksTest {
             "stlFix",
             "stlFmtCheck",
             "stlLint",
-            "stlSec",
-            "stlSecBaseline",
+            "stlBugs",
+            "stlBugsBaseline",
             "stlCov",
             "stlCheck",
             "stlInfo");
@@ -57,7 +57,7 @@ class LifecycleTasksTest {
   void stlCheckAggregatesTheVerifyTasks() {
     BuildResult result = fixture("").build("stlCheck");
 
-    List.of("stlFmtCheck", "stlLint", "stlSec", "stlCov", "stlCheck")
+    List.of("stlFmtCheck", "stlLint", "stlBugs", "stlCov", "stlCheck")
         .forEach(task ->
             assertThat(outcome(result, ":" + task))
                 .describedAs(task)

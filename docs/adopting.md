@@ -213,11 +213,11 @@ sterling { profile = Profile.LENIENT }
 
 For a SpotBugs [baseline](spotbugs.md#spotbugs-baseline), set
 `spotbugs.baselineFile` once in the convention plugin and run
-`./gradlew stlSecBaseline` from the root. `file(...)` there resolves in each
+`./gradlew stlBugsBaseline` from the root. `file(...)` there resolves in each
 module, so each gets its own `config/spotbugs/baseline.xml`: the findings in a
 module that has some, an empty one in a module that has none, which
 `spotbugsMain` needs while the setting names it, and none in a module without
-classes. Commit them all, and run `stlSecBaseline` in a module again when it
+classes. Commit them all, and run `stlBugsBaseline` in a module again when it
 gets its first classes.
 
 `./gradlew stlCheck` at the root runs every module's gate, and

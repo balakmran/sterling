@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
+import org.gradle.api.Action;
 import org.gradle.api.GradleException;
 import org.gradle.api.JavaVersion;
 import org.gradle.api.Plugin;
@@ -50,7 +51,7 @@ import org.gradle.language.base.plugins.LifecycleBasePlugin;
  * <ul>
  *   <li>{@code stlFmt} formats sources, and {@code stlFix} applies Error Prone's fixes and then
  *       formats; they're the only tasks that change sources.
- *   <li>{@code stlFmtCheck}, {@code stlLint}, {@code stlSec} and {@code stlCov} verify formatting,
+ *   <li>{@code stlFmtCheck}, {@code stlLint}, {@code stlBugs} and {@code stlCov} verify formatting,
  *       compile-time analysis, bytecode analysis and coverage.
  *   <li>{@code stlCheck} runs those four, and is the task {@code check} depends on.
  *   <li>{@code stlInfo} prints the resolved configuration.
@@ -66,8 +67,11 @@ public class SterlingPlugin implements Plugin<Project> {
   static final String FIX = "stlFix";
   static final String FMT_CHECK = "stlFmtCheck";
   static final String LINT = "stlLint";
-  static final String SEC = "stlSec";
-  static final String SEC_BASELINE = "stlSecBaseline";
+  static final String BUGS = "stlBugs";
+  static final String BUGS_BASELINE = "stlBugsBaseline";
+  // The names before 0.9.0: deprecated aliases until 1.0.
+  static final String OLD_BUGS = "stlSec";
+  static final String OLD_BUGS_BASELINE = "stlSecBaseline";
   static final String COV = "stlCov";
   static final String CHECK = "stlCheck";
   static final String INFO = "stlInfo";
@@ -94,7 +98,9 @@ public class SterlingPlugin implements Plugin<Project> {
     SterlingExtension sterling = project.getExtensions().create(EXTENSION, SterlingExtension.class);
     applyConventions(sterling, project.getProviders());
     var stlCheck = registerLifecycleTasks(project.getTasks());
-    registerSecBaseline(project.getTasks(), sterling);
+    registerBugsBaseline(project.getTasks(), sterling);
+    registerAlias(project.getTasks(), OLD_BUGS, BUGS);
+    registerAlias(project.getTasks(), OLD_BUGS_BASELINE, BUGS_BASELINE);
     registerInfoTask(project, sterling);
     UnsupportedModules.warn(project);
     // Sterling owns check: only the gate attaches to it, and only while attachToCheck is on.
@@ -164,17 +170,17 @@ public class SterlingPlugin implements Plugin<Project> {
         tasks, FIX, "Applies Error Prone's fixes to the sources, then formats them. Changes code.");
     var fmtCheck = lifecycle(tasks, FMT_CHECK, "Verifies Java sources are formatted.");
     var lint = lifecycle(tasks, LINT, "Compiles Java sources with Error Prone and NullAway.");
-    var sec = lifecycle(tasks, SEC, "Analyses bytecode with SpotBugs.");
+    var bugs = lifecycle(tasks, BUGS, "Analyses bytecode with SpotBugs.");
     var cov = lifecycle(tasks, COV, "Verifies test coverage against the thresholds.");
     var check = lifecycle(tasks, CHECK, "Runs the tests and every enabled Sterling verification.");
-    check.configure(task -> task.dependsOn(fmtCheck, lint, sec, cov));
+    check.configure(task -> task.dependsOn(fmtCheck, lint, bugs, cov));
     return check;
   }
 
-  // Registered without java too, so a bare stlSecBaseline from the root skips such modules.
-  private static void registerSecBaseline(TaskContainer tasks, SterlingExtension sterling) {
+  // Registered without java too, so a bare stlBugsBaseline from the root skips such modules.
+  private static void registerBugsBaseline(TaskContainer tasks, SterlingExtension sterling) {
     tasks.register(
-        SEC_BASELINE,
+        BUGS_BASELINE,
         SpotbugsBaselineTask.class,
         task -> {
           task.setGroup(GROUP);
@@ -184,6 +190,36 @@ public class SterlingPlugin implements Plugin<Project> {
           task.onlyIf("the java plugin is applied", Flags.onlyIf(task.getJavaApplied()));
           task.onlyIf("SpotBugs is enabled", Flags.onlyIf(sterling.getSpotbugs().getEnabled()));
         });
+  }
+
+  // A renamed task's old name: runs the new task, then says which one to use.
+  private static void registerAlias(TaskContainer tasks, String name, String replacement) {
+    tasks.register(
+        name,
+        task -> {
+          // No group, so `tasks --group sterling` lists only the new name.
+          task.setDescription("Deprecated: use " + replacement + ".");
+          task.dependsOn(replacement);
+          task.doLast(new WarnRenamed(replacement));
+        });
+  }
+
+  // A class rather than a lambda, so the configuration cache can store it.
+  private static final class WarnRenamed implements Action<Task> {
+    private final String replacement;
+
+    WarnRenamed(String replacement) {
+      this.replacement = replacement;
+    }
+
+    @Override
+    public void execute(Task task) {
+      task.getLogger()
+          .warn(
+              "{} is deprecated and will be removed in Sterling 1.0. Run {} instead.",
+              task.getPath(),
+              replacement);
+    }
   }
 
   private static TaskProvider<Task> lifecycle(

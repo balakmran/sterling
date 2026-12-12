@@ -137,7 +137,7 @@ What each tool finds, in the order of the table on the [home page](index.md):
 | google-java-format | `stlFmt`, `stlFmtCheck` | A leftover import; a line wrapped by hand |
 | Error Prone | `stlLint` | Week-year date pattern; a lost `BigDecimal` sum; a `Set<Long>` searched for a `String`; a shared `SimpleDateFormat`; the platform charset |
 | NullAway | `stlLint` | `Map.get` for an unknown promo code |
-| SpotBugs | `stlSec` | A stream never closed; the shared `SimpleDateFormat`, from the bytecode |
+| SpotBugs | `stlBugs` | A stream never closed; the shared `SimpleDateFormat`, from the bytecode |
 | JaCoCo | `stlCov` | Pricing and the report untested: 18% covered |
 
 ## google-java-format
@@ -286,9 +286,9 @@ source-level checks miss. Sterling sums up its findings with a file and line
 for each, instead of a link to an HTML report:
 
 ```console
-$ ./gradlew stlSec
+$ ./gradlew stlBugs
 > Task :spotbugsMain FAILED
-> Task :stlSecSummary
+> Task :stlBugsSummary
 ReportExporter.java:25 [SpotBugs:OBL_UNSATISFIED_OBLIGATION] com.example.export.ReportExporter.firstLine(String) may fail to clean up java.io.InputStream
 ReportExporter.java:25 [SpotBugs:OS_OPEN_STREAM] com.example.export.ReportExporter.firstLine(String) may fail to close stream
 ReportExporter.java:15 [SpotBugs:STCAL_INVOKE_ON_STATIC_DATE_FORMAT_INSTANCE] Call to method of static java.text.DateFormat in com.example.export.ReportExporter.header(Date)
@@ -387,7 +387,7 @@ $ ./gradlew stlCheck
 > Task :stlCov UP-TO-DATE
 > Task :stlFmtCheck UP-TO-DATE
 > Task :stlLint UP-TO-DATE
-> Task :stlSec UP-TO-DATE
+> Task :stlBugs UP-TO-DATE
 > Task :stlToolchainCheck
 > Task :compileJava
 > Task :compileTestJava

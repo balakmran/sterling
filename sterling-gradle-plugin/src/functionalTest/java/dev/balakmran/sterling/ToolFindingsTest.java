@@ -117,13 +117,13 @@ class ToolFindingsTest {
     for (int i = 0; i < 50; i++) {
       fixture.file("src/main/java/app/Bad" + i + ".java", bad(i));
     }
-    fixture.buildAndFail("stlSec");
+    fixture.buildAndFail("stlBugs");
     String baseline = fixture.read("build/reports/spotbugs/main.xml");
     for (int i = 50; i < 60; i++) {
       fixture.file("src/main/java/app/Bad" + i + ".java", bad(i));
     }
 
-    BuildResult all = fixture.buildAndFail("stlSec");
+    BuildResult all = fixture.buildAndFail("stlBugs");
 
     assertThat(outcome(all, SPOTBUGS)).isEqualTo(TaskOutcome.FAILED);
     assertThat(outcome(all, FINDINGS)).isEqualTo(TaskOutcome.SUCCESS);
@@ -138,7 +138,7 @@ class ToolFindingsTest {
             "build.gradle.kts",
             fixture.read("build.gradle.kts")
                 + "sterling { spotbugs { baselineFile = file(\"config/spotbugs/baseline.xml\") } }\n");
-    fixture.buildAndFail("stlSec");
+    fixture.buildAndFail("stlBugs");
 
     assertThat(findings(fixture))
         .hasSize(10)
@@ -163,10 +163,10 @@ class ToolFindingsTest {
   @Test
   void turningSpotbugsOffDropsItsFindingsThoughItsReportIsLeft() {
     Fixture fixture = fixture(NO_COVERAGE).file("src/main/java/app/Bad.java", BAD);
-    fixture.buildAndFail("stlSec");
+    fixture.buildAndFail("stlBugs");
     fixture.file("build.gradle.kts", fixture.read("build.gradle.kts") + NO_SPOTBUGS);
 
-    BuildResult result = fixture.build("stlSec");
+    BuildResult result = fixture.build("stlBugs");
 
     assertThat(outcome(result, SPOTBUGS)).isNull();
     assertThat(outcome(result, FINDINGS)).isEqualTo(TaskOutcome.SUCCESS);

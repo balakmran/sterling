@@ -33,7 +33,7 @@ Five tools, each with an `enabled` flag whose default comes from `profile`:
 | google-java-format | `com.diffplug.spotless` | `stlFmt`, `stlFmtCheck` |
 | Error Prone | `net.ltgt.errorprone` | `stlLint` |
 | NullAway | none; an Error Prone plugin in the `errorprone` configuration, plus JSpecify on `compileOnly` | `stlLint` |
-| SpotBugs | `com.github.spotbugs-base` | `stlSec` |
+| SpotBugs | `com.github.spotbugs-base` | `stlBugs` |
 | JaCoCo | `jacoco` (core) | `stlCov` |
 
 `stlCheck` aggregates the enabled verify tasks; `stlInfo` prints the resolved

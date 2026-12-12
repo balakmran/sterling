@@ -80,7 +80,7 @@ class CompatibilityTest {
             .file(
                 "build/generated/sources/openapi/gen/package-info.java",
                 "@org.jspecify.annotations.NullMarked\npackage gen;\n")
-            .build("stlFmtCheck", "stlLint", "stlSec");
+            .build("stlFmtCheck", "stlLint", "stlBugs");
 
     List.of(":spotlessJavaCheck", ":compileJava", ":spotbugsMain")
         .forEach(task ->

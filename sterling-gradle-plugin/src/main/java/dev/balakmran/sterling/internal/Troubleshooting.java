@@ -36,8 +36,8 @@ public enum Troubleshooting {
   WARNINGS_FAIL("warnings-fail-the-compile"),
   /** {@code stlFix} runs in the same build as a verification task. */
   FIX_WITH_GATE("stlfix-in-the-same-build-as-the-gate"),
-  /** {@code stlSecBaseline} runs without {@code spotbugs.baselineFile} set. */
-  NO_BASELINE("stlsecbaseline-without-a-baseline-file"),
+  /** {@code stlBugsBaseline} runs without {@code spotbugs.baselineFile} set. */
+  NO_BASELINE("stlbugsbaseline-without-a-baseline-file"),
   /** No test ran with coverage. */
   NO_TESTS("no-test-ran-with-coverage"),
   /** {@code sterlingTestedBy} names a module without Sterling's coverage data. */

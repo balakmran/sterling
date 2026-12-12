@@ -45,7 +45,7 @@ enforces test coverage:
 | [google-java-format](https://github.com/google/google-java-format), via [Spotless](https://github.com/diffplug/spotless) | Formats Java sources | `stlFmt`, `stlFmtCheck` | [Formatting](formatting.md) |
 | [Error Prone](https://errorprone.info) | Finds common bugs at compile time | `stlLint` | [Error Prone](error-prone.md) |
 | [NullAway](https://github.com/uber/NullAway), with [JSpecify](https://jspecify.dev) annotations | Finds possible `NullPointerException`s at compile time in `@NullMarked` code | `stlLint` | [NullAway](nullaway.md) |
-| [SpotBugs](https://spotbugs.github.io) | Finds bug patterns in bytecode | `stlSec` | [SpotBugs](spotbugs.md) |
+| [SpotBugs](https://spotbugs.github.io) | Finds bug patterns in bytecode | `stlBugs` | [SpotBugs](spotbugs.md) |
 | [JaCoCo](https://www.jacoco.org/jacoco/) | Measures and enforces test coverage | `stlCov` | [Coverage](coverage.md) |
 
 They run at different points of a build, so a compile error hides what

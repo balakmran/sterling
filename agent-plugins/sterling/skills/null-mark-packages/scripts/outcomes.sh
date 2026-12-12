@@ -13,7 +13,9 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 allowed() {
   case "$1" in
-    stlFmt | stlFix | stlFmtCheck | stlLint | stlSec | stlSecBaseline | stlCov | stlCheck | stlInfo | --json) return 0 ;;
+    stlFmt | stlFix | stlFmtCheck | stlLint | stlBugs | stlBugsBaseline | stlCov | stlCheck | stlInfo | --json) return 0 ;;
+    # The names before 0.9.0, for a project on an older Sterling.
+    stlSec | stlSecBaseline) return 0 ;;
     compileJava | compileTestJava | test | jacocoTestReport | --continue | -q) return 0 ;;
     -Psterling.profile=lenient | -Psterling.profile=standard | -Psterling.profile=strict) return 0 ;;
     :*:stl* | :*:compileJava | :*:compileTestJava | :*:test | :*:jacocoTestReport)

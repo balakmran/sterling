@@ -154,7 +154,7 @@ class IsolatedProjectsTest {
   @Test
   void coverageAndSpotbugsFailuresAreReportedFromTheRootProject() throws IOException {
     BuildResult result =
-        twoModules("").buildIsolatedAndFail(":weak:stlCov", ":weak:stlSec", "--continue");
+        twoModules("").buildIsolatedAndFail(":weak:stlCov", ":weak:stlBugs", "--continue");
 
     assertThat(outcome(result, ":weak:jacocoTestCoverageVerification"))
         .isEqualTo(TaskOutcome.FAILED);
@@ -198,7 +198,7 @@ class IsolatedProjectsTest {
   }
 
   @Test
-  void stlSecBaselineWritesEachModulesBaseline() {
+  void stlBugsBaselineWritesEachModulesBaseline() {
     Fixture fixture =
         twoModules("")
             .file(
@@ -206,9 +206,9 @@ class IsolatedProjectsTest {
                 MODULE
                     + "sterling { spotbugs { baselineFile = file(\"config/spotbugs/baseline.xml\") } }\n");
 
-    BuildResult result = fixture.buildIsolated(":weak:stlSecBaseline", ":weak:stlSec");
+    BuildResult result = fixture.buildIsolated(":weak:stlBugsBaseline", ":weak:stlBugs");
 
-    assertThat(outcome(result, ":weak:stlSecBaseline")).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(outcome(result, ":weak:stlBugsBaseline")).isEqualTo(TaskOutcome.SUCCESS);
     assertThat(outcome(result, ":weak:spotbugsMain")).isEqualTo(TaskOutcome.SUCCESS);
     assertThat(fixture.read("weak/config/spotbugs/baseline.xml")).contains("<BugInstance ");
   }
