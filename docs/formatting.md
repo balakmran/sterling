@@ -65,6 +65,29 @@ sterling {
 > Files formatted without `formatAnnotations = true` fail `stlFmtCheck` once you
 > turn it on, until `stlFmt` runs.
 
+## Using another formatter
+
+To format Java with something else, turn Sterling's formatting off and add your
+formatter to Spotless. Sterling then leaves `spotless { java { } }` alone: it adds
+no step, and sets no target or encoding.
+
+```kotlin title="build.gradle.kts"
+sterling {
+    format { enabled = false }
+}
+
+spotless {
+    java { palantirJavaFormat() }
+}
+
+// Optional: have the gate check it.
+tasks.named("stlFmtCheck") { dependsOn("spotlessCheck") }
+```
+
+`spotlessApply` formats the sources, since `stlFmt` does nothing while formatting
+is off. With it on, both formatters run
+([Two Java formatters in Spotless](troubleshooting.md#two-java-formatters-in-spotless)).
+
 ## What is formatted and what is left alone
 
 - **Every source set:** `stlFmt` and `stlFmtCheck` cover every Java source set

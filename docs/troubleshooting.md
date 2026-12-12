@@ -88,7 +88,8 @@ Spotless runs palantirJavaFormat() before Sterling's google-java-format in proje
 ```
 
 Either way, remove the other formatter. After removing one that ran last, run
-`stlFmt` once. The warning appears when Gradle configures the build, so a reused
+`stlFmt` once. To keep it instead,
+[turn Sterling's formatting off](formatting.md#using-another-formatter). The warning appears when Gradle configures the build, so a reused
 configuration cache doesn't repeat it.
 
 ### Dependency verification fails
