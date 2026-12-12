@@ -52,10 +52,15 @@ sterling {
 ```
 
 > [!TIP]
-> SpotBugs runs in its own Java process with `-Djava.awt.headless=true` so that
-> on macOS it doesn't show a Dock icon and steal focus from the window you're
-> typing in. Setting `spotbugs { jvmArgs = ... }` replaces that default: add
-> `"-Djava.awt.headless=true"` to your list to keep it.
+> SpotBugs runs in its own Java process, with two JVM arguments from Sterling:
+>
+> - `-Djava.awt.headless=true`, so that on macOS it doesn't show a Dock icon and steal
+>   focus from the window you're typing in.
+> - `-XX:CICompilerCount=3`, so that Java's compiler threads leave CPU time to the tests
+>   running beside it. Without it, a machine with many cores spends more than twice the
+>   CPU time on a small service, and finishes no sooner.
+>
+> Setting `spotbugs { jvmArgs = ... }` replaces both: add them to your list to keep them.
 
 ## SpotBugs baseline
 

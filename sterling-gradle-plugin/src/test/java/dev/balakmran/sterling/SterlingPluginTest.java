@@ -47,13 +47,14 @@ class SterlingPluginTest {
   }
 
   @Test
-  void spotbugsRunsHeadlessUnlessTheProjectSetsItsOwnJvmArgs() {
+  void spotbugsRunsWithSterlingsJvmArgsUnlessTheProjectSetsItsOwn() {
     Project project = ProjectBuilder.builder().build();
     project.getPluginManager().apply("java");
     project.getPluginManager().apply(SterlingPlugin.class);
     var spotbugsMain = project.getTasks().named(Spotbugs.TASK, SpotBugsTask.class).get();
 
-    assertThat(spotbugsMain.getJvmArgs().get()).containsExactly(Spotbugs.HEADLESS);
+    assertThat(spotbugsMain.getJvmArgs().get())
+        .containsExactly("-Djava.awt.headless=true", "-XX:CICompilerCount=3");
 
     project.getExtensions().getByType(SpotBugsExtension.class).getJvmArgs().set(List.of("-Xss4m"));
 

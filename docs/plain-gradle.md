@@ -90,6 +90,7 @@ spotbugs {
     effort = com.github.spotbugs.snom.Effort.DEFAULT        // MAX in STRICT
     reportLevel = com.github.spotbugs.snom.Confidence.MEDIUM
     // baselineFile = file("config/spotbugs/baseline.xml")
+    jvmArgs = listOf("-Djava.awt.headless=true", "-XX:CICompilerCount=3")   // headless, fewer JIT threads
 }
 
 tasks.spotbugsMain {
