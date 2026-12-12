@@ -3,7 +3,7 @@
 A small billing service with the kind of bugs that pass code review and a
 green test run, then show up in production. Run the gate, see what each tool
 reports and why, tune it in the `sterling { }` block, then hand the findings
-to a coding agent. The output below is real, from Sterling 0.8.0 on Java 25, <!-- x-release-please-version -->
+to a coding agent. The output below is real, from Sterling 0.9.0 on Java 25, <!-- x-release-please-version -->
 with paths shortened.
 
 ## The project
@@ -14,7 +14,7 @@ The build applies `java` and Sterling, and nothing else:
 ```kotlin title="build.gradle.kts"
 plugins {
     java
-    id("dev.balakmran.sterling") version "0.8.0"
+    id("dev.balakmran.sterling") version "0.9.0"
 }
 
 repositories { mavenCentral() }
