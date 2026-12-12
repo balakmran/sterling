@@ -102,6 +102,27 @@ A build with `gradle/verification-metadata.xml` fails at configuration until
 Sterling's jar and the tools' plugins are added to it.
 [Dependency verification](adopting.md#dependency-verification) gives the command.
 
+### Spotless can't set the property taskService
+
+```text
+Cannot set the value of task ':orders:spotlessJava' property 'taskService' of type com.diffplug.gradle.spotless.SpotlessTaskService loaded with ... using a provider of type com.diffplug.gradle.spotless.SpotlessTaskService loaded with ...
+```
+
+In a multi-module build, Gradle loads a module's plugins separately when its
+`plugins { }` block differs from the other modules', as when only one applies Spring
+Boot. Spotless, which Sterling applies, shares one service between modules and fails
+when two copies of it are loaded. Load the plugin that brings Sterling once, in the
+root's `build.gradle.kts`:
+
+```kotlin title="build.gradle.kts"
+plugins { id("java-conventions") apply false }
+```
+
+That is the convention plugin of [Multi-module
+builds](adopting.md#multi-module-builds). Without one, it's
+`id("dev.balakmran.sterling") version "<version>" apply false`, and the modules apply
+Sterling without a version.
+
 ## Settings
 
 ### An unknown profile
