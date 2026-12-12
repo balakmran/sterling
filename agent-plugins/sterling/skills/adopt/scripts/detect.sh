@@ -30,7 +30,8 @@ major() { sed -E 's/^([0-9]+).*/\1/' <<<"$1"; }
 wrapper_props="gradle/wrapper/gradle-wrapper.properties"
 gradle_version=""
 if [[ -f "$wrapper_props" ]]; then
-  gradle_version="$(sed -nE 's/^distributionUrl=.*gradle-([0-9][0-9.]*[0-9])(-[a-z0-9-]+)?-(bin|all)\.zip$/\1/p' "$wrapper_props")"
+  # The suffix is a candidate's or a nightly's, such as -rc-1 or -20261210001234+0000.
+  gradle_version="$(sed -nE 's/^distributionUrl=.*gradle-([0-9][0-9.]*[0-9])(-[^/]+)?-(bin|all)\.zip[[:space:]]*$/\1/p' "$wrapper_props")"
 fi
 
 daemon_jvm=""
