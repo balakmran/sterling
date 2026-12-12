@@ -178,7 +178,7 @@ final class Findings {
     // A tool that's off leaves its tool task out of the graph, so the aggregates rewrite the file.
     for (String aggregate :
         List.of(
-            SterlingPlugin.LINT, SterlingPlugin.SEC, SterlingPlugin.COV, SterlingPlugin.CHECK)) {
+            SterlingPlugin.LINT, SterlingPlugin.BUGS, SterlingPlugin.COV, SterlingPlugin.CHECK)) {
       tasks.named(aggregate).configure(task -> task.finalizedBy(findings));
     }
 

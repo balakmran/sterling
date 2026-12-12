@@ -55,7 +55,7 @@
 
   <rect class="tool" x="403" y="208" width="184" height="44" rx="6"/>
   <text class="tool-name" x="415" y="226">SpotBugs</text>
-  <text class="task" x="415" y="243">stlSec</text>
+  <text class="task" x="415" y="243">stlBugs</text>
 
   <rect class="tool" x="593" y="270" width="184" height="44" rx="6"/>
   <text class="tool-name" x="605" y="288">JaCoCo</text>

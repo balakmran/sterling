@@ -13,6 +13,22 @@ run `./gradlew build`, and fix or disable what newly fails.
 **Can add findings:** no. A compile that failed on a `-Werror` from an argument
 provider now also lists Error Prone's and NullAway's findings.
 
+**Renamed tasks.** Change them in CI scripts, hooks and build scripts:
+
+| 0.8.0 | 0.9.0 |
+|---|---|
+| `stlSec` | `stlBugs` |
+| `stlSecBaseline` | `stlBugsBaseline` |
+
+The tasks do what they did. "Sec" was short for security, and they run SpotBugs'
+general bug patterns, not a security scan. The old names still run the new tasks,
+print a warning once they pass, and will be removed in 1.0.
+
+> [!IMPORTANT]
+> `stlCheck` depends on `stlBugs`, not `stlSec`. A build script that adds to the
+> gate with `tasks.named("stlSec") { dependsOn(...) }` must name `stlBugs`, or
+> `stlCheck` and `check` no longer run what it adds.
+
 **Behaviour changes.**
 
 - **A `-Werror` your build adds through a `CommandLineArgumentProvider` is handled

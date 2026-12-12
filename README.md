@@ -31,7 +31,7 @@ enforces test coverage:
 | [google-java-format](https://github.com/google/google-java-format), via [Spotless](https://github.com/diffplug/spotless) | Formats Java sources | `stlFmt`, `stlFmtCheck` |
 | [Error Prone](https://errorprone.info) | Finds common bugs at compile time | `stlLint` |
 | [NullAway](https://github.com/uber/NullAway), with [JSpecify](https://jspecify.dev) annotations | Finds possible `NullPointerException`s at compile time, in code marked `@NullMarked` | `stlLint` |
-| [SpotBugs](https://spotbugs.github.io) | Finds bug patterns in bytecode | `stlSec` |
+| [SpotBugs](https://spotbugs.github.io) | Finds bug patterns in bytecode | `stlBugs` |
 | [JaCoCo](https://www.jacoco.org/jacoco/) | Measures and enforces test coverage | `stlCov` |
 
 One setting, the [**profile**](https://balakmran.github.io/sterling/configuration/#profile-defaults), decides how strict all of them are. Every tool

@@ -4,10 +4,10 @@ description: >-
   Fix what Sterling's code-quality gate (dev.balakmran.sterling) reports: Error
   Prone and NullAway compile errors, SpotBugs findings, coverage below the
   threshold and formatting, in rounds, with one commit per tool. Use when
-  stlCheck, stlLint, stlSec, stlCov or stlFmtCheck failed, or when asked to fix
-  the Sterling, Error Prone, NullAway, SpotBugs or coverage findings. Applies
-  Error Prone's automatic fixes first, then fixes code and writes tests;
-  suppresses only as a last resort, with a reason.
+  stlCheck, stlLint, stlBugs (stlSec before 0.9.0), stlCov or stlFmtCheck
+  failed, or when asked to fix the Sterling, Error Prone, NullAway, SpotBugs or
+  coverage findings. Applies Error Prone's automatic fixes first, then fixes
+  code and writes tests; suppresses only as a last resort, with a reason.
 license: Apache-2.0
 allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/outcomes.sh:*)
 metadata:
@@ -105,7 +105,7 @@ Commit subjects: `fix:` for code, `test:` for new tests, `style:` for `stlFmt`.
    finding is the exception: its fix is marking the package `@NullMarked`, which
    guardrail 3 forbids here. Leave it, and report it with a pointer to the
    `null-mark-packages` skill.
-2. **SpotBugs** (`stlSec`): `reference/spotbugs.md`.
+2. **SpotBugs** (`stlBugs`, or `stlSec` before 0.9.0): `reference/spotbugs.md`.
 3. **Coverage** (`stlCov`): `reference/coverage.md`. Write tests for the
    files the `JaCoCo` findings list; with `coverage.newCodeFrom` set, for the
    changed lines they list, and for the files too when the whole project is

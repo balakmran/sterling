@@ -48,9 +48,9 @@ class ProblemsTest {
   void aSpotbugsFindingIsInTheProblemsReportAndStillPrintedOnTheConsole() {
     Fixture fixture = fixture("").file("src/main/java/app/Bad.java", BAD);
 
-    BuildResult result = fixture.buildAndFail("stlSec");
+    BuildResult result = fixture.buildAndFail("stlBugs");
 
-    assertThat(outcome(result, ":stlSecSummary")).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(outcome(result, ":stlBugsSummary")).isEqualTo(TaskOutcome.SUCCESS);
     assertThat(result.getOutput())
         .containsPattern("(?m)^src/main/java/app/Bad\\.java:6 \\[SpotBugs:NP_ALWAYS_NULL\\] ");
     String report = fixture.read(PROBLEMS_REPORT).replace("\\\\", "/");
@@ -65,9 +65,9 @@ class ProblemsTest {
   @Test
   void aSecondRunReusingTheConfigurationCacheReportsAgain() {
     Fixture fixture = fixture("").file("src/main/java/app/Bad.java", BAD);
-    fixture.buildAndFail("stlSec");
+    fixture.buildAndFail("stlBugs");
 
-    BuildResult second = fixture.buildAndFail("stlSec", "--rerun-tasks");
+    BuildResult second = fixture.buildAndFail("stlBugs", "--rerun-tasks");
 
     assertThat(second.getOutput()).contains("Reusing configuration cache.");
     assertThat(fixture.read(PROBLEMS_REPORT).replace("\\\\", "/")).contains("np-always-null");

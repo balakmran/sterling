@@ -428,3 +428,4 @@ across a minor using only the upgrade notes.
 | 2026-12-07 | v0.8.0 refreshes the tool pins first | They haven't moved since v0.3.0; the trials and fixes should run on what 1.0 ships |
 | 2026-12-07 | NullAway keeps checking test code, with no setting | A setting is a feature in a release candidate; Spring checks its tests too, and `nullaway.md` documents the fixes |
 | 2026-12-07 | 1.0's gates (outside upgrades, relocation test, overhead numbers, other agents' checks) don't gate 0.8.0 | An upgrade to 0.8.0 needs 0.8.0 released; the others are their own PRs before 1.0 |
+| 2026-12-11 | `stlSec` and `stlSecBaseline` become `stlBugs` and `stlBugsBaseline` in 0.9.0; the old names warn and go in 1.0 | Reverses 2026-11-11. Without FindSecBugs, "sec" reads as a security scan, which SpotBugs isn't, and 1.0 freezes the task names |

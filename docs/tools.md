@@ -122,10 +122,10 @@ and the console lines, which this doesn't replace, are unaffected. From Gradle
 9.7 on, every problem a plugin reports shows as a warning in that report,
 whatever its severity.
 
-When `stlSec` or `stlCov` fails, the console says why, so neither report has
+When `stlBugs` or `stlCov` fails, the console says why, so neither report has
 to be opened first:
 
-- **SpotBugs** (`stlSecSummary`, after `spotbugsMain`): one line per finding,
+- **SpotBugs** (`stlBugsSummary`, after `spotbugsMain`): one line per finding,
   `src/main/java/com/example/Foo.java:42 [SpotBugs:NP_NULL_ON_SOME_PATH] message`,
   at most 50, then `... and N more:` with the HTML report's path.
 - **JaCoCo** (`stlCovSummary`, after a failed verification): the measured
@@ -222,7 +222,7 @@ console. `stlInfo --json` names it in its `findings` key.
 ### How findings stay fresh
 
 `stlFindings`, an internal task, writes the file after every source set's
-compile task, `spotbugsMain`, the coverage tasks, and `stlLint`, `stlSec`,
+compile task, `spotbugsMain`, the coverage tasks, and `stlLint`, `stlBugs`,
 `stlCov` and `stlCheck`, including when one fails, with or without
 `--continue`. With `--continue`, it also runs in a module whose compile another
 module's failure skipped.

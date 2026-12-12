@@ -6,15 +6,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.gradle.testkit.runner.BuildResult;
 import org.gradle.testkit.runner.TaskOutcome;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** {@code stlSecBaseline}, which writes SpotBugs' findings to the baseline {@code stlSec} reads. */
-class SecBaselineTest {
-  private static final String BASELINE_TASK = ":stlSecBaseline";
-  private static final String SCAN = ":stlSecBaselineScan";
+/**
+ * {@code stlBugsBaseline}, which writes SpotBugs' findings to the baseline {@code stlBugs} reads.
+ */
+class BugsBaselineTest {
+  private static final String BASELINE_TASK = ":stlBugsBaseline";
+  private static final String SCAN = ":stlBugsBaselineScan";
   private static final String SPOTBUGS = ":spotbugsMain";
   private static final String BASELINE = "config/spotbugs/baseline.xml";
   private static final String BASELINE_SETTING =
@@ -67,7 +70,7 @@ class SecBaselineTest {
             .file("src/main/java/app/One.java", bad("One"))
             .file("src/main/java/app/Two.java", bad("Two"));
 
-    BuildResult written = fixture.build("stlSecBaseline");
+    BuildResult written = fixture.build("stlBugsBaseline");
 
     assertThat(outcome(written, BASELINE_TASK)).isEqualTo(TaskOutcome.SUCCESS);
     assertThat(written.getOutput())
@@ -78,10 +81,10 @@ class SecBaselineTest {
     assertThat(dir.resolve("build/reports/spotbugs/main.xml")).doesNotExist();
     assertThat(FindingsTest.findings(fixture.read("build/sterling/findings.json")))
         .noneMatch(row -> row.startsWith("SpotBugs "));
-    assertThat(outcome(fixture.build("stlSec"), SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(outcome(fixture.build("stlBugs"), SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
 
     fixture.file("src/main/java/app/Three.java", bad("Three"));
-    BuildResult added = fixture.buildAndFail("stlSec");
+    BuildResult added = fixture.buildAndFail("stlBugs");
 
     assertThat(outcome(added, SPOTBUGS)).isEqualTo(TaskOutcome.FAILED);
     assertThat(added.getOutput())
@@ -89,12 +92,12 @@ class SecBaselineTest {
         .doesNotContain("app/One.java")
         .doesNotContain("app/Two.java");
 
-    fixture.build("stlSecBaseline");
+    fixture.build("stlBugsBaseline");
     assertThat(bugs(fixture.read(BASELINE))).isEqualTo(3);
-    assertThat(outcome(fixture.build("stlSec"), SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(outcome(fixture.build("stlBugs"), SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
 
     Files.delete(dir.resolve("src/main/java/app/One.java"));
-    fixture.build("stlSecBaseline");
+    fixture.build("stlBugsBaseline");
 
     assertThat(bugs(fixture.read(BASELINE))).isEqualTo(2);
     assertThat(fixture.read(BASELINE)).doesNotContain("app.One").contains("app.Three");
@@ -106,10 +109,10 @@ class SecBaselineTest {
         fixture(BASELINE_SETTING)
             .file("src/main/java/app/One.java", bad("One"))
             .file("src/main/java/app/Two.java", bad("Two"));
-    fixture.build("stlSecBaseline");
+    fixture.build("stlBugsBaseline");
     byte[] first = Files.readAllBytes(dir.resolve(BASELINE));
 
-    BuildResult second = fixture.build("stlSecBaseline");
+    BuildResult second = fixture.build("stlBugsBaseline");
 
     assertThat(outcome(second, BASELINE_TASK)).isEqualTo(TaskOutcome.SUCCESS);
     assertThat(Files.readAllBytes(dir.resolve(BASELINE))).isEqualTo(first);
@@ -128,7 +131,7 @@ class SecBaselineTest {
   @Test
   void withoutABaselineSettingItFailsBeforeAnythingCompilesNamingTheSetting() {
     BuildResult result =
-        fixture("").file("src/main/java/app/Bad.java", BAD).buildAndFail("stlSecBaseline");
+        fixture("").file("src/main/java/app/Bad.java", BAD).buildAndFail("stlBugsBaseline");
 
     assertThat(outcome(result, BASELINE_TASK)).isEqualTo(TaskOutcome.FAILED);
     assertThat(outcome(result, SCAN)).isNull();
@@ -145,7 +148,7 @@ class SecBaselineTest {
         fixture("spotbugs { baselineFile = file(\"spotbugs-known.xml\") }\n")
             .file("src/main/java/app/Bad.java", BAD);
 
-    BuildResult result = fixture.build("stlSecBaseline", "stlSec");
+    BuildResult result = fixture.build("stlBugsBaseline", "stlBugs");
 
     assertThat(outcome(result, BASELINE_TASK)).isEqualTo(TaskOutcome.SUCCESS);
     assertThat(outcome(result, SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
@@ -157,7 +160,7 @@ class SecBaselineTest {
     BuildResult result =
         fixture(BASELINE_SETTING + "sterling { spotbugs { enabled = false } }\n")
             .file("src/main/java/app/Bad.java", BAD)
-            .build("stlSecBaseline");
+            .build("stlBugsBaseline");
 
     assertThat(outcome(result, BASELINE_TASK)).isEqualTo(TaskOutcome.SKIPPED);
     assertThat(outcome(result, SCAN)).isNull();
@@ -167,7 +170,7 @@ class SecBaselineTest {
   @Test
   void stlCheckNeverRunsIt() {
     Fixture fixture = fixture(BASELINE_SETTING).file("src/main/java/app/Bad.java", BAD);
-    fixture.build("stlSecBaseline");
+    fixture.build("stlBugsBaseline");
 
     BuildResult result = fixture.build("stlCheck");
 
@@ -193,7 +196,7 @@ class SecBaselineTest {
             .file("clean/src/main/java/app/Clean.java", "package app;\n\npublic class Clean {}\n")
             .file("docs/build.gradle.kts", "plugins { id(\"dev.balakmran.sterling\") }\n");
 
-    BuildResult result = fixture.build("stlSecBaseline", "stlSec");
+    BuildResult result = fixture.build("stlBugsBaseline", "stlBugs");
 
     assertThat(outcome(result, ":app" + BASELINE_TASK)).isEqualTo(TaskOutcome.SUCCESS);
     assertThat(outcome(result, ":app" + SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
@@ -206,7 +209,7 @@ class SecBaselineTest {
         .contains(
             "No classes for SpotBugs to analyse: empty/"
                 + BASELINE
-                + " wasn't written. Run :empty:stlSecBaseline again once the project has"
+                + " wasn't written. Run :empty:stlBugsBaseline again once the project has"
                 + " classes.");
     // Classes and no findings: spotbugsMain needs the file, so it's written empty.
     assertThat(outcome(result, ":clean" + SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
@@ -228,7 +231,7 @@ class SecBaselineTest {
             + "</BugCollection>\n";
     Fixture fixture = fixture(BASELINE_SETTING).file(BASELINE, kept);
 
-    BuildResult result = fixture.build("stlSecBaseline");
+    BuildResult result = fixture.build("stlBugsBaseline");
 
     assertThat(outcome(result, BASELINE_TASK)).isEqualTo(TaskOutcome.SUCCESS);
     assertThat(result.getOutput())
@@ -239,11 +242,45 @@ class SecBaselineTest {
   @Test
   void theConfigurationCacheIsReused() {
     Fixture fixture = fixture(BASELINE_SETTING).file("src/main/java/app/Bad.java", BAD);
-    fixture.build("stlSecBaseline");
+    fixture.build("stlBugsBaseline");
 
-    BuildResult second = fixture.build("stlSecBaseline");
+    BuildResult second = fixture.build("stlBugsBaseline");
 
     assertThat(second.getOutput()).contains("Reusing configuration cache.");
     assertThat(outcome(second, BASELINE_TASK)).isEqualTo(TaskOutcome.SUCCESS);
+  }
+
+  @Test
+  void theOldNamesRunTheNewTasksAndWarnOnEveryRun() {
+    Fixture fixture = fixture(BASELINE_SETTING).file("src/main/java/app/Bad.java", BAD);
+
+    BuildResult first = fixture.build("stlSecBaseline", "stlSec");
+
+    assertThat(outcome(first, BASELINE_TASK)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(outcome(first, SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(bugs(fixture.read(BASELINE))).isEqualTo(1);
+    BuildResult second = fixture.build("stlSecBaseline", "stlSec");
+    assertThat(second.getOutput()).contains("Reusing configuration cache.");
+    for (BuildResult result : List.of(first, second)) {
+      assertThat(result.getOutput())
+          .contains(
+              ":stlSecBaseline is deprecated and will be removed in Sterling 1.0. Run"
+                  + " stlBugsBaseline instead.")
+          .contains(
+              ":stlSec is deprecated and will be removed in Sterling 1.0. Run stlBugs instead.");
+    }
+  }
+
+  @Test
+  void aFindingFailsTheOldNameAndTheNewNamesDontWarn() {
+    Fixture fixture = fixture("").file("src/main/java/app/Bad.java", BAD);
+
+    BuildResult old = fixture.buildAndFail("stlSec");
+    BuildResult current = fixture.buildAndFail("stlCheck");
+
+    assertThat(outcome(old, SPOTBUGS)).isEqualTo(TaskOutcome.FAILED);
+    assertThat(old.getOutput()).contains("src/main/java/app/Bad.java:6 [SpotBugs:");
+    assertThat(outcome(current, SPOTBUGS)).isEqualTo(TaskOutcome.FAILED);
+    assertThat(current.getOutput()).doesNotContain("is deprecated");
   }
 }

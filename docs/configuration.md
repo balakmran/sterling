@@ -29,7 +29,7 @@ own in the `sterling { }` block.
 - `LENIENT` still compiles with Error Prone and NullAway, but reports their
   error-level findings as warnings (`errorsAsWarnings`), so nothing new fails
   the build. It also stops `check` from running the gate. SpotBugs is off; a
-  project that turns it on gets its findings as errors, which fail `stlSec`,
+  project that turns it on gets its findings as errors, which fail `stlBugs`,
   since `errorsAsWarnings` covers only Error Prone and NullAway.
 - `STRICT`'s `warningsAsErrors` fails compilation on any warning, javac's own
   such as `[removal]` included. It fails once the compilation has finished, so
@@ -249,7 +249,7 @@ type, default and an example.
 | [`spotbugs.effort`](#spotbugseffort) | How hard SpotBugs looks |
 | [`spotbugs.reportLevel`](#spotbugsreportlevel) | The lowest confidence SpotBugs reports |
 | [`spotbugs.excludeFilter`](#spotbugsexcludefilter) | Your own SpotBugs exclusions |
-| [`spotbugs.baselineFile`](#spotbugsbaselinefile) | Known findings that don't fail `stlSec` |
+| [`spotbugs.baselineFile`](#spotbugsbaselinefile) | Known findings that don't fail `stlBugs` |
 | [`coverage.enabled`](#coverageenabled) | Whether coverage is measured and enforced |
 | [`coverage.instruction`](#coverageinstruction) | The minimum instruction coverage |
 | [`coverage.branch`](#coveragebranch) | The minimum branch coverage |
@@ -347,7 +347,7 @@ It can't be on together with `errorsAsWarnings` while Error Prone is on.
 #### `errorProne.errorsAsWarnings`
 
 Reports Error Prone's and NullAway's errors as warnings, so they don't fail
-compilation. SpotBugs findings still fail `stlSec`.
+compilation. SpotBugs findings still fail `stlBugs`.
 
 - **Type:** Boolean
 - **Default:** from the profile: `LENIENT` true, `STANDARD` false, `STRICT` false
@@ -439,7 +439,7 @@ true.
 
 #### `spotbugs.enabled`
 
-Whether `stlSec` runs SpotBugs on the main classes. See [SpotBugs](spotbugs.md).
+Whether `stlBugs` runs SpotBugs on the main classes. See [SpotBugs](spotbugs.md).
 
 - **Type:** Boolean
 - **Default:** from the profile: `LENIENT` false, `STANDARD` true, `STRICT` true
@@ -473,7 +473,7 @@ exclusions](spotbugs.md#custom-exclusions).
 
 #### `spotbugs.baselineFile`
 
-The known SpotBugs findings, which `stlSecBaseline` writes and `stlSec` doesn't
+The known SpotBugs findings, which `stlBugsBaseline` writes and `stlBugs` doesn't
 fail on. See [SpotBugs baseline](spotbugs.md#spotbugs-baseline).
 
 - **Type:** file

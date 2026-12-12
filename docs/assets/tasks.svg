@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 810 376" width="810" height="376" role="img" aria-labelledby="title desc">
   <title id="title">How Sterling's tasks run the tools</title>
-  <desc id="desc">check runs stlCheck when attachToCheck is on. stlCheck runs stlFmtCheck, which runs spotlessCheck (google-java-format); stlLint, which runs every compile task with Error Prone and NullAway; stlSec, which runs spotbugsMain; stlCov, which runs jacocoTestCoverageVerification, or stlCovNewCode with newCodeFrom set; and the tests. Apart from the gate, stlFmt runs spotlessApply, and stlFix runs the compile tasks with Error Prone's patches, then stlFmt.</desc>
+  <desc id="desc">check runs stlCheck when attachToCheck is on. stlCheck runs stlFmtCheck, which runs spotlessCheck (google-java-format); stlLint, which runs every compile task with Error Prone and NullAway; stlBugs, which runs spotbugsMain; stlCov, which runs jacocoTestCoverageVerification, or stlCovNewCode with newCodeFrom set; and the tests. Apart from the gate, stlFmt runs spotlessApply, and stlFix runs the compile tasks with Error Prone's patches, then stlFmt.</desc>
   <style>
     .panel { fill: #f6faf8; stroke: #d5e6df; }
     .stl { fill: #e3f2ec; stroke: #146650; }
@@ -54,7 +54,7 @@
   <rect class="stl" x="320" y="81" width="130" height="34" rx="6"/>
   <text class="stl-name" x="385" y="102.5" text-anchor="middle">stlLint</text>
   <rect class="stl" x="320" y="135" width="130" height="34" rx="6"/>
-  <text class="stl-name" x="385" y="156.5" text-anchor="middle">stlSec</text>
+  <text class="stl-name" x="385" y="156.5" text-anchor="middle">stlBugs</text>
   <rect class="stl" x="320" y="189" width="130" height="34" rx="6"/>
   <text class="stl-name" x="385" y="210.5" text-anchor="middle">stlCov</text>
   <rect class="gradle" x="320" y="243" width="130" height="34" rx="6"/>

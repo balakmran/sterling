@@ -140,7 +140,7 @@ Warnings ((STRICT) fails on these):
 
 ## SpotBugs and coverage
 
-From `STANDARD`, `stlSec` runs SpotBugs on the main classes (not tests) and
+From `STANDARD`, `stlBugs` runs SpotBugs on the main classes (not tests) and
 `stlCov` fails when tests cover less than the thresholds `stlInfo` shows. The
 SpotBugs patterns code written by an agent trips most, checked against
 SpotBugs 4.10.5:

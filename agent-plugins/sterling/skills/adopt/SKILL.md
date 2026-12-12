@@ -207,17 +207,17 @@ After each, `git status` is clean.
    the report that CI needs `fetch-depth: 0` (see Sterling's CI guide). A
    project without a git repository gets thresholds from the measurement as
    before.
-7. **`build: baseline the existing SpotBugs findings`**, only when `stlSec` is
+7. **`build: baseline the existing SpotBugs findings`**, only when `stlBugs` is
    the one task that fails at `STANDARD` (run `scripts/outcomes.sh stlCheck
    -Psterling.profile=standard --continue` and read the outcomes) and the user
    agrees: in each module whose `spotbugsMain` failed, set `sterling {
    spotbugs { baselineFile = file("config/spotbugs/baseline.xml") } }` in its
-   build script, then run that module's `stlSecBaseline` at `STANDARD`, which
-   writes the file: `scripts/outcomes.sh stlSecBaseline
+   build script, then run that module's `stlBugsBaseline` at `STANDARD`, which
+   writes the file: `scripts/outcomes.sh stlBugsBaseline
    -Psterling.profile=standard` in a single-module build, the module's own
    task in a multi-module one, such as `scripts/outcomes.sh
-   :billing:stlSecBaseline -Psterling.profile=standard`. Never run a bare
-   `stlSecBaseline` from the root of a multi-module build: it fails in every
+   :billing:stlBugsBaseline -Psterling.profile=standard`. Never run a bare
+   `stlBugsBaseline` from the root of a multi-module build: it fails in every
    module without a baseline. It logs how many findings it wrote; commit the
    files with the build scripts. Only new findings then fail. Report the
    number of findings baselined per module and that the baseline is a debt to

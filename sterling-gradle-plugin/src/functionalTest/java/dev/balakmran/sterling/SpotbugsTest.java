@@ -9,10 +9,10 @@ import org.gradle.testkit.runner.TaskOutcome;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** SpotBugs on the main classes, run by stlSec behind the spotbugs flag. */
+/** SpotBugs on the main classes, run by stlBugs behind the spotbugs flag. */
 class SpotbugsTest {
   private static final String SPOTBUGS = ":spotbugsMain";
-  private static final String SUMMARY = ":stlSecSummary";
+  private static final String SUMMARY = ":stlBugsSummary";
 
   // Dereferences a value that is always null: a high-priority correctness bug.
   private static final String BAD =
@@ -92,8 +92,9 @@ class SpotbugsTest {
   }
 
   @Test
-  void aBugFailsStlSecAndWritesHtmlXmlAndSarifReports() {
-    BuildResult result = fixture("").file("src/main/java/app/Bad.java", BAD).buildAndFail("stlSec");
+  void aBugFailsStlBugsAndWritesHtmlXmlAndSarifReports() {
+    BuildResult result =
+        fixture("").file("src/main/java/app/Bad.java", BAD).buildAndFail("stlBugs");
 
     assertThat(outcome(result, SPOTBUGS)).isEqualTo(TaskOutcome.FAILED);
     assertThat(dir.resolve("build/reports/spotbugs"))
@@ -104,7 +105,8 @@ class SpotbugsTest {
 
   @Test
   void aBugIsPrintedWithItsPathLineAndPattern() {
-    BuildResult result = fixture("").file("src/main/java/app/Bad.java", BAD).buildAndFail("stlSec");
+    BuildResult result =
+        fixture("").file("src/main/java/app/Bad.java", BAD).buildAndFail("stlBugs");
 
     assertThat(outcome(result, SPOTBUGS)).isEqualTo(TaskOutcome.FAILED);
     assertThat(outcome(result, SUMMARY)).isEqualTo(TaskOutcome.SUCCESS);
@@ -120,7 +122,7 @@ class SpotbugsTest {
   // A project whose one finding, in Bad, is taken as the baseline; Bad's finding is then known.
   private Fixture baselined() {
     Fixture fixture = fixture("").file("src/main/java/app/Bad.java", BAD);
-    fixture.buildAndFail("stlSec");
+    fixture.buildAndFail("stlBugs");
     fixture
         .file(BASELINE, fixture.read("build/reports/spotbugs/main.xml"))
         .file("build.gradle.kts", fixture.read("build.gradle.kts") + BASELINE_SETTING);
@@ -131,12 +133,12 @@ class SpotbugsTest {
   void aBaselinedFindingPassesAndOnlyANewOneFailsAndIsPrinted() {
     Fixture fixture = baselined();
 
-    BuildResult known = fixture.build("stlSec");
+    BuildResult known = fixture.build("stlBugs");
     assertThat(outcome(known, SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
     assertThat(known.getOutput()).doesNotContain("[SpotBugs:");
 
     fixture.file("src/main/java/app/Worse.java", BAD.replace("Bad", "Worse"));
-    BuildResult added = fixture.buildAndFail("stlSec");
+    BuildResult added = fixture.buildAndFail("stlBugs");
 
     assertThat(outcome(added, SPOTBUGS)).isEqualTo(TaskOutcome.FAILED);
     assertThat(added.getOutput())
@@ -154,7 +156,7 @@ class SpotbugsTest {
             "public int length() {",
             "public int zero() {\n    return 0;\n  }\n\n  public int length() {"));
 
-    BuildResult result = fixture.build("stlSec");
+    BuildResult result = fixture.build("stlBugs");
 
     assertThat(outcome(result, SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
     assertThat(fixture.read("build/reports/spotbugs/main.xml")).doesNotContain("<BugInstance");
@@ -166,7 +168,7 @@ class SpotbugsTest {
     fixture.file(
         "src/main/java/app/Bad.java", BAD.replace("public int length()", "public int size()"));
 
-    BuildResult result = fixture.buildAndFail("stlSec");
+    BuildResult result = fixture.buildAndFail("stlBugs");
 
     assertThat(outcome(result, SPOTBUGS)).isEqualTo(TaskOutcome.FAILED);
     assertThat(result.getOutput()).contains("src/main/java/app/Bad.java:6 [SpotBugs:");
@@ -177,7 +179,7 @@ class SpotbugsTest {
     BuildResult result =
         fixture(BASELINE_SETTING)
             .file("src/main/java/app/Holder.java", HOLDER)
-            .buildAndFail("stlSec");
+            .buildAndFail("stlBugs");
 
     assertThat(outcome(result, SPOTBUGS)).isEqualTo(TaskOutcome.FAILED);
   }
@@ -189,7 +191,7 @@ class SpotbugsTest {
       fixture.file("src/main/java/app/Bad" + i + ".java", BAD.replace("Bad", "Bad" + i));
     }
 
-    BuildResult result = fixture.buildAndFail("stlSec");
+    BuildResult result = fixture.buildAndFail("stlBugs");
 
     assertThat(outcome(result, SPOTBUGS)).isEqualTo(TaskOutcome.FAILED);
     assertThat(result.getOutput().lines().filter(line -> line.contains(" [SpotBugs:"))).hasSize(50);
@@ -198,7 +200,7 @@ class SpotbugsTest {
 
   @Test
   void noFindingsPrintNothing() {
-    BuildResult result = fixture("").file("src/main/java/app/Holder.java", HOLDER).build("stlSec");
+    BuildResult result = fixture("").file("src/main/java/app/Holder.java", HOLDER).build("stlBugs");
 
     assertThat(outcome(result, SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
     assertThat(outcome(result, SUMMARY)).isEqualTo(TaskOutcome.SUCCESS);
@@ -206,13 +208,13 @@ class SpotbugsTest {
   }
 
   @Test
-  void spotbugsDisabledStlSecDoesntRunIt() {
+  void spotbugsDisabledStlBugsDoesntRunIt() {
     BuildResult result =
         fixture("sterling { spotbugs { enabled = false } }")
             .file("src/main/java/app/Bad.java", BAD)
-            .build("stlSec");
+            .build("stlBugs");
 
-    assertThat(outcome(result, ":stlSec")).isEqualTo(TaskOutcome.UP_TO_DATE);
+    assertThat(outcome(result, ":stlBugs")).isEqualTo(TaskOutcome.UP_TO_DATE);
     assertThat(outcome(result, SPOTBUGS)).isNull();
     assertThat(outcome(result, SUMMARY)).isNull();
   }
@@ -232,7 +234,7 @@ class SpotbugsTest {
                 """)
             .file("src/main/java/app/Bad.java", BAD)
             .file("src/main/java/app/Holder.java", HOLDER)
-            .build("stlSec");
+            .build("stlBugs");
 
     assertThat(outcome(result, SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
     assertThat(outcome(result, ":stlSpotbugsFilter")).isEqualTo(TaskOutcome.SUCCESS);
@@ -252,7 +254,7 @@ class SpotbugsTest {
   @Test
   void aLowConfidenceFindingPassesUntilTheReportLevelIsLow() {
     Fixture standard = fixture("").file("src/main/java/app/Job.java", THROWS_EXCEPTION);
-    assertThat(outcome(standard.build("stlSec"), SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(outcome(standard.build("stlBugs"), SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
 
     BuildResult low =
         fixture(
@@ -261,7 +263,7 @@ class SpotbugsTest {
                     spotbugs { reportLevel = dev.balakmran.sterling.SpotbugsSettings.Confidence.LOW }
                 }
                 """)
-            .buildAndFail("stlSec");
+            .buildAndFail("stlBugs");
     assertThat(outcome(low, SPOTBUGS)).isEqualTo(TaskOutcome.FAILED);
   }
 

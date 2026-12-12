@@ -23,7 +23,7 @@ import org.jspecify.annotations.Nullable;
 import org.w3c.dom.Element;
 
 /**
- * The {@code stlSecSummary} task: prints {@code spotbugsMain}'s findings on the console.
+ * The {@code stlBugsSummary} task: prints {@code spotbugsMain}'s findings on the console.
  *
  * <p>It finalizes {@code spotbugsMain} and reads its XML report, printing each finding as {@code
  * src/main/java/com/example/Foo.java:42 [SpotBugs:NP_NULL_ON_SOME_PATH] message} at error level, so
@@ -36,7 +36,7 @@ public abstract class SpotbugsSummaryTask extends DefaultTask {
   /** The most findings printed. */
   public static final int LIMIT = 50;
 
-  /** Creates the task. Sterling registers it as {@code stlSecSummary}; Gradle instantiates it. */
+  /** Creates the task. Sterling registers it as {@code stlBugsSummary}; Gradle instantiates it. */
   public SpotbugsSummaryTask() {}
 
   /**

@@ -80,7 +80,7 @@ public abstract class SterlingExtension {
   public abstract NullAwaySettings getNullAway();
 
   /**
-   * Bytecode analysis with SpotBugs, run by {@code stlSec}.
+   * Bytecode analysis with SpotBugs, run by {@code stlBugs}.
    *
    * @return the SpotBugs settings
    */

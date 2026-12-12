@@ -1,6 +1,6 @@
 # SpotBugs
 
-- **Task:** `stlSec`, which runs `spotbugsMain` on the main classes
+- **Task:** `stlBugs`, which runs `spotbugsMain` on the main classes
 - **Version:** SpotBugs 4.10.5, [or another you
   choose](tools.md#using-a-different-tool-version)
 - **Profiles:** off in `LENIENT`. `STANDARD` reports medium- and high-confidence
@@ -11,7 +11,7 @@
   and the [findings file](tools.md#the-findings-file)
 - **Turn off:** `sterling { spotbugs { enabled = false } }`
 
-`stlSec` analyses the main classes, not tests, and writes HTML, XML and SARIF
+`stlBugs` analyses the main classes, not tests, and writes HTML, XML and SARIF
 reports under `build/reports/spotbugs`.
 
 ## Default exclusions
@@ -59,12 +59,12 @@ sterling {
 
 ## SpotBugs baseline
 
-`spotbugs.baselineFile` points at a file of known SpotBugs findings: `stlSec`
+`spotbugs.baselineFile` points at a file of known SpotBugs findings: `stlBugs`
 fails only on findings that aren't in it, and the console summary, the reports
 and the [findings file](tools.md#the-findings-file) leave the known ones out.
 
 Take one when you adopt SpotBugs on a codebase with many findings. Set the
-file, then let `stlSecBaseline` write it:
+file, then let `stlBugsBaseline` write it:
 
 ```kotlin title="build.gradle.kts"
 sterling {
@@ -75,14 +75,14 @@ sterling {
 ```
 
 ```bash
-./gradlew stlSecBaseline
+./gradlew stlBugsBaseline
 ```
 
 Commit the file, then fix findings and shrink it over time.
 
 ### Refreshing and empty modules
 
-- **What it writes:** `stlSecBaseline` runs SpotBugs on the main classes with
+- **What it writes:** `stlBugsBaseline` runs SpotBugs on the main classes with
   the project's settings but without the baseline, and writes every finding to
   it: known findings still present, and new ones, which it accepts. Fixed
   findings drop out. Run it again after fixing findings, or to accept new ones
@@ -93,15 +93,15 @@ Commit the file, then fix findings and shrink it over time.
 - **Empty baselines:** with no findings it writes an empty baseline, because
   `spotbugsMain` fails on a `baselineFile` that doesn't exist; that failure is
   what catches a mistyped path.
-- **Modules with no classes:** `stlSecBaseline` writes nothing when a module has
+- **Modules with no classes:** `stlBugsBaseline` writes nothing when a module has
   no main classes, since `spotbugsMain` has nothing to analyse and doesn't read
   the file. Once that module gets classes, `spotbugsMain` fails on the missing
-  file until you run `./gradlew :<module>:stlSecBaseline` (the error names the
+  file until you run `./gradlew :<module>:stlBugsBaseline` (the error names the
   path from the root). A project that never has classes, such as the root of a
   multi-module build, can ignore it.
-- **Never run by `stlCheck`:** `stlSecBaseline` edits a project file, so
+- **Never run by `stlCheck`:** `stlBugsBaseline` edits a project file, so
   `stlCheck` never runs it and it never counts as up to date. Run
-  `./gradlew stlSecBaseline stlSec` to check the new baseline in one build. With
+  `./gradlew stlBugsBaseline stlBugs` to check the new baseline in one build. With
   `spotbugs.enabled = false`, or in a module without `java`, it's skipped.
 
 > [!WARNING]
@@ -111,12 +111,12 @@ Commit the file, then fix findings and shrink it over time.
 
 ### Matching and multi-module builds
 
-- **Per-module runs:** without `spotbugs.baselineFile`, `stlSecBaseline` fails
+- **Per-module runs:** without `spotbugs.baselineFile`, `stlBugsBaseline` fails
   at once before anything compiles, naming the setting. In a multi-module build
-  where only some modules configure it, run `./gradlew :<module>:stlSecBaseline`
+  where only some modules configure it, run `./gradlew :<module>:stlBugsBaseline`
   for those modules instead of running it from the root.
 - **Convention plugins:** set `baselineFile` once in the convention plugin (see
-  [Adopting Sterling](adopting.md)) and run `./gradlew stlSecBaseline` from the
+  [Adopting Sterling](adopting.md)) and run `./gradlew stlBugsBaseline` from the
   root: each module gets `config/spotbugs/baseline.xml` in its own directory,
   empty in a module with classes and no findings, and absent in a module
   without classes.

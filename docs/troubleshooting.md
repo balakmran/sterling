@@ -206,13 +206,13 @@ them, never both in one build, so a check never reads half-patched code. Run
 
 ## SpotBugs
 
-### stlSecBaseline without a baseline file
+### stlBugsBaseline without a baseline file
 
 ```text
-stlSecBaseline writes the baseline spotbugsMain reads, and none is set. Set sterling { spotbugs { baselineFile = file("config/spotbugs/baseline.xml") } }, then run it again.
+stlBugsBaseline writes the baseline spotbugsMain reads, and none is set. Set sterling { spotbugs { baselineFile = file("config/spotbugs/baseline.xml") } }, then run it again.
 ```
 
-The baseline has no default path: set it, then run `stlSecBaseline`
+The baseline has no default path: set it, then run `stlBugsBaseline`
 ([SpotBugs baseline](spotbugs.md#spotbugs-baseline)).
 
 ## Coverage

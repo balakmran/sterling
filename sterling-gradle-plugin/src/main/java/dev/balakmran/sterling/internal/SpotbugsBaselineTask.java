@@ -29,8 +29,8 @@ import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 
 /**
- * The {@code stlSecBaseline} task: writes every SpotBugs finding in main's classes to the baseline
- * {@code spotbugsMain} reads, so only findings added later fail {@code stlSec}.
+ * The {@code stlBugsBaseline} task: writes every SpotBugs finding in main's classes to the baseline
+ * {@code spotbugsMain} reads, so only findings added later fail {@code stlBugs}.
  *
  * <p>Its own SpotBugs task analyses the classes with the project's settings but no baseline, and
  * writes a report to {@code build/sterling/spotbugs-baseline.xml}. This task keeps that report's
@@ -51,12 +51,12 @@ public abstract class SpotbugsBaselineTask extends DefaultTask {
   /** Why the task fails without a baseline, and what to set. */
   public static final String NO_BASELINE =
       Troubleshooting.NO_BASELINE.after(
-          "stlSecBaseline writes the baseline spotbugsMain reads, and none is set. Set"
+          "stlBugsBaseline writes the baseline spotbugsMain reads, and none is set. Set"
               + " sterling { spotbugs { baselineFile = file(\""
               + SUGGESTED
               + "\") } }, then run it again.");
 
-  /** Creates the task. Sterling registers it as {@code stlSecBaseline}; Gradle instantiates it. */
+  /** Creates the task. Sterling registers it as {@code stlBugsBaseline}; Gradle instantiates it. */
   public SpotbugsBaselineTask() {}
 
   /**

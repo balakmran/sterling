@@ -35,7 +35,7 @@ final class Fix {
       List.of(
           SterlingPlugin.CHECK,
           SterlingPlugin.LINT,
-          SterlingPlugin.SEC,
+          SterlingPlugin.BUGS,
           SterlingPlugin.COV,
           SterlingPlugin.FMT_CHECK,
           LifecycleBasePlugin.CHECK_TASK_NAME);

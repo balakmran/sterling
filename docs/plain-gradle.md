@@ -9,7 +9,7 @@ keep Sterling and override one piece.
 What Sterling adds beyond these scripts is small: the `stl*` tasks that tie them
 together, leaving generated sources out of every tool, the console summaries,
 the problems report and the [findings file](tools.md#the-findings-file),
-`stlFix`, `stlSecBaseline`, `stlInfo`, and the profile that picks the
+`stlFix`, `stlBugsBaseline`, `stlInfo`, and the profile that picks the
 defaults. The settings below are `STANDARD`'s.
 
 ## Formatting
