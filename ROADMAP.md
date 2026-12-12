@@ -299,12 +299,29 @@ Scope and acceptance criteria: [`docs/plans/v0.8.0.md`](docs/plans/v0.8.0.md).
 No features: fixes from outside projects, then the DSL freeze. The tool pins
 were checked first, so the trials and fixes run on the versions 1.0 ships;
 each was already the latest stable release (2026-12-07).
-Found so far, on Spring Boot Admin
-([review](docs/reviews/v0.7.0-spring-boot-admin.md)): `STRICT`'s `-Werror`
-hides every Error Prone and NullAway finding behind a javac warning, and the
-findings file can hold stale and duplicate entries.
+The trial on Spring Boot Admin
+([review](docs/reviews/v0.7.0-spring-boot-admin.md)) found the two largest fixes:
+`STRICT`'s `-Werror` hid every Error Prone and NullAway finding behind a javac
+warning, and the findings file could hold stale and duplicate entries.
 
 **Done when** no setting is expected to change before 1.0.
+
+### v0.9.0 — Fixes before 1.0
+
+No new settings or tools: what an audit of 0.8.0 found, and one rename while it's
+still cheap. No plan of its own; the [upgrade notes](docs/upgrading.md#080-to-090)
+list every change.
+
+- `stlSec` and `stlSecBaseline` become `stlBugs` and `stlBugsBaseline`. The old
+  names run the new tasks with a warning, and go in 1.0.
+- `stlFix` and the gate work with a `-Werror` the project's own build adds.
+- Sources, `package-info.java` files and SpotBugs filters that aren't UTF-8 are
+  read in their own encoding.
+- `format.enabled = false` leaves the project's own Spotless Java format alone,
+  and a second Java formatter beside Sterling's is warned about.
+- Each of Sterling's errors links to its entry in the troubleshooting guide.
+
+**Done when** every bug the audit found is fixed.
 
 ### v1.0.0 — Stable
 
@@ -325,9 +342,10 @@ latest minor only.
 - More examples beside the 0.2.0 one: a multi-module service and a brownfield
   before-and-after.
 - Before 1.0, each as its own pull request rather than a release: a
-  build-cache relocation test for the tasks Sterling registers, and overhead
-  numbers in `compatibility.md`. The documentation site is done (Zensical on
-  GitHub Pages, live since 2026-11-30; plan:
+  build-cache relocation test for the tasks Sterling registers, and the agent
+  plugin's open checks in Copilot CLI and Codex. The overhead numbers are done
+  ([Build time](docs/compatibility.md#build-time)), and so is the documentation
+  site (Zensical on GitHub Pages, live since 2026-11-30; plan:
   [`docs/plans/docs-site.md`](docs/plans/docs-site.md)).
 
 **Done when** the DSL has gone two minor releases without a breaking change,
@@ -429,3 +447,4 @@ across a minor using only the upgrade notes.
 | 2026-12-07 | NullAway keeps checking test code, with no setting | A setting is a feature in a release candidate; Spring checks its tests too, and `nullaway.md` documents the fixes |
 | 2026-12-07 | 1.0's gates (outside upgrades, relocation test, overhead numbers, other agents' checks) don't gate 0.8.0 | An upgrade to 0.8.0 needs 0.8.0 released; the others are their own PRs before 1.0 |
 | 2026-12-11 | `stlSec` and `stlSecBaseline` become `stlBugs` and `stlBugsBaseline` in 0.9.0; the old names warn and go in 1.0 | Reverses 2026-11-11. Without FindSecBugs, "sec" reads as a security scan, which SpotBugs isn't, and 1.0 freezes the task names |
+| 2026-12-11 | The `stlBugs` rename doesn't restart 1.0's count of two minor releases without a breaking change | The old names still run the new tasks. Only a build script that adds to the gate through `tasks.named("stlSec")` has to change, and the upgrade notes say so |
