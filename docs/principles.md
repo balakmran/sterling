@@ -68,6 +68,11 @@ writes back into the repository. Run it twice on the same commit and you get the
 same answer. The one input from outside the sources is a git reference you name
 yourself, such as `format.ratchetFrom` or `coverage.newCodeFrom`.
 
+That's why the gate doesn't check dependencies for known vulnerabilities: an
+advisory published overnight would fail a build that changed nothing. The agent
+plugin [does it when you ask](vulnerabilities.md) instead, with the gate as the
+test of each bump.
+
 ## Wrap the tools, don't replace them
 
 Sterling applies the tools' own Gradle plugins (Spotless, `net.ltgt.errorprone`,

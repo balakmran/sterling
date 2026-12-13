@@ -12,6 +12,11 @@ run `./gradlew build`, and fix or disable what newly fails.
 
 **Can add findings:** no.
 
+**New in the agent plugin.** The `fix-cves` skill bumps dependencies with known
+vulnerabilities and keeps each bump only if `stlCheck` passes (see [Fixing vulnerable
+dependencies](vulnerabilities.md)). Update the plugin to get it; nothing in your build
+changes.
+
 **Behaviour changes.**
 
 - **JaCoCo instruments only the classes your build compiles,** so tests run faster:

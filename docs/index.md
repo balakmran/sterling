@@ -110,8 +110,9 @@ tuned `build-logic`'s too, where the time goes, and how it was measured.
 
 Sterling has an agent plugin for Claude Code, GitHub Copilot and Codex. Ask
 your agent to "add Sterling to this project" and it adopts Sterling as
-reviewable commits. It can also fix what `stlCheck` reports, upgrade
-Sterling, and write Java that passes the gate the first time. In Claude Code:
+reviewable commits. It can also fix what `stlCheck` reports, [bump vulnerable
+dependencies](vulnerabilities.md) as far as the gate allows, upgrade Sterling,
+and write Java that passes the gate the first time. In Claude Code:
 
 ```bash
 claude plugin marketplace add balakmran/agent-plugins

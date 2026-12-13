@@ -22,7 +22,9 @@ an advisory once it's understood.
 - **The Gradle plugin** (`dev.balakmran.sterling`): anything that makes a build
   that applies it run code, read files or send data it shouldn't.
 - **The agent plugin** (`agent-plugins/sterling`): its skills, and the scripts
-  they run, for the same kinds of problem.
+  they run, for the same kinds of problem. The `fix-cves` skill's scan downloads
+  one file, [OSV's](https://osv.dev) public Maven database, and sends nothing
+  about the project to OSV.
 
 A vulnerability in a tool Sterling configures (google-java-format, Spotless,
 Error Prone, NullAway, SpotBugs, JaCoCo) belongs to that tool; report it

@@ -107,7 +107,7 @@ More in the guide:
 - **Multi-module builds:** apply Sterling from a convention plugin; see
   [the recipe](https://balakmran.github.io/sterling/adopting/#multi-module-builds).
 - **Coding agents:** an agent plugin adds Sterling, fixes what the gate finds
-  and upgrades it; see [Using Sterling with a coding agent](https://balakmran.github.io/sterling/agents/).
+  and vulnerable dependencies, and upgrades it; see [Using Sterling with a coding agent](https://balakmran.github.io/sterling/agents/).
 
 ## Documentation
 
@@ -120,6 +120,8 @@ More in the guide:
   snippet or a hand-written `build-logic`.
 - [Using Sterling with a coding agent](https://balakmran.github.io/sterling/agents/): the agent plugin for
   Claude Code, GitHub Copilot and Codex.
+- [Fixing vulnerable dependencies](https://balakmran.github.io/sterling/vulnerabilities/): how an
+  agent bumps dependencies with known CVEs, and what a passing gate proves.
 - [Versions and reports](https://balakmran.github.io/sterling/tools/): pinned versions, what an upgrade
   can change, console output and suppressing a finding. Each tool has its own page:
   [Formatting](https://balakmran.github.io/sterling/formatting/),
