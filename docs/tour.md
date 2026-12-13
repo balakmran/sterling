@@ -445,10 +445,11 @@ setup, sets coverage thresholds from what the tests measure today, and adds a
 pre-commit hook. It stops with a clear message on Gradle below 9.0 or a JDK
 below 21.
 
-While the agent writes new Java in a Sterling project, the `conventions`
-skill loads on its own, so the code passes the gate the first time. None of the
-skills push or open pull requests: each ends with a report of what it ran
-and committed.
+While the agent writes new Java in a Sterling project, the `conventions` skill
+loads on its own, so the code passes the gate the first time. And `fix-cves`
+[bumps vulnerable dependencies](vulnerabilities.md), keeping each bump only if
+the gate passes. None of the skills push or open pull requests: each ends with
+a report of what it ran and committed.
 
 ## Trying it on your own project
 

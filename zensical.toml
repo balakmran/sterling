@@ -33,6 +33,7 @@ nav = [
     { "Adopting Sterling" = "adopting.md" },
     { "Migrating" = "migrating.md" },
     { "Coding agents" = "agents.md" },
+    { "Fixing vulnerable dependencies" = "vulnerabilities.md" },
   ] },
   { "The tools" = [
     { "Versions and reports" = "tools.md" },
@@ -62,7 +63,7 @@ home_title = "Sterling: one code-quality gate for Java 21+ Gradle builds"
 # would show as a table on GitHub. A page that isn't listed uses site_description.
 [project.extra.descriptions]
 adopting = "Add Sterling to an existing Java codebase one pull request at a time: the first reformat, multi-module builds, Spring Boot and git hooks."
-agents = "Use Sterling with Claude Code, GitHub Copilot or Codex: an agent plugin that adopts Sterling, fixes its findings and upgrades it."
+agents = "Use Sterling with Claude Code, GitHub Copilot or Codex: an agent plugin that adopts Sterling, fixes its findings and vulnerable dependencies, and upgrades it."
 compatibility = "The tool, Gradle and Java versions each Sterling release was tested with, and what isn't supported."
 configuration = "Every Sterling setting, its default in the LENIENT, STANDARD and STRICT profiles, and how to change it."
 coverage = "How Sterling measures test coverage with JaCoCo: thresholds, what is left out, Lombok, and holding only new code to them."
@@ -79,6 +80,7 @@ tools = "The tool versions Sterling pins, where each tool writes its report, how
 troubleshooting = "Sterling's error messages by their exact text, why each happens and the fix, and failures other plugins cause once Sterling is added."
 tour = "See Sterling run on a small Java service: what each tool reports and why, how to tune it, and an agent fixing the findings."
 upgrading = "What changes between Sterling releases: settings, defaults, and tool updates that can add findings."
+vulnerabilities = "How an agent finds dependencies with known CVEs and bumps them, keeping only what passes the gate, and what a passing gate proves."
 
 [[project.extra.social]]
 icon = "fontawesome/brands/github"

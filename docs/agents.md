@@ -1,9 +1,10 @@
 # Using Sterling with a coding agent
 
-An agent plugin adds Sterling to a project, fixes what the gate finds,
-upgrades Sterling, and keeps the code an agent writes inside the gate. It
-works with GitHub Copilot (CLI and VS Code), Claude Code and Codex, and you
-install it once, for your user: nothing is added to your projects.
+An agent plugin adds Sterling to a project, fixes what the gate finds and
+vulnerable dependencies, upgrades Sterling, and keeps the code an agent writes
+inside the gate. It works with GitHub Copilot (CLI and VS Code), Claude Code
+and Codex, and you install it once, for your user: nothing is added to your
+projects.
 
 ## Installing the plugin
 
@@ -34,6 +35,7 @@ then Customizations, Plugins and Configure Marketplaces, add
 |---|---|
 | `adopt` | Adds Sterling to a new or existing Gradle project as reviewable commits: the plugin, one reformat commit hidden from `git blame`, the old tool config removed, Error Prone's fixes applied with `stlFix`, coverage thresholds set from the measured value (or held to new code only), existing SpotBugs findings baselined when you agree, and a pre-commit hook. Stops when Gradle is below 9.0 or the JDK below 21 |
 | `fix-findings` | Fixes what `stlCheck` reports, in rounds, one commit per tool, starting with `stlFix`. Suppresses only as a last resort, with a reason |
+| `fix-cves` | Finds dependencies with known vulnerabilities and bumps them one at a time, one commit for each that passes `stlCheck`. A bump that breaks the app, or a major one, is undone and reported with what it needs. See [Fixing vulnerable dependencies](vulnerabilities.md) |
 | `null-mark-packages` | Marks a batch of up to five unmarked packages `@NullMarked`, leaf packages first, one commit each: swaps legacy `@Nullable` annotations for JSpecify's, keeps Bean Validation's `@NotNull`, and fixes what NullAway then reports. Offers `nullAway.requireExplicitNullMarking` once none are left |
 | `upgrade` | Moves a project to the Sterling version the plugin shipped with, following [the upgrade notes](upgrading.md) |
 | `conventions` | Loads automatically while the agent writes Java in a project that applies Sterling, so the code passes the gate the first time |
