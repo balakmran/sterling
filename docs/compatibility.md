@@ -60,11 +60,12 @@ What Sterling adds to a build, and what the same five tools cost when a
 PetClinic](https://github.com/spring-projects/spring-petclinic) at commit
 `1a87d29`: 30 main classes, about 1,900 lines, and 20 test classes. Each time
 is the median of five runs with a warm daemon, or of three for a new daemon or
-a fresh checkout:
+a fresh checkout. "Without the tools" is PetClinic with none of the five, so the
+time a build takes beyond it is what the tools and their setup cost:
 
-![Median build times of Spring PetClinic with Gradle alone, with the same five tools set up by a build-logic convention plugin, and with Sterling in STANDARD: a fresh checkout takes 14.3 s, 24.1 s and 17.0 s, a clean build with a warm daemon 10.0 s, 13.1 s and 10.9 s, and a build after one file changed 8.7 s, 11.1 s and 9.5 s.](assets/build-time.svg)
+![Median build times of Spring PetClinic without the five tools, with the same tools set up by a build-logic convention plugin, and with Sterling in STANDARD: a fresh checkout takes 14.3 s, 24.1 s and 17.0 s, a clean build with a warm daemon 10.0 s, 13.1 s and 10.9 s, and a build after one file changed 8.7 s, 11.1 s and 9.5 s.](assets/build-time.svg)
 
-| Build | Gradle alone | `build-logic` | `build-logic`, tuned | Sterling `STANDARD` | Sterling `STRICT` |
+| Build | Without the tools | `build-logic` | `build-logic`, tuned | Sterling `STANDARD` | Sterling `STRICT` |
 |---|---|---|---|---|---|
 | Fresh checkout | 14.3 s | 24.1 s | 22.7 s | 17.0 s | 17.1 s |
 | Clean build, new daemon | 12.6 s | 16.7 s | 15.2 s | 15.2 s | 15.2 s |
@@ -103,7 +104,7 @@ than their sum.
 
 How it was measured:
 
-- **Gradle alone:** PetClinic's own `build.gradle` with its Checkstyle,
+- **Without the tools:** PetClinic's own `build.gradle` with its Checkstyle,
   Spring Java Format, nohttp and JaCoCo setup removed, a Java 25 toolchain,
   and the configuration cache on.
 - **`build-logic`:** the same build applying a precompiled Kotlin convention

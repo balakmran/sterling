@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 810 316" width="810" height="316" role="img" aria-labelledby="title desc">
   <title id="title">What Sterling adds to Spring PetClinic's build, beside a build-logic</title>
-  <desc id="desc">Median build times of Spring PetClinic with Gradle 9.9.3 and Java 25: with Gradle alone, with the same five tools set up by a build-logic convention plugin, and with Sterling in the STANDARD profile. Fresh checkout, no daemon and no build cache: 14.3, 24.1 and 17.0 seconds. Clean build with a warm daemon: 10.0, 13.1 and 10.9 seconds. One file changed: 8.7, 11.1 and 9.5 seconds.</desc>
+  <desc id="desc">Median build times of Spring PetClinic with Gradle 9.9.3 and Java 25: without the five tools, with the same tools set up by a build-logic convention plugin, and with Sterling in the STANDARD profile. Fresh checkout, no daemon and no build cache: 14.3, 24.1 and 17.0 seconds. Clean build with a warm daemon: 10.0, 13.1 and 10.9 seconds. One file changed: 8.7, 11.1 and 9.5 seconds.</desc>
   <style>
     .panel { fill: #f6faf8; stroke: #d5e6df; }
     .plain { fill: #c4d3ce; }
@@ -27,11 +27,11 @@
 
   <!-- Legend. -->
   <rect class="plain" x="230" y="22" width="14" height="14" rx="3"/>
-  <text class="legend" x="250" y="33.5">Gradle alone</text>
-  <rect class="logic" x="350" y="22" width="14" height="14" rx="3"/>
-  <text class="legend" x="370" y="33.5">The same tools in build-logic</text>
-  <rect class="sterling" x="566" y="22" width="14" height="14" rx="3"/>
-  <text class="legend" x="586" y="33.5">Sterling, STANDARD</text>
+  <text class="legend" x="250" y="33.5">Without the tools</text>
+  <rect class="logic" x="374" y="22" width="14" height="14" rx="3"/>
+  <text class="legend" x="394" y="33.5">The same tools in build-logic</text>
+  <rect class="sterling" x="590" y="22" width="14" height="14" rx="3"/>
+  <text class="legend" x="610" y="33.5">Sterling, STANDARD</text>
 
   <!-- Seconds axis: x = 230 + 19.2 px per second. -->
   <line class="grid" x1="230.0" y1="52" x2="230.0" y2="280"/>
