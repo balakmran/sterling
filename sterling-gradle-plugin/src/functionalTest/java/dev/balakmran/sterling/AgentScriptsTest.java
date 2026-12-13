@@ -4,37 +4,23 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledOnOs;
 import org.junit.jupiter.api.condition.OS;
-import org.junit.jupiter.api.io.TempDir;
 
-/**
- * The agent plugin's Bash scripts, run against throwaway projects with a real Gradle wrapper.
- *
- * <p>Not run on Windows: the scripts need Bash, and the one on a Windows runner's {@code PATH} is
- * WSL's launcher, not Git Bash.
- */
+/** The scripts the agent plugin's skills share, and {@code detect.sh}. */
 @DisabledOnOs(value = OS.WINDOWS, disabledReason = "the agent plugin's scripts need Bash")
-class AgentScriptsTest {
-  private static final Path SKILLS =
-      Path.of(System.getProperty("sterling.agentPlugins"), "sterling/skills");
-  private static final Path SCRIPTS = SKILLS.resolve("adopt/scripts");
-  private static final Path WRAPPER = Path.of(System.getProperty("sterling.wrapper"));
-
-  @TempDir Path dir;
-
-  private record Run(int exitCode, String output) {}
+class AgentScriptsTest extends ScriptTest {
+  AgentScriptsTest() {
+    super("adopt");
+  }
 
   @Test
   void coverageRoundsTheReportTotalsDown() {
@@ -268,49 +254,6 @@ class AgentScriptsTest {
         .contains("\"sterlingVersion\":null");
   }
 
-  // A one-module Java build with Sterling's own wrapper, at the Gradle version under test.
-  private void javaProject() {
-    write("settings.gradle.kts", "rootProject.name = \"consumer\"\n");
-    write("build.gradle.kts", "plugins { java }\n");
-    // One build per daemon, so the tests leave no daemons behind.
-    write("gradle.properties", "org.gradle.daemon=false\norg.gradle.configuration-cache=true\n");
-    copy("gradlew");
-    copy("gradle/wrapper/gradle-wrapper.jar");
-    copy("gradle/wrapper/gradle-wrapper.properties");
-    dir.resolve("gradlew").toFile().setExecutable(true);
-    String version = Fixture.gradleVersion();
-    if (!version.isBlank()) {
-      // Nightlies, whose version ends in a timestamp, are in a directory of their own.
-      String directory =
-          version.matches(".*-\\d{14}[+-]\\d{4}") ? "distributions-snapshots" : "distributions";
-      write(
-          "gradle/wrapper/gradle-wrapper.properties",
-          read("gradle/wrapper/gradle-wrapper.properties")
-              .replaceAll(
-                  "distributions/gradle-[0-9.]+-(bin|all)\\.zip",
-                  directory + "/gradle-" + version + "-bin.zip"));
-    }
-  }
-
-  private Run run(String script, String... args) {
-    List<String> command = new ArrayList<>(List.of("bash", SCRIPTS.resolve(script).toString()));
-    command.addAll(List.of(args));
-    ProcessBuilder builder = new ProcessBuilder(command).directory(dir.toFile());
-    builder.redirectErrorStream(true);
-    builder.environment().put("JAVA_HOME", Fixture.jdk(21));
-    try {
-      Process process = builder.start();
-      String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-      assertThat(process.waitFor(10, TimeUnit.MINUTES)).describedAs(script + " finished").isTrue();
-      return new Run(process.exitValue(), output);
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    } catch (InterruptedException e) {
-      Thread.currentThread().interrupt();
-      throw new IllegalStateException(e);
-    }
-  }
-
   private void git(String... args) {
     List<String> command = new ArrayList<>(List.of("git"));
     command.addAll(List.of(args));
@@ -322,34 +265,6 @@ class AgentScriptsTest {
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
       throw new IllegalStateException(e);
-    }
-  }
-
-  private void copy(String path) {
-    try {
-      Path target = dir.resolve(path);
-      Files.createDirectories(target.getParent());
-      Files.copy(WRAPPER.resolve(path), target, StandardCopyOption.REPLACE_EXISTING);
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
-  }
-
-  private void write(String path, String content) {
-    try {
-      Path target = dir.resolve(path);
-      Files.createDirectories(target.getParent());
-      Files.writeString(target, content);
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
-  }
-
-  private String read(String path) {
-    try {
-      return Files.readString(dir.resolve(path));
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
     }
   }
 }

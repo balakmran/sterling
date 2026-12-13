@@ -1,0 +1,753 @@
+package dev.balakmran.sterling;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.sun.net.httpserver.HttpServer;
+import groovy.json.JsonSlurper;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
+
+/**
+ * The {@code fix-cves} skill's {@code scan.sh}, against a Maven repository and an advisory database
+ * made for each test, so new advisories never change a result.
+ */
+@DisabledOnOs(value = OS.WINDOWS, disabledReason = "the agent plugin's scripts need Bash")
+class CveScanTest extends ScriptTest {
+  private static final String RESULT = "build/sterling-agent/cves.json";
+
+  // The advisories of this test's database, by file name.
+  private final Map<String, String> advisories = new LinkedHashMap<>();
+
+  CveScanTest() {
+    super("fix-cves");
+  }
+
+  @BeforeEach
+  void project() {
+    javaProject();
+  }
+
+  @Test
+  void matchesVersionsInMavensOrder() {
+    advisory("RANGE", "t:range", events("introduced", "1.2", "fixed", "1.10"));
+    advisory("LAST", "t:last", events("introduced", "0", "last_affected", "2.6"));
+    advisory("FINAL", "t:final", events("introduced", "0", "fixed", "4.2.0.Final"));
+    advisory("GUAVA", "t:guava", events("introduced", "0", "fixed", "32.0.0-android"));
+    advisory("CANDIDATE", "t:candidate", events("introduced", "0", "fixed", "2.0GA"));
+    advisory("LISTED", "t:listed", "\"versions\": [\"1.81\"]");
+    advisory(
+        "TWICE",
+        "t:twice",
+        events("introduced", "0", "fixed", "1.5", "introduced", "2.0", "fixed", "2.3"));
+    database(
+        "WITHDRAWN",
+        """
+        {"id": "WITHDRAWN", "modified": "2026-01-01T00:00:00Z", "withdrawn": "2026-01-02T00:00:00Z",
+         "affected": [{"package": {"ecosystem": "Maven", "name": "t:range"},
+                       "versions": ["1.1", "1.10"]}]}
+        """);
+    Map<String, List<String>> vulnerable =
+        Map.of(
+            "range", List.of("1.2", "1.9", "1.10-RC1"),
+            "last", List.of("2.6"),
+            "final", List.of("4.1.9.Final", "4.2.0.CR1"),
+            "guava", List.of("31.1-jre"),
+            "candidate", List.of("2.0_rc11"),
+            "listed", List.of("1.81.0"),
+            "twice", List.of("1.4", "2.0"));
+    Map<String, List<String>> clean =
+        Map.of(
+            "range", List.of("1.1", "1.10", "1.10.0"),
+            "last", List.of("2.6.1"),
+            "final", List.of("4.2.0.Final", "4.2.0"),
+            "guava", List.of("32.0.0-jre"),
+            "candidate", List.of("2.0"),
+            "listed", List.of("1.8", "1.82"),
+            "twice", List.of("1.5", "2.3"));
+    // A classpath holds one version of a module, so the nth versions share a project.
+    StringBuilder settings = new StringBuilder("rootProject.name = \"consumer\"\n");
+    for (int i = 0; i < 3; i++) {
+      for (Map<String, List<String>> versions : List.of(vulnerable, clean)) {
+        StringBuilder dependencies = new StringBuilder();
+        for (Map.Entry<String, List<String>> entry : versions.entrySet()) {
+          if (i < entry.getValue().size()) {
+            String coordinates = "t:" + entry.getKey() + ":" + entry.getValue().get(i);
+            library(coordinates);
+            dependencies.append("implementation(\"").append(coordinates).append("\")\n");
+          }
+        }
+        String name = (versions.equals(vulnerable) ? "vulnerable" : "clean") + i;
+        settings.append("include(\"").append(name).append("\")\n");
+        build(name + "/", dependencies.toString());
+      }
+    }
+    write("settings.gradle.kts", settings.toString());
+
+    assertThat(scan().keySet())
+        .containsExactlyInAnyOrderElementsOf(
+            vulnerable.entrySet().stream()
+                .flatMap(e -> e.getValue().stream().map(v -> "t:" + e.getKey() + ":" + v))
+                .toList());
+  }
+
+  @Test
+  void saysWhichLineControlsAVersionAndWhatToMoveItTo() {
+    for (String name : List.of("direct", "managed", "deep", "pinned", "raised", "unfixed")) {
+      library("t:" + name + ":1.0");
+    }
+    library("t:raised:0.9");
+    advisory("DIRECT-1", "t:direct", events("introduced", "0", "fixed", "1.0.1"));
+    // The first fix has an advisory of its own, whose fix is the version to take.
+    advisory("DIRECT-2", "t:direct", events("introduced", "1.0.1", "fixed", "2.0"));
+    advisory("MANAGED", "t:managed", events("introduced", "0", "fixed", "1.0.1"));
+    advisory("DEEP", "t:deep", events("introduced", "0", "fixed", "1.1"));
+    advisory("PINNED", "t:pinned", events("introduced", "0", "fixed", "1.0.1"));
+    advisory("RAISED", "t:raised", events("introduced", "0", "fixed", "1.0.1"));
+    advisory("UNFIXED", "t:unfixed", events("introduced", "0"));
+    List<String> platforms = List.of("3.1.0", "3.1.4", "3.1.5-RC1", "3.2.0", "4.0.0");
+    for (String version : platforms) {
+      pom("t:bom:" + version, "<packaging>pom</packaging>" + managed("managed", "raised"));
+    }
+    listed("bom", platforms);
+    for (String version : List.of("5.0.0", "5.0.2")) {
+      library("t:parent:" + version, dependency("deep") + dependency("pinned"));
+    }
+    write("settings.gradle.kts", "rootProject.name = \"consumer\"\ninclude(\"lib\")\n");
+    build(
+        "",
+        """
+        implementation(platform("t:bom:3.1.0"))
+        implementation("t:direct:1.0")
+        implementation("t:managed")
+        implementation("t:raised:0.9")
+        implementation("t:parent:5.0.0")
+        constraints { implementation("t:pinned:1.0") }
+        testImplementation("t:unfixed:1.0")
+        implementation(project(":lib"))
+        """);
+    build("lib/", "implementation(\"t:direct:1.0\")");
+
+    Map<String, Map<String, Object>> found = scan();
+
+    assertThat(found)
+        .containsOnlyKeys(
+            "t:direct:1.0",
+            "t:managed:1.0",
+            "t:deep:1.0",
+            "t:pinned:1.0",
+            "t:raised:1.0",
+            "t:unfixed:1.0");
+    assertThat(found.get("t:direct:1.0"))
+        .containsEntry("lowestClean", "2.0")
+        .containsEntry("jump", "major")
+        .containsEntry("controlledBy", List.of("direct"))
+        .containsEntry("projects", List.of(":", ":lib"));
+    assertThat(found.get("t:managed:1.0"))
+        .containsEntry("lowestClean", "1.0.1")
+        .containsEntry("jump", "patch")
+        .containsEntry("controlledBy", List.of("platform t:bom:3.1.0"))
+        .containsEntry(
+            "newer", Map.of("t:bom:3.1.0", Map.of("sameMinor", "3.1.4", "sameMajor", "3.2.0")));
+    // The platform decides here, although the build names a version too.
+    assertThat(found.get("t:raised:1.0"))
+        .containsEntry("controlledBy", List.of("platform t:bom:3.1.0"));
+    assertThat(found.get("t:deep:1.0"))
+        .containsEntry("jump", "minor")
+        .containsEntry("controlledBy", List.of("transitive t:parent:5.0.0"))
+        .containsEntry("path", List.of("t:parent:5.0.0", "t:deep:1.0"));
+    assertThat(found.get("t:pinned:1.0")).containsEntry("controlledBy", List.of("constraint"));
+    assertThat(found.get("t:unfixed:1.0"))
+        .containsEntry("lowestClean", null)
+        .containsEntry("successors", Map.of())
+        .containsEntry("scopes", List.of("testRuntimeClasspath"));
+  }
+
+  @Test
+  void suggestsTheLowestCleanReleaseOfTheSameVariant() {
+    // Advisories often name one variant only: here Android's, and the one for Java 11.
+    advisory("FLAVOUR", "t:flavour", events("introduced", "0", "fixed", "32.0.0-android"));
+    listed("flavour", List.of("31.1-jre", "32.0.0-android", "32.0.0-jre", "33.0.0-jre"));
+    advisory(
+        "DRIVER",
+        "t:driver",
+        "\"ranges\": [%s, %s]"
+            .formatted(
+                range("introduced", "12.8.0.jre11", "fixed", "12.8.2.jre11"),
+                range("introduced", "12.10.0.jre11", "fixed", "12.10.2.jre11")));
+    listed(
+        "driver",
+        List.of(
+            "12.8.1.jre8", "12.10.0.jre8", "12.12.0.jre11", "12.12.0.jre8-preview", "13.0.0.jre8"));
+    // No fix is named, and still there are later releases without the problem.
+    advisory("OPEN", "t:open", events("introduced", "0", "last_affected", "1.2"));
+    listed("open", List.of("1.2", "1.3-preview1", "1.3-RC1", "1.3.1", "1.4"));
+    // The fix isn't in the repository, so it can't be suggested.
+    advisory("ABSENT", "t:absent", events("introduced", "0", "fixed", "1.0.1"));
+    listed("absent", List.of("1.0", "1.0.3"));
+    // A date isn't a later version of 2.6.
+    advisory("DATED", "t:dated", events("introduced", "0", "last_affected", "2.6"));
+    listed("dated", List.of("2.6", "20030203.000129"));
+    advisory("WORSE", "t:worse", events("introduced", "0"));
+    advisory("WORSE-2", "t:worse", events("introduced", "0", "fixed", "1.5"));
+    listed("worse", List.of("1.0", "1.4", "1.5", "1.6"));
+    StringBuilder dependencies = new StringBuilder();
+    for (String used :
+        List.of(
+            "flavour:31.1-jre",
+            "driver:12.8.1.jre8",
+            "open:1.2",
+            "absent:1.0",
+            "dated:2.6",
+            "worse:1.0")) {
+      library("t:" + used);
+      dependencies.append("implementation(\"t:").append(used).append("\")\n");
+    }
+    build("", dependencies.toString());
+
+    Map<String, Map<String, Object>> found = scan();
+
+    Map<String, Object> clean = new LinkedHashMap<>();
+    found.forEach((module, finding) -> clean.put(module, finding.get("lowestClean")));
+    Map<String, Object> expected = new LinkedHashMap<>();
+    expected.put("t:flavour:31.1-jre", "32.0.0-jre");
+    expected.put("t:driver:12.8.1.jre8", "13.0.0.jre8");
+    expected.put("t:open:1.2", "1.3.1");
+    expected.put("t:absent:1.0", "1.0.3");
+    expected.put("t:dated:2.6", null);
+    expected.put("t:worse:1.0", null);
+    assertThat(clean).containsExactlyInAnyOrderEntriesOf(expected);
+    assertThat(found.get("t:worse:1.0"))
+        .containsEntry("leastVulnerable", Map.of("version", "1.5", "advisories", List.of("WORSE")));
+  }
+
+  @Test
+  void namesThePlatformThatSetsTheVersionHoweverItArrives() {
+    for (String name : List.of("shared", "both", "ruled")) {
+      library("t:" + name + ":1.0");
+      library("t:" + name + ":1.1");
+      advisory(name, "t:" + name, events("introduced", "0", "fixed", "1.2"));
+    }
+    pom("t:bom:1.0", "<packaging>pom</packaging>" + managed("shared", "both"));
+    pom(
+        "t:other:1.0",
+        "<packaging>pom</packaging>"
+            + managed("both").replace("<version>1.0</version>", "<version>1.1</version>"));
+    listed("bom", List.of("1.0", "1.0.1"));
+    write(
+        "settings.gradle.kts",
+        "rootProject.name = \"consumer\"\ninclude(\"lib\", \"rules\", \"app\")\n");
+    write(
+        "rules/build.gradle.kts",
+        """
+        plugins { `java-platform` }
+
+        dependencies { constraints { api("t:ruled:1.1") } }
+        """);
+    build(
+        "lib/",
+        """
+        implementation(platform("t:bom:1.0"))
+        implementation(platform("t:other:1.0"))
+        implementation(platform(project(":rules")))
+        """);
+    build(
+        "app/",
+        """
+        implementation(project(":lib"))
+        implementation("t:shared")
+        implementation("t:both")
+        implementation("t:ruled")
+        """);
+    write("build.gradle.kts", "");
+
+    Map<String, Map<String, Object>> found = scan();
+
+    assertThat(found).containsOnlyKeys("t:shared:1.0", "t:both:1.1", "t:ruled:1.1");
+    assertThat(found.get("t:shared:1.0"))
+        .containsEntry("controlledBy", List.of("platform t:bom:1.0"))
+        .containsEntry(
+            "newer", Map.of("t:bom:1.0", Map.of("sameMinor", "1.0.1", "sameMajor", "1.0.1")));
+    // Both platforms set a version, and the higher one wins.
+    assertThat(found.get("t:both:1.1"))
+        .containsEntry("controlledBy", List.of("platform t:other:1.0"));
+    assertThat(found.get("t:ruled:1.1"))
+        .containsEntry("controlledBy", List.of("constraint in project :rules"));
+  }
+
+  @Test
+  void readsTheVersionsSpringsPluginsManage() {
+    advisory("SPRING", "org.springframework:spring-jcl", events("introduced", "0"));
+    advisory("CORE", "org.springframework:spring-core", events("introduced", "0"));
+    for (String name : List.of("cloud", "own")) {
+      library("t:" + name + ":1.0");
+      advisory(name, "t:" + name, events("introduced", "0"));
+    }
+    advisory("SLF4J", "org.slf4j:slf4j-api", events("introduced", "0"));
+    pom("t:bom:1.0", "<packaging>pom</packaging>" + managed("cloud"));
+    write(
+        "build.gradle.kts",
+        """
+        plugins {
+            java
+            id("org.springframework.boot") version "4.1.2"
+            id("io.spring.dependency-management") version "1.1.7"
+        }
+
+        repositories {
+            mavenCentral()
+            maven(rootDir.resolve("repo"))
+        }
+
+        extra["slf4j.version"] = "2.0.16"
+
+        dependencyManagement {
+            imports { mavenBom("t:bom:1.0") }
+            dependencies { dependency("t:own:1.0") }
+        }
+
+        dependencies {
+            implementation("org.springframework:spring-core")
+            implementation("org.slf4j:slf4j-api")
+            implementation("t:cloud")
+            implementation("t:own")
+        }
+        """);
+
+    Map<String, Object> controlled = new LinkedHashMap<>();
+    scan().values().forEach(f -> controlled.put((String) f.get("module"), f.get("controlledBy")));
+
+    assertThat(controlled)
+        .containsExactlyInAnyOrderEntriesOf(
+            Map.of(
+                "org.springframework:spring-core",
+                List.of("platform org.springframework.boot:spring-boot-dependencies:4.1.2"),
+                "t:cloud",
+                List.of("platform t:bom:1.0"),
+                // The build's own entry, and a version of Boot's that the build changes.
+                "t:own",
+                List.of("constraint"),
+                "org.slf4j:slf4j-api",
+                List.of("constraint")));
+  }
+
+  @Test
+  void tellsARedirectFromAModuleWithCode() {
+    pom(
+        "t:old:1.0",
+        """
+        <distributionManagement><relocation>
+          <groupId>t.renamed</groupId><artifactId>new</artifactId><version>1.0</version>
+        </relocation></distributionManagement>
+        """);
+    library("t.renamed:new:1.0");
+    library("t:copied:1.0");
+    advisory("OLD", "t:old", events("introduced", "0"));
+    database(
+        "COPIED",
+        """
+        {"id": "COPIED", "modified": "2026-01-01T00:00:00Z", "affected": [
+          {"package": {"ecosystem": "Maven", "name": "t:copied"}, "ranges": [%s]},
+          {"package": {"ecosystem": "Maven", "name": "t:successor"}, "ranges": [%s]}]}
+        """
+            .formatted(range("introduced", "0"), range("introduced", "0", "fixed", "3.0")));
+    build("", "implementation(\"t:old:1.0\")\nimplementation(\"t:copied:1.0\")");
+
+    Run run = runScan();
+    Map<String, Map<String, Object>> found = findings();
+
+    assertThat(run.output())
+        .contains("t:old:1.0 -> no jar, only a redirect")
+        .contains("1 vulnerable of 3 modules");
+    assertThat(found.get("t:old:1.0"))
+        .containsEntry("jar", false)
+        .containsEntry("successors", Map.of("t.renamed:new", "Maven's relocation"));
+    assertThat(found.get("t:copied:1.0"))
+        .containsEntry("jar", true)
+        .containsEntry("successors", Map.of("t:successor", "named by the advisory, not checked"));
+  }
+
+  @Test
+  void aJarThatIsNotDownloadedIsNotTakenForARedirect() {
+    pom("t:broken:1.0", "");
+    advisory("BROKEN", "t:broken", events("introduced", "0"));
+    build("", "implementation(\"t:broken:1.0\")");
+
+    Run run = runScan();
+
+    assertThat(run.exitCode()).describedAs(run.output()).isZero();
+    assertThat(run.output()).contains("1 vulnerable of 1 modules");
+    assertThat(findings().get("t:broken:1.0")).containsEntry("jar", true);
+  }
+
+  @Test
+  void scansEverySourceSetAndEveryModule() {
+    for (String name : List.of("suite", "deep")) {
+      library("t:" + name + ":1.0");
+      advisory(name, "t:" + name, events("introduced", "0"));
+    }
+    // Gradle configures only the root project then, unless told not to.
+    write("gradle.properties", read("gradle.properties") + "org.gradle.configureondemand=true\n");
+    write(
+        "settings.gradle.kts", "rootProject.name = \"consumer\"\ninclude(\"lib\", \"android\")\n");
+    write("build.gradle.kts", "");
+    write("android/build.gradle.kts", "configurations.create(\"debugRuntimeClasspath\")\n");
+    build("lib/", "runtimeOnly(\"t:deep:1.0\")");
+    write(
+        "lib/build.gradle.kts",
+        read("lib/build.gradle.kts")
+            + """
+
+            testing.suites.register<JvmTestSuite>("integrationTest") {
+                useJUnitJupiter("0")
+                dependencies { implementation("t:suite:1.0") }
+            }
+
+            configurations.named("integrationTestRuntimeClasspath") {
+                exclude(group = "org.junit.jupiter")
+                exclude(group = "org.junit.platform")
+            }
+            """);
+
+    Run run = runScan();
+
+    assertThat(run.exitCode()).describedAs(run.output()).isZero();
+    assertThat(run.output()).contains("Not scanned, no java plugin: :android");
+    assertThat(findings()).containsOnlyKeys("t:suite:1.0", "t:deep:1.0");
+    assertThat(findings().get("t:suite:1.0"))
+        .containsEntry("scopes", List.of("integrationTestRuntimeClasspath"));
+  }
+
+  @Test
+  void failsWithoutAResultWhenNoProjectCanBeScanned() {
+    write("build.gradle.kts", "configurations.create(\"releaseRuntimeClasspath\")\n");
+    advisory("LIB", "t:lib", events("introduced", "0"));
+
+    assertFailedWithoutResult(runScan(), "nothing was checked. Not scanned: [:]");
+  }
+
+  @Test
+  void downloadsTheDatabaseOnceAndKeepsItWhenTheServerFails() throws IOException {
+    library("t:lib:1.0");
+    build("", "implementation(\"t:lib:1.0\")");
+    // A download with fewer advisories than this is taken for a broken one.
+    for (int i = 0; i < 1000; i++) {
+      advisory("LIB-" + i, i == 0 ? "t:lib" : "t:other", events("introduced", "0"));
+    }
+    writeZip(dir.resolve("osv.zip"), advisories);
+    byte[] zip = Files.readAllBytes(dir.resolve("osv.zip"));
+    AtomicInteger downloads = new AtomicInteger();
+    AtomicInteger status = new AtomicInteger(200);
+    HttpServer server =
+        HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+    server.createContext(
+        "/all.zip",
+        exchange -> {
+          boolean unchanged =
+              "\"1\"".equals(exchange.getRequestHeaders().getFirst("If-None-Match"));
+          exchange.getResponseHeaders().set("ETag", "\"1\"");
+          if (status.get() != 200 || unchanged) {
+            exchange.sendResponseHeaders(status.get() == 200 ? 304 : status.get(), -1);
+          } else {
+            downloads.incrementAndGet();
+            exchange.sendResponseHeaders(200, zip.length);
+            exchange.getResponseBody().write(zip);
+          }
+          exchange.close();
+        });
+    server.start();
+    try {
+      String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/all.zip";
+
+      assertThat(refreshed(url)).isTrue();
+      assertThat(refreshed(url)).isTrue();
+      assertThat(downloads).hasValue(1);
+
+      status.set(503);
+      assertThat(refreshed(url)).isFalse();
+
+      Files.delete(dir.resolve("build/sterling-agent/osv-maven.zip"));
+      assertFailedWithoutResult(
+          run(Map.of("STERLING_OSV_DATABASE", url), "scan.sh"), "it answered 503");
+    } finally {
+      server.stop(0);
+    }
+  }
+
+  // Whether a scan with this database says it's up to date; the finding is there either way.
+  private boolean refreshed(String url) {
+    Run run = run(Map.of("STERLING_OSV_DATABASE", url), "scan.sh");
+    assertThat(run.exitCode()).describedAs(run.output()).isZero();
+    assertThat(findings()).containsOnlyKeys("t:lib:1.0");
+    return read(RESULT).contains("\"refreshed\": true");
+  }
+
+  @Test
+  void listsTheFilesThatUseALibraryAndWhetherATestRunsThem() {
+    library("t:lib:1.0");
+    advisory("LIB", "t:lib", events("introduced", "0"));
+    build("", "implementation(\"t:lib:1.0\")");
+    source("main", "Plain", "import t.lib.Thing;");
+    source("main", "Star", "import t.lib.*;");
+    source("main", "Static", "import static t.lib.Thing.make;");
+    source("main", "Other", "import t.library.Thing;");
+    source("test", "PlainTest", "import t.lib.Thing;");
+    write(
+        "build/reports/jacoco/test/jacocoTestReport.xml",
+        """
+        <?xml version="1.0"?><!DOCTYPE report PUBLIC "-//JACOCO//DTD Report 1.1//EN" "report.dtd">
+        <report name="x"><package name="app">
+          <sourcefile name="Plain.java"><counter type="INSTRUCTION" missed="1" covered="4"/></sourcefile>
+          <sourcefile name="Star.java"><counter type="INSTRUCTION" missed="5" covered="0"/></sourcefile>
+        </package></report>
+        """
+            .stripLeading());
+
+    assertThat(scan().get("t:lib:1.0"))
+        .containsEntry(
+            "usedBy",
+            Map.of(
+                "src/main/java/app/Plain.java",
+                true,
+                "src/main/java/app/Star.java",
+                false,
+                "src/main/java/app/Static.java",
+                "unknown",
+                "src/test/java/app/PlainTest.java",
+                "test"));
+  }
+
+  @Test
+  void scansAProjectWithIsolatedProjectsOn() {
+    library("t:lib:1.0");
+    advisory("LIB", "t:lib", events("introduced", "0"));
+    build("", "implementation(\"t:lib:1.0\")");
+    write(
+        "gradle.properties",
+        read("gradle.properties") + "org.gradle.unsafe.isolated-projects=true\n");
+
+    assertThat(scan()).containsOnlyKeys("t:lib:1.0");
+  }
+
+  @Test
+  void failsWithoutAResultWhenTheDatabaseCannotBeRead() throws IOException {
+    library("t:lib:1.0");
+    build("", "implementation(\"t:lib:1.0\")");
+    Path database = dir.resolve("osv.zip");
+
+    write(RESULT, "from an earlier scan");
+    assertFailedWithoutResult(runScript(), "NoSuchFileException");
+
+    Files.writeString(database, "not a zip");
+    assertFailedWithoutResult(runScript(), "ZipException");
+
+    writeZip(database, Map.of("README.txt", "no advisories"));
+    assertFailedWithoutResult(runScript(), "only 0 advisories");
+  }
+
+  @Test
+  void failsWithoutAResultWhenADependencyIsNotResolved() {
+    library("t:lib:1.0");
+    library("t:lib:1.1");
+    advisory("LIB", "t:lib", events("introduced", "0", "fixed", "1.1"));
+
+    build("", "implementation(\"t:missing:1.0\")");
+    assertFailedWithoutResult(runScan(), ": runtimeClasspath: t:missing:1.0");
+
+    // A bump the lockfile doesn't have yet: the old version is gone and the new one isn't there.
+    build("", "implementation(\"t:lib:1.1\")");
+    write(
+        "build.gradle.kts",
+        read("build.gradle.kts") + "dependencyLocking { lockAllConfigurations() }\n");
+    write(
+        "gradle.lockfile",
+        "t:lib:1.0=runtimeClasspath,testRuntimeClasspath\nempty=annotationProcessor\n");
+    assertFailedWithoutResult(runScan(), ": runtimeClasspath: t:lib:1.");
+  }
+
+  @Test
+  void takesNoArgumentsAndNeedsAWrapper() throws IOException {
+    assertThat(run("scan.sh", "--all").exitCode()).isEqualTo(2);
+
+    Files.delete(dir.resolve("gradlew"));
+    Run run = run("scan.sh");
+    assertThat(run.exitCode()).isEqualTo(2);
+    assertThat(run.output()).contains("no ./gradlew here");
+  }
+
+  private void assertFailedWithoutResult(Run run, String reason) {
+    assertThat(run.exitCode()).describedAs(run.output()).isEqualTo(1);
+    assertThat(run.output())
+        .contains("nothing is known about this build's vulnerabilities")
+        .contains(reason);
+    assertThat(dir.resolve(RESULT)).doesNotExist();
+  }
+
+  private Map<String, Map<String, Object>> scan() {
+    Run run = runScan();
+    assertThat(run.exitCode()).describedAs(run.output()).isZero();
+    return findings();
+  }
+
+  private Run runScan() {
+    writeZip(dir.resolve("osv.zip"), advisories);
+    return runScript();
+  }
+
+  private Run runScript() {
+    return run(Map.of("STERLING_OSV_DATABASE", dir.resolve("osv.zip").toString()), "scan.sh");
+  }
+
+  // Each finding by "group:name:version".
+  @SuppressWarnings("unchecked")
+  private Map<String, Map<String, Object>> findings() {
+    Map<String, Object> result =
+        (Map<String, Object>) Objects.requireNonNull(new JsonSlurper().parseText(read(RESULT)));
+    return ((List<Map<String, Object>>) Objects.requireNonNull(result.get("findings")))
+        .stream().collect(Collectors.toMap(f -> f.get("module") + ":" + f.get("version"), f -> f));
+  }
+
+  private void build(String directory, String dependencies) {
+    write(
+        directory + "build.gradle.kts",
+        """
+        plugins {
+            java
+            jacoco
+        }
+
+        repositories { maven(rootDir.resolve("repo")) }
+
+        dependencies {
+        %s
+        }
+        """
+            .formatted(dependencies));
+  }
+
+  private void source(String set, String name, String importLine) {
+    write(
+        "src/%s/java/app/%s.java".formatted(set, name),
+        "package app;\n\n%s\n\nclass %s {}\n".formatted(importLine, name));
+  }
+
+  private void database(String id, String json) {
+    advisories.put(id + ".json", json);
+  }
+
+  private void advisory(String id, String module, String affected) {
+    database(
+        id,
+        """
+        {"id": "%s", "modified": "2026-01-01T00:00:00Z", "affected": [
+          {"package": {"ecosystem": "Maven", "name": "%s"}, %s}]}
+        """
+            .formatted(id, module, affected));
+  }
+
+  private static String events(String... events) {
+    return "\"ranges\": [" + range(events) + "]";
+  }
+
+  // One range, from pairs such as "introduced", "0", "fixed", "1.1".
+  private static String range(String... events) {
+    StringBuilder json = new StringBuilder("{\"type\": \"ECOSYSTEM\", \"events\": [");
+    for (int i = 0; i < events.length; i += 2) {
+      json.append(i == 0 ? "" : ", ");
+      json.append("{\"%s\": \"%s\"}".formatted(events[i], events[i + 1]));
+    }
+    return json.append("]}").toString();
+  }
+
+  private void library(String coordinates) {
+    library(coordinates, "");
+  }
+
+  // A module with one class, t.<name>.Thing. The scan reads class names only, so it can be empty.
+  private void library(String coordinates, String dependencies) {
+    pom(coordinates, "<dependencies>" + dependencies + "</dependencies>");
+    String name = coordinates.split(":", -1)[1];
+    writeZip(repositoryFile(coordinates, "jar"), Map.of("t/" + name + "/Thing.class", ""));
+  }
+
+  // The versions the repository has, which Gradle reads from here.
+  private void listed(String name, List<String> versions) {
+    write(
+        "repo/t/" + name + "/maven-metadata.xml",
+        versions.stream()
+            .collect(
+                Collectors.joining(
+                    "</version><version>",
+                    "<metadata><groupId>t</groupId><artifactId>"
+                        + name
+                        + "</artifactId><versioning><versions><version>",
+                    "</version></versions></versioning></metadata>")));
+  }
+
+  private void pom(String coordinates, String body) {
+    String[] parts = coordinates.split(":", -1);
+    write(
+        dir.relativize(repositoryFile(coordinates, "pom")).toString(),
+        """
+        <project><modelVersion>4.0.0</modelVersion>
+        <groupId>%s</groupId><artifactId>%s</artifactId><version>%s</version>%s</project>
+        """
+            .formatted(parts[0], parts[1], parts[2], body));
+  }
+
+  private Path repositoryFile(String coordinates, String extension) {
+    String[] parts = coordinates.split(":", -1);
+    return dir.resolve("repo")
+        .resolve(parts[0].replace('.', '/'))
+        .resolve(parts[1])
+        .resolve(parts[2])
+        .resolve(parts[1] + "-" + parts[2] + "." + extension);
+  }
+
+  private static String dependency(String name) {
+    return "<dependency><groupId>t</groupId><artifactId>%s</artifactId><version>1.0</version></dependency>"
+        .formatted(name);
+  }
+
+  private static String managed(String... names) {
+    return Stream.of(names)
+        .map(CveScanTest::dependency)
+        .collect(
+            Collectors.joining(
+                "",
+                "<dependencyManagement><dependencies>",
+                "</dependencies></dependencyManagement>"));
+  }
+
+  private static void writeZip(Path file, Map<String, String> entries) {
+    try {
+      Files.createDirectories(Objects.requireNonNull(file.getParent()));
+      try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(file))) {
+        for (Map.Entry<String, String> entry : entries.entrySet()) {
+          zip.putNextEntry(new ZipEntry(entry.getKey()));
+          zip.write(entry.getValue().getBytes(StandardCharsets.UTF_8));
+          zip.closeEntry();
+        }
+      }
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+}
