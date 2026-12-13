@@ -35,6 +35,12 @@
             <a class="sterling-hero__button sterling-hero__button--primary" href="{{ base_url }}/tour/">Take the tour</a>
             <a class="sterling-hero__button" href="#installation">Install</a>
           </div>
+          {# DocsTest checks these numbers against the docs. #}
+          <ul class="sterling-hero__facts">
+            <li><a href="{{ base_url }}/plain-gradle/"><b>1 line</b> instead of 70+ lines of Gradle scripts</a></li>
+            <li><a href="{{ base_url }}/tools/#pinned-tool-versions"><b>5 tools</b> with one version to upgrade</a></li>
+            <li><a href="{{ base_url }}/compatibility/#build-time"><b>+0.9 s</b> on a clean build of Spring PetClinic</a></li>
+          </ul>
         </div>
         {# Lines from the tour; DocsTest checks each one is there. #}
         <div class="sterling-hero__terminal">
@@ -57,12 +63,6 @@
 <span class="sterling-hero__line sterling-hero__out">  instruction: <b>17.5%</b> (below minimum 80%)</span></code></pre>
           </figure>
         </div>
-        {# DocsTest checks these numbers against the docs. #}
-        <ul class="sterling-hero__facts">
-          <li><a href="{{ base_url }}/plain-gradle/"><b>1 line</b> instead of 70+ lines of Gradle scripts</a></li>
-          <li><a href="{{ base_url }}/tools/#pinned-tool-versions"><b>5 tools</b> with one version to upgrade</a></li>
-          <li><a href="{{ base_url }}/compatibility/#build-time"><b>+0.9 s</b> on a clean build of Spring PetClinic</a></li>
-        </ul>
       </div>
     </section>
   {% endif %}
