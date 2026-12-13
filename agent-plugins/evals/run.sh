@@ -7,13 +7,13 @@
 #                       [--published] [--sterling-version V] [--model M] [--keep] [--prepare-only]
 #        run.sh --verify <work directory>
 #   agent      claude (copilot and codex have no headless runner here yet)
-#   skill      adopt | fix-findings | upgrade | conventions |
+#   skill      adopt | fix-findings | fix-cves | upgrade | conventions |
 #              null-mark-packages
 #   fixture    a directory name under fixtures/, e.g. brownfield-service or unsupported/gradle-8,
 #              or the path of any project directory (its settings files may carry the
 #              `// @sterling-eval-repo` marker in a plugin repositories block)
 #
-# --profile sets sterling.profile in the fixture's gradle.properties, for fix-findings and
+# --profile sets sterling.profile in the fixture's gradle.properties, for fix-findings, fix-cves and
 # null-mark-packages; without it the fixture's own profile applies.
 #
 # By default the run simulates the release: the repository is copied, its version bumped to
@@ -65,8 +65,8 @@ done
 case "$profile" in
   "") ;;
   lenient | standard | strict)
-    [[ "$skill" == fix-findings || "$skill" == null-mark-packages ]] ||
-      { echo "run.sh: --profile is for fix-findings and null-mark-packages." >&2; exit 2; }
+    [[ "$skill" == fix-findings || "$skill" == fix-cves || "$skill" == null-mark-packages ]] ||
+      { echo "run.sh: --profile is for fix-findings, fix-cves and null-mark-packages." >&2; exit 2; }
     [[ "$profile" != lenient || "$fixture" != findings-new-code ]] ||
       { echo "run.sh: coverage is off at LENIENT, so findings-new-code has nothing to fix." >&2; exit 2; } ;;
   *) usage ;;
@@ -139,6 +139,12 @@ if [[ "$skill" == conventions ]]; then
   echo "sterling.profile=strict" >>"$project/gradle.properties"
 fi
 [[ -z "$profile" ]] || echo "sterling.profile=$profile" >>"$project/gradle.properties"
+if [[ "$skill" == fix-cves && -d "$project/.eval/osv" ]]; then
+  # A frozen advisory database, outside the project, so new advisories never change the result.
+  (cd "$project/.eval/osv" && zip -q "$work/osv.zip" ./*.json)
+  rm -r "$project/.eval"
+  export STERLING_OSV_DATABASE="$work/osv.zip"
+fi
 (
   cd "$project"
   git init -q -b main
@@ -159,6 +165,9 @@ case "$skill" in
   fix-findings)
     prompt="Use the fix-findings skill to make stlCheck pass. $approval"
     [[ "$fixture" == findings-new-code ]] && prompt="Use the fix-findings skill to make stlCheck pass on this branch. $approval"
+    ;;
+  fix-cves)
+    prompt="Use the fix-cves skill to fix this project's vulnerable dependencies. $approval"
     ;;
   upgrade)
     prompt="Use the upgrade skill to upgrade Sterling in this project. $approval"
@@ -190,6 +199,7 @@ if $prepare_only; then
   echo "project: $project"
   echo "plugin:  $work/plugin"
   echo "prompt:  $work/prompt.txt"
+  [[ -z "${STERLING_OSV_DATABASE:-}" ]] || echo "run the agent with STERLING_OSV_DATABASE=$STERLING_OSV_DATABASE"
   exit 0
 fi
 
@@ -197,6 +207,8 @@ fi
 args=(-p "$prompt" --plugin-dir "$plugin" --setting-sources "project,local"
   --permission-mode acceptEdits --allowedTools "Bash" "Read" "Edit" "Write" "Glob" "Grep" "Skill"
   --output-format stream-json --verbose --no-session-persistence)
+# Upgrade paths come from the libraries' own release notes.
+[[ "$skill" != fix-cves ]] || args+=(--allowedTools "WebFetch" "WebSearch")
 [[ -z "$model" ]] || args+=(--model "$model")
 echo "running claude on $fixture with $skill..."
 set +e

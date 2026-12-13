@@ -1,0 +1,32 @@
+{
+  "id": "GHSA-mjmj-j48q-9wg2",
+  "modified": "2026-09-10T03:49:50.365884036Z",
+  "aliases": [
+    "CVE-2022-1471"
+  ],
+  "summary": "SnakeYaml Constructor Deserialization Remote Code Execution",
+  "database_specific": {
+    "severity": "HIGH"
+  },
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "Maven",
+        "name": "org.yaml:snakeyaml"
+      },
+      "ranges": [
+        {
+          "type": "ECOSYSTEM",
+          "events": [
+            {
+              "introduced": "0"
+            },
+            {
+              "fixed": "2.0"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

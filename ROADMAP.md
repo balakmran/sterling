@@ -325,6 +325,23 @@ list every change.
 
 **Done when** every bug the audit found is fixed.
 
+### v0.10.0 — Vulnerable dependencies, fixed through the gate
+
+A new skill in the agent plugin, and faster builds. No new settings or tasks, so
+nothing 1.0 freezes changes.
+
+- The `fix-cves` skill finds dependencies with known vulnerabilities and bumps
+  them one at a time, keeping a bump only when `stlCheck` passes. A bump that
+  breaks the app, or a major one, is undone and reported with what it needs.
+- The scan matches versions against a downloaded copy of
+  [OSV's](https://osv.dev) public database, so nothing about a project is sent
+  anywhere. It isn't a task and never runs in `stlCheck` (rule 5).
+- JaCoCo instruments only the project's classes, SpotBugs leaves more CPU time to
+  the tests, and Error Prone and NullAway stay loaded between compiles.
+
+**Done when** an agent commits exactly the bumps that hold on a service with
+vulnerable dependencies, and reports what each of the others needs.
+
 ### v1.0.0 — Stable
 
 From 1.0 these change only in a major release: the plugin ID, the
@@ -450,3 +467,4 @@ across a minor using only the upgrade notes.
 | 2026-12-07 | 1.0's gates (outside upgrades, relocation test, overhead numbers, other agents' checks) don't gate 0.8.0 | An upgrade to 0.8.0 needs 0.8.0 released; the others are their own PRs before 1.0 |
 | 2026-12-11 | `stlSec` and `stlSecBaseline` become `stlBugs` and `stlBugsBaseline` in 0.9.0; the old names warn and go in 1.0 | Reverses 2026-11-11. Without FindSecBugs, "sec" reads as a security scan, which SpotBugs isn't, and 1.0 freezes the task names |
 | 2026-12-11 | The `stlBugs` rename doesn't restart 1.0's count of two minor releases without a breaking change | The old names still run the new tasks. Only a build script that adds to the gate through `tasks.named("stlSec")` has to change, and the upgrade notes say so |
+| 2026-12-12 | Vulnerable dependencies are fixed by an agent skill, in 0.10.0; no scan in the gate | An advisory published overnight would fail a build that changed nothing (rule 5), and finding the version that still works takes judgement a task doesn't have. It changes no setting or task, so it doesn't touch what 1.0 freezes |

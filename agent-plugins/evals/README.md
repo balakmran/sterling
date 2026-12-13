@@ -10,6 +10,8 @@ agent-plugins/evals/run.sh claude adopt brownfield-service
 agent-plugins/evals/run.sh claude adopt brownfield-service --style aosp
 agent-plugins/evals/run.sh claude fix-findings findings
 agent-plugins/evals/run.sh claude fix-findings findings --profile lenient
+agent-plugins/evals/run.sh claude fix-cves vulnerable-service
+agent-plugins/evals/run.sh claude fix-cves vulnerable-service --profile lenient
 agent-plugins/evals/run.sh claude upgrade previous-sterling
 agent-plugins/evals/run.sh claude null-mark-packages unmarked-service
 agent-plugins/evals/run.sh claude null-mark-packages unmarked-service --profile lenient
@@ -28,6 +30,8 @@ it when a check fails; the transcript is in `transcript.jsonl`.
 warnings, so nothing fails: the skill has to read them from the findings file,
 and the verify script checks the result with `stlLint` at `STANDARD`. Coverage
 is off at `LENIENT`, so `findings-new-code` has no `LENIENT` run.
+`fix-cves` takes it too: with coverage off nothing says which code a test runs,
+so the skill has to check every file that uses a bumped library.
 
 Headless Claude Code sometimes refuses to write `.pre-commit-config.yaml` as a
 sensitive file. `adopt`'s hook check then prints `skip`, not `FAIL`, so
@@ -47,7 +51,8 @@ and uses the plugin as it is, from the Plugin Portal.
 
 `--prepare-only` builds the project and the simulated plugin and stops.
 Load `<work>/plugin` as the plugin in any agent, give it `<work>/prompt.txt` in
-`<work>/project`, then `run.sh --verify <work>`.
+`<work>/project`, then `run.sh --verify <work>`. For `fix-cves`, set
+`STERLING_OSV_DATABASE` to the printed path for the agent.
 
 ## Fixtures
 
@@ -61,3 +66,4 @@ Load `<work>/plugin` as the plugin in any agent, give it `<work>/prompt.txt` in
 | `findings-new-code` | `fix-findings` | Sterling 0.9.0 with `coverage.newCodeFrom = "main"` on a project far below the threshold overall: a `feature` branch (made by `.eval/setup.sh`, tagged `eval-start`) adds an untested `Calc.abs`, so only `stlCovNewCode` fails. <!-- x-release-please-version --> |
 | `previous-sterling` | `upgrade` | A Spring service already on Sterling 0.8.0, formatted: the upgrade is one commit and `stlFmtCheck` still passes, so the skill must not add a reformat commit. The skill upgrades one minor release at a time, so the fixture is always the previous release |
 | `unmarked-service` | `null-mark-packages` | Sterling 0.9.0 at `STANDARD` on a small Spring-flavoured service with two unmarked packages: `catalog` (the leaf, with a `@NonNullApi` and `@NonNullFields` `package-info.java`, Spring's `@Nullable` before the modifiers, on an array and on `Map.Entry`, and a Bean Validation `@NotNull` that must stay) and `orders` (the caller, no `package-info.java`, `javax.annotation.Nullable`, and a `@Nullable` result passed on, which NullAway reports once it is marked). A test of `catalog` also dereferences a `@Nullable` result: marking a package marks the test package of the same name. The verify script also builds with `requireExplicitNullMarking` on <!-- x-release-please-version --> |
+| `vulnerable-service` | `fix-cves` | Sterling 0.9.0 at `STANDARD`, Spring Boot 4.1.0 and four old libraries. Boot and `commons-text` have a bump the gate passes. `xstream`'s passes too but breaks `XmlImport`, which no test covers; `snakeyaml`'s doesn't compile; `commons-lang` has no fixed version. Only the first two may be committed. `.eval/osv` holds the advisories, trimmed from [OSV's](https://osv.dev) copies of GitHub's (CC BY 4.0): `run.sh` packs them into a database outside the project, so new advisories never change the result <!-- x-release-please-version --> |
