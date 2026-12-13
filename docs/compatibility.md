@@ -27,9 +27,8 @@ Every release since 0.1.0:
 | Gradle daemon JVM | Java 21 or later | 21 |
 
 - **CI matrix:** the Linux build runs one cell of this matrix on every pull
-  request that changes the plugin. The Windows build runs some of its
-  functional tests on those pull requests, and the full build and cell on
-  `main` and release pull requests. The other three cells run locally before
+  request that changes the plugin, and the Windows build runs the same cell on
+  `main` once the change is merged. The other three cells run locally before
   each release.
 - **Isolated Projects:** from 0.4.0, Sterling is tested in a multi-module build
   with `org.gradle.isolated-projects=true` on Gradle 9.7 and later, on every

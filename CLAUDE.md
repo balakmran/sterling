@@ -223,9 +223,12 @@ If a version in the plan doesn't exist, use the latest available and update the 
 - Trunk-based: never commit to `main`. Branch from it as `feat/`, `fix/`,
   `ci/`, `docs/`, `build/`, `test/` or `chore/` plus a short name, open a PR, and
   rebase-merge once CI passes, so commit messages reach `main` unchanged. CI
-  runs on PRs (skipping jobs unaffected by the diff) and on pushes to `main` to
-  warm the shared Gradle and TestKit caches; `scorecard.yml` also runs on
-  pushes to `main` and weekly. release-please opens its PRs with a GitHub App
+  runs on PRs and on pushes to `main`, only the jobs the diff can affect; a
+  push to `main` is compared with the last commit that passed there. Windows
+  runs on `main` only, never on PRs. Pushes to `main` also warm the shared
+  Gradle and TestKit caches. A new file that a job reads goes in `ci.yml`'s
+  "Classify changed files" step. `scorecard.yml` also runs on pushes to `main`
+  and weekly. release-please opens its PRs with a GitHub App
   token, so their CI runs like any other.
 - Dependency bumps: Dependabot commits Gradle bumps as `fix(deps):` and
   auto-merges them once CI passes, except Error Prone, NullAway, SpotBugs and

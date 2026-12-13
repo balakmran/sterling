@@ -1,7 +1,9 @@
 name: CI
 
-# Runs on PRs to gate merges, and on pushes to main to warm the shared Gradle and TestKit caches
-# (setup-gradle is read-only on PRs and GitHub scopes caches by branch).
+# Runs on PRs to gate merges, and on pushes to main to test on Windows and to warm the shared Gradle
+# and TestKit caches (setup-gradle is read-only on PRs and GitHub scopes caches by branch). Both run
+# only the jobs the changes need; a run started by hand runs them all, Windows included:
+# gh workflow run ci.yml --ref <branch>
 on:
   push:
     branches: [main]
@@ -17,71 +19,103 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Classifies PR changes so docs-only PRs skip unrelated jobs. A skipped job passes a required
-  # check, except a matrix job, so the sharded Linux matrix reports through one gate job below.
+  # Picks the jobs the changed files need. A skipped job passes a required check, except a matrix
+  # job, so the sharded Linux matrix reports through one gate job below.
   changes:
     name: Detect changes
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # To find the last run that passed on main.
     outputs:
-      code: ${{ steps.filter.outputs.code }}
-      docs_tested: ${{ steps.filter.outputs.docs_tested }}
+      build: ${{ steps.filter.outputs.build }}
+      plugin: ${{ steps.filter.outputs.plugin }}
       agent_plugin: ${{ steps.filter.outputs.agent_plugin }}
+      agent_scripts: ${{ steps.filter.outputs.agent_scripts }}
       docs_site: ${{ steps.filter.outputs.docs_site }}
 
     steps:
-      - if: github.event_name == 'pull_request'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 2
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 0 }}
           persist-credentials: false
+
+      # A PR is compared with main. A push is compared with the last commit that passed on main, not
+      # the one before it, so a change whose run failed or was cancelled is tested by the next push.
+      - id: base
+        name: Find the commit to compare with
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base=
+          case "$EVENT_NAME" in
+            pull_request)
+              base=$(git rev-parse --verify --quiet HEAD^1 || true)
+              ;;
+            push)
+              runs="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs"
+              passed=$(gh api "$runs?branch=main&event=push&status=success&per_page=1" \
+                --jq '.workflow_runs[0].head_sha // empty' || true)
+              if [ -n "$passed" ] && git merge-base --is-ancestor "$passed" HEAD; then
+                base=$passed
+              fi
+              ;;
+          esac
+          echo "Comparing with ${base:-nothing: every job runs}"
+          echo "sha=$base" >>"$GITHUB_OUTPUT"
 
       - id: filter
         name: Classify changed files
         env:
-          EVENT_NAME: ${{ github.event_name }}
+          BASE: ${{ steps.base.outputs.sha }}
         run: |
-          if [ "$EVENT_NAME" != "pull_request" ] || ! git rev-parse --verify HEAD^1 >/dev/null 2>&1; then
-            {
-              echo "code=true"
-              echo "docs_tested=true"
-              echo "agent_plugin=true"
-              echo "docs_site=true"
-            } >>"$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          changed=$(git diff --name-only HEAD^1 HEAD)
-          echo "Changed files:"
-          echo "$changed"
-
-          code=false
-          docs_tested=false
+          build=false
+          plugin=false
           agent_plugin=false
+          agent_scripts=false
           docs_site=false
 
+          if [ -z "$BASE" ]; then
+            build=true plugin=true agent_plugin=true agent_scripts=true docs_site=true
+            changed=
+          else
+            # Without renames, so a moved file counts at its old path too.
+            changed=$(git diff --name-only --no-renames "$BASE" HEAD)
+            echo "Changed files:"
+            echo "$changed"
+          fi
+
           while IFS= read -r file; do
-            [ -z "$file" ] && continue
             case "$file" in
-              sterling-gradle-plugin/*|gradle/*|build.gradle.kts|settings.gradle.kts|gradle.properties|gradlew|gradlew.bat|version.txt|release-please-config.json|.gitattributes|.github/workflows/ci.yml)
-                code=true
-                ;;
               docs/plans/*|docs/reviews/*)
-                # Plans and reviews are not tested against the code.
+                # Not tested against the code, nor published.
+                continue
                 ;;
-              README.md|CLAUDE.md|SECURITY.md|docs/*)
-                docs_tested=true
+            esac
+            case "$file" in
+              # What only the unit tests read. They come first: src/test is under the plugin.
+              sterling-gradle-plugin/src/test/*|release-please-config.json|README.md|CLAUDE.md|SECURITY.md|zensical.toml|docs/*|agent-plugins/*)
+                build=true
                 ;;
-              agent-plugins/*)
+              # What can change a consumer's build, or how CI tests one.
+              sterling-gradle-plugin/*|gradle/*|build.gradle.kts|settings.gradle.kts|gradle.properties|gradlew|gradlew.bat|version.txt|.gitattributes|.github/workflows/ci.yml)
+                build=true
+                plugin=true
+                ;;
+            esac
+            case "$file" in
+              agent-plugins/*|.github/workflows/ci.yml)
                 agent_plugin=true
                 ;;
             esac
-            if [ "$file" = ".github/workflows/ci.yml" ]; then
-              agent_plugin=true
-            fi
-            # Apart from the case, which takes one arm: the site builds from the guide and its tooling.
             case "$file" in
-              docs/plans/*|docs/reviews/*)
+              # The scripts, and the Markdown whose calls to them AgentScriptsTest checks.
+              agent-plugins/sterling/skills/*)
+                agent_scripts=true
                 ;;
+            esac
+            case "$file" in
               docs/*|zensical.toml|.python-version|pyproject.toml|uv.lock|.github/workflows/ci.yml)
                 docs_site=true
                 ;;
@@ -89,19 +123,17 @@ jobs:
           done <<<"$changed"
 
           {
-            echo "code=$code"
-            echo "docs_tested=$docs_tested"
+            echo "build=$build"
+            echo "plugin=$plugin"
             echo "agent_plugin=$agent_plugin"
+            echo "agent_scripts=$agent_scripts"
             echo "docs_site=$docs_site"
-          } >>"$GITHUB_OUTPUT"
+          } | tee -a "$GITHUB_OUTPUT"
 
   build:
     name: Build
     needs: changes
-    if: >-
-      needs.changes.outputs.code == 'true' ||
-      needs.changes.outputs.docs_tested == 'true' ||
-      needs.changes.outputs.agent_plugin == 'true'
+    if: needs.changes.outputs.build == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -124,14 +156,14 @@ jobs:
   functional-test-shard:
     name: Functional tests (Gradle ${{ matrix.gradle-name }}, Java ${{ matrix.java }}, ${{ matrix.shard }}/5)
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.plugin == 'true'
     runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
-        # One cell on Linux, to keep PRs fast (Windows runs the same one); functionalTestLocal runs
-        # the other three before a PR. To run all four: gradle: ['9.0.0', ''], java: [21, 25], and
+        # One cell on Linux, to keep PRs fast (Windows runs the same one on main); functionalTestLocal
+        # runs the other three before a PR. To run all four: gradle: ['9.0.0', ''], java: [21, 25], and
         # an include of gradle: '' with gradle-name: latest (the wrapper's).
         gradle: ['9.0.0']
         java: [25]
@@ -176,11 +208,11 @@ jobs:
           -Psterling.test.shard=${{ matrix.shard }}/5
           -Psterling.test.parallelism=3
 
-  # Agent-plugin-only PRs only need the script functional tests, not the full sharded plugin suite.
+  # A change to the agent plugin's skills alone needs only their scripts' tests, not the sharded suite.
   functional-test-agent-scripts:
     name: Agent script functional tests (Gradle 9.0.0, Java 25)
     needs: changes
-    if: needs.changes.outputs.code != 'true' && needs.changes.outputs.agent_plugin == 'true'
+    if: needs.changes.outputs.plugin != 'true' && needs.changes.outputs.agent_scripts == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -238,7 +270,7 @@ jobs:
   isolated-projects:
     name: Isolated Projects (latest Gradle, Java 25)
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.plugin == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -265,14 +297,12 @@ jobs:
           --tests dev.balakmran.sterling.IsolatedProjectsTest
           -Psterling.test.java=25
 
+  # Not on PRs, which it made two or three times as slow. The release checklist waits for this run.
   functional-test-windows:
     name: Build and functional tests (Windows, Gradle 9.0.0, Java 25)
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: github.event_name != 'pull_request' && needs.changes.outputs.plugin == 'true'
     runs-on: windows-latest
-    env:
-      # Release PRs run everything, as nothing waits for the run on main before publishing.
-      SMOKE: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -291,31 +321,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with: *testkit-cache
 
-      # Git Bash runs ./gradlew here as it does on Linux. PRs run the functional tests most likely to
-      # differ on Windows (Linux runs the unit tests); pushes to main run all and warm the cache.
-      # Three tests at a time was no faster here than two.
-      - if: env.SMOKE == 'true'
-        name: Windows smoke functional tests
-        shell: bash
-        run: >-
-          ./gradlew functionalTest --warning-mode=fail
-          --tests dev.balakmran.sterling.BugsBaselineTest
-          --tests dev.balakmran.sterling.CompatibilityTest
-          --tests dev.balakmran.sterling.ErrorProneLoaderTest
-          --tests dev.balakmran.sterling.FindingsTest
-          --tests dev.balakmran.sterling.GeneratedClassesTest
-          --tests dev.balakmran.sterling.JavaPluginTest
-          --tests dev.balakmran.sterling.NewCodeCoverageTest
-          --tests dev.balakmran.sterling.NullAwayTest
-          --tests dev.balakmran.sterling.ProblemsTest
-          --tests dev.balakmran.sterling.ToolFindingsTest
-          --tests dev.balakmran.sterling.VersionOverridesTest
-          -Psterling.test.gradle=9.0.0
-          -Psterling.test.java=25
-          -Psterling.test.parallelism=2
-
-      - if: env.SMOKE != 'true'
-        name: Build and full functional tests
+      # Git Bash runs ./gradlew here as it does on Linux. Three tests at a time was no faster than two.
+      - name: Build and functional tests
         shell: bash
         run: >-
           ./gradlew build functionalTest --warning-mode=fail
