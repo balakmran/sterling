@@ -53,9 +53,12 @@ files build the site in strict mode.
 `main` takes changes only through pull requests. Branch from it, commit with
 [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`,
 `docs:` and so on), and open a pull request; it's rebase-merged once CI
-passes. CI skips the jobs a pull request's files can't affect: a change to
-the guide runs only the build, which checks the docs against the code. The
-commit messages drive the version and the changelog, through release-please.
+passes. CI runs only the jobs a pull request's files can affect: a change to
+the guide or a unit test runs the build, which checks the docs against the
+code, but no functional tests. Windows runs only on `main`, after the merge,
+when the plugin or its build changed; to run everything on a branch first,
+Windows included, use `gh workflow run ci.yml --ref <branch>`. The commit
+messages drive the version and the changelog, through release-please.
 
 Dependabot bumps that can't change findings merge themselves once CI passes.
 No release does: CI runs one test cell, so a release PR waits for the
@@ -102,8 +105,9 @@ rebuild its PR, and CI doesn't run on it, after every change that lands on
    row of `docs/compatibility.md` to the release (a release that moved a pin
    has its own row already, from the bump), and move the `previous-sterling`
    eval fixture and `verify/upgrade.sh` to the release before this one.
-5. Merge the release PR, then run `gh workflow run release.yml --ref main`
-   again. That run tags the release and creates it, and the `publish` job
+5. Merge the release PR and wait for CI to pass on `main`, the only run that
+   tests Windows. Then run `gh workflow run release.yml --ref main` again. That
+   run tags the release and creates it, and the `publish` job
    uploads to the Plugin Portal and attests the jars' build provenance; then
    merge the marketplace PR it opens.
 6. Check that the `Docs` run for the release passed and that the site shows
