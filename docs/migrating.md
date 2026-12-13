@@ -170,7 +170,8 @@ resolved, and compare it with what the old setup enforced, in particular the
 coverage thresholds: move them to `coverage.instruction` and
 `coverage.branch`, and set them to where the codebase is today.
 
-The tools take as long to run under Sterling as under a `build-logic`. If
-Sterling lets you drop `build-logic` altogether, a fresh checkout without a
-build cache no longer compiles it first: 5 seconds on Spring PetClinic, as
-[Build time](compatibility.md#build-time) shows.
+On Spring PetClinic, a clean build takes about 2 seconds less with Sterling than
+with a `build-logic` that runs the same tools at their defaults. If Sterling lets
+you drop `build-logic` altogether, a fresh checkout without a build cache no
+longer compiles it first, and saves about 7 seconds, as [Build
+time](compatibility.md#build-time) shows.
