@@ -18,6 +18,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -612,7 +613,7 @@ class DocsTest {
 
   @Test
   void theHomepageHeroQuotesTheTour() {
-    List<String> tour = guide("tour.md").lines().toList();
+    List<String> tour = guide("tour.md").lines().map(String::strip).toList();
     Matcher line =
         Pattern.compile(
                 "<span class=\"sterling-hero__line[^\"]*\">(.*?)</span>(?:</code></pre>)?$",
@@ -620,13 +621,37 @@ class DocsTest {
             .matcher(guide("overrides/main.html"));
     List<String> lines = new ArrayList<>();
     while (line.find()) {
-      lines.add(line.group(1).replaceAll("<[^>]+>", ""));
+      lines.add(line.group(1).replaceAll("<[^>]+>", "").strip());
     }
 
     assertThat(lines)
         .describedAs("the hero's terminal lines in overrides/main.html")
-        .hasSize(9)
+        .hasSize(10)
         .allSatisfy(shown -> assertThat(tour).describedAs("tour.md").contains(shown));
+  }
+
+  @Test
+  void theHomepageHeroFactsMatchTheDocs() {
+    Matcher block =
+        Pattern.compile("(?ms)^```kotlin.*?$(.*?)^```$").matcher(guide("plain-gradle.md"));
+    long lines =
+        block
+            .results()
+            .flatMap(script -> script.group(1).lines())
+            .map(String::strip)
+            .filter(line -> !line.isEmpty() && !line.startsWith("//"))
+            .count();
+    Matcher build =
+        Pattern.compile(
+                "(?m)^\\| Clean build, warm daemon \\| ([\\d.]+) s \\|.*\\| ([\\d.]+) s \\| [\\d.]+ s \\|$")
+            .matcher(guide("compatibility.md"));
+    assertThat(build.find()).describedAs("the warm clean build in compatibility.md").isTrue();
+    BigDecimal added = new BigDecimal(build.group(2)).subtract(new BigDecimal(build.group(1)));
+
+    assertThat(guide("overrides/main.html"))
+        .contains("<b>1 line</b> instead of " + lines / 10 * 10 + "+ lines of Gradle scripts")
+        .contains("<b>" + TOOLS_IN_JSON.size() + " tools</b> with one version to upgrade")
+        .contains("<b>+" + added + " s</b> on a clean build of Spring PetClinic");
   }
 
   @Test

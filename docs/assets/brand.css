@@ -244,6 +244,14 @@
   box-shadow: 0 0.8rem 2rem rgba(0, 0, 0, 0.28);
 }
 
+.sterling-hero__terminal figure {
+  margin: 0;
+}
+
+.sterling-hero__terminal figure + figure {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
 .sterling-hero__terminal figcaption {
   padding: 0.5rem 0.9rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -293,6 +301,58 @@
   user-select: none;
 }
 
+/* The one line to copy, so it wraps on a phone instead of losing its version. */
+.sterling-hero__plugin {
+  white-space: pre-wrap;
+}
+
+.sterling-hero__line i {
+  font-style: normal;
+  color: #6cc5a9;
+}
+
+.sterling-hero__facts {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 1.4rem 0 0;
+  list-style: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.sterling-hero__facts a {
+  display: block;
+  border-radius: 0.2rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.sterling-hero__facts b {
+  display: block;
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #fff;
+}
+
+.sterling-hero__facts a:is(:hover, :focus-visible) {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.sterling-hero__facts a:focus-visible {
+  outline: 2px solid #9fe0cb;
+  outline-offset: 4px;
+}
+
+@media screen and (min-width: 40em) {
+  .sterling-hero__facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media screen and (min-width: 60em) {
   .sterling-hero__inner {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -302,6 +362,11 @@
 
   .sterling-hero h1 {
     font-size: 2.2rem;
+  }
+
+  .sterling-hero__facts {
+    grid-column: 1 / -1;
+    gap: 2rem;
   }
 }
 
