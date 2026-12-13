@@ -1,0 +1,51 @@
+{
+  "id": "GHSA-599f-7c49-w659",
+  "modified": "2024-02-16T08:09:06.872889Z",
+  "aliases": [
+    "CVE-2022-42889"
+  ],
+  "summary": "Arbitrary code execution in Apache Commons Text",
+  "database_specific": {
+    "severity": "CRITICAL"
+  },
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "Maven",
+        "name": "org.apache.commons:commons-text"
+      },
+      "ranges": [
+        {
+          "type": "ECOSYSTEM",
+          "events": [
+            {
+              "introduced": "1.5"
+            },
+            {
+              "fixed": "1.10.0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "package": {
+        "ecosystem": "Maven",
+        "name": "com.guicedee.services:commons-text"
+      },
+      "ranges": [
+        {
+          "type": "ECOSYSTEM",
+          "events": [
+            {
+              "introduced": "0"
+            },
+            {
+              "last_affected": "1.2.2.1-jre17"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

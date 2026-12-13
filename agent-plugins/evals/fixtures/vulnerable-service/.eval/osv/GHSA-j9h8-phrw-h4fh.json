@@ -1,0 +1,32 @@
+{
+  "id": "GHSA-j9h8-phrw-h4fh",
+  "modified": "2026-07-08T06:27:23.933247432Z",
+  "aliases": [
+    "CVE-2021-39144"
+  ],
+  "summary": "XStream is vulnerable to a Remote Command Execution attack",
+  "database_specific": {
+    "severity": "HIGH"
+  },
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "Maven",
+        "name": "com.thoughtworks.xstream:xstream"
+      },
+      "ranges": [
+        {
+          "type": "ECOSYSTEM",
+          "events": [
+            {
+              "introduced": "0"
+            },
+            {
+              "fixed": "1.4.18"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -4,10 +4,10 @@ One code-quality gate for Java 21+ Gradle builds: google-java-format, Error Pron
 Published as a Gradle plugin under `dev.balakmran.sterling`.
 
 v0.9.0, the fixes from the pre-1.0 audit and the `stlBugs` rename, was released
-on 2026-12-12; it had no plan of its own. The next milestone is v1.0.0 (stable),
-which has no plan yet. Work before v1.0.0 is listed in `ROADMAP.md`: read it
-before starting work, and do not build anything it puts after 1.0. The agent
-plugin has its own plan, `docs/plans/agent-plugin.md`. The milestone plans,
+on 2026-12-12; it had no plan of its own. The next milestone is v0.10.0 (the
+`fix-cves` skill), then v1.0.0 (stable), which has no plan yet. Work before
+v1.0.0 is listed in `ROADMAP.md`: read it before starting work, and do not build
+anything it puts after 1.0. The agent plugin has its own plan, `docs/plans/agent-plugin.md`. The milestone plans,
 `docs/plans/v0.1.0.md` to `docs/plans/v0.8.0.md`, record what each release
 decided.
 

@@ -1,0 +1,51 @@
+{
+  "id": "GHSA-j288-q9x7-2f5v",
+  "modified": "2026-09-10T03:50:26.176912270Z",
+  "aliases": [
+    "CVE-2025-48924"
+  ],
+  "summary": "Apache Commons Lang is vulnerable to Uncontrolled Recursion when processing long inputs",
+  "database_specific": {
+    "severity": "MODERATE"
+  },
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "Maven",
+        "name": "org.apache.commons:commons-lang3"
+      },
+      "ranges": [
+        {
+          "type": "ECOSYSTEM",
+          "events": [
+            {
+              "introduced": "3.0"
+            },
+            {
+              "fixed": "3.18.0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "package": {
+        "ecosystem": "Maven",
+        "name": "commons-lang:commons-lang"
+      },
+      "ranges": [
+        {
+          "type": "ECOSYSTEM",
+          "events": [
+            {
+              "introduced": "2.0"
+            },
+            {
+              "last_affected": "2.6"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

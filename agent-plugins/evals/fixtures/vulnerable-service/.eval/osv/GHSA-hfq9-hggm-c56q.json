@@ -1,0 +1,32 @@
+{
+  "id": "GHSA-hfq9-hggm-c56q",
+  "modified": "2026-08-07T08:12:24.322064352Z",
+  "aliases": [
+    "CVE-2024-47072"
+  ],
+  "summary": "XStream is vulnerable to a Denial of Service attack due to stack overflow from a manipulated binary input stream",
+  "database_specific": {
+    "severity": "HIGH"
+  },
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "Maven",
+        "name": "com.thoughtworks.xstream:xstream"
+      },
+      "ranges": [
+        {
+          "type": "ECOSYSTEM",
+          "events": [
+            {
+              "introduced": "0"
+            },
+            {
+              "fixed": "1.4.21"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

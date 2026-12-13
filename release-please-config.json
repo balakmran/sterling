@@ -16,6 +16,7 @@
         "agent-plugins/evals/fixtures/findings/build.gradle.kts",
         "agent-plugins/evals/fixtures/findings-new-code/build.gradle.kts",
         "agent-plugins/evals/fixtures/unmarked-service/build.gradle.kts",
+        "agent-plugins/evals/fixtures/vulnerable-service/build.gradle.kts",
         {
           "type": "json",
           "path": "agent-plugins/sterling/plugin.json",
@@ -33,6 +34,7 @@
         },
         "agent-plugins/sterling/skills/adopt/SKILL.md",
         "agent-plugins/sterling/skills/conventions/SKILL.md",
+        "agent-plugins/sterling/skills/fix-cves/SKILL.md",
         "agent-plugins/sterling/skills/fix-findings/SKILL.md",
         "agent-plugins/sterling/skills/null-mark-packages/SKILL.md",
         "agent-plugins/sterling/skills/upgrade/SKILL.md"
