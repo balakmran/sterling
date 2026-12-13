@@ -36,10 +36,17 @@
             <a class="sterling-hero__button" href="#installation">Install</a>
           </div>
         </div>
-        {# Lines from the tour's output; DocsTest checks each one is there. #}
-        <figure class="sterling-hero__terminal">
-          <figcaption>What the gate finds in the tour's billing service</figcaption>
-          <pre><code><span class="sterling-hero__line"><span class="sterling-hero__prompt">$</span> ./gradlew stlLint</span>
+        {# Lines from the tour; DocsTest checks each one is there. #}
+        <div class="sterling-hero__terminal">
+          <figure>
+            <figcaption>build.gradle.kts</figcaption>
+            {# x-release-please-start-version #}
+            <pre><code><span class="sterling-hero__line sterling-hero__plugin">id(<i>"dev.balakmran.sterling"</i>) version <i>"0.9.0"</i></span></code></pre>
+            {# x-release-please-end #}
+          </figure>
+          <figure>
+            <figcaption>What the gate finds in the tour's billing service</figcaption>
+            <pre><code><span class="sterling-hero__line"><span class="sterling-hero__prompt">$</span> ./gradlew stlLint</span>
 <span class="sterling-hero__line sterling-hero__out">InvoiceService.java:12: error: <b>[MisusedWeekYear]</b> Use of "YYYY" (week year) in a date pattern without "ww" (week in year). You probably meant to use "yyyy" (year) instead.</span>
 <span class="sterling-hero__line sterling-hero__out">InvoiceService.java:26: error: <b>[ReturnValueIgnored]</b> Return value of 'add' must be used</span>
 <span class="sterling-hero__line sterling-hero__out">InvoiceService.java:33: error: <b>[NullAway]</b> dereferenced expression 'discountsByCode.get(promoCode)' is @Nullable</span>
@@ -48,7 +55,14 @@
 <span class="sterling-hero__line"><span class="sterling-hero__prompt">$</span> ./gradlew stlCov</span>
 <span class="sterling-hero__line sterling-hero__out">Coverage is below the thresholds:</span>
 <span class="sterling-hero__line sterling-hero__out">  instruction: <b>17.5%</b> (below minimum 80%)</span></code></pre>
-        </figure>
+          </figure>
+        </div>
+        {# DocsTest checks these numbers against the docs. #}
+        <ul class="sterling-hero__facts">
+          <li><a href="{{ base_url }}/plain-gradle/"><b>1 line</b> instead of 70+ lines of Gradle scripts</a></li>
+          <li><a href="{{ base_url }}/tools/#pinned-tool-versions"><b>5 tools</b> with one version to upgrade</a></li>
+          <li><a href="{{ base_url }}/compatibility/#build-time"><b>+0.9 s</b> on a clean build of Spring PetClinic</a></li>
+        </ul>
       </div>
     </section>
   {% endif %}
