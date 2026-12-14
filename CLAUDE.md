@@ -103,7 +103,7 @@ Run `./gradlew build` before declaring any change done. Add
 - versions or the build itself (`gradle/libs.versions.toml`, the wrapper,
   settings or build scripts), except a change confined to the unit `test` task;
 - the agent plugin's scripts (`agent-plugins/sterling/skills/*/scripts/`),
-  which `AgentScriptsTest` runs.
+  which the tests tagged `scripts` run (`ScriptTest` and its subclasses).
 
 Docs, unit tests, CI workflows and skill text need only `build`. A release PR
 always runs the full matrix (`CONTRIBUTING.md`). When unsure, run it.
