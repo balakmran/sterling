@@ -4,20 +4,20 @@
 - **Version:** SpotBugs 4.10.5, [or another you
   choose](tools.md#using-a-different-tool-version)
 - **Profiles:** off in `LENIENT`. `STANDARD` reports medium- and high-confidence
-  findings, and `STRICT` also analyses at maximum effort
-- **Fixes:** none automatic: a [baseline](#spotbugs-baseline) accepts the
+  findings, and `STRICT` also analyzes at maximum effort
+- **Fixes:** no automatic fixes. A [baseline](#spotbugs-baseline) accepts the
   findings a codebase already has
-- **Report:** `build/reports/spotbugs/main.html`, `main.xml` and `main.sarif`,
+- **Report:** `build/reports/spotbugs/main.html`, `main.xml`, and `main.sarif`,
   and the [findings file](tools.md#the-findings-file)
 - **Turn off:** `sterling { spotbugs { enabled = false } }`
 
-`stlBugs` analyses the main classes, not tests, and writes HTML, XML and SARIF
+`stlBugs` analyzes the main classes, not tests, and writes HTML, XML, and SARIF
 reports under `build/reports/spotbugs`.
 
 ## Default exclusions
 
-Sterling's default exclude filter skips three patterns that ordinary Spring
-constructor injection and Java records trigger:
+Sterling's default exclude filter skips three patterns that Java records and
+ordinary Spring constructor injection trigger:
 
 | Pattern | Why Sterling excludes it |
 |---|---|
@@ -25,15 +25,15 @@ constructor injection and Java records trigger:
 | `EI_EXPOSE_REP2` | Storing a mutable constructor or setter argument such as an injected dependency |
 | `CT_CONSTRUCTOR_THROW` | Throwing from a constructor, which only matters for finalizer attacks |
 
-It also skips every class compiled from generated sources: those in source
-directories under `build/generate*` (OpenAPI generators and the like) and
-annotation processors' output (MapStruct and others). Spring AOT's classes
-aren't analysed at all.
+It also skips every class compiled from generated sources. Those are sources
+under `build/generate*`, such as the output of OpenAPI generators, and the
+output of annotation processors such as MapStruct. SpotBugs doesn't analyze
+Spring AOT classes at all.
 
 ## Custom exclusions
 
-`spotbugs.excludeFilter` adds your own exclusions to Sterling's, for example
-for generated code that lives somewhere else:
+`spotbugs.excludeFilter` adds your exclusions to Sterling's. For example, you
+can exclude generated code that lives somewhere else:
 
 ```kotlin title="build.gradle.kts"
 sterling {
@@ -52,24 +52,28 @@ sterling {
 ```
 
 > [!TIP]
-> SpotBugs runs in its own Java process, with two JVM arguments from Sterling:
+> SpotBugs runs in a separate Java process, with two JVM arguments from
+> Sterling:
 >
-> - `-Djava.awt.headless=true`, so that on macOS it doesn't show a Dock icon and steal
->   focus from the window you're typing in.
-> - `-XX:CICompilerCount=3`, so that Java's compiler threads leave CPU time to the tests
->   running beside it. Without it, a machine with many cores spends more than twice the
->   CPU time on a small service, and finishes no sooner.
+> - `-Djava.awt.headless=true` stops it from showing a Dock icon and stealing
+>   focus on macOS.
+> - `-XX:CICompilerCount=3` keeps Java's compiler threads from taking CPU time
+>   from tests that run at the same time. Without it, SpotBugs uses more than
+>   twice the CPU time on a small service on a machine with many cores, and
+>   doesn't finish any sooner.
 >
-> Setting `spotbugs { jvmArgs = ... }` replaces both: add them to your list to keep them.
+> Setting `spotbugs { jvmArgs = ... }` replaces both, so add them to your list
+> if you want to keep them.
 
 ## SpotBugs baseline
 
-`spotbugs.baselineFile` points at a file of known SpotBugs findings: `stlBugs`
-fails only on findings that aren't in it, and the console summary, the reports
-and the [findings file](tools.md#the-findings-file) leave the known ones out.
+`spotbugs.baselineFile` points to a file of known SpotBugs findings. `stlBugs`
+then fails only on findings that aren't in the file. The known ones don't appear
+in the console summary, the reports, or the [findings
+file](tools.md#the-findings-file).
 
-Take one when you adopt SpotBugs on a codebase with many findings. Set the
-file, then let `stlBugsBaseline` write it:
+Use a baseline when you adopt SpotBugs on a codebase with many findings. Set the
+file, then run `stlBugsBaseline` to write it:
 
 ```kotlin title="build.gradle.kts"
 sterling {
@@ -87,53 +91,58 @@ Commit the file, then fix findings and shrink it over time.
 
 ### Refreshing and empty modules
 
-- **What it writes:** `stlBugsBaseline` runs SpotBugs on the main classes with
-  the project's settings but without the baseline, and writes every finding to
-  it: known findings still present, and new ones, which it accepts. Fixed
-  findings drop out. Run it again after fixing findings, or to accept new ones
-  on purpose; it logs how many it wrote. `SpotBugs ended with exit code 1`
-  before that line means SpotBugs found something, and 3 that it also couldn't
-  find some classes the code uses. Neither fails the task.
-- **File format:** the baseline is sorted and holds no timestamps or absolute
-  paths, so a refresh changes it only where a finding changed or moved. It's
-  SpotBugs' XML report format, kept to the findings.
-- **Empty baselines:** with no findings it writes an empty baseline, because
-  `spotbugsMain` fails on a `baselineFile` that doesn't exist; that failure is
-  what catches a mistyped path.
-- **Modules with no classes:** `stlBugsBaseline` writes nothing when a module has
-  no main classes, since `spotbugsMain` has nothing to analyse and doesn't read
-  the file. Once that module gets classes, `spotbugsMain` fails on the missing
-  file until you run `./gradlew :<module>:stlBugsBaseline` (the error names the
-  path from the root). A project that never has classes, such as the root of a
-  multi-module build, can ignore it.
-- **Never run by `stlCheck`:** `stlBugsBaseline` edits a project file, so
-  `stlCheck` never runs it and it never counts as up to date. Run
-  `./gradlew stlBugsBaseline stlBugs` to check the new baseline in one build. With
-  `spotbugs.enabled = false`, or in a module without `java`, it's skipped.
+`stlBugsBaseline` runs SpotBugs on the main classes with the project's settings,
+but without the baseline, and writes every finding to the file. That includes
+new findings, which it accepts, and leaves out the ones you've fixed. Run it
+again after you fix findings, or when you want to accept new ones, and it logs
+how many it wrote. Before that line, you may see
+`SpotBugs ended with exit code 1`, which means SpotBugs found something. Exit
+code 3 means it also couldn't find some classes the code uses. Neither fails the
+task.
+
+The baseline uses SpotBugs' XML report format, with only the findings. It's
+sorted and has no timestamps or absolute paths, so a refresh changes it only
+where a finding changed or moved.
+
+- **No findings:** the task writes an empty baseline, because `spotbugsMain`
+  fails if `baselineFile` doesn't exist. That failure is how you find out about
+  a mistyped path.
+- **No main classes:** the task writes nothing, because `spotbugsMain` has
+  nothing to analyze and doesn't read the file. When the module gets its first
+  classes, `spotbugsMain` fails on the missing file until you run
+  `./gradlew :<module>:stlBugsBaseline` (the error shows the path from the
+  root). You can ignore this in a project that never has classes, such as the
+  root of a multi-module build.
+- **In the gate:** `stlCheck` never runs `stlBugsBaseline`, because it edits a
+  project file, and the task is never up to date. To check a new baseline in one
+  build, run `./gradlew stlBugsBaseline stlBugs`. The task is skipped when
+  `spotbugs.enabled = false` and in modules without `java`.
 
 > [!WARNING]
-> Don't copy `build/reports/spotbugs/main.xml` over the baseline file: a run
-> with `baselineFile` set reports only the new findings, so copying it would
-> drop every known finding from the baseline.
+> Don't copy `build/reports/spotbugs/main.xml` over the baseline file. With
+> `baselineFile` set, a run reports only the new findings, so you would lose
+> every known finding from the baseline.
 
 ### Matching and multi-module builds
 
-- **Per-module runs:** without `spotbugs.baselineFile`, `stlBugsBaseline` fails
-  at once before anything compiles, naming the setting. In a multi-module build
-  where only some modules configure it, run `./gradlew :<module>:stlBugsBaseline`
-  for those modules instead of running it from the root.
-- **Convention plugins:** set `baselineFile` once in the convention plugin (see
-  [Adopting Sterling](adopting.md)) and run `./gradlew stlBugsBaseline` from the
-  root: each module gets `config/spotbugs/baseline.xml` in its own directory,
-  empty in a module with classes and no findings, and absent in a module
-  without classes.
-- **How findings match:** findings are matched by pattern, class, method and
-  its signature, and field, not by line number, so edits above a known finding
-  don't bring it back. Renaming or moving the class, method or field, or
-  changing the method's signature, does.
-- **Repeated patterns in one method:** SpotBugs reports repeats of one pattern
-  in one method as a single finding, so a second one added to a baselined
-  method stays hidden.
-- **SpotBugs upgrades:** a SpotBugs bump that changes what a detector records
-  can bring known findings back, so review a bump like any other change in
-  findings.
+In a multi-module build, set `baselineFile` once in the convention plugin (see
+[Adopting Sterling](adopting.md)) and run `./gradlew stlBugsBaseline` from the
+root. Each module gets a `config/spotbugs/baseline.xml` in its directory. The
+file is empty if the module has classes but no findings, and a module without
+classes doesn't get one.
+
+If only some modules set `spotbugs.baselineFile`, run
+`./gradlew :<module>:stlBugsBaseline` for those modules instead of running it
+from the root. Without the setting, the task fails before anything compiles and
+tells you what to set.
+
+SpotBugs matches findings by pattern, class, method and signature, and field. It
+doesn't use line numbers, so edits above a known finding don't bring it back.
+These changes can affect what the baseline hides:
+
+- A known finding comes back if you rename or move its class, method, or field,
+  or change the method's signature.
+- SpotBugs reports repeats of one pattern in one method as a single finding, so
+  a second one added to a baselined method stays hidden.
+- A SpotBugs upgrade that changes what a detector records can bring known
+  findings back, so review it like any other change in findings.

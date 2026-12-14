@@ -1,34 +1,34 @@
 # Error Prone
 
-- **Task:** `stlLint`, which compiles every source set with it
+- **Task:** `stlLint`, which compiles every source set with Error Prone
 - **Version:** Error Prone 2.53.0, [or another you
   choose](tools.md#using-a-different-tool-version)
-- **Profiles:** on in all three. Errors fail compilation in `STANDARD`, warnings
-  too in `STRICT`, and nothing in `LENIENT`
-- **Fixes:** [`stlFix`](#fixing-with-stlfix) applies the fixes of six checks,
-  and of any you add to [`patchChecks`](configuration.md#errorpronepatchchecks)
-- **Report:** the compile task's output, and the [findings
+- **Profiles:** on in all three. Errors fail compilation in `STANDARD`, and
+  warnings do too in `STRICT`. Neither fails it in `LENIENT`
+- **Fixes:** [`stlFix`](#fixing-with-stlfix) fixes six checks, plus any you add
+  to [`patchChecks`](configuration.md#errorpronepatchchecks)
+- **Report:** the compile task's output and the [findings
   file](tools.md#the-findings-file)
-- **Turn off:** `sterling { errorProne { enabled = false } }`, which turns
-  NullAway off too
+- **Turn off:** `sterling { errorProne { enabled = false } }`, which also turns
+  off NullAway
 
-Error Prone runs inside every Java compilation (`stlLint` compiles every source
-set except Spring Boot's AOT ones):
+Error Prone runs inside every Java compilation, and `stlLint` compiles every
+source set except Spring Boot's AOT ones.
 
-- **Error-level findings** fail compilation unless `errorsAsWarnings` is on (as
-  in `LENIENT`, where they print as warnings).
-- **Warnings** fail compilation only with `warningsAsErrors` (as in `STRICT`).
-  Setting both `errorsAsWarnings` and `warningsAsErrors` together is rejected
-  while Error Prone is on.
-- **Diagnostic caps:** on every profile, javac's limits of 100 printed warnings
-  and 100 errors are raised to 10,000.
-- **Generated code:** sources under `build/generate*` are skipped, and warnings
-  in code annotated `@Generated` are ignored.
+Error-level findings fail compilation unless `errorsAsWarnings` is on, as in
+`LENIENT`, where they print as warnings. Warnings fail it only when
+`warningsAsErrors` is on, as in `STRICT`. You can't turn on both settings while
+Error Prone is on.
+
+Sterling also raises javac's limits of 100 printed errors and 100 printed
+warnings to 10,000 in every profile. Error Prone skips sources under
+`build/generate*` and doesn't report warnings in code annotated with
+`@Generated`.
 
 ## Check severities
 
-`errorProne { }` sets a check's severity, by the name Error Prone prints with each
-finding:
+Use `errorProne { }` to set the severity of a check. The name is the one Error
+Prone prints with each finding:
 
 ```kotlin title="build.gradle.kts"
 sterling {
@@ -40,38 +40,41 @@ sterling {
 }
 ```
 
-An `error` check is a warning while `errorsAsWarnings` is on, as in `LENIENT`, and a
-`warn` check fails compilation only with `warningsAsErrors`, as in `STRICT`. On
-`STANDARD`, only `error` enforces a rule. [What fails the build](configuration.md#what-fails-the-build)
-shows every kind of finding on each profile.
+A check set to `error` is still only a warning when `errorsAsWarnings` is on, as
+in `LENIENT`. A check set to `warn` fails compilation only when
+`warningsAsErrors` is on, as in `STRICT`. In `STANDARD`, use `error` to enforce
+a rule. [What fails the build](configuration.md#what-fails-the-build) shows
+every kind of finding in each profile.
 
-The last setting for a check wins, so a module can enforce a check its convention
-plugin turned off. A severity set on `options.errorprone` in your own `JavaCompile`
-configuration wins over Sterling's, but doesn't follow `errorsAsWarnings`. `NullAway`
-and `RequireExplicitNullMarking` are ignored while NullAway is off. `stlInfo` counts
-the checks at each severity, and `stlInfo --json` lists them in `disabledChecks`,
-`warnChecks` and `errorChecks`.
+The last setting for a check wins, so a module can enforce a check its
+convention plugin turned off. If you set a severity on `options.errorprone` in a
+`JavaCompile` configuration, it overrides Sterling's but doesn't follow
+`errorsAsWarnings`. `NullAway` and `RequireExplicitNullMarking` severities are
+ignored when NullAway is off. `stlInfo` counts the checks at each severity, and
+`stlInfo --json` lists them in `disabledChecks`, `warnChecks`, and
+`errorChecks`.
 
 ## Generated code
 
-Sources in a directory under `build` whose name starts with `generate` count as
-generated:
+Sterling treats sources as generated if they are in a directory under `build`
+whose name starts with `generate`, such as:
 
 - `build/generated`
 - `build/generate-resources` (OpenAPI Generator's default)
 - `build/generated-src` (jOOQ and ANTLR)
 - `build/generated-main-avro-java` (Avro)
 
-Error Prone and NullAway skip them, and so do formatting, SpotBugs and coverage.
-Code a generator writes anywhere else is checked like your own; point the
-generator at a directory under `build/generated`.
+Error Prone, NullAway, formatting, SpotBugs, and coverage all skip these
+sources. Code generated anywhere else is checked like code you wrote, so point
+the generator at a directory under `build/generated`.
 
 ## Lombok
 
-Sterling turns `StringConcatToTextBlock` off. It suggests text blocks, and
-[crashes on the null checks](https://github.com/google/error-prone/issues/4918)
-Lombok generates for `@NonNull`, which fails the compilation in every profile.
-To turn it back on in a project without Lombok:
+Sterling turns off `StringConcatToTextBlock`, which suggests text blocks. The
+check [crashes on the null
+checks](https://github.com/google/error-prone/issues/4918) that Lombok generates
+for `@NonNull`, and the crash fails compilation in every profile. To turn it
+back on in a project without Lombok:
 
 ```kotlin title="build.gradle.kts"
 sterling {
@@ -79,18 +82,19 @@ sterling {
 }
 ```
 
-The check arrived in Error Prone 2.37.0. A project that overrides Error Prone
-with an older version also needs `options.errorprone.ignoreUnknownCheckNames = true`.
+The check was added in Error Prone 2.37.0. If your project overrides Error Prone
+with an older version, it also needs
+`options.errorprone.ignoreUnknownCheckNames = true`.
 
 ## Gradle plugins
 
-With the `java-gradle-plugin` plugin applied, Sterling turns off
+When the `java-gradle-plugin` plugin is applied, Sterling turns off
 `JavaxInjectOnAbstractMethod` and `InjectOnConstructorOfAbstractClass`. Gradle
-injects services into abstract `@Inject` getters and through `@Inject`
+injects services into abstract `@Inject` getters and through the `@Inject`
 constructors of abstract classes, as its documentation shows, and both checks
-reject that: the first is an error, the second a warning that fails under
-`warningsAsErrors`. The order the two plugins are applied in doesn't matter,
-and a severity you set still wins:
+reject that. The first is an error, and the second is a warning that fails under
+`warningsAsErrors`. The order in which you apply the two plugins doesn't matter,
+and you can still set a severity:
 
 ```kotlin title="build.gradle.kts"
 sterling {
@@ -98,58 +102,61 @@ sterling {
 }
 ```
 
-A `buildSrc` or `build-logic` build that applies only `java` keeps both checks;
-apply `java-gradle-plugin` there, as Gradle recommends for plugins.
+A `buildSrc` or `build-logic` build that applies only `java` keeps both checks
+on. Apply `java-gradle-plugin` there, as Gradle recommends for plugins.
 
-## Kept loaded between compiles
+## Keeping Error Prone loaded between compiles
 
-Gradle keeps its compiler process running between compiles, but loads the annotation
-processor path afresh for each one. Error Prone and NullAway would start cold in every
-module and every source set, however warm the process is.
+Gradle keeps its compiler process running between compiles, but it reloads the
+annotation processor path each time. Normally that means Error Prone and
+NullAway start cold for every module and source set, even in a warm process.
 
-Sterling keeps them loaded. `stlErrorProneLoader` writes a small jar to `build/sterling`,
-and the `errorprone` configuration puts it ahead of Error Prone's own. It holds a javac
-plugin that starts the same Error Prone, with the same options, from classes the process
-keeps. On a five-module sample, a clean build with a warm daemon drops from 4.2 to 2.9
-seconds. A build that starts a new compiler process gains only from the second compile on.
+Sterling keeps them loaded instead. `stlErrorProneLoader` writes a small jar to
+`build/sterling`, and the `errorprone` configuration puts it ahead of Error
+Prone's jar. The small jar contains a javac plugin that starts the same Error
+Prone, with the same options, from classes the process has already loaded. On a
+five-module sample, this cuts a clean build with a warm daemon from 4.2 to 2.9
+seconds. A build that starts a new compiler process only gains from the second
+compile on.
 
-Findings don't change, and there's nothing to set. Error Prone is loaded afresh, as it is
-without Sterling, when:
+Findings don't change, and you don't have to configure anything. Error Prone is
+still reloaded for each compile, as it is without Sterling, when:
 
-- a jar on the annotation processor path isn't one Gradle downloaded, such as checks built
-  by another module, or a file from `mavenLocal()` or a `libs` directory: its contents can
-  change under the same name.
-- the compile runs inside the Gradle daemon, not in a compiler process of its own.
+- a jar on the annotation processor path wasn't downloaded by Gradle, such as
+  checks built by another module, or a file from `mavenLocal()` or a `libs`
+  directory. The contents of such a jar can change under the same name.
+- the compile runs inside the Gradle daemon instead of in a separate compiler
+  process.
 
 ## Spring Boot AOT
 
-With the `org.springframework.boot.aot` plugin applied, `stlLint` and `stlFix`
-compile every source set but `aot` and `aotTest`, and `stlFmt` and
-`stlFmtCheck` format every source set but those two. None of the four runs
-`processAot` or `processTestAot`, which refresh the application context and
-can fail where it needs configuration that only the running app supplies.
-Error Prone skips the generated AOT sources anyway: they sit under
-`build/generated`. Sterling picks the source sets by name once the task graph
-is built, so the plugin can be applied before or after Sterling.
+When the `org.springframework.boot.aot` plugin is applied, `stlLint`, `stlFix`,
+`stlFmt`, and `stlFmtCheck` cover every source set except `aot` and `aotTest`.
+None of them runs `processAot` or `processTestAot`. Those tasks refresh the
+application context, which can fail if it needs configuration that only the
+running app has. The order in which you apply the two plugins doesn't matter,
+because Sterling picks the source sets by name once the task graph is built.
 
-`compileAotJava`, `compileAotTestJava` and `nativeCompile` still compile them
-when a build asks for them, and pass under `STRICT`.
+`compileAotJava`, `compileAotTestJava`, and `nativeCompile` still compile the
+AOT sources when a build asks for them, and they pass under `STRICT`. Error
+Prone skips the generated AOT code anyway, because it's under `build/generated`.
 
-Formatting leaves these source sets out too, so a hand-written `src/aot/java`
-isn't formatted, and `stlFmt` never runs `processAot` (see
-[Formatting](formatting.md)).
+Because formatting skips these source sets, a hand-written `src/aot/java` isn't
+formatted (see [Formatting](formatting.md)).
 
 ## Fixing with stlFix
 
-`stlFix` applies Error Prone's own fixes to your sources, then runs `stlFmt`:
+`stlFix` applies Error Prone's suggested fixes to your sources, then runs
+`stlFmt`:
 
 ```bash
 ./gradlew stlFix
 ```
 
-It compiles every source set with Error Prone in patch mode (Spring Boot's AOT
-ones aside), so it rewrites the files in place, and it's never up to date and
-never taken from the build cache. It fixes the checks in `errorProne.patchChecks`:
+It compiles every source set, except Spring Boot's AOT ones, with Error Prone in
+patch mode, and rewrites the files in place. It always runs, so it's never up to
+date or taken from the build cache. It fixes the checks in
+`errorProne.patchChecks`:
 
 | Check | What it fixes |
 |---|---|
@@ -160,18 +167,19 @@ never taken from the build cache. It fixes the checks in `errorProne.patchChecks
 | `PatternMatchingInstanceof` | Replaces an `instanceof` and its cast with a pattern |
 | `EmptyBlockTag` | Removes empty Javadoc block tags |
 
-`stlFix` turns each of these on, as a warning, for its own run only, so
+`stlFix` turns these checks on as warnings for that run only, so
 `AnnotationPosition` isn't enforced afterwards. To enforce it, add
 `errorProne { error("AnnotationPosition") }`.
-`errorProne.disable(...)` takes a check out of the run as well, and with Error
-Prone off, `stlFix` only formats. It doesn't fail on findings it can't patch:
-run `stlLint` afterwards to see what's left. [Generated code](#generated-code)
-is never touched.
+
+If you turn a check off with `errorProne.disable(...)`, `stlFix` skips it too.
+With Error Prone off, `stlFix` only formats. It doesn't fail on findings it
+can't fix, so run `stlLint` afterwards to see what's left. It never changes
+[generated code](#generated-code).
 
 > [!WARNING]
-> Not every Error Prone fix keeps behaviour. Removing an unused variable can
-> drop a side effect, and removing an unused method breaks code that calls it
-> by reflection, so those checks aren't in the default list. Read what a check
+> Some Error Prone fixes change behavior. Removing an unused variable can drop a
+> side effect, and removing an unused method breaks code that calls it by
+> reflection, so those checks aren't in the default list. Read what a check
 > rewrites before you add it, and review the diff.
 
 To add a check to the defaults:
@@ -186,5 +194,5 @@ sterling {
 
 > [!NOTE]
 > `stlFix` changes sources, so it can't run in the same build as `stlCheck`,
-> `stlLint`, `stlBugs`, `stlCov`, `stlFmtCheck` or `check`: run it, review and
-> commit the result, then verify.
+> `stlLint`, `stlBugs`, `stlCov`, `stlFmtCheck`, or `check`. Run it, review and
+> commit the result, and then run the gate.

@@ -843,13 +843,13 @@ class DocsTest {
   }
 
   @Test
-  void migratingCoversSpringsSnippetAndAHandWrittenBuildLogic() {
+  void migratingCoversSpringsSnippetAndABuildLogicConventionPlugin() {
     String migrating = guide("migrating.md");
 
     assertThat(migrating)
         .contains("## What to remove")
         .contains("## From Spring's NullAway snippet")
-        .contains("## From a hand-written build-logic")
+        .contains("## From a build-logic convention plugin")
         .contains("io.spring.nullability")
         .contains("disableAllChecks")
         .contains("RequireExplicitNullMarking")

@@ -1,7 +1,7 @@
-# Configuring Sterling
+# Configuration
 
-Most settings default from the profile, and any of them can be set on its
-own in the `sterling { }` block.
+Most settings get their default from the profile, and you can override any of
+them in the `sterling { }` block.
 
 ## Profile defaults
 
@@ -27,31 +27,31 @@ own in the `sterling { }` block.
 ## What the profiles mean
 
 - `LENIENT` still compiles with Error Prone and NullAway, but reports their
-  error-level findings as warnings (`errorsAsWarnings`), so nothing new fails
-  the build. It also stops `check` from running the gate. SpotBugs is off; a
-  project that turns it on gets its findings as errors, which fail `stlBugs`,
-  since `errorsAsWarnings` covers only Error Prone and NullAway.
-- `STRICT`'s `warningsAsErrors` fails compilation on any warning, javac's own
-  such as `[removal]` included. It fails once the compilation has finished, so
-  Error Prone and NullAway still report everything: with javac's `-Werror`,
-  Error Prone stops at javac's first warning. A `-Werror` a build adds to a
-  source set's compile itself, as some convention plugins do, gets the same
-  treatment, and `stlInfo` names the tasks that pass it.
-- NullAway is on in every profile because it does nothing until a package
-  opts in (see [Null checking](nullaway.md)). Its
-  JSpecify mode is on only in `STRICT`. `requireExplicitNullMarking` is off in
-  all three, because turning it on fails every class in a package that isn't
-  marked yet (see [Locking `main`](nullaway.md#locking-main-with-requireexplicitnullmarking)).
-- SpotBugs reports medium- and high-confidence findings, SpotBugs' own
-  default, and only high-confidence ones under `LENIENT` if a project turns it
-  on there. No profile reports
-  low-confidence findings: on Spring code they're mostly noise, such as a
-  `@Bean` method declared `throws Exception` because Spring's API requires it.
-  `STRICT` analyses at maximum effort.
+  errors as warnings (`errorsAsWarnings`), so nothing new fails the build.
+  `check` doesn't run the gate. SpotBugs is off. If you turn it on, its findings
+  still fail `stlBugs`, because `errorsAsWarnings` covers only Error Prone and
+  NullAway.
+- `STRICT` turns on `warningsAsErrors`, which fails compilation on any warning,
+  including javac warnings such as `[removal]`. It fails after the compilation
+  has finished, so you still see every Error Prone and NullAway finding. With
+  javac's `-Werror`, Error Prone stops at the first javac warning. If your build
+  or a convention plugin adds `-Werror` to a source set's compile task, Sterling
+  treats it the same way, and `stlInfo` lists those tasks.
+- NullAway is on in every profile because it does nothing until a package opts
+  in (see [NullAway](nullaway.md)). Its JSpecify mode is on only in `STRICT`.
+  `requireExplicitNullMarking` is off in all three, because turning it on fails
+  every class in a package that isn't marked yet (see [Locking
+  `main`](nullaway.md#locking-main-with-requireexplicitnullmarking)).
+- SpotBugs reports medium- and high-confidence findings, which is also its
+  default, or only high-confidence ones if you turn it on in `LENIENT`. No
+  profile reports low-confidence findings. On Spring code they're mostly noise,
+  such as a `@Bean` method declared `throws Exception` because Spring's API
+  requires it. `STRICT` analyzes at maximum effort.
 
 ## What fails the build
 
-What each kind of finding does on each profile, with no setting changed:
+This table shows what each kind of finding does in each profile, with the
+default settings:
 
 | Finding | `LENIENT` | `STANDARD` (default) | `STRICT` |
 |---|---|---|---|
@@ -68,20 +68,21 @@ What each kind of finding does on each profile, with no setting changed:
 - **Fails:** both `./gradlew build` and `./gradlew stlCheck` fail.
 - **Warns:** both pass. The warning is printed and kept in the
   [findings file](tools.md#the-findings-file).
-- **Not checked:** the tool, or that part of it, is off on that profile.
+- **Not checked:** the tool, or that part of it, is off in that profile.
 
-`LENIENT` doesn't run the gate from `check` (`attachToCheck` is false), so
-`build` only compiles and runs the tests; run `stlCheck` for the rest.
-A setting changed on its own changes its rows: `errorsAsWarnings` turns
-**Fails** into **Warns** for Error Prone and NullAway, `warningsAsErrors`
-turns **Warns** into **Fails**, and the two can't both be on while Error
-Prone is. A severity set on `options.errorprone` doesn't follow
-`errorsAsWarnings` (see [Where a value comes from](#where-a-value-comes-from)).
+In `LENIENT`, `attachToCheck` is false, so `build` only compiles and runs the
+tests. Run `stlCheck` for the rest.
+
+Changing a setting changes the matching rows. `errorsAsWarnings` turns **Fails**
+into **Warns** for Error Prone and NullAway, and `warningsAsErrors` turns
+**Warns** into **Fails**. They can't both be on while Error Prone is on. A
+severity set on `options.errorprone` doesn't follow `errorsAsWarnings` (see
+[Where a value comes from](#where-a-value-comes-from)).
 
 ## Choosing the profile without editing the build script
 
-Set the `sterling.profile` Gradle property, in any case. A project keeps its
-choice in `gradle.properties`, and CI can override it:
+Set the `sterling.profile` Gradle property, in upper or lower case. You can keep
+the default in `gradle.properties` and override it in CI:
 
 ```properties title="gradle.properties"
 sterling.profile=standard
@@ -91,18 +92,18 @@ sterling.profile=standard
 ./gradlew build -Psterling.profile=strict
 ```
 
-A `profile = ...` in the build script wins over the property, so leave it out
-of the script if CI should choose (see
-[Where a value comes from](#where-a-value-comes-from)).
+A `profile = ...` in the build script overrides the property, so don't set it
+there if CI should choose (see [Where a value comes
+from](#where-a-value-comes-from)).
 
-Some convention plugins, such as GradleX's build parameters, fail the build on
-a `-P` name they don't declare, so `-Psterling.profile` stops at
-configuration. GradleX's doesn't check `gradle.properties`: keep the profile
-in the file, and have CI change that line before it builds.
+Some convention plugins, such as GradleX's build parameters, fail the build on a
+`-P` name they don't declare, so `-Psterling.profile` fails at configuration.
+GradleX's plugin doesn't check `gradle.properties`, so keep the profile there
+and have CI change that line before it builds.
 
 ## Where a value comes from
 
-Each setting takes the first of these that sets it:
+Each setting uses the first of these that sets it:
 
 | | Where | Example |
 |---|---|---|
@@ -111,11 +112,11 @@ Each setting takes the first of these that sets it:
 | 3 | The profile's default (see [Profile defaults](#profile-defaults)) | `coverage.instruction` is 80 on `STANDARD` |
 
 The build script comes first because it runs after the plugins it applies. A
-setting not in the profile table has a fixed default instead, given in its
-entry under [Settings reference](#settings-reference).
+setting that isn't in the profile table has a fixed default, listed under
+[Settings reference](#settings-reference).
 
-The profile is chosen the same way, with the `sterling.profile` Gradle
-property before the default:
+The profile works the same way, but the `sterling.profile` Gradle property comes
+before the default:
 
 | | Where | Example |
 |---|---|---|
@@ -126,21 +127,22 @@ property before the default:
 | 5 | `sterling.profile` in the root project's `gradle.properties` | `sterling.profile=lenient` |
 | 6 | `STANDARD` | |
 
-So `-P` can't change a profile a script sets, and a module's own
-`gradle.properties` is never read: of the project files, Gradle reads only
-the root's. `coverage.newCodeFrom` works the same way, with the
+This means `-P` can't change a profile that a script sets. Gradle also never
+reads a module's `gradle.properties` for this, only the root project's.
+`coverage.newCodeFrom` works the same way, with the
 `sterling.coverage.newCodeFrom` property. No other setting has a property.
 
-A tool's own DSL is outside this order. A value you set there that Sterling
-also sets, such as `spotbugs { effort = ... }` or a check's severity on
-`options.errorprone`, wins over Sterling's, and Sterling's settings no longer
-reach it: a severity set on `options.errorprone` ignores `errorsAsWarnings`,
-for example. See [Configuring the tools directly](#configuring-the-tools-directly).
+Values set through a tool's DSL don't follow this order. If you set something
+there that Sterling also sets, such as `spotbugs { effort = ... }` or a check's
+severity on `options.errorprone`, your value overrides Sterling's and Sterling's
+settings no longer affect it. For example, a severity set on
+`options.errorprone` ignores `errorsAsWarnings`. See [Configuring the tools
+directly](#configuring-the-tools-directly).
 
 ## Settings
 
-Set any setting to override that setting alone. The values below are
-`STANDARD`'s defaults:
+You can override each setting separately. These are the `STANDARD` defaults,
+with examples for the settings that have none:
 
 ```kotlin title="build.gradle.kts"
 import dev.balakmran.sterling.FormatSettings
@@ -190,13 +192,14 @@ sterling {
 }
 ```
 
-`format.enabled`, `format.style`, `format.formatAnnotations` and `format.ratchetFrom` are read once,
-when Spotless configures `spotlessJava`, normally after every build script has run. A
-build that realises `spotlessJava` early and sets one of them later, in an `afterEvaluate` block for
-example, fails with Gradle's "final" error rather than having the value
-ignored.
+`format.enabled`, `format.style`, `format.formatAnnotations`, and
+`format.ratchetFrom` are read once, when Spotless configures `spotlessJava`,
+which is normally after every build script has run. If a build realizes
+`spotlessJava` earlier and then sets one of them, for example in an
+`afterEvaluate` block, it fails with Gradle's "final" error. The value isn't
+silently ignored.
 
-In a Groovy build script, the block is the same apart from quotes:
+In a Groovy build script, the block is the same apart from the quotes:
 
 ```groovy title="build.gradle"
 import dev.balakmran.sterling.Profile
@@ -223,8 +226,7 @@ sterling {
 
 ## Settings reference
 
-Every setting, and what it sets. Each links to its entry below, with its
-type, default and an example.
+Each setting links to an entry with its type, default, and an example.
 
 | Setting | What it sets |
 |---|---|
@@ -243,20 +245,20 @@ type, default and an example.
 | [`errorProne.error(...)`](#errorproneerror) | Checks that fail compilation |
 | [`errorProne.patchChecks`](#errorpronepatchchecks) | The checks whose fixes `stlFix` applies |
 | [`nullAway.enabled`](#nullawayenabled) | Whether NullAway runs |
-| [`nullAway.jspecifyMode`](#nullawayjspecifymode) | Null checks in generics, arrays and varargs |
+| [`nullAway.jspecifyMode`](#nullawayjspecifymode) | Null checks in generics, arrays, and varargs |
 | [`nullAway.requireExplicitNullMarking`](#nullawayrequireexplicitnullmarking) | Whether every class in `main` must be marked |
 | [`spotbugs.enabled`](#spotbugsenabled) | Whether SpotBugs runs |
-| [`spotbugs.effort`](#spotbugseffort) | How hard SpotBugs looks |
+| [`spotbugs.effort`](#spotbugseffort) | How thorough the SpotBugs analysis is |
 | [`spotbugs.reportLevel`](#spotbugsreportlevel) | The lowest confidence SpotBugs reports |
-| [`spotbugs.excludeFilter`](#spotbugsexcludefilter) | Your own SpotBugs exclusions |
+| [`spotbugs.excludeFilter`](#spotbugsexcludefilter) | Custom SpotBugs exclusions |
 | [`spotbugs.baselineFile`](#spotbugsbaselinefile) | Known findings that don't fail `stlBugs` |
 | [`coverage.enabled`](#coverageenabled) | Whether coverage is measured and enforced |
 | [`coverage.instruction`](#coverageinstruction) | The minimum instruction coverage |
 | [`coverage.branch`](#coveragebranch) | The minimum branch coverage |
-| [`coverage.newCodeFrom`](#coveragenewcodefrom) | Holding only changed lines to the thresholds |
+| [`coverage.newCodeFrom`](#coveragenewcodefrom) | Applying the thresholds only to changed lines |
 | [`coverage.instructionFloor`](#coverageinstructionfloor) | The whole project's minimum, with `newCodeFrom` |
 | [`coverage.testTasks`](#coveragetesttasks) | The test tasks that count |
-| [`coverage.excludes`](#coverageexcludes) | Classes to leave out |
+| [`coverage.excludes`](#coverageexcludes) | Classes to exclude |
 
 ### Top-level settings
 
@@ -264,18 +266,18 @@ type, default and an example.
 
 How strict every tool is. See [What the profiles mean](#what-the-profiles-mean).
 
-- **Type:** `Profile`: `LENIENT`, `STANDARD` or `STRICT`
+- **Type:** `Profile`: `LENIENT`, `STANDARD`, or `STRICT`
 - **Default:** the `sterling.profile` Gradle property, else `STANDARD`
-- **Gradle property:** `sterling.profile`, in any case; a `profile` set in the
-  build script wins over it
+- **Gradle property:** `sterling.profile`, in upper or lower case. A `profile`
+  set in the build script overrides it
 - **Example:** `sterling { profile = Profile.STRICT }`, with `import dev.balakmran.sterling.Profile`
 
 An unknown `sterling.profile` fails the build.
 
 #### `attachToCheck`
 
-Whether `check`, and so `build`, runs `stlCheck`. Off, the gate runs only when
-you run `stlCheck` or one of its tasks.
+Whether `check`, and therefore `build`, runs `stlCheck`. When it's off, the gate
+runs only when you run `stlCheck` or one of its tasks.
 
 - **Type:** Boolean
 - **Default:** from the profile: `LENIENT` false, `STANDARD` true, `STRICT` true
@@ -285,9 +287,9 @@ you run `stlCheck` or one of its tasks.
 
 #### `format.enabled`
 
-Whether `stlFmt` and `stlFmtCheck` format and check Java sources. When false,
-Spotless's Java format is yours to configure. See
-[Using another formatter](formatting.md#using-another-formatter).
+Whether `stlFmt` and `stlFmtCheck` format and check Java sources. When it's off,
+you can configure a different Java formatter in Spotless. See [Using another
+formatter](formatting.md#using-another-formatter).
 
 - **Type:** Boolean
 - **Default:** true in every profile
@@ -295,7 +297,7 @@ Spotless's Java format is yours to configure. See
 
 #### `format.style`
 
-google-java-format's style: `GOOGLE` indents by 2 spaces, `AOSP` by 4. See
+The google-java-format style. `GOOGLE` indents by 2 spaces and `AOSP` by 4. See
 [Choosing a style](formatting.md#choosing-a-style).
 
 - **Type:** `FormatSettings.Style`: `GOOGLE` or `AOSP`
@@ -313,21 +315,21 @@ with the type. See [Annotations](formatting.md#annotations).
 
 #### `format.ratchetFrom`
 
-Formats and checks only the files changed since a git reference, to adopt
-formatting without touching unrelated files.
+Formats and checks only the files changed since a git reference, so you can
+adopt formatting without touching unrelated files.
 
 - **Type:** a git reference, such as `origin/main`
 - **Default:** unset: every file is formatted
 - **Example:** `sterling { format { ratchetFrom = "origin/main" } }`
 
-An empty reference fails the build; leave it unset to turn it off.
+An empty reference fails the build. Leave it unset to turn it off.
 
 ### Error Prone settings
 
 #### `errorProne.enabled`
 
-Whether Error Prone runs in every Java compilation. Off, NullAway is off too,
-since it runs inside Error Prone. See [Error Prone](error-prone.md).
+Whether Error Prone runs in every Java compilation. Turning it off also turns
+off NullAway, which runs inside Error Prone. See [Error Prone](error-prone.md).
 
 - **Type:** Boolean
 - **Default:** true in every profile
@@ -335,18 +337,18 @@ since it runs inside Error Prone. See [Error Prone](error-prone.md).
 
 #### `errorProne.warningsAsErrors`
 
-Fails compilation on any warning, javac's own included, once the compilation
-has finished.
+Fails compilation on any warning, including javac's, once the compilation has
+finished.
 
 - **Type:** Boolean
 - **Default:** from the profile: `LENIENT` false, `STANDARD` false, `STRICT` true
 - **Example:** `sterling { errorProne { warningsAsErrors = true } }`
 
-It can't be on together with `errorsAsWarnings` while Error Prone is on.
+It can't be on at the same time as `errorsAsWarnings` while Error Prone is on.
 
 #### `errorProne.errorsAsWarnings`
 
-Reports Error Prone's and NullAway's errors as warnings, so they don't fail
+Reports Error Prone and NullAway errors as warnings, so they don't fail
 compilation. SpotBugs findings still fail `stlBugs`.
 
 - **Type:** Boolean
@@ -355,12 +357,12 @@ compilation. SpotBugs findings still fail `stlBugs`.
 
 #### `errorProne.checks`
 
-Each check's severity, by the name Error Prone prints with each finding.
-`disable`, `warn` and `error` fill it. See [Check
+The severity of each check, by the name Error Prone prints with each finding.
+`disable`, `warn`, and `error` add to this map. See [Check
 severities](error-prone.md#check-severities).
 
-- **Type:** map of check name to `ErrorProneSettings.Severity`: `OFF`, `WARN` or
-  `ERROR`. The last setting for a check wins
+- **Type:** map of check name to `ErrorProneSettings.Severity`: `OFF`, `WARN`,
+  or `ERROR`. The last setting for a check wins
 - **Default:** empty: Error Prone's own severities
 - **Example:** `sterling { errorProne { checks.put("SystemOut", ErrorProneSettings.Severity.WARN) } }`, with `import dev.balakmran.sterling.ErrorProneSettings`
 
@@ -383,7 +385,7 @@ compilation only with `warningsAsErrors`.
 
 #### `errorProne.error(...)`
 
-Makes checks fail compilation. A check set to `error` is a warning while
+Makes checks fail compilation. A check set to `error` is only a warning when
 `errorsAsWarnings` is on.
 
 - **Type:** check names
@@ -414,7 +416,7 @@ Whether NullAway checks `@NullMarked` code. It needs Error Prone. See
 #### `nullAway.jspecifyMode`
 
 Also checks nullness in generic type arguments (`List<@Nullable String>`),
-arrays and varargs. See [JSpecify mode and library
+arrays, and varargs. See [JSpecify mode and library
 APIs](nullaway.md#jspecify-mode-and-library-apis).
 
 - **Type:** Boolean
@@ -423,7 +425,7 @@ APIs](nullaway.md#jspecify-mode-and-library-apis).
 
 #### `nullAway.requireExplicitNullMarking`
 
-Every top-level class in `main` must be `@NullMarked` or `@NullUnmarked`,
+Requires every top-level class in `main` to be `@NullMarked` or `@NullUnmarked`,
 directly or through its package or module. See [Locking
 `main`](nullaway.md#locking-main-with-requireexplicitnullmarking).
 
@@ -431,9 +433,9 @@ directly or through its package or module. See [Locking
 - **Default:** false in every profile
 - **Example:** `sterling { nullAway { requireExplicitNullMarking = true } }`
 
-It does nothing while `nullAway.enabled` or `errorProne.enabled` is false, and
-`errorProne { disable("RequireExplicitNullMarking") }` turns it off while it's
-true.
+It does nothing if `nullAway.enabled` or `errorProne.enabled` is false. You can
+also turn the check off with
+`errorProne { disable("RequireExplicitNullMarking") }`.
 
 ### SpotBugs settings
 
@@ -447,24 +449,25 @@ Whether `stlBugs` runs SpotBugs on the main classes. See [SpotBugs](spotbugs.md)
 
 #### `spotbugs.effort`
 
-How hard SpotBugs looks: more effort finds more and takes longer.
+How thorough the analysis is. A higher effort finds more bugs and takes longer.
 
-- **Type:** `SpotbugsSettings.Effort`: `MIN`, `LESS`, `DEFAULT`, `MORE` or `MAX`
+- **Type:** `SpotbugsSettings.Effort`: `MIN`, `LESS`, `DEFAULT`, `MORE`, or
+  `MAX`
 - **Default:** from the profile: `LENIENT` `DEFAULT`, `STANDARD` `DEFAULT`, `STRICT` `MAX`
 - **Example:** `sterling { spotbugs { effort = SpotbugsSettings.Effort.MAX } }`, with `import dev.balakmran.sterling.SpotbugsSettings`
 
 #### `spotbugs.reportLevel`
 
-The lowest confidence SpotBugs reports: `MEDIUM` reports medium- and
-high-confidence findings.
+The lowest confidence SpotBugs reports. For example, `MEDIUM` reports medium-
+and high-confidence findings.
 
-- **Type:** `SpotbugsSettings.Confidence`: `LOW`, `MEDIUM` or `HIGH`
+- **Type:** `SpotbugsSettings.Confidence`: `LOW`, `MEDIUM`, or `HIGH`
 - **Default:** from the profile: `LENIENT` `HIGH`, `STANDARD` `MEDIUM`, `STRICT` `MEDIUM`
 - **Example:** `sterling { spotbugs { reportLevel = SpotbugsSettings.Confidence.HIGH } }`, with `import dev.balakmran.sterling.SpotbugsSettings`
 
 #### `spotbugs.excludeFilter`
 
-A SpotBugs filter file of your own, added to Sterling's. See [Custom
+A SpotBugs filter file to add to Sterling's. See [Custom
 exclusions](spotbugs.md#custom-exclusions).
 
 - **Type:** file
@@ -473,8 +476,9 @@ exclusions](spotbugs.md#custom-exclusions).
 
 #### `spotbugs.baselineFile`
 
-The known SpotBugs findings, which `stlBugsBaseline` writes and `stlBugs` doesn't
-fail on. See [SpotBugs baseline](spotbugs.md#spotbugs-baseline).
+A file of known SpotBugs findings. `stlBugsBaseline` writes it, and `stlBugs`
+doesn't fail on the findings in it. See [SpotBugs
+baseline](spotbugs.md#spotbugs-baseline).
 
 - **Type:** file
 - **Default:** none: every finding counts
@@ -484,8 +488,8 @@ fail on. See [SpotBugs baseline](spotbugs.md#spotbugs-baseline).
 
 #### `coverage.enabled`
 
-Whether `stlCov` measures coverage and enforces the thresholds. Off, no test
-task gets the JaCoCo agent, but `stlCheck` still runs the tests. See
+Whether `stlCov` measures coverage and enforces the thresholds. When it's off,
+no test task gets the JaCoCo agent, but `stlCheck` still runs the tests. See
 [Coverage](coverage.md).
 
 - **Type:** Boolean
@@ -514,8 +518,8 @@ A value outside 0 to 100 fails the build.
 
 #### `coverage.newCodeFrom`
 
-Applies the thresholds to the lines changed since the reference's merge base
-with `HEAD`, rather than to the whole project. See [New-code
+Applies the thresholds only to lines changed since the reference's merge base
+with `HEAD`, instead of to the whole project. See [New-code
 coverage](coverage.md#new-code-coverage).
 
 - **Type:** a git reference, such as `origin/main`
@@ -524,15 +528,15 @@ coverage](coverage.md#new-code-coverage).
 - **Gradle property:** `sterling.coverage.newCodeFrom`
 - **Example:** `sterling { coverage { newCodeFrom = "origin/main" } }`
 
-An empty reference fails the build; leave it unset to turn it off.
+An empty reference fails the build. Leave it unset to turn it off.
 `newCodeFrom = null` falls back to the Gradle property. To ignore that property
 in one module, use `newCodeFrom.convention(null)`.
 
 #### `coverage.instructionFloor`
 
-With `newCodeFrom` set, the whole project's instruction coverage must also
-reach this. Without `newCodeFrom` it does nothing. See [A floor for the whole
-project](coverage.md#a-floor-for-the-whole-project).
+When `newCodeFrom` is set, the whole project's instruction coverage must also
+reach this value. Without `newCodeFrom`, it does nothing. See [A floor for the
+whole project](coverage.md#a-floor-for-the-whole-project).
 
 - **Type:** percent, 0 to 100
 - **Default:** unset
@@ -542,8 +546,8 @@ A value outside 0 to 100 fails the build.
 
 #### `coverage.testTasks`
 
-The `Test` tasks whose coverage counts; the others run without the JaCoCo
-agent. `stlCheck` runs them even with coverage off.
+The `Test` tasks whose coverage counts. The others run without the JaCoCo agent.
+`stlCheck` runs the listed tasks even when coverage is off.
 
 - **Type:** set of `Test` task names
 - **Default:** empty, meaning every `Test` task
@@ -553,8 +557,8 @@ A name that isn't one of the project's `Test` tasks fails the build.
 
 #### `coverage.excludes`
 
-Class files to leave out of coverage. See [What is left
-out](coverage.md#what-is-left-out).
+Class files to exclude from coverage. See [What is left
+out](coverage.md#what-coverage-excludes).
 
 - **Type:** list of class-file patterns
 - **Default:** empty
@@ -562,9 +566,9 @@ out](coverage.md#what-is-left-out).
 
 ## Reading the configuration as JSON
 
-`./gradlew -q stlInfo --json` prints the same configuration as one line of
-JSON per project, for scripts, CI and coding agents. `-q` leaves only the JSON
-lines on standard output. Here is one, laid out for reading:
+`./gradlew -q stlInfo --json` prints the same configuration as one line of JSON
+per project, for scripts, CI, and coding agents. With `-q`, only the JSON goes
+to standard output. This example is formatted for reading:
 
 ```json
 {
@@ -659,14 +663,14 @@ lines on standard output. Here is one, laid out for reading:
 }
 ```
 
-A key named after a setting holds its resolved value, as the
-[settings reference](#settings-reference) describes it, or `null` while it's
-unset. `errorProne.patchChecks` is sorted; `coverage.excludes` keeps the order
-it was set in. The table gives every other key. A version the
-project overrides is the project's, or `null` when it declared the dependency
-without a version, as through a platform. Paths are relative to the project
-directory, with `/` separators; a file on another drive than the project is
-given as an absolute path.
+A key with the same name as a setting has its resolved value (see [Settings
+reference](#settings-reference)), or `null` when it's unset.
+`errorProne.patchChecks` is sorted, and `coverage.excludes` keeps the order you
+set. If the project overrides a tool version, the JSON shows that version, or
+`null` if the dependency was declared without one, as through a platform. Paths
+are relative to the project directory, with `/` separators. A file on a
+different drive from the project has an absolute path. This table describes the
+other keys.
 
 | Key | Value |
 |---|---|
@@ -680,9 +684,9 @@ given as an absolute path.
 | `javaToolchain.active` | Boolean |
 | `javaToolchain.version` | The toolchain's Java version |
 | `javaToolchain.reason` | Why the Java tools aren't active |
-| `unsupportedPlugins` | The IDs of the Kotlin JVM or Android plugins applied to the project, which Sterling [doesn't fully support](compatibility.md#not-supported); empty otherwise |
-| `projectDir` | The project's directory relative to the root project's, or `.` for the root; absent without the `java` plugin. The findings file's paths, and the report paths, are relative to it |
-| `findings` | The [findings file](tools.md#the-findings-file), relative to the project directory; absent without the `java` plugin |
+| `unsupportedPlugins` | The IDs of the Kotlin JVM or Android plugins applied to the project, which Sterling [doesn't fully support](compatibility.md#not-supported). Empty if there are none |
+| `projectDir` | The project's directory relative to the root project's, or `.` for the root. Paths in the findings file and the report paths are relative to it. Absent without the `java` plugin |
+| `findings` | The [findings file](tools.md#the-findings-file), relative to the project directory. Absent without the `java` plugin |
 | `format.versions` | Object |
 | `format.versions.google-java-format` | Version |
 | `format.versions.spotless` | Version |
@@ -691,38 +695,37 @@ given as an absolute path.
 | `errorProne.disabledChecks` | Check names set to `OFF`, sorted |
 | `errorProne.warnChecks` | Check names set to `WARN`, sorted |
 | `errorProne.errorChecks` | Check names set to `ERROR`, sorted |
-| `nullAway.active` | Whether NullAway runs: `enabled` and Error Prone on |
+| `nullAway.active` | Whether NullAway runs, which needs both `nullAway.enabled` and Error Prone on |
 | `nullAway.version` | Version |
 | `nullAway.versionSource` | `"sterling"` or `"project"` |
 | `nullAway.jspecify` | JSpecify's version |
 | `nullAway.jspecifySource` | `"sterling"` or `"project"` |
-| `nullAway.packages` | Main's packages and how many are marked, as `{"total": 7, "nullMarked": 3, "nullUnmarked": 0, "unmarked": [...]}`; left out without the `java` plugin or while NullAway is inactive |
-| `nullAway.packages.total` | Main's packages: directories under main's source directories, outside `build/generate*`, that hold a `.java` file |
-| `nullAway.packages.nullMarked` | Those whose `package-info.java` has `@NullMarked`; all of them when `module-info.java` has it, except the `@NullUnmarked` ones |
-| `nullAway.packages.nullUnmarked` | Those whose `package-info.java` has `@NullUnmarked`, which wins over a `@NullMarked` module |
-| `nullAway.packages.unmarked` | The sorted dotted names of the packages with neither annotation (`""` is the default package); empty when `module-info.java` has `@NullMarked` |
+| `nullAway.packages` | Main's packages and how many are marked, as `{"total": 7, "nullMarked": 3, "nullUnmarked": 0, "unmarked": [...]}`. Absent without the `java` plugin or when NullAway is inactive |
+| `nullAway.packages.total` | The number of main packages, which are directories under main's source directories, outside `build/generate*`, that contain a `.java` file |
+| `nullAway.packages.nullMarked` | The number with `@NullMarked` in `package-info.java`. If `module-info.java` has it, all of them count except the `@NullUnmarked` ones |
+| `nullAway.packages.nullUnmarked` | The number with `@NullUnmarked` in `package-info.java`, which overrides a `@NullMarked` module |
+| `nullAway.packages.unmarked` | The dotted names of the packages with neither annotation, sorted (`""` is the default package). Empty when `module-info.java` has `@NullMarked` |
 | `spotbugs.version` | Version |
 | `spotbugs.versionSource` | `"sterling"` or `"project"` |
-| `spotbugs.reports` | Object; absent without the `java` plugin |
+| `spotbugs.reports` | Object. Absent without the `java` plugin |
 | `spotbugs.reports.sarif` | Path |
 | `spotbugs.reports.xml` | Path |
 | `coverage.version` | JaCoCo's version |
 | `coverage.versionSource` | `"sterling"` or `"project"` |
-| `coverage.testTasks` | The test tasks that count: the setting, or every `Test` task when it's empty; `[]` without the `java` plugin |
+| `coverage.testTasks` | The test tasks that count, which is every `Test` task when the setting is empty. `[]` without the `java` plugin |
 | `coverage.testedBy` | The paths of the [modules whose tests count here too](coverage.md#tests-in-another-module), sorted |
-| `coverage.excludesMainClass` | Whether the Spring Boot main class is left out: true with the `org.springframework.boot` plugin |
-| `coverage.reports` | Object; absent without the `java` plugin |
+| `coverage.excludesMainClass` | Whether the Spring Boot main class is excluded, which is true with the `org.springframework.boot` plugin |
+| `coverage.reports` | Object. Absent without the `java` plugin |
 | `coverage.reports.xml` | Path |
 
-The schema only grows within a version: a new key keeps `schemaVersion` at 1.
-Removing or renaming a key, or changing a value's type, raises it, and the
-release notes call it a breaking change. A reader should check
-`schemaVersion` before anything else.
+Within a schema version, keys are only added. Removing or renaming a key, or
+changing a value's type, raises `schemaVersion`, and the release notes call it a
+breaking change. Check `schemaVersion` before you read anything else.
 
 ## Configuring the tools directly
 
-Sterling covers the common settings. For anything else, configure the tool
-through its own DSL; that configuration applies alongside Sterling's:
+Sterling covers the common settings. For anything else, use the tool's DSL,
+which works alongside Sterling's configuration:
 
 | Tool | DSL | Docs |
 |---|---|---|
@@ -744,7 +747,7 @@ spotless {
     }
 }
 
-// NullAway: an option Sterling doesn't set, for fields a framework initialises.
+// NullAway: an option Sterling doesn't set, for fields a framework initializes.
 tasks.withType<JavaCompile>().configureEach {
     options.errorprone {
         option(
@@ -761,9 +764,9 @@ tasks.named<SpotBugsTask>("spotbugsMain") {
 ```
 
 Sterling already adds Spotless's `googleJavaFormat()` step, so adding it again
-fails (and `formatAnnotations()` too, with `format.formatAnnotations = true`);
-add other steps instead. [Migrating to Sterling](migrating.md) covers a `build-logic` that sets these
-tools up itself.
+fails. The same goes for `formatAnnotations()` when
+`format.formatAnnotations = true`. If a `build-logic` convention plugin already
+sets up these tools, see [Migrating to Sterling](migrating.md).
 
-To run a tool at another version than Sterling pins, see
+To use a different version of a tool, see
 [Using a different tool version](tools.md#using-a-different-tool-version).

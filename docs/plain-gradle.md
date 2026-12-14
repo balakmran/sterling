@@ -1,16 +1,15 @@
 # Sterling in plain Gradle
 
-Sterling is configuration, not machinery: each tool it runs is the tool's own
-Gradle plugin, set up the way the build scripts below do. If you outgrow
-Sterling, or want to see what it does, this is what to copy. Anything you
-configure the same way in your own build wins over Sterling's, so you can also
-keep Sterling and override one piece.
+Sterling applies each tool's Gradle plugin and configures it much like the build
+scripts on this page. Copy them if you outgrow Sterling, or read them to see
+what it does. Anything you configure the same way in your build overrides
+Sterling's, so you can also keep Sterling and override one piece.
 
-What Sterling adds beyond these scripts is small: the `stl*` tasks that tie them
-together, leaving generated sources out of every tool, the console summaries,
-the problems report and the [findings file](tools.md#the-findings-file),
-`stlFix`, `stlBugsBaseline`, `stlInfo`, and the profile that picks the
-defaults. The settings below are `STANDARD`'s.
+Sterling adds a few things that these scripts don't have: the `stl*` tasks
+(including `stlFix`, `stlBugsBaseline`, and `stlInfo`), the exclusion of
+generated sources from every tool, the console summaries, the problems report,
+the [findings file](tools.md#the-findings-file), and the profiles. The settings
+below are the `STANDARD` ones.
 
 ## Formatting
 
@@ -28,7 +27,7 @@ spotless {
 }
 ```
 
-`stlFmt` is `spotlessApply` and `stlFmtCheck` is `spotlessCheck`.
+`stlFmt` runs `spotlessApply`, and `stlFmtCheck` runs `spotlessCheck`.
 
 ## Error Prone and NullAway
 
@@ -65,23 +64,26 @@ tasks.named<JavaCompile>("compileJava") {
 }
 ```
 
-`RequireExplicitNullMarking` is in NullAway's jar, so name it only while NullAway is on
-the `errorprone` configuration, and only on `compileJava`: on a test source set it
-demands a `package-info.java` there. Give it `CheckSeverity.WARN` where
-`allErrorsAsWarnings` is on, since an explicit `ERROR` overrides that.
+`RequireExplicitNullMarking` is in NullAway's jar, so you can only use it when
+NullAway is on the `errorprone` configuration. Set it only on `compileJava`,
+because on a test source set it requires a `package-info.java` there. If
+`allErrorsAsWarnings` is on, use `CheckSeverity.WARN`, because an explicit
+`ERROR` overrides it.
 
-`stlLint` is the `compile…Java` task of every source set (`compileJava`, `compileTestJava`,
-`compileIntegrationTestJava` and so on). With Spring Boot's `org.springframework.boot.aot`
-plugin it leaves out `aot` and `aotTest`, which compile code that `processAot` generates and
-Error Prone skips: an aggregate that lists their compile tasks runs `processAot` and
-`processTestAot`. `stlFmt` leaves them out of Spotless's `target` for the same reason.
+`stlLint` runs the `compile…Java` task of every source set (`compileJava`,
+`compileTestJava`, `compileIntegrationTestJava`, and so on). With Spring Boot's
+`org.springframework.boot.aot` plugin, it skips `aot` and `aotTest`. Those
+contain code that `processAot` generates and Error Prone skips, and a task that
+depends on compiling them would also run `processAot` and `processTestAot`.
+`stlFmt` excludes them from Spotless's `target` for the same reason.
 
-`LENIENT` also sets NullAway to a warning (an explicit `ERROR` overrides `allErrorsAsWarnings`).
-Every profile passes `-Xmaxwarns 10000 -Xmaxerrs 10000`, since javac stops printing after 100
-of each.
+`LENIENT` also sets NullAway to a warning, because an explicit `ERROR` overrides
+`allErrorsAsWarnings`. Every profile passes `-Xmaxwarns 10000 -Xmaxerrs 10000`,
+because javac stops printing after 100 of each.
 
-Sterling also keeps Error Prone loaded between compiles, with [a javac plugin of its
-own](error-prone.md#kept-loaded-between-compiles). No setting does that in plain Gradle.
+Sterling also keeps Error Prone loaded between compiles, with a [custom javac
+plugin](error-prone.md#keeping-error-prone-loaded-between-compiles). Plain
+Gradle has no setting for that.
 
 ## SpotBugs
 
@@ -104,14 +106,14 @@ tasks.spotbugsMain {
         create("sarif") { required = true }
     }
 }
-// Test classes aren't analysed, nor Spring Boot AOT's generated ones.
+// Test classes aren't analyzed, nor Spring Boot AOT's generated ones.
 tasks.spotbugsTest { enabled = false }
 tasks.matching { it.name.startsWith("spotbugsAot") }.configureEach { enabled = false }
 ```
 
 Sterling uses `com.github.spotbugs-base` and registers `spotbugsMain` itself, so
-SpotBugs never attaches to `check` on its own; the full plugin does, which is
-why the two can't be applied together. Its default exclude filter:
+SpotBugs isn't attached to `check`. The full plugin does attach it, which is why
+you can't apply the two together. This is Sterling's default exclude filter:
 
 ```xml
 <FindBugsFilter>
@@ -122,10 +124,11 @@ why the two can't be applied together. Its default exclude filter:
 </FindBugsFilter>
 ```
 
-Sterling also adds a `<Match>` for every class compiled from generated sources
-(source directories under `build/generate*`, and annotation processors'
-output). Copy that if you use code generators; `stlGeneratedClasses` writes the
-list to `build/sterling/generated-classes.txt`.
+Sterling also adds a `<Match>` for every class compiled from generated sources,
+which are source directories under `build/generate*` and the output of
+annotation processors. Do the same if you use code generators. Sterling's
+`stlGeneratedClasses` task writes the list to
+`build/sterling/generated-classes.txt`.
 
 ## Coverage
 
@@ -156,25 +159,25 @@ tasks.jacocoTestCoverageVerification {
 }
 ```
 
-`stlCov` runs every `Test` task, then the report and the verification. JaCoCo skips
-the verification when no test ran; Sterling runs it, so code without tests fails.
-Sterling counts every test task (an `integrationTest` suite too), leaves out the
-generated classes above and, with the Spring Boot plugin, the application's main
-class, attaches the JaCoCo agent only while coverage is on, and reads the packages to
-instrument from the test classpath. Thresholds are 80% and 70% in `STANDARD`, 95% and
-85% in `STRICT`.
+`stlCov` runs every `Test` task, including suites such as `integrationTest`,
+then the report and the verification. JaCoCo skips the verification when no test
+ran, but Sterling runs it, so code without tests fails. Sterling also excludes
+the generated classes above and, with the Spring Boot plugin, the application's
+main class. It attaches the JaCoCo agent only when coverage is on, and reads the
+packages to instrument from the test classpath. The thresholds are 80% and 70%
+in `STANDARD`, and 95% and 85% in `STRICT`.
 
-`sterlingTestedBy` adds another module's execution data. In plain Gradle, publish the
-`.exec` files in a consumable configuration of the testing module, and add them to
-`executionData` in the tested one. The variants Gradle's `jacoco` plugin publishes are
-one per test suite, so a module with two suites is ambiguous.
+`sterlingTestedBy` adds another module's execution data. In plain Gradle,
+publish the `.exec` files in a consumable configuration of the testing module,
+and add them to `executionData` in the tested one. Gradle's `jacoco` plugin
+publishes one variant per test suite, so a module with two suites is ambiguous.
 
-`coverage.newCodeFrom` has no counterpart in plain Gradle: JaCoCo's rules apply to
-the whole project, a package or a class, not to the lines a branch changed. The
-nearest plugin is [Delta Coverage](https://github.com/gw-kit/delta-coverage-plugin),
-which reads the same git diff and applies rules to it; it has to be applied to the
-root project and adds its own dependencies to the build's classpath, which is why
-Sterling reads git itself.
+Plain Gradle has no equivalent of `coverage.newCodeFrom`. JaCoCo's rules apply
+to a project, package, or class, not to the lines a branch changed. The closest
+plugin is [Delta Coverage](https://github.com/gw-kit/delta-coverage-plugin),
+which reads the same git diff and applies rules to it. It has to be applied to
+the root project, and it adds its dependencies to the build's classpath, which
+is why Sterling reads git itself.
 
 ## The gate
 
@@ -188,6 +191,6 @@ tasks.register("stlCheck") {
 tasks.named("check") { dependsOn("stlCheck") }
 ```
 
-`stlFix` has no plain-Gradle equivalent worth copying: it runs the compilations
-with `-XepPatchChecks:...` and `-XepPatchLocation:IN_PLACE`, never cached, then
-`spotlessApply`.
+`stlFix` doesn't have a plain Gradle equivalent worth copying. It runs the
+compilations with `-XepPatchChecks:...` and `-XepPatchLocation:IN_PLACE`, never
+cached, and then `spotlessApply`.

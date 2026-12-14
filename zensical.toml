@@ -28,14 +28,16 @@ exclude_docs = """
 nav = [
   { "Home" = "index.md" },
   { "Getting started" = [
-    { "A tour of Sterling" = "tour.md" },
+    { "Tour" = "tour.md" },
     { "Design principles" = "principles.md" },
-    { "Adopting Sterling" = "adopting.md" },
+    { "Adopting" = "adopting.md" },
     { "Migrating" = "migrating.md" },
-    { "Coding agents" = "agents.md" },
-    { "Fixing vulnerable dependencies" = "vulnerabilities.md" },
   ] },
-  { "The tools" = [
+  { "Coding agents" = [
+    { "The agent plugin" = "agents.md" },
+    { "Vulnerable dependencies" = "vulnerabilities.md" },
+  ] },
+  { "Tools" = [
     { "Versions and reports" = "tools.md" },
     { "Formatting" = "formatting.md" },
     { "Error Prone" = "error-prone.md" },
@@ -49,38 +51,38 @@ nav = [
     { "Compatibility" = "compatibility.md" },
     { "Upgrading" = "upgrading.md" },
     { "Troubleshooting" = "troubleshooting.md" },
-    { "Sterling in plain Gradle" = "plain-gradle.md" },
+    { "Plain Gradle" = "plain-gradle.md" },
   ] },
 ]
 
 [project.extra]
 # Hides "Made with Zensical" in the footer.
 generator = false
-# The homepage's title in browser tabs, search results and link previews.
+# The homepage's title in browser tabs, search results, and link previews.
 home_title = "Sterling: one code-quality gate for Java 21+ Gradle builds"
 
 # What each page covers, for search results and link previews. Kept here because front matter
 # would show as a table on GitHub. A page that isn't listed uses site_description.
 [project.extra.descriptions]
-adopting = "Add Sterling to an existing Java codebase one pull request at a time: the first reformat, multi-module builds, Spring Boot and git hooks."
-agents = "Use Sterling with Claude Code, GitHub Copilot or Codex: an agent plugin that adopts Sterling, fixes its findings and vulnerable dependencies, and upgrades it."
-compatibility = "The tool, Gradle and Java versions each Sterling release was tested with, and what isn't supported."
-configuration = "Every Sterling setting, its default in the LENIENT, STANDARD and STRICT profiles, and how to change it."
-coverage = "How Sterling measures test coverage with JaCoCo: thresholds, what is left out, Lombok, and holding only new code to them."
+adopting = "Add Sterling to an existing Java codebase one pull request at a time: the first reformat, multi-module builds, Spring Boot, and git hooks."
+agents = "Use Sterling with Claude Code, GitHub Copilot, or Codex. The agent plugin adopts Sterling, fixes its findings and vulnerable dependencies, and upgrades it."
+compatibility = "The tool, Gradle, and Java versions each Sterling release was tested with, what it adds to build time, and what isn't supported."
+configuration = "Every Sterling setting, its default in the LENIENT, STANDARD, and STRICT profiles, and how to change it."
+coverage = "How Sterling measures test coverage with JaCoCo, including thresholds, exclusions, Lombok, and coverage of new code only."
 error-prone = "How Sterling runs Error Prone on every Java compilation, skips generated code, and applies fixes with stlFix."
-formatting = "How Sterling formats Java with google-java-format through Spotless, and which sources it leaves alone."
-index = "One code-quality gate for Java 21+ Gradle builds: formatting, compile-time bug and null checks, SpotBugs and test coverage."
-migrating = "Move to Sterling from Spring's NullAway snippet or a hand-written build-logic, and see which build lines to remove."
-nullaway = "Adopt NullAway one @NullMarked package at a time with JSpecify, lock it in, and use it with Spring."
-plain-gradle = "The plain Gradle build scripts behind Sterling, to copy if you outgrow it or want to override one piece."
-principles = "Why Sterling works the way it does: one gate and one profile, tested versions, new checks off at first, and a gate that only verifies."
-spotbugs = "What SpotBugs analyses under Sterling, how to exclude code, and how to baseline known findings."
+formatting = "How Sterling formats Java with google-java-format through Spotless, and which sources it skips."
+index = "One code-quality gate for Java 21+ Gradle builds: formatting, compile-time bug and null checks, SpotBugs, and test coverage."
+migrating = "Move to Sterling from Spring's NullAway snippet or a hand-written build-logic convention plugin, and see which build lines to remove."
+nullaway = "Adopt NullAway one @NullMarked package at a time with JSpecify, require new packages to be marked, and use it with Spring."
+plain-gradle = "The plain Gradle build scripts behind Sterling, which you can copy if you outgrow it or want to override one piece."
+principles = "Why Sterling works the way it does: one gate, one profile, tool versions tested together, and a gate that never changes your code."
+spotbugs = "What SpotBugs analyzes under Sterling, how to exclude code, and how to baseline known findings."
 tasks = "What each stl* task does, from stlFmt and stlCheck to stlInfo."
-tools = "The tool versions Sterling pins, where each tool writes its report, how to read the console output and how to suppress one finding."
-troubleshooting = "Sterling's error messages by their exact text, why each happens and the fix, and failures other plugins cause once Sterling is added."
-tour = "See Sterling run on a small Java service: what each tool reports and why, how to tune it, and an agent fixing the findings."
-upgrading = "What changes between Sterling releases: settings, defaults, and tool updates that can add findings."
-vulnerabilities = "How an agent finds dependencies with known CVEs and bumps them, keeping only what passes the gate, and what a passing gate proves."
+tools = "The tool versions Sterling pins, where each tool writes its report, how to read the console output, and how to suppress individual findings."
+troubleshooting = "Sterling's error messages by their exact text, with causes and fixes, plus failures that other plugins cause once you add Sterling."
+tour = "See Sterling run on a small Java service: what each tool reports and why, how to tune it, and how an agent fixes the findings."
+upgrading = "What changes between Sterling releases, including settings, defaults, and tool updates that can add findings."
+vulnerabilities = "How an agent updates dependencies with known CVEs, keeping only the changes that pass the gate, and what a passing gate proves."
 
 [[project.extra.social]]
 icon = "fontawesome/brands/github"
