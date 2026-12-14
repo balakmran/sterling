@@ -57,6 +57,17 @@ class CveScanTest extends ScriptTest {
         "TWICE",
         "t:twice",
         events("introduced", "0", "fixed", "1.5", "introduced", "2.0", "fixed", "2.3"));
+    advisory("MILESTONE", "t:milestone", events("introduced", "8.0.0.RC1", "fixed", "8.0.37"));
+    // "introduced" comes first at the same version, whatever the order in the file.
+    advisory(
+        "SAME",
+        "t:same",
+        events("fixed", "2.0", "introduced", "2.0", "introduced", "0", "introduced", "0"));
+    // A range of commits says nothing about versions.
+    advisory(
+        "COMMITS",
+        "t:commits",
+        events("introduced", "0", "fixed", "9f3c").replace("ECOSYSTEM", "GIT"));
     database(
         "WITHDRAWN",
         """
@@ -72,7 +83,9 @@ class CveScanTest extends ScriptTest {
             "guava", List.of("31.1-jre"),
             "candidate", List.of("2.0_rc11"),
             "listed", List.of("1.81.0"),
-            "twice", List.of("1.4", "2.0"));
+            "twice", List.of("1.4", "2.0"),
+            "milestone", List.of("8.0.0-RC3", "8.0.0.RC10"),
+            "same", List.of("1.9"));
     Map<String, List<String>> clean =
         Map.of(
             "range", List.of("1.1", "1.10", "1.10.0"),
@@ -81,7 +94,10 @@ class CveScanTest extends ScriptTest {
             "guava", List.of("32.0.0-jre"),
             "candidate", List.of("2.0"),
             "listed", List.of("1.8", "1.82"),
-            "twice", List.of("1.5", "2.3"));
+            "twice", List.of("1.5", "2.3"),
+            "milestone", List.of("8.0.0-M1", "8.0.37"),
+            "same", List.of("2.0"),
+            "commits", List.of("1.0"));
     // A classpath holds one version of a module, so the nth versions share a project.
     StringBuilder settings = new StringBuilder("rootProject.name = \"consumer\"\n");
     for (int i = 0; i < 3; i++) {
@@ -114,6 +130,8 @@ class CveScanTest extends ScriptTest {
       library("t:" + name + ":1.0");
     }
     library("t:raised:0.9");
+    library("t:tagged:v1.0");
+    advisory("TAGGED", "t:tagged", events("introduced", "0", "fixed", "v2.0"));
     advisory("DIRECT-1", "t:direct", events("introduced", "0", "fixed", "1.0.1"));
     // The first fix has an advisory of its own, whose fix is the version to take.
     advisory("DIRECT-2", "t:direct", events("introduced", "1.0.1", "fixed", "2.0"));
@@ -138,6 +156,7 @@ class CveScanTest extends ScriptTest {
         implementation("t:direct:1.0")
         implementation("t:managed")
         implementation("t:raised:0.9")
+        implementation("t:tagged:v1.0")
         implementation("t:parent:5.0.0")
         constraints { implementation("t:pinned:1.0") }
         testImplementation("t:unfixed:1.0")
@@ -154,12 +173,14 @@ class CveScanTest extends ScriptTest {
             "t:deep:1.0",
             "t:pinned:1.0",
             "t:raised:1.0",
+            "t:tagged:v1.0",
             "t:unfixed:1.0");
     assertThat(found.get("t:direct:1.0"))
         .containsEntry("lowestClean", "2.0")
         .containsEntry("jump", "major")
         .containsEntry("controlledBy", List.of("direct"))
         .containsEntry("projects", List.of(":", ":lib"));
+    assertThat(found.get("t:tagged:v1.0")).containsEntry("jump", "major");
     assertThat(found.get("t:managed:1.0"))
         .containsEntry("lowestClean", "1.0.1")
         .containsEntry("jump", "patch")

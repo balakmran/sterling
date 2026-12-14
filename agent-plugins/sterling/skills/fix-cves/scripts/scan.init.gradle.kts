@@ -62,16 +62,11 @@ object Versions : Comparator<String> {
                 pending = false
             }
         }
-        // Trailing nulls go, at the end and before each hyphen.
-        var i = all.size - 1
-        while (i > 0) {
-            if (all[i].isNull) {
-                all.removeAt(i)
-                i--
-                continue
-            }
-            while (i > 0 && !all[i].hyphen) i--
-            i--
+        // Nulls go at the end, and before a hyphen or a qualifier: "1.0.0.RC1" is "1-RC1".
+        for (i in all.indices.reversed()) {
+            if (i == 0 || !all[i].isNull) continue
+            val next = all.getOrNull(i + 1)
+            if (next == null || !all[i].hyphen && (next.hyphen || next.number == null)) all.removeAt(i)
         }
         return all
     }
@@ -127,9 +122,16 @@ object Versions : Comparator<String> {
 
     /** Whether the first numbers, such as major and minor, are the same. */
     fun same(a: String, b: String, count: Int): Boolean {
-        fun number(v: String, i: Int) = v.split('.', '-').getOrNull(i)?.toIntOrNull() ?: 0
+        fun number(v: String, i: Int) = v.lowercase().removePrefix("v").split('.', '-').getOrNull(i)?.toIntOrNull() ?: 0
         return (0 until count).all { number(a, it) == number(b, it) }
     }
+}
+
+object Osv {
+    /** The ranges of versions: a "GIT" range names commits instead. */
+    @Suppress("UNCHECKED_CAST")
+    fun ranges(affected: Json): List<Json> =
+        (affected["ranges"] as List<Json>? ?: emptyList()).filter { it["type"] != "GIT" }
 }
 
 /** OSV's Maven advisories, matched here so nothing about the project is sent anywhere. */
@@ -152,7 +154,7 @@ class Database(zip: File, smallest: Int = 1000) {
                     val pkg = affected["package"] as Json? ?: return@forEach
                     if (pkg["ecosystem"] != "Maven") return@forEach
                     val ranges =
-                        (affected["ranges"] as List<Json>? ?: emptyList()).map { range ->
+                        Osv.ranges(affected).map { range ->
                             (range["events"] as List<Json>).flatMap { e -> e.map { it.key to it.value as String } }
                         }
                     byPackage.getOrPut(pkg["name"] as String) { mutableListOf() }
@@ -167,17 +169,19 @@ class Database(zip: File, smallest: Int = 1000) {
     /** When the newest advisory in the file changed. */
     val date: String = records.values.maxOf { it["modified"] as String }.take(10)
 
+    // In version order, "0" first, with "introduced" before "fixed" at the same version.
+    private val order =
+        compareBy<Pair<String, String>> { it.second != "0" }.thenBy(Versions) { it.second }.thenBy { it.first != "introduced" }
+
     private fun inRange(version: String, events: List<Pair<String, String>>): Boolean {
         var affected = false
-        // In version order, with "introduced" before "fixed" at the same version as OSV's algorithm has it.
-        events.sortedWith { p, q -> if (p.second == "0") -1 else if (q.second == "0") 1 else Versions.compare(p.second, q.second) }
-            .forEach { (kind, at) ->
-                when (kind) {
-                    "introduced" -> if (at == "0" || Versions.compare(version, at) >= 0) affected = true
-                    "fixed" -> if (Versions.compare(version, at) >= 0) affected = false
-                    "last_affected" -> if (Versions.compare(version, at) > 0) affected = false
-                }
+        events.sortedWith(order).forEach { (kind, at) ->
+            when (kind) {
+                "introduced" -> if (at == "0" || Versions.compare(version, at) >= 0) affected = true
+                "fixed" -> if (Versions.compare(version, at) >= 0) affected = false
+                "last_affected" -> if (Versions.compare(version, at) > 0) affected = false
             }
+        }
         return affected
     }
 
@@ -465,7 +469,7 @@ fun relocation(project: Project, name: String, version: String): String? {
 fun fixes(advisory: Json): Map<String, List<String>> =
     (advisory["affected"] as List<Json>? ?: emptyList())
         .filter { (it["package"] as Json?)?.get("ecosystem") == "Maven" }
-        .groupBy({ (it["package"] as Json)["name"] as String }) { it["ranges"] as List<Json>? ?: emptyList() }
+        .groupBy({ (it["package"] as Json)["name"] as String }) { Osv.ranges(it) }
         .mapValues { (_, ranges) ->
             ranges.flatten().flatMap { it["events"] as List<Json> }.mapNotNull { it["fixed"] as String? }.distinct()
         }
