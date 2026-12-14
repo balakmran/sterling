@@ -20,11 +20,19 @@ import java.util.Map;
  * life of the process, and makes javac use that loader to find checks such as NullAway.
  *
  * <p>The loader is shared only when every jar on the path is one Gradle downloaded, since those
- * never change in place. In any other case, or when javac's internals don't allow it, Error Prone
- * runs exactly as it does without this plugin.
+ * never change in place, and only in a compiler process of its own. The loaders are kept in the
+ * system properties, where a value that isn't a string makes {@link java.util.Properties#store}
+ * fail, so they stay out of the Gradle daemon's. In any other case, or when javac's internals don't
+ * allow it, Error Prone runs exactly as it does without this plugin.
  */
 public final class SharedErrorProne implements Plugin {
   private static final String ERROR_PRONE = "com.google.errorprone.ErrorProneJavacPlugin";
+
+  private static final String ENVIRONMENT =
+      "com.sun.tools.javac.processing.JavacProcessingEnvironment";
+
+  /** Set to {@code true} on the command line Sterling gives a compiler process, and only there. */
+  private static final String SHARE = "dev.balakmran.sterling.errorprone.share";
 
   /** The system property that holds the loaders: this class itself is loaded once a compilation. */
   private static final String LOADERS = "dev.balakmran.sterling.errorprone.loaders";
@@ -51,12 +59,14 @@ public final class SharedErrorProne implements Plugin {
   private static Plugin errorProne(JavacTask task) {
     ClassLoader own = SharedErrorProne.class.getClassLoader();
     try {
-      if (own instanceof URLClassLoader path) {
+      if (Boolean.getBoolean(SHARE) && own instanceof URLClassLoader path) {
         List<URL> jars = withoutThisJar(path.getURLs());
         if (!jars.isEmpty() && jars.stream().allMatch(SharedErrorProne::isDownloaded)) {
+          // First, so that nothing is kept in a process whose javac doesn't allow it.
+          Field processorLoader = processorLoader();
           ClassLoader shared = shared(jars, path.getParent());
           Plugin errorProne = load(shared);
-          findChecksIn(task, shared);
+          findChecksIn(task, processorLoader, shared);
           return errorProne;
         }
       }
@@ -114,6 +124,13 @@ public final class SharedErrorProne implements Plugin {
         .newInstance();
   }
 
+  /** The field that holds javac's processor class loader, when this process opens it. */
+  private static Field processorLoader() throws ReflectiveOperationException {
+    Field field = Class.forName(ENVIRONMENT).getDeclaredField("processorClassLoader");
+    field.setAccessible(true);
+    return field;
+  }
+
   /**
    * Makes javac hand out {@code loader} as its processor class loader, which Error Prone asks for
    * when it looks for checks. NullAway must come from the same loader as Error Prone.
@@ -121,20 +138,16 @@ public final class SharedErrorProne implements Plugin {
    * <p>By reflection, since these are javac's internals. Gradle loads annotation processors with a
    * loader of its own, so they aren't affected.
    */
-  private static void findChecksIn(JavacTask task, ClassLoader loader)
+  private static void findChecksIn(JavacTask task, Field processorLoader, ClassLoader loader)
       throws ReflectiveOperationException {
     Object context =
         Class.forName("com.sun.tools.javac.api.BasicJavacTask")
             .getMethod("getContext")
             .invoke(task);
-    Class<?> environment =
-        Class.forName("com.sun.tools.javac.processing.JavacProcessingEnvironment");
-    Object instance =
-        environment
+    Object environment =
+        Class.forName(ENVIRONMENT)
             .getMethod("instance", Class.forName("com.sun.tools.javac.util.Context"))
             .invoke(null, context);
-    Field field = environment.getDeclaredField("processorClassLoader");
-    field.setAccessible(true);
-    field.set(instance, loader);
+    processorLoader.set(environment, loader);
   }
 }
