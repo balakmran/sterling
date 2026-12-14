@@ -63,8 +63,9 @@ In each finding:
   check any other before naming it
 - `usedBy`: the project's files that import it: `true` or `false` for main code a
   test does or doesn't run, `test` for test code, `unknown` when coverage is off,
-  as at `LENIENT`, or leaves the file out. An empty list isn't "unused": a JDBC
-  driver is loaded by name
+  as at `LENIENT`, or leaves the file out. When the scan says it can't read
+  JaCoCo's report, run the tests and scan again. An empty list isn't "unused": a
+  JDBC driver is loaded by name
 
 Scan only with this script. Dependencies outside Gradle, such as a `package.json`
 or a Dockerfile's base image, go in the report as not checked.
