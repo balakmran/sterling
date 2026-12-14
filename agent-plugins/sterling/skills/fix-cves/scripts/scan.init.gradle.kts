@@ -400,15 +400,20 @@ val coordinates = Regex("""^(?:platform|transitive) (([^ :]+:[^ :]+):([^ :]+))$"
 
 val importLine = Regex("""^import\s+(?:static\s+)?([\w.]+?)(\.\*)?\s*;""")
 
-/** The project's own files that import a package of this jar, with whether a test covers each. */
-fun uses(project: Project, main: Set<File>, tests: Set<File>, jar: File, covered: Map<String, Boolean>): Map<String, Any> {
+val releaseDirectory = Regex("^META-INF/versions/[0-9]+/")
+
+/** The project's own files that import a package of these jars, with whether a test covers each. */
+fun uses(project: Project, main: Set<File>, tests: Set<File>, jars: List<File>, covered: Map<String, Boolean>): Map<String, Any> {
     val packages =
-        java.util.zip.ZipFile(jar).use { zip ->
-            zip.entries().asSequence().map { it.name }
-                .filter { it.endsWith(".class") && '/' in it && !it.startsWith("META-INF/") }
-                .map { it.substringBeforeLast('/').replace('/', '.') }
-                .toSet()
-        }
+        jars.flatMap { jar ->
+            java.util.zip.ZipFile(jar).use { zip ->
+                zip.entries().asSequence().map { it.name.replaceFirst(releaseDirectory, "") }
+                    .filter { it.endsWith(".class") && '/' in it && !it.startsWith("META-INF/") }
+                    .map { it.substringBeforeLast('/').replace('/', '.') }
+                    .toList()
+            }
+        }.toSet()
+    if (packages.isEmpty()) return emptyMap()
     return (main + tests).filter { file ->
             file.useLines { lines ->
                 lines.mapNotNull { importLine.find(it) }.any { match ->
@@ -432,7 +437,17 @@ fun covered(report: File?): Map<String, Boolean> {
     if (report == null || !report.isFile) return emptyMap()
     val factory = javax.xml.parsers.DocumentBuilderFactory.newInstance()
     factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
-    val packages = factory.newDocumentBuilder().parse(report).getElementsByTagName("sourcefile")
+    val builder = factory.newDocumentBuilder()
+    // The default handler also prints "[Fatal Error]", as if the scan had failed.
+    builder.setErrorHandler(org.xml.sax.helpers.DefaultHandler())
+    val packages =
+        try {
+            builder.parse(report).getElementsByTagName("sourcefile")
+        } catch (e: org.xml.sax.SAXException) {
+            // A build that was stopped leaves half a report.
+            println("Can't read $report, so whether a test covers a file is unknown.")
+            return emptyMap()
+        }
     return (0 until packages.length).associate { i ->
         val file = packages.item(i) as org.w3c.dom.Element
         val counters = file.childNodes
@@ -599,19 +614,18 @@ gradle.projectsEvaluated {
                     val tested = covered(report)
                     val here = modules.values.filter { project.path in it.projects && db.ids(it.name, it.version).isNotEmpty() }
                     if (here.isEmpty()) return@doLast
+                    // A module can have several, such as one with a classifier for native code.
                     val jars =
-                        files.flatMap { it.artifacts }.associate {
+                        files.flatMap { it.artifacts }.groupBy({
                             val id = it.id.componentIdentifier as ModuleComponentIdentifier
-                            "${id.group}:${id.module}:${id.version}" to it.file
-                        }
+                            "${id.group}:${id.module}:${id.version}"
+                        }) { it.file }
                     val downloaded = files.all { it.failures.isEmpty() }
                     here.forEach { m ->
-                        val jar = jars["${m.name}:${m.version}"]
+                        val own = jars["${m.name}:${m.version}"].orEmpty().distinct()
                         // A jar that failed to download is still on the classpath.
-                        if (jar != null || !downloaded) m.hasJar = true
-                        jar?.takeIf { it.name.endsWith(".jar") }?.let {
-                            m.usedBy.putAll(uses(project, main, tests, it, tested))
-                        }
+                        if (own.isNotEmpty() || !downloaded) m.hasJar = true
+                        m.usedBy.putAll(uses(project, main, tests, own.filter { it.name.endsWith(".jar") }, tested))
                         // Not computeIfAbsent: resolving can wait for a project another task
                         // holds while that task waits for this entry.
                         if (m.releases.isEmpty()) m.releases = releases(project, m.name)

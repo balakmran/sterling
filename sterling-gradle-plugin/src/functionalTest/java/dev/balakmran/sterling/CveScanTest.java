@@ -556,6 +556,39 @@ class CveScanTest extends ScriptTest {
   }
 
   @Test
+  void readsEveryJarOfAModule() {
+    library("t:lib:1.0");
+    writeZip(dir.resolve("repo/t/lib/1.0/lib-1.0-linux.jar"), Map.of("META-INF/native/lib.so", ""));
+    library("t:newer:1.0");
+    writeZip(
+        repositoryFile("t:newer:1.0", "jar"),
+        Map.of("META-INF/versions/21/t/newer/Thing.class", ""));
+    advisory("LIB", "t:lib", events("introduced", "0"));
+    advisory("NEWER", "t:newer", events("introduced", "0"));
+    build(
+        "",
+        """
+        implementation("t:lib:1.0")
+        implementation("t:lib:1.0:linux")
+        implementation("t:newer:1.0")
+        """);
+    source("main", "Lib", "import t.lib.Thing;");
+    source("main", "Newer", "import t.newer.Thing;");
+    // Half a report says nothing about coverage, and doesn't stop the scan.
+    write("build/reports/jacoco/test/jacocoTestReport.xml", "<report name=\"x\"><package");
+
+    Run run = runScan();
+
+    assertThat(run.exitCode()).describedAs(run.output()).isZero();
+    assertThat(run.output()).contains("jacocoTestReport.xml").doesNotContain("[Fatal Error]");
+    Map<String, Map<String, Object>> findings = findings();
+    assertThat(findings.get("t:lib:1.0"))
+        .containsEntry("usedBy", Map.of("src/main/java/app/Lib.java", "unknown"));
+    assertThat(findings.get("t:newer:1.0"))
+        .containsEntry("usedBy", Map.of("src/main/java/app/Newer.java", "unknown"));
+  }
+
+  @Test
   void scansAProjectWithIsolatedProjectsOn() {
     library("t:lib:1.0");
     advisory("LIB", "t:lib", events("introduced", "0"));
