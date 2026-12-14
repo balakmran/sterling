@@ -219,12 +219,20 @@ fun database(directory: File): Pair<Database, Boolean> {
     directory.mkdirs()
     val fresh = File(directory, "osv-maven.zip.part")
     try {
-        val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(20)).build()
+        val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(20))
+            .followRedirects(HttpClient.Redirect.NORMAL).build()
         val answer = client.send(request.build(), HttpResponse.BodyHandlers.ofFile(fresh.toPath()))
         when (answer.statusCode()) {
             304 -> fresh.delete()
             200 -> {
-                val read = Database(fresh)
+                val read =
+                    try {
+                        Database(fresh)
+                    } catch (e: RuntimeException) {
+                        throw java.io.IOException("what it sent isn't OSV's database", e)
+                    }
+                // Gone first: an old tag with a new file would make the next scan trust the wrong copy.
+                tag.delete()
                 Files.move(fresh.toPath(), zip.toPath(), StandardCopyOption.REPLACE_EXISTING)
                 answer.headers().firstValue("etag").ifPresent { tag.writeText(it) }
                 return read to true
@@ -233,12 +241,13 @@ fun database(directory: File): Pair<Database, Boolean> {
         }
     } catch (e: java.io.IOException) {
         fresh.delete()
-        // An older copy still finds most of it; the report says it wasn't refreshed.
         // Only the host is named: a mirror's URL can hold a password.
-        if (!zip.isFile) throw GradleException(
-            "Can't download OSV's database from ${URI.create(source).host}: $e. " +
-                "STERLING_OSV_DATABASE can name a copy or a mirror.", e)
-        return Database(zip) to false
+        val problem = "Can't download OSV's database from ${URI.create(source).host}: $e."
+        if (!zip.isFile) throw GradleException("$problem STERLING_OSV_DATABASE can name a copy or a mirror.", e)
+        // An older copy still finds most of it.
+        val old = Database(zip)
+        println("$problem Using an older copy, whose newest advisory is from ${old.date}.")
+        return old to false
     }
     return Database(zip) to true
 }

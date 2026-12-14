@@ -474,10 +474,20 @@ class CveScanTest extends ScriptTest {
     }
     writeZip(dir.resolve("osv.zip"), advisories);
     byte[] zip = Files.readAllBytes(dir.resolve("osv.zip"));
+    advisories.put("BROKEN.json", "{\"id\": oops");
+    writeZip(dir.resolve("broken.zip"), advisories);
+    byte[] broken = Files.readAllBytes(dir.resolve("broken.zip"));
     AtomicInteger downloads = new AtomicInteger();
     AtomicInteger status = new AtomicInteger(200);
     HttpServer server =
         HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+    server.createContext(
+        "/moved",
+        exchange -> {
+          exchange.getResponseHeaders().set("Location", "/all.zip");
+          exchange.sendResponseHeaders(302, -1);
+          exchange.close();
+        });
     server.createContext(
         "/all.zip",
         exchange -> {
@@ -493,13 +503,36 @@ class CveScanTest extends ScriptTest {
           }
           exchange.close();
         });
+    server.createContext(
+        "/untagged.zip",
+        exchange -> {
+          exchange.sendResponseHeaders(200, zip.length);
+          exchange.getResponseBody().write(zip);
+          exchange.close();
+        });
+    server.createContext(
+        "/broken.zip",
+        exchange -> {
+          exchange.sendResponseHeaders(200, broken.length);
+          exchange.getResponseBody().write(broken);
+          exchange.close();
+        });
     server.start();
     try {
-      String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/all.zip";
+      String host = "http://127.0.0.1:" + server.getAddress().getPort();
+      String url = host + "/all.zip";
 
-      assertThat(refreshed(url)).isTrue();
+      assertThat(refreshed(host + "/moved")).isTrue();
       assertThat(refreshed(url)).isTrue();
       assertThat(downloads).hasValue(1);
+
+      // The first server's tag says nothing about a copy from another one.
+      assertThat(refreshed(host + "/untagged.zip")).isTrue();
+      assertThat(refreshed(url)).isTrue();
+      assertThat(downloads).hasValue(2);
+
+      assertThat(refreshed(host + "/broken.zip")).isFalse();
+      assertThat(dir.resolve("build/sterling-agent/osv-maven.zip.part")).doesNotExist();
 
       status.set(503);
       assertThat(refreshed(url)).isFalse();
@@ -517,7 +550,12 @@ class CveScanTest extends ScriptTest {
     Run run = run(Map.of("STERLING_OSV_DATABASE", url), "scan.sh");
     assertThat(run.exitCode()).describedAs(run.output()).isZero();
     assertThat(findings()).containsOnlyKeys("t:lib:1.0");
-    return read(RESULT).contains("\"refreshed\": true");
+    boolean refreshed = read(RESULT).contains("\"refreshed\": true");
+    assertThat(
+            run.output().contains("Using an older copy, whose newest advisory is from 2026-01-01"))
+        .describedAs(run.output())
+        .isEqualTo(!refreshed);
+    return refreshed;
   }
 
   @Test
