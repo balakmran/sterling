@@ -170,7 +170,7 @@ public class SterlingPlugin implements Plugin<Project> {
         tasks, FIX, "Applies Error Prone's fixes to the sources, then formats them. Changes code.");
     var fmtCheck = lifecycle(tasks, FMT_CHECK, "Verifies Java sources are formatted.");
     var lint = lifecycle(tasks, LINT, "Compiles Java sources with Error Prone and NullAway.");
-    var bugs = lifecycle(tasks, BUGS, "Analyses bytecode with SpotBugs.");
+    var bugs = lifecycle(tasks, BUGS, "Analyzes bytecode with SpotBugs.");
     var cov = lifecycle(tasks, COV, "Verifies test coverage against the thresholds.");
     var check = lifecycle(tasks, CHECK, "Runs the tests and every enabled Sterling verification.");
     check.configure(task -> task.dependsOn(fmtCheck, lint, bugs, cov));

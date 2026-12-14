@@ -107,7 +107,7 @@ public abstract class SpotbugsBaselineTask extends DefaultTask {
     if (getClassDirectories().getAsFileTree().isEmpty()) {
       getLogger()
           .lifecycle(
-              "No classes for SpotBugs to analyse: "
+              "No classes for SpotBugs to analyze: "
                   + shown
                   + (baseline.isFile()
                       ? " was left as it is."
