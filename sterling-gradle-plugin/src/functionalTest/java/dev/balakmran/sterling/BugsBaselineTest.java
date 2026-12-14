@@ -207,7 +207,7 @@ class BugsBaselineTest {
     assertThat(dir.resolve("empty/" + BASELINE)).doesNotExist();
     assertThat(result.getOutput())
         .contains(
-            "No classes for SpotBugs to analyse: empty/"
+            "No classes for SpotBugs to analyze: empty/"
                 + BASELINE
                 + " wasn't written. Run :empty:stlBugsBaseline again once the project has"
                 + " classes.");
@@ -235,7 +235,7 @@ class BugsBaselineTest {
 
     assertThat(outcome(result, BASELINE_TASK)).isEqualTo(TaskOutcome.SUCCESS);
     assertThat(result.getOutput())
-        .contains("No classes for SpotBugs to analyse: " + BASELINE + " was left as it is.");
+        .contains("No classes for SpotBugs to analyze: " + BASELINE + " was left as it is.");
     assertThat(fixture.read(BASELINE)).isEqualTo(kept);
   }
 

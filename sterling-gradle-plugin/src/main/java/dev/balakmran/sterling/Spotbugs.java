@@ -116,7 +116,7 @@ final class Spotbugs {
             task -> {
               // SpotBugs' own group for it, so the sterling group lists only stl* tasks.
               task.setGroup(LifecycleBasePlugin.VERIFICATION_GROUP);
-              task.setDescription("Analyses the main classes with SpotBugs.");
+              task.setDescription("Analyzes the main classes with SpotBugs.");
               analyseMain(task, main, filter);
               for (String format : List.of("html", "xml", "sarif")) {
                 task.getReports().create(format, report -> report.getRequired().set(true));
@@ -269,7 +269,7 @@ final class Spotbugs {
             task -> {
               // Internal: no group, so tasks lists only the stl* tasks people run.
               task.setDescription(
-                  "Analyses the main classes with SpotBugs, without the baseline, for"
+                  "Analyzes the main classes with SpotBugs, without the baseline, for"
                       + " stlBugsBaseline.");
               analyseMain(task, main, filter);
               // Empty, not null: set(null) brings back the extension's baseline, hiding findings.
