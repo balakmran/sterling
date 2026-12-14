@@ -12,14 +12,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Runs one skill's Bash scripts against throwaway projects with a real Gradle wrapper.
  *
  * <p>Each subclass is {@code @DisabledOnOs(WINDOWS)}, which isn't inherited: the scripts need Bash,
- * and the one on a Windows runner's {@code PATH} is WSL's launcher, not Git Bash.
+ * and the one on a Windows runner's {@code PATH} is WSL's launcher, not Git Bash. The tag is: CI
+ * runs only these tests when only the skills change.
  */
+@Tag("scripts")
 abstract class ScriptTest {
   static final Path SKILLS =
       Path.of(System.getProperty("sterling.agentPlugins"), "sterling/skills");

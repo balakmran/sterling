@@ -233,7 +233,7 @@ jobs:
       - name: Agent script functional tests
         run: >-
           ./gradlew functionalTest --warning-mode=fail
-          --tests dev.balakmran.sterling.AgentScriptsTest
+          -Psterling.test.tag=scripts
           -Psterling.test.gradle=9.0.0
           -Psterling.test.java=25
           -Psterling.test.parallelism=3

@@ -176,6 +176,10 @@ testing {
                         providers.gradleProperty("sterling.test.gradle").getOrElse(""),
                         providers.gradleProperty("sterling.test.java").getOrElse("21"),
                     )
+                    val tag = providers.gradleProperty("sterling.test.tag").orNull
+                    if (!tag.isNullOrBlank()) {
+                        useJUnitPlatform { includeTags(tag) }
+                    }
                     val shard = providers.gradleProperty("sterling.test.shard").orNull
                     if (!shard.isNullOrBlank()) {
                         applyShard(shard, sourceSets["functionalTest"].java.srcDirs)
