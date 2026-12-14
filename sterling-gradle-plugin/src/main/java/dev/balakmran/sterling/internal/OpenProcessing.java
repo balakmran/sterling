@@ -8,8 +8,9 @@ import org.gradle.process.CommandLineArgumentProvider;
 /**
  * Opens the javac package that holds the processor class loader, while Error Prone is on.
  *
- * <p>The plugin in {@code stlErrorProneLoader}'s jar replaces that loader. This is an argument of
- * the compiler process, beside those the Error Prone plugin adds.
+ * <p>The plugin in {@code stlErrorProneLoader}'s jar replaces that loader, and only where the
+ * system property given here is set. These are arguments of the compiler process, beside those the
+ * Error Prone plugin adds, so the property is never set in the Gradle daemon.
  */
 public final class OpenProcessing implements CommandLineArgumentProvider {
   private final Provider<Boolean> enabled;
@@ -24,7 +25,7 @@ public final class OpenProcessing implements CommandLineArgumentProvider {
   }
 
   /**
-   * Whether the package is opened.
+   * Whether the arguments are given.
    *
    * @return the setting
    */
@@ -36,7 +37,9 @@ public final class OpenProcessing implements CommandLineArgumentProvider {
   @Override
   public Iterable<String> asArguments() {
     return enabled.get()
-        ? List.of("--add-opens=jdk.compiler/com.sun.tools.javac.processing=ALL-UNNAMED")
+        ? List.of(
+            "--add-opens=jdk.compiler/com.sun.tools.javac.processing=ALL-UNNAMED",
+            "-Ddev.balakmran.sterling.errorprone.share=true")
         : List.of();
   }
 }

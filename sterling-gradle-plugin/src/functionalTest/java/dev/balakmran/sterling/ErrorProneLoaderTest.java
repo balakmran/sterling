@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.stream.Stream;
 import org.gradle.testkit.runner.BuildResult;
 import org.gradle.testkit.runner.TaskOutcome;
@@ -20,7 +21,9 @@ class ErrorProneLoaderTest {
   private static final String LOADER = ":stlErrorProneLoader";
   // Not Error Prone's plugin class: javac creates every plugin on the path, started or not.
   private static final String ERROR_PRONE = "com.google.errorprone.scanner.BuiltInCheckerSuppliers";
+  private static final String ERROR_PRONE_PLUGIN = "com.google.errorprone.ErrorProneJavacPlugin";
   private static final String NULL_AWAY = "com.uber.nullaway.NullAway";
+  private static final String LOADERS = "dev.balakmran.sterling.errorprone.loaders";
   private static final String PLUGIN = "dev.balakmran.sterling.javac.SharedErrorProne";
 
   // toString() without @Override is Error Prone's; length() is NullAway's.
@@ -114,13 +117,56 @@ class ErrorProneLoaderTest {
                 options.forkOptions.jvmArgumentProviders.removeIf {
                     it.asArguments().any { flag -> "javac.processing=" in flag && "opens" in flag }
                 }
+                options.forkOptions.jvmArgs!!.add("-Ddev.balakmran.sterling.errorprone.share=true")
             }
             """);
 
     BuildResult result = fixture.build("compileTestJava");
 
     assertFindings(result);
-    assertThat(timesLoaded(ERROR_PRONE)).isGreaterThanOrEqualTo(2);
+    assertThat(timesLoaded(ERROR_PRONE)).isEqualTo(2);
+    // Once by javac for each compilation: no shared loader is made when it can't be used.
+    assertThat(timesLoaded(ERROR_PRONE_PLUGIN)).isEqualTo(2);
+  }
+
+  @Test
+  void aCompilationInsideTheGradleDaemonLeavesItsSystemPropertiesAlone() {
+    Fixture fixture =
+        fixture(
+            """
+            // The daemon's own version, or Gradle would start a compiler process.
+            java.toolchain.languageVersion =
+                JavaLanguageVersion.of(JavaVersion.current().majorVersion)
+
+            tasks.withType<JavaCompile>().configureEach {
+                options.isFork = false
+                doLast {
+                    println("forked: " + (this as JavaCompile).options.isFork)
+                    println("loaders: " + System.getProperties().containsKey("%s"))
+                }
+            }
+            """
+                .formatted(LOADERS));
+    // What Error Prone needs in the daemon, and the package other processors have it open.
+    fixture.file(
+        "gradle.properties", "org.gradle.jvmargs=" + String.join(" ", javacFlags()) + "\n");
+
+    BuildResult result = fixture.build("compileTestJava");
+
+    assertFindings(result);
+    assertThat(result.getOutput())
+        .contains("forked: false", "loaders: false")
+        .doesNotContain("forked: true", "loaders: true");
+  }
+
+  private static List<String> javacFlags() {
+    Stream<String> exports =
+        Stream.of("api", "file", "main", "model", "parser", "processing", "tree", "util")
+            .map(name -> "--add-exports=jdk.compiler/com.sun.tools.javac." + name + "=ALL-UNNAMED");
+    Stream<String> opens =
+        Stream.of("code", "comp", "processing")
+            .map(name -> "--add-opens=jdk.compiler/com.sun.tools.javac." + name + "=ALL-UNNAMED");
+    return Stream.concat(exports, opens).toList();
   }
 
   @Test
