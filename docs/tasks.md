@@ -2,48 +2,46 @@
 
 ## Sterling's tasks
 
-All in the `sterling` group:
+These tasks are all in the `sterling` group:
 
 | Task | What it does |
 |---|---|
 | `stlFmt` | Formats Java sources in place. |
-| `stlFix` | Applies Error Prone's fixes to the sources, then formats them. Changes code, so it can't run in the same build as the verification tasks. |
+| `stlFix` | Applies Error Prone's fixes to the sources, then formats them. It changes code, so it can't run in the same build as the verification tasks. |
 | `stlFmtCheck` | Fails if any source isn't formatted. |
 | `stlLint` | Compiles every source set (main, test, and any others such as `integrationTest`) with Error Prone and NullAway. |
 | `stlBugs` | Runs SpotBugs on the main classes. |
-| `stlBugsBaseline` | Writes every SpotBugs finding to `spotbugs.baselineFile`, the [baseline](spotbugs.md#spotbugs-baseline) `stlBugs` reads. Changes a file, so `stlCheck` never runs it. |
-| `stlCov` | Runs the tests and fails if coverage is below the thresholds, of the whole project or, with `coverage.newCodeFrom` set, of the lines changed since a git reference. |
-| `stlCheck` | Runs the tests, `stlFmtCheck`, `stlLint`, `stlBugs` and `stlCov`. `check` depends on it unless `attachToCheck` is off. |
-| `stlInfo` | Prints Sterling's resolved settings; `--json` prints them as one line of JSON per project. |
+| `stlBugsBaseline` | Writes every SpotBugs finding to `spotbugs.baselineFile`, the [baseline](spotbugs.md#spotbugs-baseline) that `stlBugs` reads. It changes a file, so `stlCheck` never runs it. |
+| `stlCov` | Runs the tests and fails if coverage is below the thresholds. It checks the whole project or, when `coverage.newCodeFrom` is set, the lines changed since a git reference. |
+| `stlCheck` | Runs the tests, `stlFmtCheck`, `stlLint`, `stlBugs`, and `stlCov`. `check` depends on it unless `attachToCheck` is off. |
+| `stlInfo` | Prints Sterling's resolved settings. `--json` prints them as one line of JSON per project. |
 
 > [!NOTE]
-> `stlFindings`, in no group, writes the
-> [findings file](tools.md#the-findings-file) after each compile task and after
-> the verification tasks. It's internal: run the gate, not it. So are
-> Sterling's other tasks in no group, such as `stlToolchainCheck`, which
-> `compileJava` runs, `stlErrorProneLoader`, which every compile task runs, and
-> `stlSpotbugsFilter`, which `spotbugsMain` runs.
+> Sterling also has internal tasks that aren't in a group. You don't need to run
+> them yourself. `stlFindings` writes the [findings
+> file](tools.md#the-findings-file) after each compile task and after the
+> verification tasks. `compileJava` runs `stlToolchainCheck`, every compile task
+> runs `stlErrorProneLoader`, and `spotbugsMain` runs `stlSpotbugsFilter`.
 >
-> `stlSec` and `stlSecBaseline`, the names `stlBugs` and `stlBugsBaseline` had
-> before 0.9.0, are in no group either. They run the new tasks and print a
-> warning, and will be removed in 1.0.
+> `stlSec` and `stlSecBaseline` are the names `stlBugs` and `stlBugsBaseline`
+> had before 0.9.0. They aren't in a group either. They run the new tasks and
+> print a warning, and they will be removed in 1.0.
 
-A tool that's off makes its task do nothing, though `stlCheck` runs the tests even
-with coverage off. The tools' own tasks
-(`spotlessApply`, `spotbugsMain`, `jacocoTestReport` and so on) keep working,
-but none of them attaches itself to `check`: only `stlCheck` does.
+When a tool is off, its task does nothing, but `stlCheck` still runs the tests
+when coverage is off. The tools' original tasks (`spotlessApply`,
+`spotbugsMain`, `jacocoTestReport`, and so on) keep working. None of them is
+attached to `check`, only `stlCheck` is.
 
-![check runs stlCheck, which runs stlFmtCheck, stlLint, stlBugs, stlCov and the tests, each through the tool's own task; stlFmt and stlFix change sources and stay out of the gate.](assets/tasks.svg)
+![check runs stlCheck, which runs the tests, stlFmtCheck, stlLint, stlBugs, and stlCov. Each of those stl tasks runs the tool's task. stlFmt and stlFix change sources, so the gate never runs them.](assets/tasks.svg)
 
 ## What stlInfo prints
 
-`./gradlew stlInfo` prints Sterling's settings, after the profile, the
-`sterling.profile` property and the `sterling { }` block have been applied.
-Anything set through a tool's own DSL (see
-[Configuring the tools directly](configuration.md#configuring-the-tools-directly)), such as
-`spotbugs { effort = ... }` or `options.errorprone { }`, still applies but
-isn't shown, except a tool version the project chose, which is marked
-`(project override)`:
+`./gradlew stlInfo` prints Sterling's settings after applying the profile, the
+`sterling.profile` property, and the `sterling { }` block. Settings made through
+a tool's DSL, such as `spotbugs { effort = ... }` or `options.errorprone { }`,
+still apply but aren't shown (see [Configuring the tools
+directly](configuration.md#configuring-the-tools-directly)). The exception is a
+tool version the project chose, which is marked `(project override)`:
 
 ```
 Sterling 0.9.0

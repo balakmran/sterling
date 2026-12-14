@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 810 316" width="810" height="316" role="img" aria-labelledby="title desc">
-  <title id="title">What Sterling adds to Spring PetClinic's build, beside a build-logic</title>
-  <desc id="desc">Median build times of Spring PetClinic with Gradle 9.9.3 and Java 25: without the five tools, with the same tools set up by a build-logic convention plugin, and with Sterling in the STANDARD profile. Fresh checkout, no daemon and no build cache: 14.3, 24.1 and 17.0 seconds. Clean build with a warm daemon: 10.0, 13.1 and 10.9 seconds. One file changed: 8.7, 11.1 and 9.5 seconds.</desc>
+  <title id="title">What Sterling adds to Spring PetClinic's build, compared with a build-logic convention plugin</title>
+  <desc id="desc">Median build times of Spring PetClinic with Gradle 9.9.3 and Java 25: without the five tools, with the same tools set up by a build-logic convention plugin, and with Sterling in the STANDARD profile. A fresh checkout with no daemon and no build cache takes 14.3, 24.1, and 17.0 seconds. A clean build with a warm daemon takes 10.0, 13.1, and 10.9 seconds. A build after one file changed takes 8.7, 11.1, and 9.5 seconds.</desc>
   <style>
     .panel { fill: #f6faf8; stroke: #d5e6df; }
     .plain { fill: #c4d3ce; }
@@ -47,7 +47,7 @@
   <line class="grid" x1="710.0" y1="52" x2="710.0" y2="280"/>
   <text class="tick" x="710.0" y="298" text-anchor="middle">25 s</text>
 
-  <!-- Fresh checkout, no daemon, no build cache: 14.3 s, 24.1 s and 17.0 s. -->
+  <!-- Fresh checkout, no daemon, no build cache: 14.3 s, 24.1 s, and 17.0 s. -->
   <text class="name" x="24" y="86">Fresh checkout</text>
   <text class="sub" x="24" y="103">no daemon, no build cache</text>
   <rect class="plain" x="230" y="62" width="274.56" height="16" rx="3"/>
@@ -57,7 +57,7 @@
   <rect class="sterling" x="230" y="102" width="326.4" height="16" rx="3"/>
   <text class="value" x="564.4" y="114.5">17.0 s</text>
 
-  <!-- Clean build, warm daemon: 10.0 s, 13.1 s and 10.9 s. -->
+  <!-- Clean build, warm daemon: 10.0 s, 13.1 s, and 10.9 s. -->
   <text class="name" x="24" y="162">Clean build</text>
   <text class="sub" x="24" y="179">warm daemon</text>
   <rect class="plain" x="230" y="138" width="192.0" height="16" rx="3"/>
@@ -67,7 +67,7 @@
   <rect class="sterling" x="230" y="178" width="209.28" height="16" rx="3"/>
   <text class="value" x="447.28" y="190.5">10.9 s</text>
 
-  <!-- One file changed, warm daemon: 8.7 s, 11.1 s and 9.5 s. -->
+  <!-- One file changed, warm daemon: 8.7 s, 11.1 s, and 9.5 s. -->
   <text class="name" x="24" y="238">One file changed</text>
   <text class="sub" x="24" y="255">warm daemon</text>
   <rect class="plain" x="230" y="214" width="167.04" height="16" rx="3"/>

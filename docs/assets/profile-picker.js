@@ -132,7 +132,7 @@
         "div",
         { class: "stl-controls" },
         seg,
-        el("label", { class: "stl-toggle" }, only, ` Only the ${differing} ${noun}s that differ`),
+        el("label", { class: "stl-toggle" }, only, ` Show only the ${differing} ${noun}s that differ`),
         note,
       ),
     );
@@ -159,7 +159,7 @@
       note.replaceChildren(
         ...(name === "STANDARD"
           ? rich("`STANDARD` is the default. Pick another profile to see what it changes.")
-          : rich(`Bold: where \`${name}\` differs from \`STANDARD\`, the default.`)),
+          : rich(`The \`${name}\` values in bold differ from \`STANDARD\`, the default.`)),
       );
     };
     show(storedProfile());

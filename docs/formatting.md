@@ -1,15 +1,15 @@
 # Formatting
 
-- **Task:** `stlFmtCheck` in the gate, and `stlFmt` to format
+- **Task:** `stlFmtCheck` runs in the gate, and `stlFmt` formats the code
 - **Version:** google-java-format 2.0.0, which [can't be
   changed](tools.md#using-a-different-tool-version), through Spotless 8.12.0
 - **Profiles:** on in all three, in the `GOOGLE` style
 - **Fixes:** `stlFmt` fixes every finding
-- **Report:** `stlFmtCheck` lists the files that aren't formatted
+- **Report:** `stlFmtCheck` lists the unformatted files
 - **Turn off:** `sterling { format { enabled = false } }`
 
-Sterling formats Java sources with google-java-format through Spotless, following
-the Google Java Style Guide:
+Sterling uses google-java-format, through Spotless, to format Java sources
+according to the Google Java Style Guide:
 
 ```bash
 ./gradlew stlFmt       # format Java sources in place
@@ -24,7 +24,7 @@ the Google Java Style Guide:
 | `FormatSettings.Style.AOSP` | 4-space indentation | Existing codebases already indented by 4 spaces |
 | `ratchetFrom` | Formats only files changed since a git reference | Adopting incrementally without touching unrelated files |
 
-`AOSP` and `ratchetFrom` combine:
+You can combine `AOSP` and `ratchetFrom`:
 
 ```kotlin title="build.gradle.kts"
 import dev.balakmran.sterling.FormatSettings
@@ -38,20 +38,20 @@ sterling {
 ```
 
 > [!NOTE]
-> `AOSP` saves nothing on code indented with tabs: google-java-format indents
-> with spaces in both styles, so every indented line changes. Format only what
-> changes there, with `format.ratchetFrom`.
+> `AOSP` doesn't reduce the diff for code indented with tabs. google-java-format
+> indents with spaces in both styles, so every indented line changes. Use
+> `format.ratchetFrom` there to format only the files you change.
 
 ## Annotations
 
-By default, Sterling formats annotations as google-java-format does (Google
-Java Style §4.8.5): declaration annotations sit one per line before the
-declaration, and a lone field annotation stays on the field's line.
+By default, Sterling formats annotations the way google-java-format does (Google
+Java Style §4.8.5). Declaration annotations go on separate lines before the
+declaration, and a single field annotation stays on the same line as the field.
 
-Spotless's `formatAnnotations()` step is off by default: it picks type-use
-annotations by name rather than by `@Target`, and joined stacked Bean Validation
-annotations onto lines past the 100-column limit. Turn it back on if your build
-expects Spotless's grouping:
+Spotless's `formatAnnotations()` step is off by default. It recognizes type-use
+annotations by name instead of by `@Target`, and it joined stacked Bean
+Validation annotations into lines longer than 100 columns. Turn it on if your
+build expects Spotless's grouping:
 
 ```kotlin title="build.gradle.kts"
 sterling {
@@ -62,14 +62,14 @@ sterling {
 ```
 
 > [!NOTE]
-> Files formatted without `formatAnnotations = true` fail `stlFmtCheck` once you
-> turn it on, until `stlFmt` runs.
+> Turning on `formatAnnotations = true` makes `stlFmtCheck` fail on files
+> formatted without it, until you run `stlFmt`.
 
 ## Using another formatter
 
-To format Java with something else, turn Sterling's formatting off and add your
-formatter to Spotless. Sterling then leaves `spotless { java { } }` alone: it adds
-no step, and sets no target or encoding.
+To use a different Java formatter, turn Sterling's formatting off and add yours
+to Spotless. Sterling then leaves `spotless { java { } }` alone, and doesn't add
+a step or set a target or encoding.
 
 ```kotlin title="build.gradle.kts"
 sterling {
@@ -84,32 +84,34 @@ spotless {
 tasks.named("stlFmtCheck") { dependsOn("spotlessCheck") }
 ```
 
-`spotlessApply` formats the sources, since `stlFmt` does nothing while formatting
-is off. With it on, both formatters run
-([Two Java formatters in Spotless](troubleshooting.md#two-java-formatters-in-spotless)).
+Run `spotlessApply` to format the sources, because `stlFmt` does nothing when
+Sterling's formatting is off. If you leave it on, both formatters run (see [Two
+Java formatters in
+Spotless](troubleshooting.md#two-java-formatters-in-spotless)).
 
-## What is formatted and what is left alone
+## Which files are formatted
 
-- **Every source set:** `stlFmt` and `stlFmtCheck` cover every Java source set
-  in the project.
-- **Generated directories:** sources under any `build/generate*` directory
-  (OpenAPI generators, annotation processors, Spring AOT) are left alone.
-- **Spring Boot AOT:** with Spring Boot's AOT plugin applied, the `aot` and
-  `aotTest` source sets are left out (see
-  [Spring Boot AOT](error-prone.md#spring-boot-aot)).
-- **Code generators aren't triggered:** neither task runs a generator that
-  writes into a source set (such as protobuf's `generateProto`) or compiles
-  anything, because Sterling sets Spotless's Java target to the source
-  directories themselves. A generator that writes outside `build/generate*` has
-  its output formatted, and runs only when the build needs it for something
-  else.
-- **Custom Spotless targets:** a `target(...)` in your build script's
-  `spotless { java { } }` still wins, since Spotless runs those actions in order
-  and Sterling's comes first; one set before Sterling is applied, as in a
+`stlFmt` and `stlFmtCheck` cover every Java source set in the project, with two
+exceptions:
+
+- Sources under any `build/generate*` directory, such as the output of OpenAPI
+  generators, annotation processors, and Spring AOT.
+- The `aot` and `aotTest` source sets, when Spring Boot's AOT plugin is applied
+  (see [Spring Boot AOT](error-prone.md#spring-boot-aot)).
+
+Neither task compiles anything or runs a generator that writes into a source
+set, such as protobuf's `generateProto`, because Sterling points Spotless
+directly at the source directories. If a generator writes outside
+`build/generate*`, its output does get formatted, but the generator still runs
+only when something else in the build needs it.
+
+Some Spotless settings affect how files are read and written:
+- **Target:** a `target(...)` in the `spotless { java { } }` block of your build
+  script overrides Sterling's, because Spotless runs those actions in order and
+  Sterling's comes first. A target set before Sterling is applied, as in a
   convention plugin, is replaced.
-- **Encoding:** Java sources are read and written in `compileJava`'s
-  `options.encoding`, or UTF-8 when the build sets none. An encoding set in
-  your `spotless { java { } }` wins, and so does one other than UTF-8 in
-  `spotless { }`.
-- **Line endings:** each file keeps the line endings it has; enforce them with
-  `.gitattributes` or Spotless's own `lineEndings` setting.
+- **Encoding:** Java sources use the `options.encoding` of `compileJava`, or
+  UTF-8 if the build doesn't set one. An encoding in `spotless { java { } }`
+  overrides that, and so does an encoding other than UTF-8 in `spotless { }`.
+- **Line endings:** each file keeps its current line endings. To enforce them,
+  use `.gitattributes` or Spotless's `lineEndings` setting.

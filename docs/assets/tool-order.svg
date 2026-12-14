@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 810 356" width="810" height="356" role="img" aria-labelledby="title desc">
   <title id="title">When each tool runs in a build</title>
-  <desc id="desc">Formatting reads the source files, so it needs no compile. Error Prone and NullAway run inside javac while it compiles. SpotBugs then reads main's compiled classes, and JaCoCo records coverage while the tests run on the compiled code. A compile error stops the build before SpotBugs, the tests and JaCoCo; with --continue, formatting still reports.</desc>
+  <desc id="desc">Formatting reads only the source files, so it doesn't wait for the compile. Error Prone and NullAway run inside javac while it compiles. SpotBugs then reads main's compiled classes, and JaCoCo records coverage while the tests run on the compiled code. A compile error stops the build before SpotBugs, the tests, and JaCoCo, but with --continue, formatting still reports.</desc>
   <style>
     .panel { fill: #f6faf8; stroke: #d5e6df; }
     .tool { fill: #ffffff; stroke: #c4d3ce; }
@@ -40,14 +40,14 @@
   <text class="label" x="495" y="34" text-anchor="middle">3 · BYTECODE</text>
   <text class="sub" x="495" y="51" text-anchor="middle">main's compiled classes</text>
   <text class="label" x="685" y="34" text-anchor="middle">4 · TESTS</text>
-  <text class="sub" x="685" y="51" text-anchor="middle">an agent records what runs</text>
+  <text class="sub" x="685" y="51" text-anchor="middle">an agent records which code runs</text>
   <path class="edge" d="M20,66 H786" marker-end="url(#arrow)"/>
 
   <!-- One tool per stage, each with the Sterling task that runs it. -->
   <rect class="tool" x="23" y="84" width="184" height="44" rx="6"/>
   <text class="tool-name" x="35" y="102">google-java-format</text>
   <text class="task" x="35" y="119">stlFmtCheck</text>
-  <text class="sub" x="221" y="110">Needs no compile, so with --continue it still reports when compiling fails</text>
+  <text class="sub" x="221" y="110">Reads only the sources, so with --continue it still reports when compiling fails</text>
 
   <rect class="tool" x="213" y="146" width="184" height="44" rx="6"/>
   <text class="tool-name" x="225" y="164">Error Prone, NullAway</text>
@@ -67,5 +67,5 @@
 
   <!-- Nothing past the compile runs until it passes. -->
   <line class="stop" x1="400" y1="138" x2="400" y2="322"/>
-  <text class="stop-text" x="400" y="342" text-anchor="middle">A compile error stops the build here: SpotBugs, the tests and JaCoCo wait until the code compiles</text>
+  <text class="stop-text" x="400" y="342" text-anchor="middle">A compile error stops the build here, so SpotBugs, the tests, and JaCoCo wait until the code compiles</text>
 </svg>
