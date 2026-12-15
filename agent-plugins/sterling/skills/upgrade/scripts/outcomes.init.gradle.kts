@@ -60,4 +60,5 @@ abstract class SterlingOutcomesPlugin
     }
 }
 
-beforeSettings { pluginManager.apply(SterlingOutcomesPlugin::class.java) }
+// Init scripts also run in included builds such as build-logic; record the main build only.
+beforeSettings { if (gradle.parent == null) pluginManager.apply(SterlingOutcomesPlugin::class.java) }
