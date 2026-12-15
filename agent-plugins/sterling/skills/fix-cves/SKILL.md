@@ -75,6 +75,12 @@ In each finding:
   JaCoCo's report, run the tests and scan again. An empty list isn't "unused": a
   JDBC driver is loaded by name
 
+`notInDatabase` lists advisory ids that the build files or the top-level `.md`
+files name and OSV's database doesn't have, such as a CVE a `SECURITY.md`
+records. A `lowestClean` says nothing about them. Read where each is named, and
+when it's about a module the build uses, report it with that module: the scan
+can't tell whether the release it names is affected.
+
 Scan only with this script. Dependencies outside Gradle, such as a `package.json`
 or a Dockerfile's base image, go in the report as not checked.
 
@@ -160,8 +166,10 @@ gate by not running.
   needs: a list ready to send, one line per release, with `group:name:version`,
   the answer from `unavailable` and the advisories it would clear
 - **Not checked:** `notScanned` modules, annotation processors, `compileOnly` dependencies, the build's
-  own plugins, and anything outside Gradle
+  own plugins, anything outside Gradle, and `notInDatabase`'s ids with the
+  files that name them
 - the database's `newestAdvisory` date, and whether it was refreshed
 
 Say that a finding means the version is affected, not that the app can be
-attacked through it.
+attacked through it, and that a clean release has no advisory in OSV's database
+as of `newestAdvisory`, not that it has no vulnerability.
