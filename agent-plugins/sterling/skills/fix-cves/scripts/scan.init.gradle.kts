@@ -662,7 +662,8 @@ gradle.projectsEvaluated {
                                     "sameMajor" to newer.lastOrNull { Versions.same(it, version, 1) },
                                 )
                         }
-                        if (lowestClean(db, m) == null) {
+                        // A redirect's new name is wanted even when a later release has no advisory.
+                        if (!m.hasJar || lowestClean(db, m) == null) {
                             val newest = m.releases.lastOrNull { Versions.suits(m.version, it) }
                             listOfNotNull(m.version, newest).firstNotNullOfOrNull {
                                 relocation(project, m.name, it)

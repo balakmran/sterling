@@ -406,6 +406,14 @@ class CveScanTest extends ScriptTest {
     library("t.renamed:new:1.0");
     library("t:copied:1.0");
     advisory("OLD", "t:old", events("introduced", "0"));
+    // A redirect whose later release has no advisory still names where it went.
+    for (String version : List.of("1.0", "1.1")) {
+      pom(
+          "t:moved:" + version,
+          "<distributionManagement><relocation><groupId>t.renamed</groupId><artifactId>new</artifactId></relocation></distributionManagement>");
+    }
+    listed("moved", List.of("1.0", "1.1"));
+    advisory("MOVED", "t:moved", events("introduced", "0", "fixed", "1.1"));
     database(
         "COPIED",
         """
@@ -414,16 +422,27 @@ class CveScanTest extends ScriptTest {
           {"package": {"ecosystem": "Maven", "name": "t:successor"}, "ranges": [%s]}]}
         """
             .formatted(range("introduced", "0"), range("introduced", "0", "fixed", "3.0")));
-    build("", "implementation(\"t:old:1.0\")\nimplementation(\"t:copied:1.0\")");
+    build(
+        "",
+        """
+        implementation("t:old:1.0")
+        implementation("t:copied:1.0")
+        implementation("t:moved:1.0")
+        """);
 
     Run run = runScan();
+    assertThat(run.exitCode()).describedAs(run.output()).isZero();
     Map<String, Map<String, Object>> found = findings();
 
     assertThat(run.output())
         .contains("t:old:1.0 -> no jar, only a redirect")
-        .contains("1 vulnerable of 3 modules");
+        .contains("1 vulnerable of 4 modules");
     assertThat(found.get("t:old:1.0"))
         .containsEntry("jar", false)
+        .containsEntry("successors", Map.of("t.renamed:new", "Maven's relocation"));
+    assertThat(found.get("t:moved:1.0"))
+        .containsEntry("jar", false)
+        .containsEntry("lowestClean", "1.1")
         .containsEntry("successors", Map.of("t.renamed:new", "Maven's relocation"));
     assertThat(found.get("t:copied:1.0"))
         .containsEntry("jar", true)
