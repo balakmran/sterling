@@ -18,10 +18,17 @@ metadata:
 
 Scripts are in this skill's `scripts/` directory; run them by that path (Claude
 Code: `${CLAUDE_SKILL_DIR}/scripts/scan.sh`) from the project root. They need
-Bash. On Windows, run them with Git Bash, `bash <path>/scan.sh`, writing the path
-with forward slashes. When `bash` isn't on the `PATH`, use Git's own
-`bin\bash.exe`, usually `C:\Program Files\Git\bin\bash.exe`. Never use
-`C:\Windows\System32\bash.exe`: that one is WSL, another system with another JDK.
+Bash.
+
+On Windows, outside Git Bash, run them with Git's own `bin\bash.exe`, even when
+`bash` is on the `PATH`: the one found there may be
+`C:\Windows\System32\bash.exe`, which is WSL, another system with another JDK.
+Git's is in the folder above the one holding `git.exe` (`Get-Command git` shows
+it): usually `C:\Program Files\Git\bin\bash.exe`, or
+`%LOCALAPPDATA%\Programs\Git\bin\bash.exe` when Git was installed without admin
+rights. In PowerShell, call it with `&` and write the script's path with forward
+slashes: `& "C:\Program Files\Git\bin\bash.exe" C:/path/to/scripts/scan.sh`. Run
+the Gradle wrapper there as `.\gradlew.bat`, where this skill says `./gradlew`.
 
 ## Check or fix
 
@@ -137,16 +144,18 @@ On the default branch, create `sterling/fix-cves`. Read the outcomes from
 `build/sterling-agent/outcomes.json`, never from Gradle's log text.
 
 When `gradle/verification-metadata.xml` exists, ask before adding a checksum to
-it. With dependency lockfiles, update only what a bump changes: in each module
-that has a lockfile, run `dependencies --update-locks` with the bumped
-coordinates, comma-separated, such as `./gradlew :app:dependencies --update-locks
-org.yaml:snakeyaml`. Gradle moves what they bring in too. Never edit a lockfile
-by hand, and never rewrite it whole with `--write-locks`.
+it.
 
 ## 4. One bump at a time
 
 1. Change the version where the project declares it: the catalog, a
-   `plugins { }` block, an `ext` property or a convention plugin.
+   `plugins { }` block, an `ext` property or a convention plugin. With
+   dependency lockfiles (`gradle.lockfile`), update them before going on, or the
+   build won't resolve: in each module that has one, run `dependencies
+   --update-locks` with the bumped coordinates, comma-separated, such as
+   `./gradlew :app:dependencies --update-locks org.yaml:snakeyaml`. Gradle moves
+   what they bring in too. Never edit a lockfile by hand, and never rewrite it
+   whole with `--write-locks`.
 2. Run `scripts/outcomes.sh stlCheck --continue`, then `scripts/scan.sh`.
 3. The gate may say nothing about a file marked `false` or `unknown` in `usedBy`.
    Before committing a bump of a library such a file uses, read the release notes
@@ -156,7 +165,7 @@ by hand, and never rewrite it whole with `--write-locks`.
    new one is there. Commit it as `fix(deps): bump <what> to <version>`, with
    the advisories it clears in the body, by CVE or GHSA id.
 5. Otherwise keep the compile errors or failed tests for the report and restore
-   the files. Try the plan's next choice for that line, if it has one. When
+   the files, lockfiles included. Try the plan's next choice for that line, if it has one. When
    Gradle couldn't download a release (`Received status code 403`), the
    repositories refuse it, perhaps one the bump brings in: that's not what broke.
    Put it in the report's list for the repository team.
