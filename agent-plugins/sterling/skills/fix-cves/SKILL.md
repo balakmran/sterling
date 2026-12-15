@@ -88,9 +88,9 @@ In each finding:
   JaCoCo's report, run the tests and scan again. An empty list isn't "unused": a
   JDBC driver is loaded by name
 
-`notInDatabase` lists advisory ids that the build files or the top-level `.md`
-files name and OSV's database doesn't have, such as a CVE a `SECURITY.md`
-records. A `lowestClean` says nothing about them. Read where each is named, and
+`notInDatabase` lists advisory ids that the build files (`buildSrc` and included
+builds too), the version catalogs or a `SECURITY.md` name and OSV's database
+doesn't have. A `lowestClean` says nothing about them. Read where each is named, and
 when it's about a module the build uses, report it with that module: the scan
 can't tell whether the release it names is affected.
 
@@ -118,7 +118,8 @@ Before planning a change to a pinned version (`constraint`, a
 `dependencyManagement { }` entry, a version property), read the comment beside
 it. One that names an advisory, a quarantine, a ticket or `SECURITY.md` records
 a decision someone made: put the pin and its comment in the plan, and ask before
-changing it.
+changing it. When a `notInDatabase` id is about a module in the plan, say on
+that line that the scan can't tell whether the target fixes it.
 
 Show the plan. When checking, report it with section 5's list and stop here:
 the rest needs Sterling and changes files.
