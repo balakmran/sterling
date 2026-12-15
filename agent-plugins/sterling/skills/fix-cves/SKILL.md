@@ -63,6 +63,10 @@ In each finding:
   `dependencyManagement { }` entry or a version property. `newer` has that
   line's newest later release in the same minor and in the same major, `null`
   when there's none
+- `unavailable`: releases the scan would have named that the project's
+  repositories don't serve, with why. `HTTP 403` is usually a repository
+  firewall's quarantine; `not found`, a release that isn't there. `lowestClean`,
+  `leastVulnerable` and `newer` skip them, since a build couldn't download them
 - `successors`: where the artifact moved. Only "Maven's relocation" is certain;
   check any other before naming it
 - `usedBy`: the project's files that import it: `true` or `false` for main code a
@@ -88,7 +92,8 @@ before test-only. For each, pick:
 3. **Transitive:** the parent's `sameMinor` release, then `sameMajor`. When
    neither fixes it, a constraint on the module at `lowestClean`, with the CVE
    in its `because(...)`.
-4. **No clean release:** no bump. It's an upgrade path.
+4. **No clean release:** no bump. It's an upgrade path. When `unavailable` holds
+   a release that would fix it, say that the repositories refuse it.
 
 Show the plan. If the request was only to check, report it with section 5's
 list and stop here: the rest needs Sterling and changes files.
@@ -121,7 +126,10 @@ it. With dependency lockfiles, update only the modules a bump changes.
    new one is there. Commit it as `fix(deps): bump <what> to <version>`, with
    the advisories it clears in the body, by CVE or GHSA id.
 5. Otherwise keep the compile errors or failed tests for the report and restore
-   the files. Try the plan's next choice for that line, if it has one.
+   the files. Try the plan's next choice for that line, if it has one. When
+   Gradle couldn't download a release (`Received status code 403`), the
+   repositories refuse it, perhaps one the bump brings in: that's not what broke.
+   Put it in the report's list for the repository team.
 6. For a major bump, do 1 and 2, record the result, and restore the files
    whatever it was.
 
@@ -148,6 +156,9 @@ gate by not running.
 - **Named, not present:** findings with `jar: false`. Nothing to fix in what the
   build runs. Scanners that read names still flag them, and a published module
   passes the old name on; depending on the `successors` name instead ends that
+- **For the repository team**, when the repositories refuse a release a fix
+  needs: a list ready to send, one line per release, with `group:name:version`,
+  the answer from `unavailable` and the advisories it would clear
 - **Not checked:** `notScanned` modules, annotation processors, `compileOnly` dependencies, the build's
   own plugins, and anything outside Gradle
 - the database's `newestAdvisory` date, and whether it was refreshed

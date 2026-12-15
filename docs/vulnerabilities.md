@@ -93,6 +93,10 @@ dependencies, the build's Gradle plugins, or anything outside Gradle, such as a
   scanned. An incomplete scan is never reported as clean.
 - Suggested versions come from what your repositories list, for the Java variant
   you use. A project on Guava's `-jre` isn't sent to `-android`.
+- A suggested version is one your repositories serve. The scan downloads it as a
+  build would, and skips a release that is refused, such as one a repository
+  firewall has quarantined. The report lists those releases for your repository
+  team, with the advisories each would clear.
 - Renamed libraries are listed separately. Some old names, such as
   `mysql:mysql-connector-java` 8.0.33, only point to a new one and contain no
   code. Other scanners flag them, but this one doesn't count them as vulnerable.
