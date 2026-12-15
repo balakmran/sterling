@@ -27,11 +27,10 @@ For the other agents, see
 
 ## Requirements
 
-The skills' helper scripts are written in Bash. On Windows, run the agent from
-Git Bash, or from inside WSL with the project and its JDK there too. An agent
-working in PowerShell must run the scripts with Git's `bin\bash.exe`, not with
-`C:\Windows\System32\bash.exe`, which starts WSL without your Windows JDK and
-Gradle settings. The scripts are tested only on Linux and macOS.
+The skills' helper scripts are Java source files, run with `java`, so they need
+JDK 17 or later on the `PATH` and nothing else: no Bash, Python or Node. They
+run the same in Bash, zsh, PowerShell and cmd, and are tested on Linux, macOS
+and Windows.
 
 ## Skills
 

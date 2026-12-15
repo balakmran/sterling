@@ -12,7 +12,7 @@ description: >-
   NullAway to a Gradle Java project. Stops with a clear message when Gradle is
   below 9.0 or the JDK is below 21.
 license: Apache-2.0
-allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/detect.sh) Bash(${CLAUDE_SKILL_DIR}/scripts/outcomes.sh:*) Bash(${CLAUDE_SKILL_DIR}/scripts/coverage.sh:*)
+allowed-tools: Bash(java ${CLAUDE_SKILL_DIR}/scripts/Detect.java) Bash(java ${CLAUDE_SKILL_DIR}/scripts/Outcomes.java:*) Bash(java ${CLAUDE_SKILL_DIR}/scripts/Coverage.java:*)
 metadata:
   sterling-version: "0.10.0" # x-release-please-version
 ---
@@ -24,9 +24,12 @@ This skill adds it to a Gradle project and leaves the result as commits a
 person can review. It applies the Sterling version in this file's frontmatter
 (`metadata.sterling-version`), never "latest".
 
-Scripts are in this skill's `scripts/` directory. Run them by that path (Claude
-Code: `${CLAUDE_SKILL_DIR}/scripts/detect.sh`; other agents: the skill's
-directory plus `scripts/detect.sh`), from the project root. Reference pages are
+Scripts are in this skill's `scripts/` directory. They are Java source files:
+run each with `java` by that path, from the project root (Claude Code:
+`java ${CLAUDE_SKILL_DIR}/scripts/Detect.java`; other agents: the skill's
+directory plus `scripts/Detect.java`). They need JDK 17 or later on the `PATH`, and
+run the same in Bash, PowerShell and cmd. On Windows, run the Gradle wrapper
+as `.\gradlew.bat` where this skill says `./gradlew`. Reference pages are
 in `reference/`.
 
 ## Guardrails
@@ -43,7 +46,7 @@ These hold for the whole run.
 3. Never lower a threshold below the measured value, never switch a check or
    tool off, and never add a suppression or exclude without saying which,
    where and why in the report.
-4. Decide from task outcomes (`scripts/outcomes.sh`), `stlInfo --json` and
+4. Decide from task outcomes (`java scripts/Outcomes.java`), `stlInfo --json` and
    report files, never from Gradle's log text.
 5. Never upgrade Gradle, the wrapper, the toolchain or the daemon JVM. Never
    write an agent's project or workspace plugin settings.
@@ -55,7 +58,7 @@ These hold for the whole run.
 
 ## 1. Detect
 
-Run `scripts/detect.sh`. It prints one JSON document and exits 3 when the
+Run `java scripts/Detect.java`. It prints one JSON document and exits 3 when the
 project is unsupported: no wrapper, Gradle below 9.0, the Gradle daemon on a
 JDK below 21, or a Java toolchain below 21. Then `supported` is false and
 `stopReason` says what to upgrade (the `projects` list is then absent). **Stop
@@ -116,7 +119,7 @@ show it, and wait for confirmation (guardrail 7). It names:
    catalog or convention plugin) and `stlFmt` the sources; commit both as
    `build: add Sterling <version>`. No `sterling.profile`: the default is
    `STANDARD`. There is no separate reformat or blame commit.
-2. `scripts/outcomes.sh stlCheck`. If it fails, report the failing tasks and
+2. `java scripts/Outcomes.java stlCheck`. If it fails, report the failing tasks and
    point to `fix-findings`; don't lower anything.
 3. Add the hook (`reference/hooks.md`) and commit it as
    `chore: check formatting before every commit`.
@@ -141,7 +144,7 @@ After each, `git status` is clean.
    `sterling { spotbugs { } }` in this commit (see `reference/settings.md` for
    the types), put their values in the commit body, and drop the SpotBugs
    plugin dependency from `build-logic` with them. Apply Sterling after any plugin it replaces. Then
-   `scripts/outcomes.sh compileJava compileTestJava` must succeed: `LENIENT`
+   `java scripts/Outcomes.java compileJava compileTestJava` must succeed: `LENIENT`
    reports Error Prone's and NullAway's errors as warnings, so it does unless
    the project fails to compile for another reason. If it fails, stop and
    hand over to `fix-findings` (with the user's go-ahead).
@@ -150,10 +153,10 @@ After each, `git status` is clean.
    and the report says so and leaves out the `blame.ignoreRevsFile` step) (the version is
    the formatter's, from `stlInfo --json`; skip when using
    `format.ratchetFrom`). Set `format.style` first when it isn't `GOOGLE`, in
-   commit 1. Run `scripts/outcomes.sh stlFmt`, commit only that: stage with
+   commit 1. Run `java scripts/Outcomes.java stlFmt`, commit only that: stage with
    `git add -A` and check `git diff --cached --name-only` lists nothing but
    `.java` files. Then verify it's formatting only: run `stlFmt` again and
-   `git status --porcelain` must be empty, and `scripts/outcomes.sh
+   `git status --porcelain` must be empty, and `java scripts/Outcomes.java
    stlFmtCheck` must succeed. In task outcomes, `UP_TO_DATE` with exit code 0
    counts as success.
 3. **`chore: ignore the reformat in git blame`.** Append the reformat commit's
@@ -163,28 +166,28 @@ After each, `git status` is clean.
 4. **`build: let Sterling own the tool configuration`.** Remove what
    `reference/duplicate-config.md` lists. Move each setting to its Sterling
    equivalent in the same commit. After this,
-   `scripts/outcomes.sh stlInfo stlFmtCheck compileJava` must succeed and
-   `scripts/outcomes.sh -q stlInfo --json` must show what you moved. With the
+   `java scripts/Outcomes.java stlInfo stlFmtCheck compileJava` must succeed and
+   `java scripts/Outcomes.java -q stlInfo --json` must show what you moved. With the
    project's own `disableAllChecks` gone, Error Prone runs, but `LENIENT`
    reports its errors as warnings; if compilation fails anyway, stop and hand
    over to `fix-findings`.
 5. **`fix: apply Error Prone's fixes with stlFix`** (with the go-ahead; skip
-   when `scripts/outcomes.sh stlFix` changes nothing). Run `scripts/outcomes.sh
+   when `java scripts/Outcomes.java stlFix` changes nothing). Run `java scripts/Outcomes.java
    stlFix` on its own: it changes sources, so it never shares a Gradle run with
    `stlCheck` or another verification task. Commit only that: stage with
    `git add -A` and check `git diff --cached --name-only` lists nothing but
    `.java` files. Then verify: run `stlFix` again and `git status --porcelain`
-   must be empty, and `scripts/outcomes.sh compileJava compileTestJava` must
+   must be empty, and `java scripts/Outcomes.java compileJava compileTestJava` must
    succeed. The checks it patches are `errorProne.patchChecks`; don't add to
    them.
 6. **`build: set coverage thresholds from the measured value`.** Run
-   `scripts/outcomes.sh test jacocoTestReport -Psterling.profile=standard`,
+   `java scripts/Outcomes.java test jacocoTestReport -Psterling.profile=standard`,
    which runs every `Test` task with the agent on. For each module, take
-   `coverage.reports.xml` from `scripts/outcomes.sh -q stlInfo --json` (one
+   `coverage.reports.xml` from `java scripts/Outcomes.java -q stlInfo --json` (one
    line per module, `project` names it). The path is relative to that module's
    directory, which the same line's `projectDir` gives relative to the project
    root (it needn't match the project's name), so prefix `projectDir`, and run
-   `scripts/coverage.sh <that file>` from the project root. Put the rounded-down values in that
+   `java scripts/Coverage.java <that file>` from the project root. Put the rounded-down values in that
    module's own build script: `sterling { coverage { instruction = N; branch = M } }`,
    even when a convention plugin applies Sterling. A module with `branches` of 0
    gets `branch = 0`; say so in the report. Never set a value above the
@@ -196,7 +199,7 @@ After each, `git status` is clean.
    the measurement, put `sterling { coverage { newCodeFrom = "<ref>" } }` in the
    module's own build script (or once in the convention plugin) and leave
    `coverage.instruction` and `coverage.branch` at the profile's values, which
-   then apply to the lines a branch changes. Verify with `scripts/outcomes.sh
+   then apply to the lines a branch changes. Verify with `java scripts/Outcomes.java
    stlCov -Psterling.profile=standard` (coverage is off at `LENIENT`, so
    without the flag nothing is measured): `stlCovNewCode` must run. It
    measures the lines this branch changed since the reference, the reformat's
@@ -208,14 +211,14 @@ After each, `git status` is clean.
    project without a git repository gets thresholds from the measurement as
    before.
 7. **`build: baseline the existing SpotBugs findings`**, only when `stlBugs` is
-   the one task that fails at `STANDARD` (run `scripts/outcomes.sh stlCheck
+   the one task that fails at `STANDARD` (run `java scripts/Outcomes.java stlCheck
    -Psterling.profile=standard --continue` and read the outcomes) and the user
    agrees: in each module whose `spotbugsMain` failed, set `sterling {
    spotbugs { baselineFile = file("config/spotbugs/baseline.xml") } }` in its
    build script, then run that module's `stlBugsBaseline` at `STANDARD`, which
-   writes the file: `scripts/outcomes.sh stlBugsBaseline
+   writes the file: `java scripts/Outcomes.java stlBugsBaseline
    -Psterling.profile=standard` in a single-module build, the module's own
-   task in a multi-module one, such as `scripts/outcomes.sh
+   task in a multi-module one, such as `java scripts/Outcomes.java
    :billing:stlBugsBaseline -Psterling.profile=standard`. Never run a bare
    `stlBugsBaseline` from the root of a multi-module build: it fails in every
    module without a baseline. It logs how many findings it wrote; commit the
@@ -224,7 +227,7 @@ After each, `git status` is clean.
    pay down; never baseline to hide a finding in code you changed. Never copy
    `build/reports/spotbugs/main.xml` over a baseline: a run with one reports
    only the new findings.
-8. **`build: move to STANDARD`**, only if `scripts/outcomes.sh stlCheck
+8. **`build: move to STANDARD`**, only if `java scripts/Outcomes.java stlCheck
    -Psterling.profile=standard` succeeds: remove `sterling.profile` from
    `gradle.properties` (delete the file if it's empty and new). Otherwise stay
    on `LENIENT` and list in the report each failing task, with its findings'
@@ -243,7 +246,7 @@ Finish with:
 
 - what you ran (the scripts and tasks) and what each returned
 - the commits: SHA and subject
-- the final `scripts/outcomes.sh -q stlInfo --json`, summarised: profile,
+- the final `java scripts/Outcomes.java -q stlInfo --json`, summarised: profile,
   format style, thresholds per module
 - everything left off, kept, suppressed or excluded, with why: Checkstyle and
   PMD (left alone), a project tool version newer than Sterling's (kept), a

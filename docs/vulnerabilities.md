@@ -137,15 +137,6 @@ systemProp.http.nonProxyHosts=nexus.example.com|localhost
 `http.nonProxyHosts` applies to HTTPS too. When the download can't connect and
 no proxy is set, the scan's message names the first two settings.
 
-## On Windows
-
-The skill's scripts need Bash. Git for Windows has it, but its default install
-puts only `Git\cmd` on the `PATH`, so an agent working in PowerShell may not
-find `bash`, or may find `C:\Windows\System32\bash.exe`, which is WSL's and runs
-Linux with its own JDK and Gradle settings. The skill tells the agent to run the
-scripts with Git's own `bin\bash.exe`, usually
-`C:\Program Files\Git\bin\bash.exe`, and the wrapper as `.\gradlew.bat`.
-
 ## Using it with Dependabot or Renovate
 
 Keep the tool that watches your repository. The skill runs only when you ask, so

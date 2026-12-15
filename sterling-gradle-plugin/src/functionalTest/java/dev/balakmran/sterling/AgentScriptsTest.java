@@ -12,11 +12,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.DisabledOnOs;
-import org.junit.jupiter.api.condition.OS;
 
-/** The scripts the agent plugin's skills share, and {@code detect.sh}. */
-@DisabledOnOs(value = OS.WINDOWS, disabledReason = "the agent plugin's scripts need Bash")
+/** The scripts the agent plugin's skills share, and {@code Detect.java}. */
 class AgentScriptsTest extends ScriptTest {
   AgentScriptsTest() {
     super("adopt");
@@ -33,7 +30,7 @@ class AgentScriptsTest extends ScriptTest {
         <counter type="BRANCH" missed="7" covered="13"/></report>\
         """);
 
-    Run run = run("coverage.sh", "report.xml");
+    Run run = run("Coverage.java", "report.xml");
 
     assertThat(run.exitCode()).isZero();
     assertThat(run.output().trim()).isEqualTo("{\"instruction\":67,\"branch\":65,\"branches\":20}");
@@ -45,7 +42,7 @@ class AgentScriptsTest extends ScriptTest {
         "report.xml",
         "<report name=\"x\"><counter type=\"INSTRUCTION\" missed=\"0\" covered=\"5\"/></report>");
 
-    assertThat(run("coverage.sh", "report.xml").output().trim())
+    assertThat(run("Coverage.java", "report.xml").output().trim())
         .isEqualTo("{\"instruction\":100,\"branch\":0,\"branches\":0}");
   }
 
@@ -54,7 +51,7 @@ class AgentScriptsTest extends ScriptTest {
     javaProject();
     for (String arg :
         List.of("-I", "--init-script=x.gradle", "-Dfoo=bar", "clean", ":a:b c", "--offline")) {
-      Run run = run("outcomes.sh", arg);
+      Run run = run("Outcomes.java", arg);
       assertThat(run.exitCode()).describedAs(arg).isEqualTo(2);
       assertThat(run.output()).describedAs(arg).contains("is not allowed");
     }
@@ -64,7 +61,7 @@ class AgentScriptsTest extends ScriptTest {
   @Test
   void outcomesAcceptsEveryCallTheSkillsMake() throws IOException {
     // No ./gradlew here, so a call that passes the allowlist stops at that check instead.
-    Pattern call = Pattern.compile("`scripts/outcomes\\.sh(\\s[^`]*)`");
+    Pattern call = Pattern.compile("`java scripts/Outcomes\\.java(\\s[^`]*)`");
     List<String> calls = new ArrayList<>();
     try (Stream<Path> files = Files.walk(SKILLS)) {
       for (Path file : files.filter(path -> path.toString().endsWith(".md")).toList()) {
@@ -77,7 +74,7 @@ class AgentScriptsTest extends ScriptTest {
 
     assertThat(calls).isNotEmpty();
     for (String args : calls) {
-      Run run = run("outcomes.sh", args.split("\\s+"));
+      Run run = run("Outcomes.java", args.split("\\s+"));
       assertThat(run.output()).describedAs(args).contains("no ./gradlew here");
     }
   }
@@ -86,7 +83,7 @@ class AgentScriptsTest extends ScriptTest {
   void outcomesAcceptsStlFix() {
     javaProject();
 
-    Run run = run("outcomes.sh", "stlFix");
+    Run run = run("Outcomes.java", "stlFix");
 
     // Without Sterling the task doesn't exist: the run is recorded as failed, not rejected.
     assertThat(run.output()).doesNotContain("is not allowed");
@@ -98,17 +95,17 @@ class AgentScriptsTest extends ScriptTest {
     javaProject();
     write("src/main/java/app/App.java", "package app;\n\npublic class App {}\n");
 
-    assertThat(run("outcomes.sh", "compileJava").exitCode()).isZero();
+    assertThat(run("Outcomes.java", "compileJava").exitCode()).isZero();
     assertThat(read("build/sterling-agent/outcomes.json"))
         .startsWith("{\"exitCode\":0,")
         .contains("{\"path\":\":compileJava\",\"outcome\":\"SUCCESS\"}");
 
-    run("outcomes.sh", "compileJava");
+    run("Outcomes.java", "compileJava");
     assertThat(read("build/sterling-agent/outcomes.json"))
         .contains("{\"path\":\":compileJava\",\"outcome\":\"UP_TO_DATE\"}");
 
     write("src/main/java/app/App.java", "package app;\n\npublic class App { broken }\n");
-    run("outcomes.sh", "compileJava", "--continue");
+    run("Outcomes.java", "compileJava", "--continue");
     assertThat(read("build/sterling-agent/outcomes.json"))
         .startsWith("{\"exitCode\":1,")
         .contains("{\"path\":\":compileJava\",\"outcome\":\"FAILED\"}");
@@ -124,7 +121,7 @@ class AgentScriptsTest extends ScriptTest {
     write("lib/build.gradle.kts", "plugins { java }\ngroup = \"t\"\nversion = \"1.0\"\n");
     write("lib/src/main/java/lib/Lib.java", "package lib;\n\npublic class Lib {}\n");
 
-    assertThat(run("outcomes.sh", "compileJava").exitCode()).isZero();
+    assertThat(run("Outcomes.java", "compileJava").exitCode()).isZero();
     assertThat(read("build/sterling-agent/outcomes.json"))
         .contains("{\"path\":\":compileJava\",\"outcome\":\"SUCCESS\"}");
     assertThat(dir.resolve("lib/build/sterling-agent/outcomes.json")).doesNotExist();
@@ -135,7 +132,7 @@ class AgentScriptsTest extends ScriptTest {
     javaProject();
     write("src/main/java/app/App.java", "package app;\n\npublic class App {}\n");
 
-    run("outcomes.sh", "compileJava");
+    run("Outcomes.java", "compileJava");
 
     assertThat(read("build/sterling-agent/gradle.log")).contains("compileJava");
   }
@@ -147,7 +144,7 @@ class AgentScriptsTest extends ScriptTest {
         "gradle/wrapper/gradle-wrapper.properties",
         "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14-bin.zip\n");
 
-    Run run = run("detect.sh");
+    Run run = run("Detect.java");
 
     assertThat(run.exitCode()).isEqualTo(3);
     assertThat(run.output())
@@ -166,7 +163,7 @@ class AgentScriptsTest extends ScriptTest {
               + suffix
               + "-bin.zip\n");
 
-      assertThat(run("detect.sh").output())
+      assertThat(run("Detect.java").output())
           .as(suffix)
           .contains("Gradle 8.14: Sterling needs Gradle 9.0 or later");
     }
@@ -179,7 +176,7 @@ class AgentScriptsTest extends ScriptTest {
         "gradle/wrapper/gradle-wrapper.properties",
         "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14-bin.zip\r\n");
 
-    assertThat(run("detect.sh").output())
+    assertThat(run("Detect.java").output())
         .contains("Gradle 8.14: Sterling needs Gradle 9.0 or later");
   }
 
@@ -188,7 +185,7 @@ class AgentScriptsTest extends ScriptTest {
     javaProject();
     write("gradle/gradle-daemon-jvm.properties", "toolchainVersion=17\n");
 
-    Run run = run("detect.sh");
+    Run run = run("Detect.java");
 
     assertThat(run.exitCode()).isEqualTo(3);
     assertThat(run.output()).contains("Gradle runs on JDK 17 (gradle-daemon-jvm.properties)");
@@ -201,7 +198,7 @@ class AgentScriptsTest extends ScriptTest {
         "build.gradle.kts",
         "plugins { java }\n\njava { toolchain { languageVersion = JavaLanguageVersion.of(17) } }\n");
 
-    Run run = run("detect.sh");
+    Run run = run("Detect.java");
 
     assertThat(run.exitCode()).isEqualTo(3);
     assertThat(run.output()).contains("Java toolchain below 21 in: : (17)");
@@ -240,7 +237,7 @@ class AgentScriptsTest extends ScriptTest {
     git("add", ".");
     git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "init");
 
-    Run run = run("detect.sh");
+    Run run = run("Detect.java");
 
     assertThat(run.exitCode()).isZero();
     assertThat(run.output())
@@ -262,7 +259,7 @@ class AgentScriptsTest extends ScriptTest {
     javaProject();
     write("gradle/libs.versions.toml", "[versions]\nsterling = \"0.7.0\"\n");
 
-    Run run = run("detect.sh");
+    Run run = run("Detect.java");
 
     assertThat(run.exitCode()).isZero();
     assertThat(run.output())

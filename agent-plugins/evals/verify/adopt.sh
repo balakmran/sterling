@@ -125,7 +125,7 @@ while IFS= read -r line; do
   dir="${dir//://}"
   report="$(grep -oE '"coverage":\{[^}]*"reports":\{"xml":"[^"]*"' <<<"$line" | grep -oE '"xml":"[^"]*"' | cut -d'"' -f4)"
   [[ -n "$report" ]] || continue
-  measured="$("$here/../../sterling/skills/adopt/scripts/coverage.sh" "${dir:+$dir/}$report" 2>/dev/null)"
+  measured="$(java "$here/../../sterling/skills/adopt/scripts/Coverage.java" "${dir:+$dir/}$report" 2>/dev/null)"
   want_i="$(json_number "$measured" instruction)"
   want_b="$(json_number "$measured" branch)"
   check "$module: instruction threshold is $want_i" test "$(json_number "$line" instruction)" = "$want_i"

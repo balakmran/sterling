@@ -287,7 +287,7 @@ left to the plan.
 | Script paths in skills | In the body, relative to the skill directory (`scripts/detect.sh`), as the Agent Skills spec does | `${CLAUDE_SKILL_DIR}` only works in Claude Code |
 | `allowed-tools` | Set on every skill, Claude Code syntax, pre-approving **only the skill's own scripts** by `${CLAUDE_SKILL_DIR}` path. Not `./gradlew`, not `git` | See "`allowed-tools`" below |
 | v0.2.0 DSL | The skills use every v0.2.0 setting (see "v0.2.0 features in the skills"); `format.style` defaults to `GOOGLE` | The skills ship with 0.2.0 and must match it |
-| Script language | Bash plus Gradle init scripts in Kotlin DSL; no `jq`, Python or Node | Consumers have Bash, Git and a JDK. Build scripts are Kotlin DSL already |
+| Script language | Java source files run with `java` (Java 17 language), plus Gradle init scripts in Kotlin DSL; no `jq`, Python or Node. Bash until 2026-12-15 (`ROADMAP.md`) | Consumers have Git and a JDK, in every shell; Windows agents work in PowerShell. Build scripts are Kotlin DSL already |
 | Machine-readable state | `stlInfo --json` for configuration; init scripts for task outcomes; JaCoCo XML and SpotBugs XML for findings | Skills never decide from Gradle's log text, except javac diagnostics (below) |
 | Error Prone and NullAway findings | Parsed from javac's diagnostic lines (`path:line: error: [Check] message`) | The format is javac's, stable for years. The 0.3.0 unified console format and Problems API would replace this |
 | Branch | If the consumer is on its default branch, the skill creates `sterling/<skill>` first. Never pushes, never opens PRs | Trunk-based consumers review the commits as a PR |

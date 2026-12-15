@@ -9,7 +9,7 @@ description: >-
   coverage findings. Applies Error Prone's automatic fixes first, then fixes
   code and writes tests; suppresses only as a last resort, with a reason.
 license: Apache-2.0
-allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/outcomes.sh:*)
+allowed-tools: Bash(java ${CLAUDE_SKILL_DIR}/scripts/Outcomes.java:*)
 metadata:
   sterling-version: "0.10.0" # x-release-please-version
 ---
@@ -20,8 +20,12 @@ Sterling's gate is `stlCheck`: formatting, Error Prone and NullAway,
 SpotBugs and coverage. This skill makes it pass by fixing the code, not the
 gate. Per-tool guidance is in `reference/`.
 
-Scripts are in this skill's `scripts/` directory; run them by that path (Claude
-Code: `${CLAUDE_SKILL_DIR}/scripts/outcomes.sh`) from the project root.
+Scripts are in this skill's `scripts/` directory. They are Java source files:
+run each with `java` by that path, from the project root (Claude Code:
+`java ${CLAUDE_SKILL_DIR}/scripts/Outcomes.java`; other agents: the skill's
+directory plus `scripts/Outcomes.java`). They need JDK 17 or later on the `PATH`, and
+run the same in Bash, PowerShell and cmd. On Windows, run the Gradle wrapper
+as `.\gradlew.bat` where this skill says `./gradlew`.
 
 ## Guardrails
 
@@ -46,7 +50,7 @@ Code: `${CLAUDE_SKILL_DIR}/scripts/outcomes.sh`) from the project root.
 
 ## 1. Find what fails
 
-Run `scripts/outcomes.sh -q stlInfo --json` once and read the lines that start
+Run `java scripts/Outcomes.java -q stlInfo --json` once and read the lines that start
 with `{`, one per module (the script adds one `outcomes:` line after them).
 Each names the module's findings file in `findings`, relative to the module's
 directory, `projectDir`, which is relative to the project root. Read the
@@ -56,7 +60,7 @@ is older than 0.7.0, which wrote no findings file, stop, changing nothing, and
 point to the `upgrade` skill. A module without `java`, such as a root that only
 groups others, has no `findings` key and nothing to fix.
 
-Then run `scripts/outcomes.sh stlCheck --continue` and read
+Then run `java scripts/Outcomes.java stlCheck --continue` and read
 `build/sterling-agent/outcomes.json`: which tasks are `FAILED`. The tasks are
 listed alphabetically, not in execution order. Then read each module's
 findings file, `<projectDir>/<findings>`. It's JSON: a first line naming the
@@ -91,15 +95,15 @@ formatting last so its diff is the formatter's. Conventional
 Commit subjects: `fix:` for code, `test:` for new tests, `style:` for `stlFmt`.
 
 0. **Automatic fixes** (once, in round 1, before the numbered steps): run
-   `scripts/outcomes.sh stlFix` on its own. It changes sources, so it never
+   `java scripts/Outcomes.java stlFix` on its own. It changes sources, so it never
    shares a Gradle run with `stlCheck` or another verification task, and it
    also formats what it touches. If it changed files, commit them alone as
    `fix: apply Error Prone's fixes with stlFix`, after checking
    `git diff --cached --name-only` lists only `.java` files, then run
-   `scripts/outcomes.sh stlCheck --continue` again: what's left is yours to
+   `java scripts/Outcomes.java stlCheck --continue` again: what's left is yours to
    fix. It patches only `errorProne.patchChecks`, so most findings remain.
 1. **Compile findings** (`ErrorProne`, `NullAway`, `javac`): `reference/error-prone.md`
-   and `reference/nullaway.md`. Re-run `scripts/outcomes.sh stlLint` until
+   and `reference/nullaway.md`. Re-run `java scripts/Outcomes.java stlLint` until
    `compileJava` and `compileTestJava` succeed and, on `LENIENT`, where they
    succeed anyway, the findings files list no compile finding. A `RequireExplicitNullMarking`
    finding is the exception: its fix is marking the package `@NullMarked`, which
@@ -110,7 +114,7 @@ Commit subjects: `fix:` for code, `test:` for new tests, `style:` for `stlFmt`.
    files the `JaCoCo` findings list; with `coverage.newCodeFrom` set, for the
    changed lines they list, and for the files too when the whole project is
    below `coverage.instructionFloor`.
-4. **Formatting** (`stlFmtCheck`): `scripts/outcomes.sh stlFmt`, commit alone;
+4. **Formatting** (`stlFmtCheck`): `java scripts/Outcomes.java stlFmt`, commit alone;
    no commit when it changed nothing.
 
 Each fix addresses the cause the finding names. Prefer a fix that keeps public
@@ -133,7 +137,7 @@ Every suppression is listed in the report: file, check, reason.
 
 ## 4. Repeat, then report
 
-Run `scripts/outcomes.sh stlCheck --continue` again after each round, until
+Run `java scripts/Outcomes.java stlCheck --continue` again after each round, until
 `stlCheck` succeeds or round 5 ends. On `LENIENT`, `stlCheck` succeeds while
 compile warnings remain, so there it's done when the findings files list no
 compile finding either. The report lists:

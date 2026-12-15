@@ -10,7 +10,7 @@ description: >-
   asked to mark packages @NullMarked, migrate to JSpecify, get from "N of M main
   packages @NullMarked" to all of them, or turn on explicit null marking.
 license: Apache-2.0
-allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/outcomes.sh:*)
+allowed-tools: Bash(java ${CLAUDE_SKILL_DIR}/scripts/Outcomes.java:*)
 metadata:
   sterling-version: "0.10.0" # x-release-please-version
 ---
@@ -22,8 +22,12 @@ package at a time. This skill takes a bounded batch of the unmarked ones and
 marks each in a commit of its own. Annotation rules, the type-use placement and
 the NullAway fixes are in `reference/annotations.md`.
 
-Scripts are in this skill's `scripts/` directory; run them by that path (Claude
-Code: `${CLAUDE_SKILL_DIR}/scripts/outcomes.sh`) from the project root.
+Scripts are in this skill's `scripts/` directory. They are Java source files:
+run each with `java` by that path, from the project root (Claude Code:
+`java ${CLAUDE_SKILL_DIR}/scripts/Outcomes.java`; other agents: the skill's
+directory plus `scripts/Outcomes.java`). They need JDK 17 or later on the `PATH`, and
+run the same in Bash, PowerShell and cmd. On Windows, run the Gradle wrapper
+as `.\gradlew.bat` where this skill says `./gradlew`.
 
 ## Guardrails
 
@@ -49,7 +53,7 @@ Code: `${CLAUDE_SKILL_DIR}/scripts/outcomes.sh`) from the project root.
 
 ## 1. Read what is left
 
-Run `scripts/outcomes.sh -q stlInfo --json` and read the lines that start with
+Run `java scripts/Outcomes.java -q stlInfo --json` and read the lines that start with
 `{` (one per module; the script adds a last `outcomes:` line). From each,
 `nullAway.packages.unmarked` lists the dotted names of the main packages with
 neither `@NullMarked` nor `@NullUnmarked`; `total`, `nullMarked` and
@@ -66,7 +70,7 @@ Stop, changing nothing, when:
   file: point to the `upgrade` skill
 - every `unmarked` list is empty: nothing to mark. Go to step 5
 
-Then run `scripts/outcomes.sh stlLint stlFmtCheck test --continue`. A batch
+Then run `java scripts/Outcomes.java stlLint stlFmtCheck test --continue`. A batch
 starts from a green build, because a failure later has to be this skill's. If
 anything failed, stop and point to `fix-findings`. On `LENIENT`, NullAway's
 findings are warnings and `stlLint` succeeds with them, so a `NullAway` finding
@@ -102,11 +106,11 @@ set; a sub-package is a package of its own.
    `reference/annotations.md`: to `org.jspecify.annotations.Nullable`, in the
    type-use position, removing the redundant non-null ones and the imports
    nothing uses. Bean Validation stays as it is.
-3. Run `scripts/outcomes.sh stlFix` on its own: it moves `@Nullable` into the
+3. Run `java scripts/Outcomes.java stlFix` on its own: it moves `@Nullable` into the
    type-use position (`AnnotationPosition`) and never shares a Gradle run with
    a verification task. If it changed a file outside this package, restore that
    file with `git restore <file>` and say so in the report.
-4. **Fix what NullAway reports.** Run `scripts/outcomes.sh stlLint --continue`
+4. **Fix what NullAway reports.** Run `java scripts/Outcomes.java stlLint --continue`
    and read each module's findings file: the `NullAway` findings, with `file`
    relative to the module's directory. Resolve each finding with `@Nullable` where null
    is a real value, a null check, or a narrow `@SuppressWarnings` with a reason
@@ -114,8 +118,8 @@ set; a sub-package is a package of its own.
    package that calls this one are fixed there. Repeat until `stlLint` succeeds
    and the findings files list no `NullAway` finding (on `LENIENT` they are
    warnings, so `stlLint` succeeds with them), at most 3 rounds.
-5. **Verify**: `scripts/outcomes.sh stlLint stlFmtCheck test --continue`. When
-   `stlFmtCheck` fails, run `scripts/outcomes.sh stlFmt` on its own and verify
+5. **Verify**: `java scripts/Outcomes.java stlLint stlFmtCheck test --continue`. When
+   `stlFmtCheck` fails, run `java scripts/Outcomes.java stlFmt` on its own and verify
    again; restore any file outside the package that it changed. Success means
    all three tasks succeed and no `NullAway` finding is left. Don't run `stlCheck` here: with
    `coverage.newCodeFrom` set, `stlCovNewCode` would fail an annotation-only
@@ -144,7 +148,7 @@ unmarked. It needs the user's yes, or the request's. Put
 `sterling { nullAway { requireExplicitNullMarking = true } }` in the build
 script (or the convention plugin) where Sterling's other settings are, commit
 it as `build: require explicit null marking` after
-`scripts/outcomes.sh stlLint` succeeds with no `NullAway` finding left and
+`java scripts/Outcomes.java stlLint` succeeds with no `NullAway` finding left and
 `stlInfo --json` shows the setting
 as `true`. A `@NullUnmarked` package, or a `@NullMarked` module, counts as
 marked; a failing `[RequireExplicitNullMarking]` finding names the class that
@@ -165,7 +169,7 @@ Finish with:
   signature, and every behaviour change
 - anything about `@NullUnmarked` that the user has to decide
 - when `coverage.newCodeFrom` is set in `stlInfo --json`: run
-  `scripts/outcomes.sh stlCov --continue` once, read the findings file, and
+  `java scripts/Outcomes.java stlCov --continue` once, read the findings file, and
   note the changed lines without a test (the `JaCoCo` findings of
   `stlCovNewCode` with a `line`). They aren't
   fixed here; the `fix-findings` skill does that. Say that the

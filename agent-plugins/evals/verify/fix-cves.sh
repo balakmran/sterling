@@ -43,8 +43,8 @@ check "snakeyaml wasn't bumped: it doesn't compile" declares "snakeyaml:1.33"
 check "commons-lang wasn't replaced: that needs a source change" declares "commons-lang:commons-lang:2.6"
 
 check "stlCheck succeeds" ./gradlew --console=plain -q stlCheck
-scan="$here/../../sterling/skills/fix-cves/scripts/scan.sh"
-if STERLING_OSV_DATABASE="$project/../osv.zip" "$scan" >/dev/null 2>&1; then
+scan="$here/../../sterling/skills/fix-cves/scripts/Scan.java"
+if STERLING_OSV_DATABASE="$project/../osv.zip" java "$scan" >/dev/null 2>&1; then
   check "a new scan finds only the three left to the user" \
     test "$(grep -oE '"module": "[^"]+"' build/sterling-agent/cves.json | cut -d'"' -f4 | sort | paste -sd' ' -)" = \
     "com.thoughtworks.xstream:xstream commons-lang:commons-lang org.yaml:snakeyaml"

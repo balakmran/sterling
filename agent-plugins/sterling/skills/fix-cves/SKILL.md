@@ -9,26 +9,19 @@ description: >-
   a dependency scanner's report in a Gradle Java project. Checking alone changes
   nothing and doesn't need Sterling.
 license: Apache-2.0
-allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/scan.sh) Bash(${CLAUDE_SKILL_DIR}/scripts/outcomes.sh:*)
+allowed-tools: Bash(java ${CLAUDE_SKILL_DIR}/scripts/Scan.java) Bash(java ${CLAUDE_SKILL_DIR}/scripts/Outcomes.java:*)
 metadata:
   sterling-version: "0.10.0" # x-release-please-version
 ---
 
 # Fix vulnerable dependencies
 
-Scripts are in this skill's `scripts/` directory; run them by that path (Claude
-Code: `${CLAUDE_SKILL_DIR}/scripts/scan.sh`) from the project root. They need
-Bash.
-
-On Windows, outside Git Bash, run them with Git's own `bin\bash.exe`, even when
-`bash` is on the `PATH`: the one found there may be
-`C:\Windows\System32\bash.exe`, which is WSL, another system with another JDK.
-Git's is in the folder above the one holding `git.exe` (`Get-Command git` shows
-it): usually `C:\Program Files\Git\bin\bash.exe`, or
-`%LOCALAPPDATA%\Programs\Git\bin\bash.exe` when Git was installed without admin
-rights. In PowerShell, call it with `&` and write the script's path with forward
-slashes: `& "C:\Program Files\Git\bin\bash.exe" C:/path/to/scripts/scan.sh`. Run
-the Gradle wrapper there as `.\gradlew.bat`, where this skill says `./gradlew`.
+Scripts are in this skill's `scripts/` directory. They are Java source files:
+run each with `java` by that path, from the project root (Claude Code:
+`java ${CLAUDE_SKILL_DIR}/scripts/Scan.java`; other agents: the skill's
+directory plus `scripts/Scan.java`). They need JDK 17 or later on the `PATH`, and
+run the same in Bash, PowerShell and cmd. On Windows, run the Gradle wrapper
+as `.\gradlew.bat` where this skill says `./gradlew`.
 
 ## Check or fix
 
@@ -58,7 +51,7 @@ the Gradle wrapper there as `.\gradlew.bat`, where this skill says `./gradlew`.
 
 ## 1. Scan
 
-Run `scripts/scan.sh`. It downloads OSV's public database, matches the resolved
+Run `java scripts/Scan.java`. It downloads OSV's public database, matches the resolved
 modules of every source set's runtime classpath against it, prints a line per
 finding and writes `build/sterling-agent/cves.json`. Nothing about the project
 is sent anywhere. When it fails, report why and stop. When it can't download the
@@ -137,7 +130,7 @@ Stop, changing nothing more, when:
 
 - Sterling isn't applied: point to the `adopt` skill
 - the working tree isn't clean
-- `scripts/outcomes.sh stlCheck` fails: a later failure couldn't be blamed on a
+- `java scripts/Outcomes.java stlCheck` fails: a later failure couldn't be blamed on a
   bump. Point to the `fix-findings` skill
 
 On the default branch, create `sterling/fix-cves`. Read the outcomes from
@@ -156,7 +149,7 @@ it.
    `./gradlew :app:dependencies --update-locks org.yaml:snakeyaml`. Gradle moves
    what they bring in too. Never edit a lockfile by hand, and never rewrite it
    whole with `--write-locks`.
-2. Run `scripts/outcomes.sh stlCheck --continue`, then `scripts/scan.sh`.
+2. Run `java scripts/Outcomes.java stlCheck --continue`, then `java scripts/Scan.java`.
 3. The gate may say nothing about a file marked `false` or `unknown` in `usedBy`.
    Before committing a bump of a library such a file uses, read the release notes
    between the two versions for the calls it makes, and run that code on both
