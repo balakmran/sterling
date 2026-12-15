@@ -535,7 +535,7 @@ fun lowestClean(db: Database, module: Module) = later(db, module).firstOrNull { 
 
 fun scan(db: Database, refreshed: Boolean): Json {
     val findings =
-        modules.values.sortedBy { it.name }.mapNotNull { m ->
+        modules.values.sortedWith(compareBy<Module> { it.name }.thenBy(Versions) { it.version }).mapNotNull { m ->
             val ids = db.ids(m.name, m.version)
             if (ids.isEmpty()) return@mapNotNull null
             val clean = lowestClean(db, m)
