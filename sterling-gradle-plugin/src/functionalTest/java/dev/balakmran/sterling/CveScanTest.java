@@ -217,6 +217,16 @@ class CveScanTest extends ScriptTest {
         "driver",
         List.of(
             "12.8.1.jre8", "12.10.0.jre8", "12.12.0.jre11", "12.12.0.jre8-preview", "13.0.0.jre8"));
+    // The only later release is affected once its variant is set aside, so it isn't less
+    // vulnerable.
+    advisory(
+        "VARIANT",
+        "t:variant",
+        "\"ranges\": [%s, %s]"
+            .formatted(
+                range("introduced", "12.8.0.jre11", "fixed", "12.8.2.jre11"),
+                range("introduced", "12.10.0.jre11", "fixed", "12.10.2.jre11")));
+    listed("variant", List.of("12.8.1.jre8", "12.10.0.jre8"));
     // No fix is named, and still there are later releases without the problem.
     advisory("OPEN", "t:open", events("introduced", "0", "last_affected", "1.2"));
     listed("open", List.of("1.2", "1.3-preview1", "1.3-RC1", "1.3.1", "1.4"));
@@ -234,6 +244,7 @@ class CveScanTest extends ScriptTest {
         List.of(
             "flavour:31.1-jre",
             "driver:12.8.1.jre8",
+            "variant:12.8.1.jre8",
             "open:1.2",
             "absent:1.0",
             "dated:2.6",
@@ -250,6 +261,7 @@ class CveScanTest extends ScriptTest {
     Map<String, Object> expected = new LinkedHashMap<>();
     expected.put("t:flavour:31.1-jre", "32.0.0-jre");
     expected.put("t:driver:12.8.1.jre8", "13.0.0.jre8");
+    expected.put("t:variant:12.8.1.jre8", null);
     expected.put("t:open:1.2", "1.3.1");
     expected.put("t:absent:1.0", "1.0.3");
     expected.put("t:dated:2.6", null);
@@ -257,6 +269,7 @@ class CveScanTest extends ScriptTest {
     assertThat(clean).containsExactlyInAnyOrderEntriesOf(expected);
     assertThat(found.get("t:worse:1.0"))
         .containsEntry("leastVulnerable", Map.of("version", "1.5", "advisories", List.of("WORSE")));
+    assertThat(found.get("t:variant:12.8.1.jre8")).containsEntry("leastVulnerable", null);
   }
 
   @Test

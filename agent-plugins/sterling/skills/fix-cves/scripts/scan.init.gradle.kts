@@ -192,16 +192,20 @@ class Database(zip: File, smallest: Int = 1000) {
             .toSortedSet()
 
     /**
-     * Whether nothing is known about a version that could be suggested. An advisory often names one
+     * The advisories that may affect a version that could be suggested. An advisory often names one
      * variant only, so its ranges are also tried without it: "jre8" sorts before "jre11".
      */
-    fun isClean(name: String, version: String): Boolean {
+    fun suspected(name: String, version: String): Set<String> {
         val plain = Versions.plain(version)
-        return ids(name, version).isEmpty() &&
-            byPackage[name].orEmpty().none { a ->
-                a.ranges.any { r -> inRange(plain, r.map { (kind, at) -> kind to Versions.plain(at) }) }
-            }
+        return ids(name, version) +
+            byPackage[name].orEmpty()
+                .filter { a -> a.ranges.any { r -> inRange(plain, r.map { (kind, at) -> kind to Versions.plain(at) }) } }
+                .map { it.id }
+                .toSortedSet()
     }
+
+    /** Whether nothing is known about a version that could be suggested. */
+    fun isClean(name: String, version: String) = suspected(name, version).isEmpty()
 
     fun advisory(id: String): Json = records.getValue(id)
 }
@@ -534,7 +538,7 @@ fun scan(db: Database, refreshed: Boolean): Json {
                 "jump" to clean?.let { Versions.jump(m.version, it) },
                 "leastVulnerable" to
                     (if (clean == null) later(db, m) else emptyList())
-                        .map { it to db.ids(m.name, it) }
+                        .map { it to db.suspected(m.name, it) }
                         .filter { it.second.size < ids.size }
                         .minByOrNull { it.second.size }
                         ?.let { mapOf("version" to it.first, "advisories" to it.second) },
