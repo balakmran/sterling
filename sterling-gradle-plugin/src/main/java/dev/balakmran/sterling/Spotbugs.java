@@ -197,15 +197,19 @@ final class Spotbugs {
         .getTaskGraph()
         .whenReady(graph -> {
           boolean checks = graph.hasTask(mainPath);
-          if (!checks && !graph.hasTask(scanPath)) {
+          boolean scans = graph.hasTask(scanPath);
+          if (!checks && !scans) {
             return;
           }
           if (!isSet(own) || isSet(sterlings) || sameFile(own, merged)) {
             return;
           }
-          if (sameFile((checks ? main : scan).get().getExcludeFilter(), merged)) {
-            String task = checks ? SterlingPlugin.BUGS : SterlingPlugin.BUGS_BASELINE;
-            logger.warn("Warning: " + ignoredFilterMessage(task, name));
+          // Each on its own: a project may have set the filter on one of the two tasks only.
+          if (checks && sameFile(main.get().getExcludeFilter(), merged)) {
+            logger.warn("Warning: " + ignoredFilterMessage(SterlingPlugin.BUGS, name));
+          }
+          if (scans && sameFile(scan.get().getExcludeFilter(), merged)) {
+            logger.warn("Warning: " + ignoredFilterMessage(SterlingPlugin.BUGS_BASELINE, name));
           }
         });
   }
