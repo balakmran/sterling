@@ -8,7 +8,7 @@ description: >-
   Use when asked to upgrade or update Sterling, or when the project's Sterling
   is older than this skill's.
 license: Apache-2.0
-allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/outcomes.sh:*) Bash(${CLAUDE_SKILL_DIR}/scripts/coverage.sh:*)
+allowed-tools: Bash(java ${CLAUDE_SKILL_DIR}/scripts/Outcomes.java:*) Bash(java ${CLAUDE_SKILL_DIR}/scripts/Coverage.java:*)
 metadata:
   sterling-version: "0.10.0" # x-release-please-version
 ---
@@ -16,9 +16,14 @@ metadata:
 # Upgrade Sterling
 
 Moves a project to the Sterling version in this file's frontmatter
-(`metadata.sterling-version`), never to "latest". Scripts are in this skill's
-`scripts/` directory; run them by that path (Claude Code:
-`${CLAUDE_SKILL_DIR}/scripts/outcomes.sh`) from the project root.
+(`metadata.sterling-version`), never to "latest".
+
+Scripts are in this skill's `scripts/` directory. They are Java source files:
+run each with `java` by that path, from the project root (Claude Code:
+`java ${CLAUDE_SKILL_DIR}/scripts/Outcomes.java`; other agents: the skill's
+directory plus `scripts/Outcomes.java`). They need JDK 17 or later on the `PATH`, and
+run the same in Bash, PowerShell and cmd. On Windows, run the Gradle wrapper
+as `.\gradlew.bat` where this skill says `./gradlew`.
 
 ## Guardrails
 
@@ -39,13 +44,13 @@ Moves a project to the Sterling version in this file's frontmatter
 
 ## 1. Read the current version
 
-Run `scripts/outcomes.sh -q stlInfo --json` and read `sterling` (the version
+Run `java scripts/Outcomes.java -q stlInfo --json` and read `sterling` (the version
 in use), the formatter's `google-java-format` version, each tool's `version` and
 `versionSource`. A 0.1.0 project has
-no `--json`: the run fails (`outcomes.sh` still exits 0 and records `exitCode`
+no `--json`: the run fails (`Outcomes.java` still exits 0 and records `exitCode`
 1), which is the signal to read the version in
 `gradle/libs.versions.toml` or the `plugins { }` block of the build scripts or
-convention plugin, and read the text `scripts/outcomes.sh stlInfo` prints for
+convention plugin, and read the text `java scripts/Outcomes.java stlInfo` prints for
 the formatter's version.
 
 Stop, changing nothing, when:
@@ -82,8 +87,8 @@ may add findings. Wait for confirmation (guardrail 6).
    block with nothing in it, and an import nothing uses. Say in the report
    what changed.
 2. Decide the reformat from the check, not from the formatter's version: after
-   commit 1 run `scripts/outcomes.sh stlFmtCheck`. If it fails (a changed
-   google-java-format version or formatting default), run `scripts/outcomes.sh stlFmt` and commit it alone as
+   commit 1 run `java scripts/Outcomes.java stlFmtCheck`. If it fails (a changed
+   google-java-format version or formatting default), run `java scripts/Outcomes.java stlFmt` and commit it alone as
    `style: reformat with google-java-format <version>` (the version from
    `stlInfo --json`), then verify it's formatting only (stage with
    `git add -A`; `git diff --cached --name-only` lists only `.java` files) and
@@ -92,8 +97,8 @@ may add findings. Wait for confirmation (guardrail 6).
    passes, make no reformat commit.
 3. If the notes say coverage's counted tasks or excluded classes changed
    (the `coverage` block of `stlInfo --json` shows what applies), re-measure:
-   `scripts/outcomes.sh test jacocoTestReport`, then for each
-   module run `scripts/coverage.sh <projectDir>/<coverage.reports.xml>`, both from
+   `java scripts/Outcomes.java test jacocoTestReport`, then for each
+   module run `java scripts/Coverage.java <projectDir>/<coverage.reports.xml>`, both from
    that module's line of `stlInfo --json`, from the project root.
    Report the new numbers against the thresholds, and say when they are now
    well above them: raising a threshold is the user's call, so leave it. Never
@@ -101,7 +106,7 @@ may add findings. Wait for confirmation (guardrail 6).
 
 ## 4. Run the gate and report
 
-Run `scripts/outcomes.sh stlCheck --continue`. New findings from tool bumps are
+Run `java scripts/Outcomes.java stlCheck --continue`. New findings from tool bumps are
 reported with their tasks, not fixed, and the profile is not lowered. The
 report lists:
 

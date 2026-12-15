@@ -24,14 +24,11 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.DisabledOnOs;
-import org.junit.jupiter.api.condition.OS;
 
 /**
- * The {@code fix-cves} skill's {@code scan.sh}, against a Maven repository and an advisory database
- * made for each test, so new advisories never change a result.
+ * The {@code fix-cves} skill's {@code Scan.java}, against a Maven repository and an advisory
+ * database made for each test, so new advisories never change a result.
  */
-@DisabledOnOs(value = OS.WINDOWS, disabledReason = "the agent plugin's scripts need Bash")
 class CveScanTest extends ScriptTest {
   private static final String RESULT = "build/sterling-agent/cves.json";
 
@@ -597,7 +594,7 @@ class CveScanTest extends ScriptTest {
 
       Files.delete(dir.resolve("build/sterling-agent/osv-maven.zip"));
       assertFailedWithoutResult(
-          run(Map.of("STERLING_OSV_DATABASE", url), "scan.sh"), "it answered 503");
+          run(Map.of("STERLING_OSV_DATABASE", url), "Scan.java"), "it answered 503");
     } finally {
       server.stop(0);
     }
@@ -614,7 +611,7 @@ class CveScanTest extends ScriptTest {
     String url = "http://127.0.0.1:" + closed;
 
     assertFailedWithoutResult(
-        run(Map.of("STERLING_OSV_DATABASE", url + "/all.zip", "HTTPS_PROXY", url), "scan.sh"),
+        run(Map.of("STERLING_OSV_DATABASE", url + "/all.zip", "HTTPS_PROXY", url), "Scan.java"),
         "Gradle's JVM doesn't read HTTPS_PROXY. If a proxy is needed, set"
             + " systemProp.https.proxyHost and systemProp.https.proxyPort in"
             + " ~/.gradle/gradle.properties.");
@@ -753,7 +750,7 @@ class CveScanTest extends ScriptTest {
 
   // Whether a scan with this database says it's up to date; the finding is there either way.
   private boolean refreshed(String url) {
-    Run run = run(Map.of("STERLING_OSV_DATABASE", url), "scan.sh");
+    Run run = run(Map.of("STERLING_OSV_DATABASE", url), "Scan.java");
     assertThat(run.exitCode()).describedAs(run.output()).isZero();
     assertThat(findings()).containsOnlyKeys("t:lib:1.0");
     boolean refreshed = read(RESULT).contains("\"refreshed\": true");
@@ -882,10 +879,10 @@ class CveScanTest extends ScriptTest {
 
   @Test
   void takesNoArgumentsAndNeedsAWrapper() throws IOException {
-    assertThat(run("scan.sh", "--all").exitCode()).isEqualTo(2);
+    assertThat(run("Scan.java", "--all").exitCode()).isEqualTo(2);
 
     Files.delete(dir.resolve("gradlew"));
-    Run run = run("scan.sh");
+    Run run = run("Scan.java");
     assertThat(run.exitCode()).isEqualTo(2);
     assertThat(run.output()).contains("no ./gradlew here");
   }
@@ -910,7 +907,7 @@ class CveScanTest extends ScriptTest {
   }
 
   private Run runScript() {
-    return run(Map.of("STERLING_OSV_DATABASE", dir.resolve("osv.zip").toString()), "scan.sh");
+    return run(Map.of("STERLING_OSV_DATABASE", dir.resolve("osv.zip").toString()), "Scan.java");
   }
 
   @SuppressWarnings("unchecked")

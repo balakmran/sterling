@@ -16,11 +16,10 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Runs one skill's Bash scripts against throwaway projects with a real Gradle wrapper.
- *
- * <p>Each subclass is {@code @DisabledOnOs(WINDOWS)}, which isn't inherited: the scripts need Bash,
- * and the one on a Windows runner's {@code PATH} is WSL's launcher, not Git Bash. The tag is: CI
- * runs only these tests when only the skills change.
+ * Runs one skill's scripts, Java source files, against throwaway projects with a real Gradle
+ * wrapper, as an agent would: {@code java <skill>/scripts/<Script>.java <args>}. They run on JDK
+ * 21, the lowest the skills support for Gradle. The tag is: CI runs only these tests when only the
+ * skills change.
  */
 @Tag("scripts")
 abstract class ScriptTest {
@@ -45,6 +44,7 @@ abstract class ScriptTest {
     // One build per daemon, so the tests leave no daemons behind.
     write("gradle.properties", "org.gradle.daemon=false\norg.gradle.configuration-cache=true\n");
     copy("gradlew");
+    copy("gradlew.bat");
     copy("gradle/wrapper/gradle-wrapper.jar");
     copy("gradle/wrapper/gradle-wrapper.properties");
     dir.resolve("gradlew").toFile().setExecutable(true);
@@ -67,7 +67,8 @@ abstract class ScriptTest {
   }
 
   final Run run(Map<String, String> environment, String script, String... args) {
-    List<String> command = new ArrayList<>(List.of("bash", scripts.resolve(script).toString()));
+    String java = Path.of(Fixture.jdk(21), "bin", "java").toString();
+    List<String> command = new ArrayList<>(List.of(java, scripts.resolve(script).toString()));
     command.addAll(List.of(args));
     ProcessBuilder builder = new ProcessBuilder(command).directory(dir.toFile());
     builder.redirectErrorStream(true);

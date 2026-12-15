@@ -1,4 +1,4 @@
-// Finds known vulnerabilities in what the build resolves, for scan.sh, by matching each module
+// Finds known vulnerabilities in what the build resolves, for Scan.java, by matching each module
 // against a local copy of OSV's Maven database. Nothing about the project is sent anywhere.
 // Read-only: it resolves classpaths, reads sources and JaCoCo's report, and writes one JSON file.
 import groovy.json.JsonOutput

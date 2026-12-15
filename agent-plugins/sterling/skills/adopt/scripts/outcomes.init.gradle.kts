@@ -1,5 +1,5 @@
 // Records each task's outcome in build/sterling-agent/outcomes.json at the build's root.
-// Applied by outcomes.sh. Public Gradle API only; works with the configuration cache.
+// Applied by Outcomes.java. Public Gradle API only; works with the configuration cache.
 import javax.inject.Inject
 import org.gradle.api.services.BuildService
 import org.gradle.api.services.BuildServiceParameters

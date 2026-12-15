@@ -36,7 +36,7 @@ the Spring Boot main class.
   public methods, both sides of each branch, the error paths. A test that runs
   code without asserting anything is not a fix.
 - Put tests beside the existing ones, in the same style and framework.
-- Re-measure with `scripts/outcomes.sh stlCov` after each batch; stop when it
+- Re-measure with `java scripts/Outcomes.java stlCov` after each batch; stop when it
   succeeds. Don't write more than needed.
 - Never lower `coverage.instruction`, `coverage.branch` or
   `coverage.instructionFloor`, never add a

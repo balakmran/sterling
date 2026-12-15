@@ -30,6 +30,11 @@ window. Go to Customizations, Plugins, and then Configure Marketplaces, add
 `balakmran/agent-plugins`, and install Sterling under **User**. The Codex IDE
 extension doesn't support plugins.
 
+The skills' scripts are Java source files that the agent runs with `java`, so
+they need JDK 17 or later on the `PATH` and nothing else. They work the same in
+Bash, zsh, PowerShell and cmd, so an agent on Windows needs neither Git Bash nor
+WSL. Gradle itself still needs JDK 21 or later.
+
 ## What each skill does
 
 | Skill | What it does |

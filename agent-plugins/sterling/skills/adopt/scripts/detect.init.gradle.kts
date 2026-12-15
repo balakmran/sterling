@@ -1,4 +1,4 @@
-// Prints one line per project for detect.sh, prefixed "STERLING_DETECT ". Read-only: it registers
+// Prints one line per project for Detect.java, prefixed "STERLING_DETECT ". Read-only: it registers
 // one task that does nothing, and reads plugins, toolchains, declared dependencies and sources.
 import org.gradle.testing.jacoco.tasks.JacocoCoverageVerification
 

@@ -45,7 +45,7 @@ the modifiers (`@Nullable private String note`).
 
 ## Resolving NullAway findings
 
-After `scripts/outcomes.sh stlLint --continue`, read the module's findings
+After `java scripts/Outcomes.java stlLint --continue`, read the module's findings
 file; each `NullAway` finding names the file, relative to the module, and the
 line. The usual causes after marking:
 

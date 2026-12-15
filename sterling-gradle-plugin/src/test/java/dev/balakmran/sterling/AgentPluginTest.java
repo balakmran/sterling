@@ -3,6 +3,7 @@ package dev.balakmran.sterling;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
+import java.io.StringWriter;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,6 +17,8 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import javax.tools.JavaCompiler;
+import javax.tools.ToolProvider;
 import org.junit.jupiter.api.Test;
 
 /** The agent plugin under agent-plugins/sterling: its manifests, skills and scripts. */
@@ -34,9 +37,11 @@ class AgentPluginTest {
           "keywords",
           "extensions");
   private static final Pattern SKILL_NAME = Pattern.compile("[a-z0-9]+(-[a-z0-9]+)*");
-  // A Claude Code rule for one of the skill's own scripts: Bash(${CLAUDE_SKILL_DIR}/scripts/x.sh).
+  // A Claude Code rule for one of the skill's own scripts:
+  // Bash(java ${CLAUDE_SKILL_DIR}/scripts/X.java).
   private static final Pattern SCRIPT_RULE =
-      Pattern.compile("Bash\\(\\$\\{CLAUDE_SKILL_DIR}/scripts/([a-z0-9.-]+)(:\\*)?\\)");
+      Pattern.compile(
+          "Bash\\(java \\$\\{CLAUDE_SKILL_DIR}/scripts/([A-Za-z0-9-]+\\.java)(:\\*)?\\)");
   private static final Set<String> TASKS =
       Set.of(
           SterlingPlugin.FMT,
@@ -105,7 +110,8 @@ class AgentPluginTest {
       if (rules == null) {
         continue;
       }
-      for (String rule : rules.trim().split(" +", -1)) {
+      // Rules are separated by spaces outside their parentheses, as Claude Code reads them.
+      for (String rule : rules.trim().split(" +(?=Bash\\()", -1)) {
         Matcher matcher = SCRIPT_RULE.matcher(rule);
         assertThat(matcher.matches()).describedAs(skill.getFileName() + ": " + rule).isTrue();
         assertThat(skill.resolve("scripts").resolve(matcher.group(1)))
@@ -190,17 +196,51 @@ class AgentPluginTest {
   }
 
   @Test
-  void everyShellScriptIsExecutable() throws IOException {
+  void everyScriptIsAJava17SourceFileThatCompilesCleanly() throws IOException {
+    JavaCompiler javac = ToolProvider.getSystemJavaCompiler();
+    Path out = Files.createTempDirectory("scripts");
+    List<Path> sources = new ArrayList<>();
     for (Path skill : skills()) {
       Path scripts = skill.resolve("scripts");
       if (!Files.isDirectory(scripts)) {
         continue;
       }
       try (Stream<Path> files = Files.list(scripts)) {
-        for (Path script : files.filter(file -> file.toString().endsWith(".sh")).toList()) {
-          assertThat(Files.isExecutable(script)).describedAs(script.toString()).isTrue();
+        for (Path file : files.toList()) {
+          String name = file.getFileName().toString();
+          // Java source files run with `java`, and the init scripts they apply: nothing that needs
+          // a shell.
+          assertThat(name)
+              .describedAs(file.toString())
+              .matches("[A-Z][A-Za-z]*\\.java|.*\\.gradle\\.kts");
+          if (name.endsWith(".java")) {
+            sources.add(file);
+          }
         }
       }
+    }
+    assertThat(sources).isNotEmpty();
+    // One at a time, as the source launcher compiles them; Java 17, so a JDK below 21 runs them.
+    for (Path source : sources) {
+      StringWriter errors = new StringWriter();
+      boolean compiled =
+          javac
+              .getTask(
+                  errors,
+                  null,
+                  null,
+                  List.of(
+                      "--release",
+                      "17",
+                      "-Xlint:all",
+                      "-Werror",
+                      "-proc:none",
+                      "-d",
+                      out.toString()),
+                  null,
+                  javac.getStandardFileManager(null, null, null).getJavaFileObjects(source))
+              .call();
+      assertThat(compiled).describedAs(source + "\n" + errors).isTrue();
     }
   }
 
