@@ -655,7 +655,7 @@ gradle.projectsEvaluated {
                             if (m.newer.containsKey(line)) return@forEach
                             val newer =
                                 releases(project, name)
-                                    .filter { Versions.compare(it, version) >= 0 && Versions.suits(version, it) }
+                                    .filter { Versions.compare(it, version) > 0 && Versions.suits(version, it) }
                             m.newer[line] =
                                 mapOf(
                                     "sameMinor" to newer.lastOrNull { Versions.same(it, version, 2) },

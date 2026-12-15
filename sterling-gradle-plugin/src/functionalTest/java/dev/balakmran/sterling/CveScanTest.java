@@ -11,6 +11,7 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -148,6 +149,11 @@ class CveScanTest extends ScriptTest {
     for (String version : List.of("5.0.0", "5.0.2")) {
       library("t:parent:" + version, dependency("deep") + dependency("pinned"));
     }
+    // A parent already on its newest release has nothing newer to offer.
+    library("t:latest:1.0");
+    advisory("LATEST", "t:latest", events("introduced", "0", "fixed", "1.0.1"));
+    library("t:top:2.0", dependency("latest"));
+    listed("top", List.of("2.0"));
     write("settings.gradle.kts", "rootProject.name = \"consumer\"\ninclude(\"lib\")\n");
     build(
         "",
@@ -158,6 +164,7 @@ class CveScanTest extends ScriptTest {
         implementation("t:raised:0.9")
         implementation("t:tagged:v1.0")
         implementation("t:parent:5.0.0")
+        implementation("t:top:2.0")
         constraints { implementation("t:pinned:1.0") }
         testImplementation("t:unfixed:1.0")
         implementation(project(":lib"))
@@ -174,6 +181,7 @@ class CveScanTest extends ScriptTest {
             "t:pinned:1.0",
             "t:raised:1.0",
             "t:tagged:v1.0",
+            "t:latest:1.0",
             "t:unfixed:1.0");
     assertThat(found.get("t:direct:1.0"))
         .containsEntry("lowestClean", "2.0")
@@ -195,6 +203,10 @@ class CveScanTest extends ScriptTest {
         .containsEntry("controlledBy", List.of("transitive t:parent:5.0.0"))
         .containsEntry("path", List.of("t:parent:5.0.0", "t:deep:1.0"));
     assertThat(found.get("t:pinned:1.0")).containsEntry("controlledBy", List.of("constraint"));
+    Map<String, Object> none = new HashMap<>();
+    none.put("sameMinor", null);
+    none.put("sameMajor", null);
+    assertThat(found.get("t:latest:1.0")).containsEntry("newer", Map.of("t:top:2.0", none));
     assertThat(found.get("t:unfixed:1.0"))
         .containsEntry("lowestClean", null)
         .containsEntry("successors", Map.of())
