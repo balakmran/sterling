@@ -705,6 +705,38 @@ class CveScanTest extends ScriptTest {
     }
   }
 
+  @Test
+  void listsTheAdvisoriesTheProjectNamesThatTheDatabaseDoesNotHave() {
+    library("t:lib:1.0");
+    database(
+        "GHSA-aaaa-bbbb-cccc",
+        """
+        {"id": "GHSA-aaaa-bbbb-cccc", "modified": "2026-01-01T00:00:00Z",
+         "aliases": ["CVE-2026-1111"],
+         "affected": [{"package": {"ecosystem": "Maven", "name": "t:lib"}, "versions": ["1.0"]}]}
+        """);
+    build(
+        "",
+        """
+        // Held at 1.0 for GHSA-aaaa-bbbb-cccc and CVE-2026-59273; see SECURITY.md.
+        implementation("t:lib:1.0")
+        """);
+    write("SECURITY.md", "CVE-2026-59273 is fixed in 1.2. CVE-2026-1111 is fixed in 1.1.\n");
+    write("docs/notes.md", "CVE-2026-2222 isn't in a file the scan reads.\n");
+
+    Run run = runScan();
+
+    assertThat(run.exitCode()).describedAs(run.output()).isZero();
+    assertThat(run.output())
+        .contains(
+            "Named here, not in OSV's database: CVE-2026-59273 (SECURITY.md, build.gradle.kts)");
+    assertThat(result().get("notInDatabase"))
+        .isEqualTo(
+            List.of(
+                Map.of(
+                    "id", "CVE-2026-59273", "files", List.of("SECURITY.md", "build.gradle.kts"))));
+  }
+
   // Whether a scan with this database says it's up to date; the finding is there either way.
   private boolean refreshed(String url) {
     Run run = run(Map.of("STERLING_OSV_DATABASE", url), "scan.sh");
@@ -867,12 +899,15 @@ class CveScanTest extends ScriptTest {
     return run(Map.of("STERLING_OSV_DATABASE", dir.resolve("osv.zip").toString()), "scan.sh");
   }
 
+  @SuppressWarnings("unchecked")
+  private Map<String, Object> result() {
+    return (Map<String, Object>) Objects.requireNonNull(new JsonSlurper().parseText(read(RESULT)));
+  }
+
   // Each finding by "group:name:version".
   @SuppressWarnings("unchecked")
   private Map<String, Map<String, Object>> findings() {
-    Map<String, Object> result =
-        (Map<String, Object>) Objects.requireNonNull(new JsonSlurper().parseText(read(RESULT)));
-    return ((List<Map<String, Object>>) Objects.requireNonNull(result.get("findings")))
+    return ((List<Map<String, Object>>) Objects.requireNonNull(result().get("findings")))
         .stream().collect(Collectors.toMap(f -> f.get("module") + ":" + f.get("version"), f -> f));
   }
 

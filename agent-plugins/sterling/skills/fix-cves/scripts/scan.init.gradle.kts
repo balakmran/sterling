@@ -140,14 +140,19 @@ class Database(zip: File, smallest: Int = 1000) {
 
     private val byPackage = HashMap<String, MutableList<Affected>>()
     private val records = HashMap<String, Json>()
+    /** Every id and alias in the file, withdrawn ones included. */
+    private val known = HashSet<String>()
 
     init {
         java.util.zip.ZipFile(zip).use { file ->
             file.entries().asSequence().filter { it.name.endsWith(".json") }.forEach { entry ->
                 @Suppress("UNCHECKED_CAST")
                 val record = file.getInputStream(entry).reader().use { JsonSlurper().parse(it) } as Json
-                if (record["withdrawn"] != null) return@forEach
                 val id = record["id"] as String
+                known.add(id)
+                @Suppress("UNCHECKED_CAST")
+                known.addAll(record["aliases"] as List<String>? ?: emptyList())
+                if (record["withdrawn"] != null) return@forEach
                 records[id] = record
                 @Suppress("UNCHECKED_CAST")
                 (record["affected"] as List<Json>? ?: emptyList()).forEach { affected ->
@@ -208,6 +213,9 @@ class Database(zip: File, smallest: Int = 1000) {
     fun isClean(name: String, version: String) = suspected(name, version).isEmpty()
 
     fun advisory(id: String): Json = records.getValue(id)
+
+    /** Whether the file has this advisory, by its id or an alias such as a CVE id. */
+    fun knows(id: String) = id in known
 }
 
 /**
@@ -601,7 +609,25 @@ fun choose(project: Project, db: Database, m: Module) {
             ?.let { mapOf("version" to it.first, "advisories" to it.second) }
 }
 
-fun scan(db: Database, refreshed: Boolean): Json {
+val advisoryId = Regex("""\b(CVE-\d{4}-\d{4,}|GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4})\b""")
+
+/** Advisory ids that the build files and the top-level docs name, with the files naming each. */
+fun named(root: File, projects: List<File>): Map<String, Set<String>> {
+    fun under(dir: File, keep: (String) -> Boolean) = dir.listFiles().orEmpty().filter { it.isFile && keep(it.name) }
+    val files =
+        projects.flatMap { dir -> under(dir) { it.endsWith(".gradle") || it.endsWith(".gradle.kts") || it == "gradle.properties" } } +
+            under(File(root, "gradle")) { it.endsWith(".toml") } +
+            under(root) { it.endsWith(".md", ignoreCase = true) }
+    val found = sortedMapOf<String, MutableSet<String>>()
+    files.distinct().forEach { file ->
+        advisoryId.findAll(file.readText()).forEach {
+            found.getOrPut(it.value) { sortedSetOf() }.add(file.relativeTo(root).invariantSeparatorsPath)
+        }
+    }
+    return found
+}
+
+fun scan(db: Database, refreshed: Boolean, named: Map<String, Set<String>>): Json {
     val findings =
         modules.values.sortedWith(compareBy<Module> { it.name }.thenBy(Versions) { it.version }).mapNotNull { m ->
             val ids = db.ids(m.name, m.version)
@@ -643,6 +669,8 @@ fun scan(db: Database, refreshed: Boolean): Json {
         "scanned" to modules.size,
         "notScanned" to notScanned,
         "findings" to findings,
+        // Ids the project names that the database doesn't have: a clean version may not be clean of them.
+        "notInDatabase" to named.filterKeys { !db.knows(it) }.map { (id, files) -> mapOf("id" to id, "files" to files) },
     )
 }
 
@@ -745,6 +773,8 @@ gradle.projectsEvaluated {
                 }
             }
         }
+    val root = rootProject.projectDir
+    val dirs = rootProject.allprojects.map { it.projectDir }
     rootProject.tasks.register("sterlingCveScan") {
         dependsOn(collectors)
         doLast {
@@ -757,7 +787,7 @@ gradle.projectsEvaluated {
                 throw GradleException("These aren't resolved, so they can't be checked:\n  " + unresolved.joinToString("\n  "))
             }
             val (db, refreshed) = loaded.value
-            val result = scan(db, refreshed)
+            val result = scan(db, refreshed, named(root, dirs))
             directory.mkdirs()
             File(directory, "cves.json").writeText(JsonOutput.prettyPrint(JsonOutput.toJson(result)) + "\n")
             @Suppress("UNCHECKED_CAST")
@@ -774,6 +804,10 @@ gradle.projectsEvaluated {
             val stuck = vulnerable.count { it["lowestClean"] == null }
             println("${vulnerable.size} vulnerable of ${result["scanned"]} modules, $stuck with no clean release to move to; newest advisory ${db.date}")
             if (notScanned.isNotEmpty()) println("Not scanned, no java plugin: ${notScanned.joinToString()}")
+            @Suppress("UNCHECKED_CAST")
+            (result["notInDatabase"] as List<Json>).forEach {
+                println("Named here, not in OSV's database: ${it["id"]} (${(it["files"] as Set<*>).joinToString()})")
+            }
         }
     }
 }
