@@ -93,6 +93,22 @@ class ErrorProneLoaderTest {
   }
 
   @Test
+  void errorProneTheProjectDeclaresIsStillLoadedOnce() {
+    Fixture fixture =
+        fixture(
+            """
+            dependencies { errorprone("com.google.errorprone:error_prone_core:%s") }
+            """
+                .formatted(System.getProperty("sterling.errorproneVersion")));
+
+    BuildResult result = fixture.build("compileTestJava");
+
+    assertFindings(result);
+    assertThat(timesLoaded(PLUGIN)).isEqualTo(2);
+    assertThat(timesLoaded(ERROR_PRONE)).isEqualTo(1);
+  }
+
+  @Test
   void aJarGradleDidNotDownloadIsLoadedAgainEachTime() {
     Fixture fixture =
         fixture(
