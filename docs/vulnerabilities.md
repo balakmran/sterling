@@ -97,9 +97,9 @@ dependencies, the build's Gradle plugins, or anything outside Gradle, such as a
   build would, and skips a release that is refused, such as one a repository
   firewall has quarantined. The report lists those releases for your repository
   team, with the advisories each would clear.
-- Advisory ids that your build files or top-level `.md` files mention, such as a
-  CVE recorded in `SECURITY.md`, are listed when OSV's database doesn't have
-  them. A suggested version may still be affected by those.
+- Advisory ids that your build files, version catalogs or `SECURITY.md` mention
+  are listed when OSV's database doesn't have them. A suggested version may
+  still be affected by those.
 - Renamed libraries are listed separately. Some old names, such as
   `mysql:mysql-connector-java` 8.0.33, only point to a new one and contain no
   code. Other scanners flag them, but this one doesn't count them as vulnerable.
@@ -134,8 +134,8 @@ systemProp.https.proxyPort=8080
 systemProp.http.nonProxyHosts=nexus.example.com|localhost
 ```
 
-`http.nonProxyHosts` applies to HTTPS too. When the download can't connect, the
-scan's message says which of these is missing.
+`http.nonProxyHosts` applies to HTTPS too. When the download can't connect and
+no proxy is set, the scan's message names the first two settings.
 
 ## On Windows
 

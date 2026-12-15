@@ -637,7 +637,9 @@ class CveScanTest extends ScriptTest {
       pom("t:bom:" + version, "<packaging>pom</packaging>" + managed("managed"));
     }
     listed("bom", platforms);
-    List<String> quarantined = List.of("/t/lib/1.0.1/", "/t/stuck/1.1/", "/t/bom/3.1.4/");
+    // A firewall may refuse the jar only, or the POM too.
+    List<String> quarantined =
+        List.of("/t/lib/1.0.1/lib-1.0.1.jar", "/t/stuck/1.1/stuck-1.1.pom", "/t/bom/3.1.4/");
     HttpServer server =
         HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
     server.createContext(
@@ -721,20 +723,32 @@ class CveScanTest extends ScriptTest {
         // Held at 1.0 for GHSA-aaaa-bbbb-cccc and CVE-2026-59273; see SECURITY.md.
         implementation("t:lib:1.0")
         """);
-    write("SECURITY.md", "CVE-2026-59273 is fixed in 1.2. CVE-2026-1111 is fixed in 1.1.\n");
-    write("docs/notes.md", "CVE-2026-2222 isn't in a file the scan reads.\n");
+    write(".github/SECURITY.md", "cve-2026-59273 is fixed in 1.2. CVE-2026-1111 in 1.1.\n");
+    // A build the scan doesn't run, such as one included only for its plugins, is read too.
+    write("build-logic/build.gradle.kts", "// Ghsa-Dddd-eeee-ffff\n");
+    // A changelog names past advisories, and other ecosystems' too.
+    write("CHANGELOG.md", "CVE-2026-2222 fixed.\n");
 
     Run run = runScan();
 
     assertThat(run.exitCode()).describedAs(run.output()).isZero();
     assertThat(run.output())
         .contains(
-            "Named here, not in OSV's database: CVE-2026-59273 (SECURITY.md, build.gradle.kts)");
+            "Named here, not in OSV's database: CVE-2026-59273 (.github/SECURITY.md,"
+                + " build.gradle.kts)");
     assertThat(result().get("notInDatabase"))
         .isEqualTo(
             List.of(
                 Map.of(
-                    "id", "CVE-2026-59273", "files", List.of("SECURITY.md", "build.gradle.kts"))));
+                    "id",
+                    "CVE-2026-59273",
+                    "files",
+                    List.of(".github/SECURITY.md", "build.gradle.kts")),
+                Map.of(
+                    "id",
+                    "GHSA-dddd-eeee-ffff",
+                    "files",
+                    List.of("build-logic/build.gradle.kts"))));
   }
 
   // Whether a scan with this database says it's up to date; the finding is there either way.

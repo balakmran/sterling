@@ -228,7 +228,7 @@ fun proxyHint(failure: Throwable): String {
             it is java.net.SocketException || it is java.net.UnknownHostException || it is java.net.http.HttpTimeoutException
         }
     if (!network) return ""
-    System.getProperty("https.proxyHost")?.let { return " It went through the proxy at $it:${System.getProperty("https.proxyPort") ?: "443"}." }
+    System.getProperty("https.proxyHost")?.takeIf { it.isNotBlank() }?.let { return " It went through the proxy at $it:${System.getProperty("https.proxyPort") ?: "443"}." }
     val variable = listOf("HTTPS_PROXY", "https_proxy").firstOrNull { !System.getenv(it).isNullOrBlank() }
     val ignored = if (variable == null) "" else " Gradle's JVM doesn't read $variable."
     return "$ignored If a proxy is needed, set systemProp.https.proxyHost and systemProp.https.proxyPort in ~/.gradle/gradle.properties."
@@ -593,35 +593,45 @@ fun fixedVersions(db: Database, module: Module): List<String> {
     return found.sortedWith(Versions)
 }
 
+/** How many releases to try for one suggestion, so a repository that refuses them all can't stall the scan. */
+val TRIES = 10
+
 /** The release to move to, from those the repositories serve, or the least vulnerable when none is clean. */
 fun choose(project: Project, db: Database, m: Module) {
     if (!m.chosen.compareAndSet(false, true)) return
     val type = if (m.hasJar) "jar" else "pom"
     fun served(version: String) = served(project, "${m.name}:$version", type, m.unavailable)
     val later = later(db, m)
-    m.lowestClean = later.filter { db.isClean(m.name, it) }.firstOrNull(::served)
+    m.lowestClean = later.filter { db.isClean(m.name, it) }.take(TRIES).firstOrNull(::served)
     if (m.lowestClean != null) return
     val count = db.ids(m.name, m.version).size
     // Fewest advisories first; the sort keeps version order among equals.
     m.leastVulnerable =
         later.map { it to db.suspected(m.name, it) }.filter { it.second.size < count }.sortedBy { it.second.size }
-            .firstOrNull { served(it.first) }
+            .take(TRIES).firstOrNull { served(it.first) }
             ?.let { mapOf("version" to it.first, "advisories" to it.second) }
 }
 
-val advisoryId = Regex("""\b(CVE-\d{4}-\d{4,}|GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4})\b""")
+val advisoryId = Regex("""\b(CVE-\d{4}-\d{4,}|GHSA(-[a-z0-9]{4}){3})\b""", RegexOption.IGNORE_CASE)
 
-/** Advisory ids that the build files and the top-level docs name, with the files naming each. */
-fun named(root: File, projects: List<File>): Map<String, Set<String>> {
-    fun under(dir: File, keep: (String) -> Boolean) = dir.listFiles().orEmpty().filter { it.isFile && keep(it.name) }
-    val files =
-        projects.flatMap { dir -> under(dir) { it.endsWith(".gradle") || it.endsWith(".gradle.kts") || it == "gradle.properties" } } +
-            under(File(root, "gradle")) { it.endsWith(".toml") } +
-            under(root) { it.endsWith(".md", ignoreCase = true) }
+/** An id as OSV writes it: "CVE-" upper case, a GHSA id's parts lower case. */
+fun osvId(id: String) = if (id.startsWith("cve", ignoreCase = true)) id.uppercase() else "GHSA" + id.drop(4).lowercase()
+
+/**
+ * Advisory ids that the build files, buildSrc's and included builds' among them, the version
+ * catalogs and `SECURITY.md` name, with the files naming each. Other Markdown, such as a
+ * changelog, names past and non-Java advisories, so it isn't read.
+ */
+fun named(root: File): Map<String, Set<String>> {
+    val skipped = setOf("build", "out", "target", "node_modules")
+    val build =
+        root.walkTopDown().onEnter { it == root || !(it.name.startsWith(".") || it.name in skipped) }
+            .filter { f -> f.isFile && (f.name.endsWith(".gradle") || f.name.endsWith(".gradle.kts") || f.name.endsWith(".versions.toml") || f.name == "gradle.properties") }
+    val security = listOf("", ".github", "docs").map { File(File(root, it), "SECURITY.md") }.filter { it.isFile }
     val found = sortedMapOf<String, MutableSet<String>>()
-    files.distinct().forEach { file ->
+    (build + security).distinct().forEach { file ->
         advisoryId.findAll(file.readText()).forEach {
-            found.getOrPut(it.value) { sortedSetOf() }.add(file.relativeTo(root).invariantSeparatorsPath)
+            found.getOrPut(osvId(it.value)) { sortedSetOf() }.add(file.relativeTo(root).invariantSeparatorsPath)
         }
     }
     return found
@@ -755,7 +765,7 @@ gradle.projectsEvaluated {
                                     .reversed()
                             fun newest(parts: Int) =
                                 newer.filter { Versions.same(it, version, parts) }
-                                    .firstOrNull { served(project, "$name:$it", type, m.unavailable) }
+                                    .take(TRIES).firstOrNull { served(project, "$name:$it", type, m.unavailable) }
                             m.newer[line] = mapOf("sameMinor" to newest(2), "sameMajor" to newest(1))
                         }
                         // A redirect's new name is wanted even when a later release has no advisory.
@@ -774,7 +784,6 @@ gradle.projectsEvaluated {
             }
         }
     val root = rootProject.projectDir
-    val dirs = rootProject.allprojects.map { it.projectDir }
     rootProject.tasks.register("sterlingCveScan") {
         dependsOn(collectors)
         doLast {
@@ -787,7 +796,7 @@ gradle.projectsEvaluated {
                 throw GradleException("These aren't resolved, so they can't be checked:\n  " + unresolved.joinToString("\n  "))
             }
             val (db, refreshed) = loaded.value
-            val result = scan(db, refreshed, named(root, dirs))
+            val result = scan(db, refreshed, named(root))
             directory.mkdirs()
             File(directory, "cves.json").writeText(JsonOutput.prettyPrint(JsonOutput.toJson(result)) + "\n")
             @Suppress("UNCHECKED_CAST")
@@ -796,7 +805,10 @@ gradle.projectsEvaluated {
                 val worst = (f["advisories"] as List<Json>).groupingBy { it["severity"] ?: "UNKNOWN" }.eachCount()
                 val target = if (f["jar"] == true) f["lowestClean"] ?: "no clean release found" else "no jar, only a redirect"
                 @Suppress("UNCHECKED_CAST")
-                val refused = (f["unavailable"] as Map<String, String>).entries.joinToString { (release, why) -> "$release: $why" }
+                val unavailable = f["unavailable"] as Map<String, String>
+                val refused =
+                    unavailable.entries.take(3).joinToString { (release, why) -> "$release: $why" } +
+                        (if (unavailable.size > 3) " and ${unavailable.size - 3} more" else "")
                 val skipped = if (refused.isEmpty()) "" else " (not served: $refused)"
                 println("${f["module"]}:${f["version"]} -> $target$skipped, ${(f["advisories"] as List<*>).size} advisories $worst ${f["controlledBy"]}")
             }
