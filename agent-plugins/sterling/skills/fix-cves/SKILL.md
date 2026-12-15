@@ -57,8 +57,8 @@ In each finding:
   or another BOM), `direct`, the direct dependency a `transitive` one comes
   from, or a `constraint` the build itself sets, in `constraints { }`, a
   `dependencyManagement { }` entry or a version property. `newer` has that
-  line's newest release in the same minor and in the same major, `null` when it
-  isn't found
+  line's newest later release in the same minor and in the same major, `null`
+  when there's none
 - `successors`: where the artifact moved. Only "Maven's relocation" is certain;
   check any other before naming it
 - `usedBy`: the project's files that import it: `true` or `false` for main code a
