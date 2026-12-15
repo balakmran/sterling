@@ -162,7 +162,7 @@ the console. `stlInfo --json` gives its path in the `findings` key.
 ```json
 {
   "schemaVersion": 1,
-  "sterling": "0.9.0",
+  "sterling": "0.10.0",
   "project": ":core",
   "profile": "STANDARD",
   "notCompiled": [],
