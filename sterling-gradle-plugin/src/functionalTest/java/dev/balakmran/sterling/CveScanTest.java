@@ -544,6 +544,11 @@ class CveScanTest extends ScriptTest {
       assertThat(refreshed(url)).isTrue();
       assertThat(downloads).hasValue(2);
 
+      // A copy that can't be read is downloaded again, although its tag is still current.
+      Files.writeString(dir.resolve("build/sterling-agent/osv-maven.zip"), "not a zip");
+      assertThat(refreshed(url)).isTrue();
+      assertThat(downloads).hasValue(3);
+
       assertThat(refreshed(host + "/broken.zip")).isFalse();
       assertThat(dir.resolve("build/sterling-agent/osv-maven.zip.part")).doesNotExist();
 

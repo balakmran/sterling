@@ -219,7 +219,14 @@ fun database(directory: File): Pair<Database, Boolean> {
     val zip = File(directory, "osv-maven.zip")
     val tag = File(directory, "osv-maven.etag")
     val request = HttpRequest.newBuilder(URI.create(source)).timeout(Duration.ofMinutes(5))
-    if (zip.isFile && tag.isFile) request.header("If-None-Match", tag.readText())
+    // Read first: a copy that can't be read must be downloaded again, whatever its tag says.
+    val cached =
+        try {
+            if (zip.isFile) Database(zip) else null
+        } catch (e: Exception) {
+            null
+        }
+    if (cached != null && tag.isFile) request.header("If-None-Match", tag.readText().trim())
     directory.mkdirs()
     val fresh = File(directory, "osv-maven.zip.part")
     try {
@@ -227,7 +234,10 @@ fun database(directory: File): Pair<Database, Boolean> {
             .followRedirects(HttpClient.Redirect.NORMAL).build()
         val answer = client.send(request.build(), HttpResponse.BodyHandlers.ofFile(fresh.toPath()))
         when (answer.statusCode()) {
-            304 -> fresh.delete()
+            304 -> {
+                fresh.delete()
+                return (cached ?: throw java.io.IOException("it answered 304 to a request for the whole file")) to true
+            }
             200 -> {
                 val read =
                     try {
@@ -247,13 +257,11 @@ fun database(directory: File): Pair<Database, Boolean> {
         fresh.delete()
         // Only the host is named: a mirror's URL can hold a password.
         val problem = "Can't download OSV's database from ${URI.create(source).host}: $e."
-        if (!zip.isFile) throw GradleException("$problem STERLING_OSV_DATABASE can name a copy or a mirror.", e)
         // An older copy still finds most of it.
-        val old = Database(zip)
+        val old = cached ?: throw GradleException("$problem STERLING_OSV_DATABASE can name a copy or a mirror.", e)
         println("$problem Using an older copy, whose newest advisory is from ${old.date}.")
         return old to false
     }
-    return Database(zip) to true
 }
 
 /** One resolved module, and how the build came to that version. */
