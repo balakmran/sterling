@@ -363,6 +363,27 @@ class SpotbugsTest {
   }
 
   @Test
+  void aFilterSetOnSpotbugsMainOnlyIsStillWarnedAboutForTheBaseline() {
+    BuildResult result =
+        fixture(
+                """
+                spotbugs { excludeFilter = file("config/spotbugs-exclude.xml") }
+                sterling { spotbugs { baselineFile = file("config/baseline.xml") } }
+                tasks.named<com.github.spotbugs.snom.SpotBugsTask>("spotbugsMain") {
+                    excludeFilter = file("config/spotbugs-exclude.xml")
+                }
+                """)
+            .file("config/spotbugs-exclude.xml", EXCLUDES_BAD)
+            .file("src/main/java/app/Bad.java", BAD)
+            .build("stlBugsBaseline", "stlBugs");
+
+    assertThat(outcome(result, SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(result.getOutput())
+        .containsOnlyOnce("Warning: stlBugsBaseline ignores")
+        .doesNotContain("Warning: stlBugs ignores");
+  }
+
+  @Test
   void spotbugsDoesntAttachToCheckItself() {
     // With the gate detached, a SpotBugs run under check would be its own doing.
     BuildResult result =
