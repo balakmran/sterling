@@ -3,6 +3,12 @@
 ## [0.10.0](https://github.com/balakmran/sterling/compare/v0.9.0...v0.10.0) (2026-12-15)
 
 
+### ⚠ Can change findings
+
+* No new findings from the tools: their versions are unchanged. JaCoCo now instruments only the classes the build compiles. Sterling's coverage numbers don't change, but a custom JaCoCo report that measures a library's classes now shows them as uncovered; set the agent's `includes` to keep them.
+
+The agent plugin adds the `fix-cves` skill. Nothing in a build has to change. See [Upgrading Sterling](docs/upgrading.md#090-to-0100).
+
 ### Features
 
 * add the fix-cves skill ([618f271](https://github.com/balakmran/sterling/commit/618f2713a4a2219689ea089cceb771acae770471))
