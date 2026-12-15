@@ -1,6 +1,6 @@
 # Sterling agent plugin — adopt and maintain Sterling with a coding agent
 
-**Status: shipped in v0.2.0 (2026-11-15), with the Copilot CLI and Codex evals and installs still to check; `null-mark-packages` joined in v0.5.0 (2026-11-30).** See "Release" under Decisions.
+**Status: shipped in v0.2.0 (2026-11-15), with the Copilot CLI and Codex evals and installs still to check; `null-mark-packages` joined in v0.5.0 (2026-11-30), and `fix-cves` in v0.10.0 (2026-12-15), with its own plan, [`fix-cves.md`](fix-cves.md).** See "Release" under Decisions.
 
 ## Goal
 
