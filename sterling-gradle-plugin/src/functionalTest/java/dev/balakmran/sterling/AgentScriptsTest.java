@@ -115,6 +115,22 @@ class AgentScriptsTest extends ScriptTest {
   }
 
   @Test
+  void outcomesWritesOnlyTheMainBuildsFile() {
+    javaProject();
+    write("settings.gradle.kts", "rootProject.name = \"consumer\"\nincludeBuild(\"lib\")\n");
+    write("build.gradle.kts", "plugins { java }\ndependencies { implementation(\"t:lib:1.0\") }\n");
+    write("src/main/java/app/App.java", "package app;\n\npublic class App {}\n");
+    write("lib/settings.gradle.kts", "rootProject.name = \"lib\"\n");
+    write("lib/build.gradle.kts", "plugins { java }\ngroup = \"t\"\nversion = \"1.0\"\n");
+    write("lib/src/main/java/lib/Lib.java", "package lib;\n\npublic class Lib {}\n");
+
+    assertThat(run("outcomes.sh", "compileJava").exitCode()).isZero();
+    assertThat(read("build/sterling-agent/outcomes.json"))
+        .contains("{\"path\":\":compileJava\",\"outcome\":\"SUCCESS\"}");
+    assertThat(dir.resolve("lib/build/sterling-agent/outcomes.json")).doesNotExist();
+  }
+
+  @Test
   void outcomesKeepsGradlesOutput() {
     javaProject();
     write("src/main/java/app/App.java", "package app;\n\npublic class App {}\n");
