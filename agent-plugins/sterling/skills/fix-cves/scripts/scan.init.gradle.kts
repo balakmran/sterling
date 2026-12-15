@@ -210,6 +210,22 @@ class Database(zip: File, smallest: Int = 1000) {
     fun advisory(id: String): Json = records.getValue(id)
 }
 
+/**
+ * What to set when the download couldn't connect. The JVM reads neither `HTTPS_PROXY` nor the
+ * system's proxy settings, only its own properties.
+ */
+fun proxyHint(failure: Throwable): String {
+    val network =
+        generateSequence(failure) { it.cause }.any {
+            it is java.net.SocketException || it is java.net.UnknownHostException || it is java.net.http.HttpTimeoutException
+        }
+    if (!network) return ""
+    System.getProperty("https.proxyHost")?.let { return " It went through the proxy at $it:${System.getProperty("https.proxyPort") ?: "443"}." }
+    val variable = listOf("HTTPS_PROXY", "https_proxy").firstOrNull { !System.getenv(it).isNullOrBlank() }
+    val ignored = if (variable == null) "" else " Gradle's JVM doesn't read $variable."
+    return "$ignored If a proxy is needed, set systemProp.https.proxyHost and systemProp.https.proxyPort in ~/.gradle/gradle.properties."
+}
+
 /** Downloads the database once, then asks only whether it has changed. */
 fun database(directory: File): Pair<Database, Boolean> {
     val named = System.getenv("STERLING_OSV_DATABASE").orEmpty()
@@ -256,7 +272,7 @@ fun database(directory: File): Pair<Database, Boolean> {
     } catch (e: java.io.IOException) {
         fresh.delete()
         // Only the host is named: a mirror's URL can hold a password.
-        val problem = "Can't download OSV's database from ${URI.create(source).host}: $e."
+        val problem = "Can't download OSV's database from ${URI.create(source).host}: $e.${proxyHint(e)}"
         // An older copy still finds most of it.
         val old = cached ?: throw GradleException("$problem STERLING_OSV_DATABASE can name a copy or a mirror.", e)
         println("$problem Using an older copy, whose newest advisory is from ${old.date}.")
