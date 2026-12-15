@@ -114,6 +114,22 @@ database](https://osv-vulnerabilities.storage.googleapis.com/Maven/all.zip), or
 to the URL of a mirror. The report includes the date of the newest advisory in
 the database.
 
+## Behind a proxy
+
+The database is downloaded by Gradle's JVM, which reads neither the
+`HTTPS_PROXY` variable nor the proxy settings of Windows or macOS. If your
+network needs a proxy, set it in `~/.gradle/gradle.properties`, and keep your
+own repositories off it:
+
+```properties
+systemProp.https.proxyHost=proxy.example.com
+systemProp.https.proxyPort=8080
+systemProp.http.nonProxyHosts=nexus.example.com|localhost
+```
+
+`http.nonProxyHosts` applies to HTTPS too. When the download can't connect, the
+scan's message says which of these is missing.
+
 ## Using it with Dependabot or Renovate
 
 Keep the tool that watches your repository. The skill runs only when you ask, so

@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -592,6 +593,23 @@ class CveScanTest extends ScriptTest {
     } finally {
       server.stop(0);
     }
+  }
+
+  @Test
+  void namesTheProxySettingsWhenTheDatabaseCannotBeReached() throws IOException {
+    library("t:lib:1.0");
+    build("", "implementation(\"t:lib:1.0\")");
+    int closed;
+    try (ServerSocket socket = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
+      closed = socket.getLocalPort();
+    }
+    String url = "http://127.0.0.1:" + closed;
+
+    assertFailedWithoutResult(
+        run(Map.of("STERLING_OSV_DATABASE", url + "/all.zip", "HTTPS_PROXY", url), "scan.sh"),
+        "Gradle's JVM doesn't read HTTPS_PROXY. If a proxy is needed, set"
+            + " systemProp.https.proxyHost and systemProp.https.proxyPort in"
+            + " ~/.gradle/gradle.properties.");
   }
 
   // Whether a scan with this database says it's up to date; the finding is there either way.

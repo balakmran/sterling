@@ -41,8 +41,12 @@ Code: `${CLAUDE_SKILL_DIR}/scripts/scan.sh`) from the project root.
 Run `scripts/scan.sh`. It downloads OSV's public database, matches the resolved
 modules of every source set's runtime classpath against it, prints a line per
 finding and writes `build/sterling-agent/cves.json`. Nothing about the project
-is sent anywhere. When it fails, report why and stop. `notScanned` lists modules
-without the `java` plugin, such as Android ones: never call those clean.
+is sent anywhere. When it fails, report why and stop. When it can't download the
+database, its message says what to set. Without internet access, the
+`STERLING_OSV_DATABASE` environment variable names a copy of
+<https://osv-vulnerabilities.storage.googleapis.com/Maven/all.zip> fetched
+another way, or a mirror's URL. `notScanned` lists modules without the `java`
+plugin, such as Android ones: never call those clean.
 
 In each finding:
 
