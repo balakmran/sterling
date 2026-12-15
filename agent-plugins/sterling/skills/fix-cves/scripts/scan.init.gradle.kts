@@ -456,7 +456,8 @@ fun uses(project: Project, main: Set<File>, tests: Set<File>, jars: List<File>, 
 /** Which source files JaCoCo saw a test run, from the last report. */
 fun covered(report: File?): Map<String, Boolean> {
     if (report == null || !report.isFile) return emptyMap()
-    val factory = javax.xml.parsers.DocumentBuilderFactory.newInstance()
+    // The JDK's own parser: one on the build's classpath may not know the feature below.
+    val factory = javax.xml.parsers.DocumentBuilderFactory.newDefaultInstance()
     factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
     val builder = factory.newDocumentBuilder()
     // The default handler also prints "[Fatal Error]", as if the scan had failed.
