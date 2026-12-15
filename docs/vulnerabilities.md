@@ -141,9 +141,10 @@ no proxy is set, the scan's message names the first two settings.
 
 The skill's scripts need Bash. Git for Windows has it, but its default install
 puts only `Git\cmd` on the `PATH`, so an agent working in PowerShell may not
-find `bash`. The skill then runs the scripts with Git's own
-`C:\Program Files\Git\bin\bash.exe`. `C:\Windows\System32\bash.exe` is WSL's,
-which runs Linux with its own JDK and Gradle settings, so don't put it first.
+find `bash`, or may find `C:\Windows\System32\bash.exe`, which is WSL's and runs
+Linux with its own JDK and Gradle settings. The skill tells the agent to run the
+scripts with Git's own `bin\bash.exe`, usually
+`C:\Program Files\Git\bin\bash.exe`, and the wrapper as `.\gradlew.bat`.
 
 ## Using it with Dependabot or Renovate
 
