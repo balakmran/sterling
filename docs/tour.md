@@ -5,7 +5,7 @@ pass code review and a green test run, then show up in production. You'll see
 what each tool reports and why, tune it in the `sterling { }` block, and hand
 the findings to a coding agent.
 
-The output below is real, from Sterling 0.9.0 on Java 25, <!-- x-release-please-version -->
+The output below is real, from Sterling 0.10.0 on Java 25, <!-- x-release-please-version -->
 with paths shortened.
 
 ## The project
@@ -16,7 +16,7 @@ The build applies only `java` and Sterling:
 ```kotlin title="build.gradle.kts"
 plugins {
     java
-    id("dev.balakmran.sterling") version "0.9.0"
+    id("dev.balakmran.sterling") version "0.10.0"
 }
 
 repositories { mavenCentral() }

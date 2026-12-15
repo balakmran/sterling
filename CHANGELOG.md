@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.10.0](https://github.com/balakmran/sterling/compare/v0.9.0...v0.10.0) (2026-12-15)
+
+
+### Features
+
+* add the fix-cves skill ([618f271](https://github.com/balakmran/sterling/commit/618f2713a4a2219689ea089cceb771acae770471))
+* instrument only the project's own classes for coverage ([05e44c2](https://github.com/balakmran/sterling/commit/05e44c2ccde6b193bb11d9103f2f048ef844518b))
+* keep Error Prone and NullAway loaded between compiles ([bdf7ef0](https://github.com/balakmran/sterling/commit/bdf7ef05d214ae6b159830a2130809ae8fc9b1df))
+* scan resolved dependencies for known vulnerabilities ([05331a2](https://github.com/balakmran/sterling/commit/05331a226ac4d5dde69cfc9340d48f934bd6ba7a))
+
+
+### Bug Fixes
+
+* **deps:** bump gradle-wrapper from 9.9.3 to 9.9.4 ([f59b1da](https://github.com/balakmran/sterling/commit/f59b1da0c534a01b69bc6e504890178618b30b51))
+* find the files that use a library in all of its jars ([bb05e5d](https://github.com/balakmran/sterling/commit/bb05e5db0abe70cfa7ea279f8dec89956dc652e9))
+* give SpotBugs three compiler threads instead of one set per CPU ([42a426b](https://github.com/balakmran/sterling/commit/42a426bc0eae2c5d500209e7eace58fcda12ed32))
+* keep Error Prone loaded only in compiler processes ([77f24ac](https://github.com/balakmran/sterling/commit/77f24ac6698e1f84dc28a29456e45303279b4261))
+* match versions in the fix-cves scan as Maven does ([bc6d3f5](https://github.com/balakmran/sterling/commit/bc6d3f529267867114f58b407d1edcc99b493c86))
+* name the file and the reason when Sterling can't read or write one ([0e9073e](https://github.com/balakmran/sterling/commit/0e9073e25014d2409b07f5973c6c259644a7f7c0))
+* read a Gradle nightly's version, and Windows line endings, in detect.sh ([c468a04](https://github.com/balakmran/sterling/commit/c468a046bd02c8ddd18aad7d4407571c7499b75d))
+* recover from a bad download of the vulnerability database ([06cf614](https://github.com/balakmran/sterling/commit/06cf61408b61d31a4360e1e5ac720006005b48c6))
+* **skills:** count variant advisories in fix-cves' least vulnerable release ([bf9e0f5](https://github.com/balakmran/sterling/commit/bf9e0f544d40440644f6480069eda73143ff25cf))
+* **skills:** download OSV's database again when the saved copy can't be read ([614e1d3](https://github.com/balakmran/sterling/commit/614e1d3c0d198dc10a3075b66a8cd4527f66e5dd))
+* **skills:** leave newer empty when a line is already on its newest release ([2e3646f](https://github.com/balakmran/sterling/commit/2e3646ff9273d6629e6d77a208efe662c6069fec))
+* **skills:** load the convention plugin once in a multi-module build ([4c48808](https://github.com/balakmran/sterling/commit/4c488083f94c3c8b263bc3db60c235c27817ff00))
+* **skills:** name where a redirect moved even when a later release is clean ([b991e7f](https://github.com/balakmran/sterling/commit/b991e7f182f53e2eaba7065bd3d15fa9af273094))
+* **skills:** order findings of one module by version in cves.json ([b63ebab](https://github.com/balakmran/sterling/commit/b63ebabc34fd073bd82f96e358b4068c28f5dc1a))
+* **skills:** read JaCoCo's report with the JDK's own XML parser ([40cb34f](https://github.com/balakmran/sterling/commit/40cb34fcd0730803c8e508e6b188f0d77d7b4bad))
+* **skills:** record task outcomes for the main build only ([e03cdb4](https://github.com/balakmran/sterling/commit/e03cdb43641c12a1f86747bd6d11de859819750a))
+* use American spelling in SpotBugs task descriptions and messages ([68158a7](https://github.com/balakmran/sterling/commit/68158a79015c35381749aea1cf01d79f14a74a39))
+* warn about an ignored SpotBugs filter for each task that ignores it ([0a8733a](https://github.com/balakmran/sterling/commit/0a8733a4658d7e236ceeaf40e04cff9f0f2c70da))
+* warn when an exclude filter in SpotBugs' own block is ignored ([a195161](https://github.com/balakmran/sterling/commit/a195161ebeadceaf2f440dc877257f207242fdf9))
+
 ## [0.9.0](https://github.com/balakmran/sterling/compare/v0.8.0...v0.9.0) (2026-12-12)
 
 
