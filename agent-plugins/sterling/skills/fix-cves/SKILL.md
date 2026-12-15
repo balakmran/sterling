@@ -17,7 +17,20 @@ metadata:
 # Fix vulnerable dependencies
 
 Scripts are in this skill's `scripts/` directory; run them by that path (Claude
-Code: `${CLAUDE_SKILL_DIR}/scripts/scan.sh`) from the project root.
+Code: `${CLAUDE_SKILL_DIR}/scripts/scan.sh`) from the project root. They need
+Bash. On Windows, run them with Git Bash, `bash <path>/scan.sh`, writing the path
+with forward slashes. When `bash` isn't on the `PATH`, use Git's own
+`bin\bash.exe`, usually `C:\Program Files\Git\bin\bash.exe`. Never use
+`C:\Windows\System32\bash.exe`: that one is WSL, another system with another JDK.
+
+## Check or fix
+
+- **Check** ("check for CVEs", "which dependencies are vulnerable"): sections 1
+  and 2, then the report in section 5. Nothing changes, and neither Sterling nor
+  a clean working tree is needed.
+- **Fix** ("fix the CVEs", "bump the vulnerable dependencies"): every section.
+- **The skill named with nothing else asked**: check, show the plan, and ask
+  whether to fix.
 
 ## Guardrails
 
@@ -101,8 +114,14 @@ before test-only. For each, pick:
 4. **No clean release:** no bump. It's an upgrade path. When `unavailable` holds
    a release that would fix it, say that the repositories refuse it.
 
-Show the plan. If the request was only to check, report it with section 5's
-list and stop here: the rest needs Sterling and changes files.
+Before planning a change to a pinned version (`constraint`, a
+`dependencyManagement { }` entry, a version property), read the comment beside
+it. One that names an advisory, a quarantine, a ticket or `SECURITY.md` records
+a decision someone made: put the pin and its comment in the plan, and ask before
+changing it.
+
+Show the plan. When checking, report it with section 5's list and stop here:
+the rest needs Sterling and changes files.
 
 ## 3. Before the first bump
 
@@ -117,7 +136,11 @@ On the default branch, create `sterling/fix-cves`. Read the outcomes from
 `build/sterling-agent/outcomes.json`, never from Gradle's log text.
 
 When `gradle/verification-metadata.xml` exists, ask before adding a checksum to
-it. With dependency lockfiles, update only the modules a bump changes.
+it. With dependency lockfiles, update only what a bump changes: in each module
+that has a lockfile, run `dependencies --update-locks` with the bumped
+coordinates, comma-separated, such as `./gradlew :app:dependencies --update-locks
+org.yaml:snakeyaml`. Gradle moves what they bring in too. Never edit a lockfile
+by hand, and never rewrite it whole with `--write-locks`.
 
 ## 4. One bump at a time
 

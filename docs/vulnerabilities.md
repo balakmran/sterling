@@ -137,6 +137,14 @@ systemProp.http.nonProxyHosts=nexus.example.com|localhost
 `http.nonProxyHosts` applies to HTTPS too. When the download can't connect, the
 scan's message says which of these is missing.
 
+## On Windows
+
+The skill's scripts need Bash. Git for Windows has it, but its default install
+puts only `Git\cmd` on the `PATH`, so an agent working in PowerShell may not
+find `bash`. The skill then runs the scripts with Git's own
+`C:\Program Files\Git\bin\bash.exe`. `C:\Windows\System32\bash.exe` is WSL's,
+which runs Linux with its own JDK and Gradle settings, so don't put it first.
+
 ## Using it with Dependabot or Renovate
 
 Keep the tool that watches your repository. The skill runs only when you ask, so
