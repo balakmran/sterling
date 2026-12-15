@@ -300,7 +300,9 @@ jobs:
   functional-test-windows:
     name: Build and functional tests (Windows, Gradle 9.0.0, Java 25)
     needs: changes
-    if: github.event_name != 'pull_request' && needs.changes.outputs.plugin == 'true'
+    if: >-
+      github.event_name != 'pull_request' &&
+      (needs.changes.outputs.plugin == 'true' || needs.changes.outputs.agent_scripts == 'true')
     runs-on: windows-latest
 
     steps:
@@ -321,10 +323,15 @@ jobs:
         with: *testkit-cache
 
       # Git Bash runs ./gradlew here as it does on Linux. Three tests at a time was no faster than two.
+      # A change to the skills alone needs only their scripts' tests, which run them with java.exe.
       - name: Build and functional tests
         shell: bash
+        env:
+          TASKS: >-
+            ${{ needs.changes.outputs.plugin == 'true' && 'build functionalTest'
+            || 'functionalTest -Psterling.test.tag=scripts' }}
         run: >-
-          ./gradlew build functionalTest --warning-mode=fail
+          ./gradlew $TASKS --warning-mode=fail
           -Psterling.test.gradle=9.0.0
           -Psterling.test.java=25
           -Psterling.test.parallelism=2
