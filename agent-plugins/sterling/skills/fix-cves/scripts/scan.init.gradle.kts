@@ -293,6 +293,44 @@ class Module(val name: String, val version: String) {
     @Volatile var path = listOf<String>()
     /** False when the POM only redirects to another artifact, so no code of this module is here. */
     @Volatile var hasJar = false
+    /** Set once, where the repositories can be asked. */
+    val chosen = java.util.concurrent.atomic.AtomicBoolean()
+    @Volatile var lowestClean: String? = null
+    @Volatile var leastVulnerable: Json? = null
+    /** Releases it would have suggested that the repositories don't serve, with why. */
+    val unavailable = ConcurrentHashMap<String, String>()
+}
+
+/** Why the repositories don't serve a release, by "group:name:version@type"; empty when they do. */
+val refusals = ConcurrentHashMap<String, String>()
+
+/** An HTTP status from Gradle's failure, such as a repository firewall's 403, or else its message. */
+fun reason(failure: Throwable): String {
+    val chain = generateSequence(failure) { it.cause }.toList()
+    chain.firstNotNullOfOrNull { Regex("status code (\\d{3})").find(it.message.orEmpty()) }?.let { return "HTTP ${it.groupValues[1]}" }
+    if (chain.any { it.message.orEmpty().startsWith("Could not find") }) return "not found"
+    return chain.last().let { it.message?.lineSequence()?.first() ?: it.javaClass.simpleName }
+}
+
+/**
+ * Whether the project's repositories serve a release, as a build would ask for it: a firewall can
+ * answer HEAD with 200 and refuse the GET for a quarantined release. A refusal goes to [unavailable].
+ */
+fun served(project: Project, coordinates: String, type: String, unavailable: MutableMap<String, String>): Boolean {
+    val key = "$coordinates@$type"
+    // Not computeIfAbsent: resolving while holding the map's lock can deadlock with another task.
+    val refusal =
+        refusals[key] ?: run {
+            val configuration = detached(project, key)
+            val graph =
+                configuration.incoming.resolutionResult.allDependencies
+                    .filterIsInstance<org.gradle.api.artifacts.result.UnresolvedDependencyResult>().map { it.failure }
+            val artifacts = configuration.incoming.artifactView { lenient(true) }.artifacts
+            artifacts.artifacts
+            (graph + artifacts.failures).firstOrNull()?.let(::reason).orEmpty().also { refusals[key] = it }
+        }
+    if (refusal.isNotEmpty()) unavailable[coordinates] = refusal
+    return refusal.isEmpty()
 }
 
 val modules = ConcurrentHashMap<String, Module>()
@@ -547,26 +585,36 @@ fun fixedVersions(db: Database, module: Module): List<String> {
     return found.sortedWith(Versions)
 }
 
-fun lowestClean(db: Database, module: Module) = later(db, module).firstOrNull { db.isClean(module.name, it) }
+/** The release to move to, from those the repositories serve, or the least vulnerable when none is clean. */
+fun choose(project: Project, db: Database, m: Module) {
+    if (!m.chosen.compareAndSet(false, true)) return
+    val type = if (m.hasJar) "jar" else "pom"
+    fun served(version: String) = served(project, "${m.name}:$version", type, m.unavailable)
+    val later = later(db, m)
+    m.lowestClean = later.filter { db.isClean(m.name, it) }.firstOrNull(::served)
+    if (m.lowestClean != null) return
+    val count = db.ids(m.name, m.version).size
+    // Fewest advisories first; the sort keeps version order among equals.
+    m.leastVulnerable =
+        later.map { it to db.suspected(m.name, it) }.filter { it.second.size < count }.sortedBy { it.second.size }
+            .firstOrNull { served(it.first) }
+            ?.let { mapOf("version" to it.first, "advisories" to it.second) }
+}
 
 fun scan(db: Database, refreshed: Boolean): Json {
     val findings =
         modules.values.sortedWith(compareBy<Module> { it.name }.thenBy(Versions) { it.version }).mapNotNull { m ->
             val ids = db.ids(m.name, m.version)
             if (ids.isEmpty()) return@mapNotNull null
-            val clean = lowestClean(db, m)
+            val clean = m.lowestClean
             linkedMapOf(
                 "module" to m.name,
                 "version" to m.version,
                 "jar" to m.hasJar,
                 "lowestClean" to clean,
                 "jump" to clean?.let { Versions.jump(m.version, it) },
-                "leastVulnerable" to
-                    (if (clean == null) later(db, m) else emptyList())
-                        .map { it to db.suspected(m.name, it) }
-                        .filter { it.second.size < ids.size }
-                        .minByOrNull { it.second.size }
-                        ?.let { mapOf("version" to it.first, "advisories" to it.second) },
+                "leastVulnerable" to m.leastVulnerable,
+                "unavailable" to m.unavailable.toSortedMap(),
                 "successors" to m.successors.toSortedMap(),
                 "controlledBy" to m.controlledBy,
                 "newer" to m.newer.toSortedMap(),
@@ -667,20 +715,23 @@ gradle.projectsEvaluated {
                         // Not computeIfAbsent: resolving can wait for a project another task
                         // holds while that task waits for this entry.
                         if (m.releases.isEmpty()) m.releases = releases(project, m.name)
+                        choose(project, db, m)
                         // The line to change is a platform's or a parent's: say what newer ones exist.
-                        m.controlledBy.mapNotNull { coordinates.find(it)?.groupValues }.forEach { (_, line, name, version) ->
+                        m.controlledBy.mapNotNull { coordinates.find(it)?.groupValues }.forEach { (whole, line, name, version) ->
                             if (m.newer.containsKey(line)) return@forEach
+                            // A platform is only a POM; a parent has a jar when the one in the build has.
+                            val type = if (whole.startsWith("platform ") || line !in jars) "pom" else "jar"
                             val newer =
                                 releases(project, name)
                                     .filter { Versions.compare(it, version) > 0 && Versions.suits(version, it) }
-                            m.newer[line] =
-                                mapOf(
-                                    "sameMinor" to newer.lastOrNull { Versions.same(it, version, 2) },
-                                    "sameMajor" to newer.lastOrNull { Versions.same(it, version, 1) },
-                                )
+                                    .reversed()
+                            fun newest(parts: Int) =
+                                newer.filter { Versions.same(it, version, parts) }
+                                    .firstOrNull { served(project, "$name:$it", type, m.unavailable) }
+                            m.newer[line] = mapOf("sameMinor" to newest(2), "sameMajor" to newest(1))
                         }
                         // A redirect's new name is wanted even when a later release has no advisory.
-                        if (!m.hasJar || lowestClean(db, m) == null) {
+                        if (!m.hasJar || m.lowestClean == null) {
                             val newest = m.releases.lastOrNull { Versions.suits(m.version, it) }
                             listOfNotNull(m.version, newest).firstNotNullOfOrNull {
                                 relocation(project, m.name, it)
@@ -710,12 +761,18 @@ gradle.projectsEvaluated {
             directory.mkdirs()
             File(directory, "cves.json").writeText(JsonOutput.prettyPrint(JsonOutput.toJson(result)) + "\n")
             @Suppress("UNCHECKED_CAST")
-            (result["findings"] as List<Json>).forEach { f ->
+            val findings = result["findings"] as List<Json>
+            findings.forEach { f ->
                 val worst = (f["advisories"] as List<Json>).groupingBy { it["severity"] ?: "UNKNOWN" }.eachCount()
                 val target = if (f["jar"] == true) f["lowestClean"] ?: "no clean release found" else "no jar, only a redirect"
-                println("${f["module"]}:${f["version"]} -> $target, ${(f["advisories"] as List<*>).size} advisories $worst ${f["controlledBy"]}")
+                @Suppress("UNCHECKED_CAST")
+                val refused = (f["unavailable"] as Map<String, String>).entries.joinToString { (release, why) -> "$release: $why" }
+                val skipped = if (refused.isEmpty()) "" else " (not served: $refused)"
+                println("${f["module"]}:${f["version"]} -> $target$skipped, ${(f["advisories"] as List<*>).size} advisories $worst ${f["controlledBy"]}")
             }
-            println("${(result["findings"] as List<Json>).count { it["jar"] == true }} vulnerable of ${result["scanned"]} modules; newest advisory ${db.date}")
+            val vulnerable = findings.filter { it["jar"] == true }
+            val stuck = vulnerable.count { it["lowestClean"] == null }
+            println("${vulnerable.size} vulnerable of ${result["scanned"]} modules, $stuck with no clean release to move to; newest advisory ${db.date}")
             if (notScanned.isNotEmpty()) println("Not scanned, no java plugin: ${notScanned.joinToString()}")
         }
     }

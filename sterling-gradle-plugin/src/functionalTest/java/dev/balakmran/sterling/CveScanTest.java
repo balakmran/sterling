@@ -133,6 +133,10 @@ class CveScanTest extends ScriptTest {
     }
     library("t:raised:0.9");
     library("t:tagged:v1.0");
+    // The repository doesn't list versions, so the fixes the advisories name are tried.
+    for (String fix : List.of("direct:2.0", "managed:1.0.1", "deep:1.1", "tagged:v2.0")) {
+      library("t:" + fix);
+    }
     advisory("TAGGED", "t:tagged", events("introduced", "0", "fixed", "v2.0"));
     advisory("DIRECT-1", "t:direct", events("introduced", "0", "fixed", "1.0.1"));
     // The first fix has an advisory of its own, whose fix is the version to take.
@@ -203,7 +207,11 @@ class CveScanTest extends ScriptTest {
         .containsEntry("jump", "minor")
         .containsEntry("controlledBy", List.of("transitive t:parent:5.0.0"))
         .containsEntry("path", List.of("t:parent:5.0.0", "t:deep:1.0"));
-    assertThat(found.get("t:pinned:1.0")).containsEntry("controlledBy", List.of("constraint"));
+    // A fix that isn't in the repository can't be taken.
+    assertThat(found.get("t:pinned:1.0"))
+        .containsEntry("controlledBy", List.of("constraint"))
+        .containsEntry("lowestClean", null)
+        .containsEntry("unavailable", Map.of("t:pinned:1.0.1", "not found"));
     Map<String, Object> none = new HashMap<>();
     none.put("sameMinor", null);
     none.put("sameMajor", null);
@@ -612,6 +620,91 @@ class CveScanTest extends ScriptTest {
             + " ~/.gradle/gradle.properties.");
   }
 
+  @Test
+  void skipsReleasesTheRepositoriesDoNotServe() throws IOException {
+    for (String version : List.of("1.0", "1.0.1", "1.0.2")) {
+      library("t:lib:" + version);
+    }
+    listed("lib", List.of("1.0", "1.0.1", "1.0.2"));
+    advisory("LIB", "t:lib", events("introduced", "0", "fixed", "1.0.1"));
+    library("t:stuck:1.0");
+    listed("stuck", List.of("1.0", "1.1"));
+    advisory("STUCK", "t:stuck", events("introduced", "0", "fixed", "1.1"));
+    library("t:managed:1.0");
+    advisory("MANAGED", "t:managed", events("introduced", "0"));
+    List<String> platforms = List.of("3.1.0", "3.1.3", "3.1.4");
+    for (String version : platforms) {
+      pom("t:bom:" + version, "<packaging>pom</packaging>" + managed("managed"));
+    }
+    listed("bom", platforms);
+    List<String> quarantined = List.of("/t/lib/1.0.1/", "/t/stuck/1.1/", "/t/bom/3.1.4/");
+    HttpServer server =
+        HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+    server.createContext(
+        "/",
+        exchange -> {
+          String path = exchange.getRequestURI().getPath();
+          Path file = dir.resolve("repo").resolve(path.substring(1));
+          boolean head = "HEAD".equals(exchange.getRequestMethod());
+          // As a repository firewall does: HEAD finds a quarantined release, GET is refused.
+          if (quarantined.stream().anyMatch(path::startsWith) && !head) {
+            exchange.sendResponseHeaders(403, -1);
+          } else if (!Files.isRegularFile(file)) {
+            exchange.sendResponseHeaders(404, -1);
+          } else if (head) {
+            exchange.sendResponseHeaders(200, -1);
+          } else {
+            byte[] body = Files.readAllBytes(file);
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+          }
+          exchange.close();
+        });
+    server.start();
+    try {
+      write(
+          "build.gradle.kts",
+          """
+          plugins { java }
+
+          repositories {
+              maven {
+                  url = uri("http://127.0.0.1:%d/")
+                  isAllowInsecureProtocol = true
+              }
+          }
+
+          dependencies {
+              implementation(platform("t:bom:3.1.0"))
+              implementation("t:managed")
+              implementation("t:lib:1.0")
+              implementation("t:stuck:1.0")
+          }
+          """
+              .formatted(server.getAddress().getPort()));
+
+      Run run = runScan();
+
+      assertThat(run.exitCode()).describedAs(run.output()).isZero();
+      assertThat(run.output())
+          .contains("t:lib:1.0 -> 1.0.2 (not served: t:lib:1.0.1: HTTP 403)")
+          .contains("3 vulnerable of 3 modules, 2 with no clean release to move to");
+      Map<String, Map<String, Object>> found = findings();
+      assertThat(found.get("t:lib:1.0"))
+          .containsEntry("lowestClean", "1.0.2")
+          .containsEntry("unavailable", Map.of("t:lib:1.0.1", "HTTP 403"));
+      assertThat(found.get("t:stuck:1.0"))
+          .containsEntry("lowestClean", null)
+          .containsEntry("unavailable", Map.of("t:stuck:1.1", "HTTP 403"));
+      assertThat(found.get("t:managed:1.0"))
+          .containsEntry(
+              "newer", Map.of("t:bom:3.1.0", Map.of("sameMinor", "3.1.3", "sameMajor", "3.1.3")))
+          .containsEntry("unavailable", Map.of("t:bom:3.1.4", "HTTP 403"));
+    } finally {
+      server.stop(0);
+    }
+  }
+
   // Whether a scan with this database says it's up to date; the finding is there either way.
   private boolean refreshed(String url) {
     Run run = run(Map.of("STERLING_OSV_DATABASE", url), "scan.sh");
@@ -846,8 +939,13 @@ class CveScanTest extends ScriptTest {
     writeZip(repositoryFile(coordinates, "jar"), Map.of("t/" + name + "/Thing.class", ""));
   }
 
-  // The versions the repository has, which Gradle reads from here.
+  // The versions the repository has, which Gradle reads from here, each there to download.
   private void listed(String name, List<String> versions) {
+    for (String version : versions) {
+      if (!Files.exists(repositoryFile("t:" + name + ":" + version, "pom"))) {
+        library("t:" + name + ":" + version);
+      }
+    }
     write(
         "repo/t/" + name + "/maven-metadata.xml",
         versions.stream()
