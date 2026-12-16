@@ -608,10 +608,11 @@ fun choose(project: Project, db: Database, m: Module) {
     val lowest = clean.take(TRIES).firstOrNull(::served)
     m.lowestClean = lowest
     if (lowest != null) {
-        // Newest first; a release the firewall holds back gives way to the one below it.
+        // Newest first; a release the firewall holds back gives way to the one below it, and
+        // lowestClean, already served, ends the line when the tries run out.
         m.newestCleanPatch =
-            clean.filter { Versions.same(it, lowest, 2) && Versions.compare(it, lowest) >= 0 }
-                .reversed().take(TRIES).firstOrNull(::served)
+            clean.filter { Versions.same(it, lowest, 2) && Versions.compare(it, lowest) > 0 }
+                .reversed().take(TRIES).firstOrNull(::served) ?: lowest
         return
     }
     val count = db.ids(m.name, m.version).size
@@ -820,7 +821,7 @@ gradle.projectsEvaluated {
                     when {
                         f["jar"] != true -> "no jar, only a redirect"
                         lowest == null -> "no clean release found"
-                        newest == null || newest == lowest -> lowest
+                        newest == lowest -> lowest
                         else -> "$newest (lowest clean $lowest)"
                     }
                 @Suppress("UNCHECKED_CAST")
