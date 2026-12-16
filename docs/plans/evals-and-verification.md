@@ -27,7 +27,7 @@ public contracts:
 
 | # | Question | Decision | Why |
 |---|---|---|---|
-| 1 | Where does pure `fix-cves` matching live (`Versions`, `Osv`, `Database`, `choose`)? | **Move to `Scan.java` (Java 17)**; leave `scan.init.gradle.kts` strictly for Gradle resolution and metadata extraction | Lets `jqwik` property tests exercise real production Java code in milliseconds with zero Kotlin scripting wrapper hacks, and speeds up scans. |
+| 1 | Where does pure `fix-cves` matching live (`Versions`, `Osv`, `Database`, `choose`)? | **Move to `Scan.java` (Java 17)**; `scan.init.gradle.kts` keeps resolution, the repositories' `served()` checks, the download and the JSON. `Scan.java` compiles itself to `build/sterling-agent/scan-classes/` (cached by source hash); the init script loads that on a class loader of its own and calls it through reflection with JDK types only, in the same single Gradle run. Groovy's `JsonSlurper` still parses OSV's zip, so `Scan.java` needs no JSON parser. | Lets `jqwik` property tests exercise the code the scan runs, compiled from the script with `javax.tools` in the unit tests. `collect()` still calls `db.ids` during resolution, and `choose()` still asks the repositories as it goes: no extra Gradle run, and scans are no slower. |
 | 2 | External formal model checking (`TLA+` / `TLC`)? | **Out** — verify state machines and concurrency directly on real Java bytecode | Gradle plugin wiring is deterministic and finite, LLM skills aren't compiled from specs, and `CompileFindings`'s state/race surface is verified directly on the real filesystem implementation with `jqwik` `ActionChain` + concurrency stress tests with zero spec-to-code drift. |
 | 3 | Eval harness location & build integration? | **Standalone subproject/tool under `agent-plugins/evals/harness/`** (Java 21) | Shares JSON Schema contracts and checks with `sterling-gradle-plugin` without leaking test dependencies into the published plugin artifact. |
 | 4 | Execution order? | **Phase-by-phase starting with Phase 1** | Locks schemas and core invariants before v1.0.0 freezes contracts, then delivers the cross-agent eval harness, guardrail matrix, and mutation gate. |
@@ -65,56 +65,62 @@ public contracts:
 Run thousands of shrunken property trials in `< 5 s` inside `./gradlew test`,
 operating directly on Sterling's production Java code:
 
-1. **`VersionsPropertyTest` & `OsvMatcherPropertyTest` (with Maven differential oracle):**
-   - Extract `Versions`, `Osv`, `Database`, and `choose()` from `scan.init.gradle.kts` into `Scan.java` (Java 17) so `jqwik` tests production logic directly.
+`jqwik` 1.10.2 is built on JUnit Platform 1.14; it was checked to run on
+Sterling's JUnit 6.1.3 (properties, `ActionChain` and Jupiter side by side)
+before PR 2 chose it.
+
+1. **`VersionOrderPropertyTest` & `CveChoicePropertyTest`:**
+   - Extract `Versions`, `Osv`, `Database`, and `choose()` from `scan.init.gradle.kts` into `Scan.java` (Java 17) so `jqwik` tests production logic directly (decision 1). A differential run of the Kotlin `Versions` against the Java one found no difference; the one deliberate change is that only ASCII digits are numbers, since another script's digit failed the scan.
    - *Strict weak ordering axioms* over arbitrary Maven version strings (`_`, `-`, `.`, qualifiers `alpha/a/rc/cr/ga/final/sp`, leading zeros, `BigInteger` segments): reflexivity `cmp(a, a) == 0`, antisymmetry `sgn(cmp(a, b)) == -sgn(cmp(b, a))`, transitivity, and equivalence transitivity.
-   - *Differential oracle:* compare `Versions.compare(a, b)` against Apache Maven's `ComparableVersion` (`testImplementation` only), asserting agreement outside the explicitly documented divergences (e.g. `esapi` `2.0_rc9`).
+   - *Differential oracle (not in `0.12.0`; lands unversioned):* compare `Versions.compare(a, b)` against Apache Maven's `ComparableVersion` (`testImplementation` only), asserting agreement outside the explicitly documented divergences (e.g. `esapi` `2.0_rc9`).
    - *`choose()` invariants:* `lowestClean != null ⇔ newestCleanPatch != null`; `lowestClean != null ⇒ cmp(current, lowestClean) < 0 ∧ cmp(lowestClean, newestCleanPatch) <= 0 ∧ same(lowestClean, newestCleanPatch, 2)`; selected targets are never in `unavailable`, never affected by an active advisory, satisfy `suits(current, target)` and `isEarly` rules, and removing an available version monotonically lowers or preserves `newestCleanPatch`.
-2. **`CompileFindingsStateMachineTest` (`jqwik` `ActionChain` + concurrency stress):**
+2. **`IncrementalFindingsPropertyTest` (`jqwik` `ActionChain`) and a concurrency stress test in `CompileFindingsTest`:**
    - Executes random 10–30 step sequences of source creates/edits/deletes, incremental and full compiles, compile failures, build-cache/up-to-date skips, `stlFix` patching, consumer `-Werror` toggles, profile switches, and `CompileFindings.merge()`/`current()` on a real `@TempDir`, asserting after every step that disk state (`findings.tsv`, `classes.tsv`, `classless.tsv`, `arguments.txt`, `settings.txt`, `run/`, consumer `-Werror`) matches a minimal pure in-memory reference model ("no false pass", "no orphaned `-Werror`", stale settings marked accurately, deleted files dropped).
    - Includes a multi-threaded listener concurrency stress test (`ExecutorService`) racing parallel `Listener.onOutput` stderr streams against `Finish` deleting `run/` to verify thread safety and absence of `NoSuchFileException` / corrupted rows under parallel builds.
-3. **`OutcomesSecurityPropertyTest`:**
+3. **`OutcomesAllowlistPropertyTest`:**
+   - `Outcomes.java` gets an `allowed(String)` method, since `main` exits on a refused argument. Before `0.12.0` the module-task pattern accepted `:..:test` and `:a:stl--init-script`; module names now start with a letter, digit or `_`, and an `stl` task name is letters and digits, in all five copies.
    - Fuzzes `Outcomes.java` argument parsing with adversarial inputs (flag smuggling `-I`, `--init-script`, `-D`, `-P...`, path traversal `:..:test`, null bytes, whitespace-embedded tokens, shell metacharacters, unknown `:module:task` names) to prove only exact `ALLOWED` entries or `MODULE_TASK` grammar matches pass and rejected args never invoke the wrapper.
-4. **`NewCodeCoveragePropertyTest`:**
-   - Generates arbitrary JaCoCo XML line trees and git diff line sets to prove `0 <= covered <= total`, strict `RoundingMode.FLOOR` no-false-pass (`covered * 100 < threshold * total ⇒ below == true`), `nothingToMeasure() ⇒ !instructionBelow(m) && !branchBelow(m)`, strictly `(path, line)`-sorted `uncovered` completeness, and coverage monotonicity.
-5. **`ConfigurationLatticeTest`:**
-   - Exhaustively enumerates all `3 × 2^5 × 2 × 2 × 2 × 2` combinations of `(Profile, format/ep/na/sb/cov enabled, warningsAsErrors, errorsAsWarnings, attachToCheck, javaApplied)` via `ProjectBuilder`, verifying `ErrorsAsWarnings`, `SterlingInfoTask.jsonModel`, and task dependency invariants directly on the real `SterlingPlugin`:
+4. **`NewCodeCoveragePropertyTest` (not in `0.12.0`; lands unversioned):**
+   - Generates arbitrary JaCoCo XML line trees and git diff line sets to prove `0 <= covered <= total`, strict `RoundingMode.FLOOR` no-false-pass (`covered * 100 < threshold * total ⇒ below == true`), `nothingToMeasure() ⇒ !instructionBelow(m) && !branchBelow(m)`, `uncovered` sorted non-decreasing by `(path, line)` (strictly only when the report's pairs are unique) and complete, and coverage monotonicity.
+   - `Result.percent` computed `covered * 100` in a `long`, which overflows; `0.12.0` multiplies in `BigDecimal` instead, so generators needn't be bounded.
+5. **`ConfigurationLatticeTest` (not in `0.12.0`; lands unversioned):**
+   - Enumerates the `(Profile, format/ep/na/sb/cov enabled, warningsAsErrors, errorsAsWarnings)` combinations with `java` applied, and a handful without it, via `ProjectBuilder`: `3 × 2^5 × 4 = 384` projects at most, or a pairwise sample if that misses the `< 5 s` budget. It checks `ErrorsAsWarnings`, `SterlingInfoTask.jsonModel` and task wiring on the real `SterlingPlugin`:
      - `errorsAsWarnings ∧ warningsAsErrors ∧ errorProne.enabled ⇒ InvalidUserDataException`
-     - `¬tool.enabled ⇒` zero artifacts resolved and zero tasks attached to `stlCheck`
+     - `¬tool.enabled ⇒` its `withDependencies` adds no `Dependency` (`ProjectBuilder` resolves nothing remote), and its tool tasks aren't dependencies of its `stl*` lifecycle task
      - `¬errorProne.enabled ⇒ ¬nullAway.active`
-     - `stlCheck` wires all and only enabled tools (no false pass).
+     - `stlCheck` always depends on `stlFmtCheck`, `stlLint`, `stlBugs`, `stlCov` and the counted `Test` tasks and is finalized by `stlFindings`; the flags decide what those lifecycle tasks run, so an enabled tool's task is always reached from `stlCheck` (no false pass).
 
 ### V2. Machine-checked schemas & v1.0.0 contract freeze
 
 Replace ad-hoc key-name lists (`stl-info-v1-keys.txt`) and narrow key checks
 (`FindingsSchemaTest`) with **JSON Schema Draft 2020-12** contracts under
-`schemas/`, validated in tests using `networknt/json-schema-validator`
+`docs/schemas/`, which the site publishes (Zensical serves only `docs/`), validated in tests using `networknt/json-schema-validator`
 (`testImplementation`):
 
 | Schema file | Producer output | Validated test suites & docs |
 |---|---|---|
-| `schemas/stl-info.v1.schema.json` | `stlInfo --json` | `SterlingInfoTaskTest`, `InfoJsonTest` (with/without `java`, all profiles, overrides, baselines, `newCodeFrom`), JSON snippets in `docs/` |
-| `schemas/findings.v1.schema.json` | `build/sterling/findings.json` | `FindingsTaskTest`, `FindingsTest`, `ToolFindingsTest`, JSON snippets in `docs/` |
-| `schemas/outcomes.v1.schema.json` | `build/sterling-agent/outcomes.json` | `AgentScriptsTest` |
-| `schemas/detect.v1.schema.json` | `Detect.java` stdout JSON | `AgentScriptsTest` (supported + exit-3 unsupported payloads) |
-| `schemas/coverage.v1.schema.json` | `Coverage.java` stdout JSON | `AgentScriptsTest` |
-| `schemas/cves.v1.schema.json` | `build/sterling-agent/cves.json` | `CveScanTest` (`jar: false`, `unavailable`, `notInDatabase`, `usedBy`, `controlledBy`, `successors`, `newestCleanPatch`) |
+| `docs/schemas/stl-info.v1.schema.json` | `stlInfo --json` | `SterlingInfoTaskTest`, `InfoJsonTest` (with/without `java`, all profiles, overrides, baselines, `newCodeFrom`), JSON snippets in `docs/` |
+| `docs/schemas/findings.v1.schema.json` | `build/sterling/findings.json` | `FindingsTaskTest`, `FindingsTest`, `ToolFindingsTest`, JSON snippets in `docs/` |
+| `docs/schemas/outcomes.v1.schema.json` | `build/sterling-agent/outcomes.json` | `AgentScriptsTest` |
+| `docs/schemas/detect.v1.schema.json` | `Detect.java` stdout JSON | `AgentScriptsTest` (supported + exit-3 unsupported payloads) |
+| `docs/schemas/coverage.v1.schema.json` | `Coverage.java` stdout JSON | `AgentScriptsTest` |
+| `docs/schemas/cves.v1.schema.json` | `build/sterling-agent/cves.json` | `CveScanTest` (`jar: false`, `unavailable`, `notInDatabase`, `usedBy`, `controlledBy`, `successors`, `newestCleanPatch`) |
 
-- **Automated compatibility diff gate:** Once v1 schemas are committed, a test fails on any breaking schema change (removed required field, renamed key, narrowed type, removed enum value) while `schemaVersion == 1`.
-- **Console line grammar test:** Formal regex/EBNF contract tests checking every summary/diagnostic line from `SpotbugsSummaryTask`, `CoverageSummaryTask`, `CoverageNewCodeTask`, and `FindingsTask`.
+- **Automated compatibility diff gate:** Frozen copies of the v1 schemas live in the unit tests' resources; a test fails on any breaking schema change (removed required field, renamed key, narrowed type, removed enum value) while `schemaVersion == 1`.
+- **Console line grammar test:** Formal regex/EBNF contract tests checking every summary/diagnostic line from `SpotbugsSummaryTask`, `CoverageSummaryTask` and `CoverageNewCodeTask`. `FindingsTask` prints nothing; it only writes the findings file.
 
 ### V3. Bytecode architectural proofs, self-gate hardening & mutation testing
 
-1. **`ArchitectureTest` (ArchUnit in `test`):** Mechanically enforces [`CLAUDE.md`](../../CLAUDE.md) Plugin Authoring Rules on compiled bytecode:
-   - Every package in `main` and `errorProneLoader` carries `@NullMarked` in `package-info.java`.
-   - Zero calls to `Project.afterEvaluate(...)`, `TaskContainer.create(...)`, `Project.subprojects(...)`, or `Project.allprojects(...)`.
-   - Zero `org.gradle.api.Project` fields inside any `Task`, `Action`, `Spec`, or `CommandLineArgumentProvider`.
-   - Every public getter on custom `Task` subclasses carries a Gradle annotation (`@Input*`, `@Output*`, `@Internal`, `@Nested`, `@Option`, `@Inject`).
+1. **`AuthoringRulesTest` (ArchUnit core in `test`, run by Jupiter rather than ArchUnit's own JUnit engine):** Mechanically enforces [`CLAUDE.md`](../../CLAUDE.md) Plugin Authoring Rules on compiled bytecode:
+   - Every package in `main` and `errorProneLoader` carries `@NullMarked` in `package-info.java`. NullAway's `requireExplicitNullMarking` already covers `main`; this adds `errorProneLoader`.
+   - Zero calls to `Project.afterEvaluate(...)`, eager task creation or lookup (`TaskContainer.create(...)`, `TaskCollection.getByName(...)`, `Project.task(...)`), and `Task.getProject()` from a `@TaskAction` method.
+   - Zero `Project`, `Gradle`, `Settings` or extension fields inside any named `Task`, `Action`, `Spec`, `Transformer`, `CommandLineArgumentProvider` or output listener. A lambda has no class of its own, so a lambda that captures `Project` for execution time is still caught only by the functional tests' configuration cache runs; configuration-time lambdas, such as `Coverage`'s `taskGraph.whenReady` listener, legitimately capture it.
+   - Every public getter on custom `Task` subclasses carries a Gradle annotation (`@Input*`, `@Output*`, `@Internal`, `@Nested`, `@Option`, `@Inject`). `validatePlugins` with stricter validation already fails on this; the rule repeats it as a unit test with a clear message.
    - No `dev.balakmran.sterling.internal.*` types appear in public signatures of `dev.balakmran.sterling.*` DSL classes.
-   - Every registered `stl*` task sets `group = "sterling"` and a non-empty single-line `description`.
+   - Task groups and descriptions are a `ProjectBuilder` test, not ArchUnit, since bytecode doesn't show them. It follows [`CLAUDE.md`](../../CLAUDE.md) rule 9: every `stl*` task has a one-line `description`; the tasks a user runs have `group = "sterling"`, and internal helpers (`stlFindings`, `stlToolchainCheck`, `stlBugsSummary` and the like) and the pre-0.9.0 `stlSec` names have none.
 2. **Self-gate hardening (`sterling-gradle-plugin/build.gradle.kts`):**
    - Enable `nullAway { jspecifyMode = true }` on Sterling's own codebase so JSpecify generic nullability is verified locally and in CI.
-   - Measure unit-test coverage on pure core packages (`internal/`, `Flags`, `Profile`, `Validation`, `Scan`/`Outcomes`/`Coverage`) independently from out-of-process TestKit tests.
+   - Measure unit-test coverage on pure core packages (`internal/`, `Flags`, `Profile`, `Validation`) independently from out-of-process TestKit tests. The skills' scripts aren't plugin classes; their unit tests compile them with `javax.tools`, so covering them needs that output wired in explicitly.
 3. **Mutation testing (`PITest`, `info.solidsoft.pitest`):**
    - Scoped to unit-testable core logic (`dev.balakmran.sterling.internal.*`, `Flags`, `Profile`, `Validation`, `VersionOverrides`, `ToolVersions`, and extracted matcher/helper logic).
    - Wired to `./gradlew pitest` for local and nightly/pre-release CI runs (not per-PR) with a `>= 85%` mutation kill target to expose weak assertions (`<=` vs `<`, inverted booleans, unchecked exception types).
@@ -217,8 +223,8 @@ Decided 2026-12-16 (`ROADMAP.md`'s decisions log).
 
 Ordered PRs; each leaves `./gradlew build` (and `./gradlew functionalTestLocal` whenever plugin source or skill scripts change) green:
 
-1. **`test: add JSON Schema 2020-12 contracts and v1 compatibility checks`** (V2) — 6 schemas under `schemas/`, bidirectional producer + docs example tests, console-line grammar checks, backward-compatibility test.
-2. **`refactor(skills): move OSV matching to Scan.java and add jqwik property suite`** (V1) — extract `Versions`/`Osv`/`Database`/`choose` into `Scan.java`, add `VersionsPropertyTest` (+ Maven `ComparableVersion` oracle), `OsvMatcherPropertyTest`, `CompileFindingsStateMachineTest` (stateful `ActionChain` + listener concurrency stress), `OutcomesSecurityPropertyTest`, `NewCodeCoveragePropertyTest`, and `ConfigurationLatticeTest`.
+1. **`feat: publish JSON Schemas for every machine-read output`** (V2) — 6 schemas under `docs/schemas/`, bidirectional producer + docs example tests, console-line grammar checks, backward-compatibility test.
+2. **`refactor(skills): move fix-cves's matching into Scan.java`** (V1) — extract `Versions`/`Osv`/`Database`/`choose` into `Scan.java`, add `VersionOrderPropertyTest`, `CveChoicePropertyTest`, `IncrementalFindingsPropertyTest` (stateful `ActionChain`) with a listener concurrency stress test, and `OutcomesAllowlistPropertyTest`. The Maven `ComparableVersion` oracle, `NewCodeCoveragePropertyTest` and `ConfigurationLatticeTest` follow unversioned.
 3. **`test: enforce plugin authoring rules with ArchUnit and enable jspecifyMode`** (V3-Arch) — `ArchitectureTest`, `jspecifyMode = true` in `sterling-gradle-plugin/build.gradle.kts`, unit coverage tracking for pure core.
 4. **`test(evals): add cross-agent Java eval harness and dual-layer graders`** (E1, E3, E2 Tier 0) — `agent-plugins/evals/harness/` with Claude/Copilot/Codex/Manual adapters, `NormalizedTranscript`, Windows `gradlew.bat`, `--trials N` `pass@k`/`pass^k`, `summary.json`/`compare`, Layer 1 + Layer 2 graders, and Tier 0 CI verifier self-tests.
 5. **`fix(skills): address Copilot/Codex findings`** (if needed) — fix any bugs surfaced by PR 4 in the next release, and let them soak before `1.0.0`.
