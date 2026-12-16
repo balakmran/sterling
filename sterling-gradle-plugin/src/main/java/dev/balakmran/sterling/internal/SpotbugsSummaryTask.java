@@ -227,7 +227,11 @@ public abstract class SpotbugsSummaryTask extends DefaultTask {
   private static String location(Element bug, Function<String, String> path) {
     Element line = sourceLine(bug);
     if (line == null) {
-      return bug.getAttribute("type");
+      // Console format 1 starts with a path: the class is the closest thing to one.
+      Element type = first(Xml.children(bug, "Class"));
+      return type != null && !type.getAttribute("classname").isEmpty()
+          ? type.getAttribute("classname")
+          : bug.getAttribute("type");
     }
     String file =
         line.hasAttribute("sourcepath")
@@ -244,7 +248,8 @@ public abstract class SpotbugsSummaryTask extends DefaultTask {
         return message.getTextContent().strip();
       }
     }
-    return "";
+    // A line never ends without a message, so a problem matcher always has one to show.
+    return bug.getAttribute("type");
   }
 
   // A class rather than a lambda, so the configuration cache can store it.
