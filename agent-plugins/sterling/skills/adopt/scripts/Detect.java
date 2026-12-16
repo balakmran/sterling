@@ -1,16 +1,17 @@
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * Describes a Gradle project for the adopt skill, as one JSON document on standard output.
@@ -263,7 +264,8 @@ class Detect {
               .findFirst()
               .orElse("");
       process.waitFor();
-      Matcher version = Pattern.compile("version \"([0-9]+)").matcher(first);
+      // JDK 8 and older say "1.8.0_..."
+      Matcher version = Pattern.compile("version \"(?:1\\.)?([0-9]+)").matcher(first);
       return version.find() ? version.group(1) : "";
     } catch (IOException e) {
       return "";
@@ -287,38 +289,50 @@ class Detect {
 
   /** The first Sterling version a build file or the catalog names, in path order. */
   private static String sterlingVersion() throws IOException {
-    try (Stream<Path> files = Files.walk(Path.of("."))) {
-      List<Path> builds =
-          files
-              .filter(Files::isRegularFile)
-              .filter(
-                  file -> {
-                    String name = file.getFileName().toString();
-                    return name.endsWith(".gradle.kts")
-                        || name.endsWith(".gradle")
-                        || name.equals("libs.versions.toml");
-                  })
-              .filter(file -> !file.startsWith(Path.of(".", ".git")))
-              .sorted()
-              .collect(Collectors.toList());
-      for (Path file : builds) {
-        for (String line : read(file)) {
-          Matcher matcher = STERLING_VERSION.matcher(line);
-          if (matcher.find()) {
-            return matcher.group(2);
+    Set<String> skipped = Set.of("build", "out", "target", "node_modules");
+    List<Path> builds = new ArrayList<>();
+    Path root = Path.of(".");
+    Files.walkFileTree(
+        root,
+        new SimpleFileVisitor<>() {
+          @Override
+          public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes) {
+            String name = String.valueOf(directory.getFileName());
+            boolean skip = !directory.equals(root) && (name.startsWith(".") || skipped.contains(name));
+            return skip ? FileVisitResult.SKIP_SUBTREE : FileVisitResult.CONTINUE;
           }
+
+          @Override
+          public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) {
+            String name = file.getFileName().toString();
+            if (name.endsWith(".gradle.kts") || name.endsWith(".gradle") || name.equals("libs.versions.toml")) {
+              builds.add(file);
+            }
+            return FileVisitResult.CONTINUE;
+          }
+
+          @Override
+          public FileVisitResult visitFileFailed(Path file, IOException e) {
+            // A directory this user can't read has no build file of theirs.
+            return FileVisitResult.CONTINUE;
+          }
+        });
+    builds.sort(null);
+    for (Path file : builds) {
+      List<String> lines;
+      try {
+        lines = Files.readAllLines(file, StandardCharsets.ISO_8859_1);
+      } catch (IOException e) {
+        continue;
+      }
+      for (String line : lines) {
+        Matcher matcher = STERLING_VERSION.matcher(line);
+        if (matcher.find()) {
+          return matcher.group(2);
         }
       }
     }
     return "";
-  }
-
-  private static List<String> read(Path file) {
-    try {
-      return Files.readAllLines(file, StandardCharsets.ISO_8859_1);
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
   }
 
   /** A file beside this one, which the source launcher names in a system property. */
