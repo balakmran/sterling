@@ -121,24 +121,12 @@ public final class CompileFindings {
       }
       Path run = stateDir.get().getAsFile().toPath().resolve(RUN);
       boolean errors = warningsAsErrors.get() || ownWerror;
-      try {
-        deleteContents(run);
-        Files.createDirectories(run);
-        Files.writeString(run.resolve(DIAGNOSTICS), "", StandardCharsets.UTF_8);
-        Files.writeString(
-            run.resolve(ARGUMENTS),
-            arguments(compile, projectDir.toPath(), rootDir.toPath(), errors),
-            StandardCharsets.UTF_8);
-        Files.writeString(run.resolve(SETTINGS), settings.get(), StandardCharsets.UTF_8);
-        if (ownWerror) {
-          Files.writeString(run.resolve(OWN_WERROR), "", StandardCharsets.UTF_8);
-        }
-      } catch (IOException e) {
-        throw FileErrors.of("Couldn't write to " + run, e);
-      }
-      ClassFiles.writeMap(
-          run.resolve(BEFORE),
-          ClassFiles.stamps(compile.getDestinationDirectory().get().getAsFile().toPath()));
+      begin(
+          run,
+          compile.getDestinationDirectory().get().getAsFile().toPath(),
+          arguments(compile, projectDir.toPath(), rootDir.toPath(), errors),
+          settings.get(),
+          ownWerror);
       Set<Path> sources =
           compile.getSource().getFiles().stream()
               .map(file -> file.toPath().toAbsolutePath().normalize())
@@ -245,6 +233,32 @@ public final class CompileFindings {
                 SourcePaths.relative(rootDir.toPath(), findingsFile.get().getAsFile())));
       }
     }
+  }
+
+  /**
+   * Readies {@code run/} for a compile: no diagnostics yet, the hash of its arguments, its settings
+   * and its class files' stamps before it runs.
+   *
+   * @param run the compile task's {@code run/} directory
+   * @param classes the compilation's destination directory
+   * @param arguments the hash of the compiler arguments
+   * @param settings the severity settings, as {@link #settings(boolean, boolean)} writes them
+   * @param ownWerror whether the compilation's own arguments had {@code -Werror}
+   */
+  static void begin(Path run, Path classes, String arguments, String settings, boolean ownWerror) {
+    try {
+      deleteContents(run);
+      Files.createDirectories(run);
+      Files.writeString(run.resolve(DIAGNOSTICS), "", StandardCharsets.UTF_8);
+      Files.writeString(run.resolve(ARGUMENTS), arguments, StandardCharsets.UTF_8);
+      Files.writeString(run.resolve(SETTINGS), settings, StandardCharsets.UTF_8);
+      if (ownWerror) {
+        Files.writeString(run.resolve(OWN_WERROR), "", StandardCharsets.UTF_8);
+      }
+    } catch (IOException e) {
+      throw FileErrors.of("Couldn't write to " + run, e);
+    }
+    ClassFiles.writeMap(run.resolve(BEFORE), ClassFiles.stamps(classes));
   }
 
   /**
