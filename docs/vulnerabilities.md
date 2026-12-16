@@ -30,7 +30,11 @@ skill can't tell whether a bump broke something, so it stops and points to
    [OSV's](https://osv.dev) public database of advisories.
 2. It **plans one change per version**, not one per advisory. In a Spring Boot
    service, a newer patch release of Boot fixes most findings. If a library
-   comes in through another one, the skill bumps the parent.
+   comes in through another one, the skill bumps the parent. A library you
+   declare moves to the newest patch release of the first clean minor: 1.2.9
+   rather than 1.2.5, when 1.2.5 is the first without the advisory. Later
+   patches carry fixes that never got a CVE. If the repository refuses the
+   newest, the skill takes the one below it.
 3. It **tries one bump at a time**, running `stlCheck` and then a new scan. If
    no test runs the code that uses a library, the skill runs that code on both
    versions.

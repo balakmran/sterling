@@ -257,6 +257,10 @@ class CveScanTest extends ScriptTest {
     advisory("WORSE", "t:worse", events("introduced", "0"));
     advisory("WORSE-2", "t:worse", events("introduced", "0", "fixed", "1.5"));
     listed("worse", List.of("1.0", "1.4", "1.5", "1.6"));
+    // Later patches have more fixes; one that is affected again is passed over.
+    advisory("PATCHED", "t:patched", events("introduced", "0", "fixed", "1.0.1"));
+    advisory("PATCHED-2", "t:patched", events("introduced", "1.0.3", "fixed", "1.0.4"));
+    listed("patched", List.of("1.0", "1.0.1", "1.0.2", "1.0.3", "1.1.0"));
     StringBuilder dependencies = new StringBuilder();
     for (String used :
         List.of(
@@ -266,7 +270,8 @@ class CveScanTest extends ScriptTest {
             "open:1.2",
             "absent:1.0",
             "dated:2.6",
-            "worse:1.0")) {
+            "worse:1.0",
+            "patched:1.0")) {
       library("t:" + used);
       dependencies.append("implementation(\"t:").append(used).append("\")\n");
     }
@@ -284,7 +289,12 @@ class CveScanTest extends ScriptTest {
     expected.put("t:absent:1.0", "1.0.3");
     expected.put("t:dated:2.6", null);
     expected.put("t:worse:1.0", null);
+    expected.put("t:patched:1.0", "1.0.1");
     assertThat(clean).containsExactlyInAnyOrderEntriesOf(expected);
+    Map<String, Object> newest = new LinkedHashMap<>();
+    found.forEach((module, finding) -> newest.put(module, finding.get("newestCleanPatch")));
+    expected.put("t:patched:1.0", "1.0.2");
+    assertThat(newest).containsExactlyInAnyOrderEntriesOf(expected);
     assertThat(found.get("t:worse:1.0"))
         .containsEntry("leastVulnerable", Map.of("version", "1.5", "advisories", List.of("WORSE")));
     assertThat(found.get("t:variant:12.8.1.jre8")).containsEntry("leastVulnerable", null);
@@ -619,10 +629,11 @@ class CveScanTest extends ScriptTest {
 
   @Test
   void skipsReleasesTheRepositoriesDoNotServe() throws IOException {
-    for (String version : List.of("1.0", "1.0.1", "1.0.2")) {
+    List<String> releases = List.of("1.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.1.0");
+    for (String version : releases) {
       library("t:lib:" + version);
     }
-    listed("lib", List.of("1.0", "1.0.1", "1.0.2"));
+    listed("lib", releases);
     advisory("LIB", "t:lib", events("introduced", "0", "fixed", "1.0.1"));
     library("t:stuck:1.0");
     listed("stuck", List.of("1.0", "1.1"));
@@ -636,7 +647,11 @@ class CveScanTest extends ScriptTest {
     listed("bom", platforms);
     // A firewall may refuse the jar only, or the POM too.
     List<String> quarantined =
-        List.of("/t/lib/1.0.1/lib-1.0.1.jar", "/t/stuck/1.1/stuck-1.1.pom", "/t/bom/3.1.4/");
+        List.of(
+            "/t/lib/1.0.1/lib-1.0.1.jar",
+            "/t/lib/1.0.4/lib-1.0.4.jar",
+            "/t/stuck/1.1/stuck-1.1.pom",
+            "/t/bom/3.1.4/");
     HttpServer server =
         HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
     server.createContext(
@@ -686,14 +701,19 @@ class CveScanTest extends ScriptTest {
 
       assertThat(run.exitCode()).describedAs(run.output()).isZero();
       assertThat(run.output())
-          .contains("t:lib:1.0 -> 1.0.2 (not served: t:lib:1.0.1: HTTP 403)")
+          .contains(
+              "t:lib:1.0 -> 1.0.3 (lowest clean 1.0.2) (not served: t:lib:1.0.1: HTTP 403,"
+                  + " t:lib:1.0.4: HTTP 403)")
           .contains("3 vulnerable of 3 modules, 2 with no clean release to move to");
       Map<String, Map<String, Object>> found = findings();
       assertThat(found.get("t:lib:1.0"))
           .containsEntry("lowestClean", "1.0.2")
-          .containsEntry("unavailable", Map.of("t:lib:1.0.1", "HTTP 403"));
+          .containsEntry("newestCleanPatch", "1.0.3")
+          .containsEntry(
+              "unavailable", Map.of("t:lib:1.0.1", "HTTP 403", "t:lib:1.0.4", "HTTP 403"));
       assertThat(found.get("t:stuck:1.0"))
           .containsEntry("lowestClean", null)
+          .containsEntry("newestCleanPatch", null)
           .containsEntry("unavailable", Map.of("t:stuck:1.1", "HTTP 403"));
       assertThat(found.get("t:managed:1.0"))
           .containsEntry(
