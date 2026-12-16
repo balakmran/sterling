@@ -2,12 +2,16 @@ package dev.balakmran.sterling;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.fields;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.members;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaCodeUnit;
+import com.tngtech.archunit.core.domain.JavaField;
+import com.tngtech.archunit.core.domain.JavaMember;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaMethodCall;
 import com.tngtech.archunit.core.domain.JavaModifier;
@@ -19,7 +23,6 @@ import java.io.File;
 import java.lang.annotation.Annotation;
 import java.net.URISyntaxException;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -30,6 +33,7 @@ import org.gradle.api.Action;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
 import org.gradle.api.Transformer;
+import org.gradle.api.execution.TaskExecutionGraph;
 import org.gradle.api.initialization.Settings;
 import org.gradle.api.invocation.Gradle;
 import org.gradle.api.logging.StandardOutputListener;
@@ -51,7 +55,6 @@ import org.gradle.api.tasks.OutputDirectories;
 import org.gradle.api.tasks.OutputDirectory;
 import org.gradle.api.tasks.OutputFile;
 import org.gradle.api.tasks.OutputFiles;
-import org.gradle.api.tasks.TaskAction;
 import org.gradle.api.tasks.TaskCollection;
 import org.gradle.api.tasks.TaskContainer;
 import org.gradle.process.CommandLineArgumentProvider;
@@ -148,6 +151,29 @@ class AuthoringRulesTest {
   }
 
   @Test
+  void noProjectReachesIntoAnother() {
+    noClasses()
+        .should()
+        .callMethodWhere(
+            calls(
+                Project.class,
+                "subprojects",
+                "allprojects",
+                "getSubprojects",
+                "getAllprojects",
+                "getRootProject",
+                "getParent",
+                "project",
+                "findProject"))
+        .orShould()
+        .callMethodWhere(calls(TaskExecutionGraph.class, "getAllTasks"))
+        .because(
+            "Isolated Projects forbids reading another project's model: use"
+                + " project.getIsolated() and ask the graph about this project's own tasks")
+        .check(PLUGIN);
+  }
+
+  @Test
   void tasksAreRegisteredAndLookedUpLazily() {
     noClasses()
         .should()
@@ -175,17 +201,20 @@ class AuthoringRulesTest {
   }
 
   @Test
-  void aTaskActionNeverAsksForItsProject() {
-    methods()
+  void aTaskAsksForItsProjectOnlyWhileBeingConfigured() {
+    classes()
         .that()
-        .areAnnotatedWith(TaskAction.class)
+        .areAssignableTo(Task.class)
         .should(
-            new ArchCondition<JavaMethod>("not call getProject()") {
+            new ArchCondition<JavaClass>("call getProject() only from a constructor") {
               @Override
-              public void check(JavaMethod method, ConditionEvents events) {
-                for (JavaMethodCall call : method.getMethodCallsFromSelf()) {
-                  if (calls(Task.class, "getProject").test(call)) {
-                    events.add(SimpleConditionEvent.violated(method, call.getDescription()));
+              public void check(JavaClass task, ConditionEvents events) {
+                // Lambdas compile to methods of the class, so they're checked too.
+                for (JavaMethod method : task.getMethods()) {
+                  for (JavaMethodCall call : method.getMethodCallsFromSelf()) {
+                    if (calls(Task.class, "getProject").test(call)) {
+                      events.add(SimpleConditionEvent.violated(method, call.getDescription()));
+                    }
                   }
                 }
               }
@@ -243,7 +272,8 @@ class AuthoringRulesTest {
 
   @Test
   void thePublicApiNamesNoInternalType() {
-    methods()
+    String internal = "dev.balakmran.sterling.internal";
+    members()
         .that()
         .arePublic()
         .and()
@@ -253,16 +283,21 @@ class AuthoringRulesTest {
         .areDeclaredInClassesThat()
         .resideInAPackage("dev.balakmran.sterling")
         .should(
-            new ArchCondition<JavaMethod>("name no type in dev.balakmran.sterling.internal") {
+            new ArchCondition<JavaMember>("name no type in " + internal) {
               @Override
-              public void check(JavaMethod method, ConditionEvents events) {
-                List<JavaClass> types = new ArrayList<>(method.getRawParameterTypes());
-                types.add(method.getRawReturnType());
+              public void check(JavaMember member, ConditionEvents events) {
+                // Type arguments too: Provider<SomeTask> names SomeTask.
+                Set<JavaClass> types =
+                    member instanceof JavaCodeUnit unit
+                        ? unit.getAllInvolvedRawTypes()
+                        : member instanceof JavaField field
+                            ? field.getAllInvolvedRawTypes()
+                            : Set.of();
                 for (JavaClass type : types) {
-                  if (type.getPackageName().startsWith("dev.balakmran.sterling.internal")) {
+                  if (type.getPackageName().startsWith(internal)) {
                     events.add(
                         SimpleConditionEvent.violated(
-                            method, method.getFullName() + " names " + type.getName()));
+                            member, member.getFullName() + " names " + type.getName()));
                   }
                 }
               }
