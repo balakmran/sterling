@@ -10,7 +10,7 @@ description: >-
 license: Apache-2.0
 allowed-tools: Bash(java ${CLAUDE_SKILL_DIR}/scripts/Outcomes.java:*) Bash(java ${CLAUDE_SKILL_DIR}/scripts/Coverage.java:*)
 metadata:
-  sterling-version: "0.10.0" # x-release-please-version
+  sterling-version: "0.11.0" # x-release-please-version
 ---
 
 # Upgrade Sterling
