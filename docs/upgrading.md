@@ -26,6 +26,9 @@ doesn't change; a script can now validate what it reads.
   pattern where the path goes; it now names its class. A finding without a
   message printed nothing after the rule; it now repeats the bug pattern. The
   findings file's `message` gets the same fallback.
+- **A compile's findings can't fail to clear on Windows.** In a parallel
+  build, a compile finishing could try to delete its diagnostics while another
+  compile's output was being written there, which Windows refuses.
 - **New-code coverage can't overflow.** The percentage was computed as
   `covered * 100` in a `long`; it is now computed exactly, whatever the
   counts.
