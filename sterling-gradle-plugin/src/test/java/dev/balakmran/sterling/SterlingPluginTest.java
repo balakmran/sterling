@@ -10,9 +10,11 @@ import dev.balakmran.sterling.internal.SterlingInfoTask;
 import dev.balakmran.sterling.internal.Troubleshooting;
 import java.io.File;
 import java.util.List;
+import java.util.Set;
 import org.gradle.api.GradleException;
 import org.gradle.api.JavaVersion;
 import org.gradle.api.Project;
+import org.gradle.api.Task;
 import org.gradle.api.tasks.SourceSetContainer;
 import org.gradle.testfixtures.ProjectBuilder;
 import org.junit.jupiter.api.Test;
@@ -88,5 +90,43 @@ class SterlingPluginTest {
     File dir = project.getProjectDir();
     assertThat(counted)
         .containsExactlyInAnyOrder(new File(dir, "src/main/java"), new File(dir, "build/other"));
+  }
+
+  // CLAUDE.md rule 9: the sterling group lists only the tasks a user runs.
+  @Test
+  void theTasksAUserRunsAreInTheSterlingGroupAndHelpersInNone() {
+    Project project = ProjectBuilder.builder().build();
+    project.getPluginManager().apply("java");
+    project.getPluginManager().apply(SterlingPlugin.class);
+    Set<String> run =
+        Set.of(
+            "stlFmt",
+            "stlFix",
+            "stlFmtCheck",
+            "stlLint",
+            "stlBugs",
+            "stlBugsBaseline",
+            "stlCov",
+            "stlCheck",
+            "stlInfo");
+    List<Task> tasks =
+        project.getTasks().getNames().stream()
+            .filter(name -> name.startsWith("stl") || name.equals(Spotbugs.TASK))
+            .map(name -> project.getTasks().named(name).get())
+            .toList();
+
+    assertThat(tasks).extracting(Task::getName).containsAll(run).contains(Spotbugs.TASK);
+    for (Task task : tasks) {
+      assertThat(task.getDescription())
+          .describedAs(task.getName())
+          .isNotBlank()
+          .doesNotContain("\n");
+      // A tool's task that Sterling registers keeps the tool's own group.
+      String group =
+          task instanceof SpotBugsTask
+              ? "verification"
+              : run.contains(task.getName()) ? SterlingPlugin.GROUP : null;
+      assertThat(task.getGroup()).describedAs(task.getName()).isEqualTo(group);
+    }
   }
 }
