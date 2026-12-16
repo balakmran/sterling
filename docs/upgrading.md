@@ -9,6 +9,30 @@ fail a build with no code changes.
 Upgrade one minor release at a time, each in a separate pull request. Bump the
 version, run `./gradlew build`, and fix or disable what newly fails.
 
+## 0.11.0 to 0.12.0
+
+**Can add findings:** no.
+
+**JSON Schemas.** `stlInfo --json` and the [findings
+file](tools.md#the-findings-file) now have published JSON Schemas,
+[`stl-info.v1.schema.json`](schemas/stl-info.v1.schema.json) and
+[`findings.v1.schema.json`](schemas/findings.v1.schema.json). Their content
+doesn't change; a script can now validate what it reads.
+
+**Fixes.**
+
+- **A SpotBugs line always starts with a path and ends with a message,** as
+  console format 1 says. A finding without a source line printed its bug
+  pattern where the path goes; it now names its class. A finding without a
+  message printed nothing after the rule; it now repeats the bug pattern. The
+  findings file's `message` gets the same fallback.
+
+**Changes in the agent plugin.** Update the plugin to get these:
+
+- **`Detect.java` always prints valid JSON.** When the build failed with a
+  control character in its output, such as an ANSI escape, the `adopt` skill
+  got JSON it couldn't read.
+
 ## 0.10.0 to 0.11.0
 
 **Can add findings:** no.
