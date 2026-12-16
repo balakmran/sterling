@@ -26,7 +26,10 @@ sterling {
         warningsAsErrors = true
     }
     // Every package must be @NullMarked, so a new one can't go unchecked.
-    nullAway { requireExplicitNullMarking = true }
+    nullAway {
+        requireExplicitNullMarking = true
+        jspecifyMode = true
+    }
     // TestKit runs the plugin in other daemons, so JaCoCo can't see what functionalTest covers.
     coverage {
         enabled = false
