@@ -344,6 +344,36 @@ nothing 1.0 freezes changes.
 **Done when** an agent commits exactly the bumps that hold on a service with
 vulnerable dependencies, and reports what each of the others needs.
 
+### v0.12.0 — Contracts checked before 1.0
+
+Scope and acceptance criteria: Phase 1 of
+[`docs/plans/evals-and-verification.md`](docs/plans/evals-and-verification.md).
+
+No new settings or tasks. The contracts 1.0 freezes are checked by machine
+before they are frozen, and a fix they force ships while it is still cheap.
+
+- JSON Schemas for `stlInfo --json`, the findings file, and the agent scripts'
+  `cves.json`, `outcomes.json`, `Detect.java` and `Coverage.java` output. The
+  docs' samples and real output are validated against them, and a breaking
+  change to a v1 schema fails a test. A flaw they find in a contract is fixed
+  here, with an upgrade note.
+- `fix-cves`'s version matching moves out of its init script into `Scan.java`,
+  and property tests check it: `Versions.compare` is a total order, and
+  `lowestClean` and `newestCleanPatch` keep their invariants. The `Outcomes.java`
+  allowlist is fuzzed, and `CompileFindings` gets stateful tests.
+- ArchUnit rules enforce the plugin authoring rules in `CLAUDE.md`: no
+  `afterEvaluate`, no `Project` captured by a task action, `@NullMarked` on
+  every package, every task property annotated.
+
+The plan's later phases (the eval harness, Copilot CLI and Codex evals,
+mutation testing) are test, CI and build work with no release of their own;
+they land on `main` when ready. The Copilot CLI and Codex evals still come
+before 1.0.
+
+**Done when** every schema validates its producer's real output and the docs'
+samples, the property and stateful tests pass in `./gradlew build`, and the
+ArchUnit rules pass on Sterling's own plugin.
+
 ### v1.0.0 — Stable
 
 From 1.0 these change only in a major release: the plugin ID, the
@@ -471,3 +501,4 @@ across a minor using only the upgrade notes.
 | 2026-12-11 | The `stlBugs` rename doesn't restart 1.0's count of two minor releases without a breaking change | The old names still run the new tasks. Only a build script that adds to the gate through `tasks.named("stlSec")` has to change, and the upgrade notes say so |
 | 2026-12-12 | Vulnerable dependencies are fixed by an agent skill, in 0.10.0; no scan in the gate | An advisory published overnight would fail a build that changed nothing (rule 5), and finding the version that still works takes judgement a task doesn't have. It changes no setting or task, so it doesn't touch what 1.0 freezes |
 | 2026-12-15 | The agent skills' scripts are Java source files run with `java`, not Bash | Reverses the agent plugin plan's "Bash only". Agents on Windows work in PowerShell, where `bash` is missing or is WSL's launcher, without the Windows JDK and Gradle settings. Every skill needs a JDK already, and `java X.java` runs the same in every shell; PowerShell copies would duplicate the scripts and meet execution policies. Java 17 language, so a JDK below 21 still runs them and says so |
+| 2026-12-16 | Phase 1 of the evals and verification plan ships as 0.12.0, a minor; its later phases have no release | The schemas may force contract fixes, which must land before 1.0 freezes them. Moving `fix-cves`'s matching into `Scan.java` changes shipped agent-plugin code. A clean minor also counts toward 1.0's two minors without a breaking change. The eval harness, Copilot CLI and Codex evals and PITest change nothing that ships, so they land on `main` when ready; the Copilot CLI and Codex evals still come before 1.0 |
