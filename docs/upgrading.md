@@ -29,6 +29,9 @@ doesn't change; a script can now validate what it reads.
 - **A compile's findings can't fail to clear on Windows.** In a parallel
   build, a compile finishing could try to delete its diagnostics while another
   compile's output was being written there, which Windows refuses.
+- **`stlBugsBaselineScan` is no longer listed under Verification tasks.** It's
+  an internal step of `stlBugsBaseline`, now in no group like Sterling's other
+  helpers.
 - **New-code coverage can't overflow.** The percentage was computed as
   `covered * 100` in a `long`; it is now computed exactly, whatever the
   counts.

@@ -271,7 +271,9 @@ final class Spotbugs {
             BASELINE_SCAN,
             SpotBugsTask.class,
             task -> {
-              // Internal: no group, so tasks lists only the stl* tasks people run.
+              // Internal: no group, so tasks lists only the stl* tasks people run. SpotBugsTask
+              // puts itself in verification, so this takes it out.
+              task.setGroup(null);
               task.setDescription(
                   "Analyzes the main classes with SpotBugs, without the baseline, for"
                       + " stlBugsBaseline.");

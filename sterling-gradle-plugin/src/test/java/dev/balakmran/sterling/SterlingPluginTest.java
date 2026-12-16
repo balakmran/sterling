@@ -123,7 +123,7 @@ class SterlingPluginTest {
           .doesNotContain("\n");
       // A tool's task that Sterling registers keeps the tool's own group.
       String group =
-          task instanceof SpotBugsTask
+          task.getName().equals(Spotbugs.TASK)
               ? "verification"
               : run.contains(task.getName()) ? SterlingPlugin.GROUP : null;
       assertThat(task.getGroup()).describedAs(task.getName()).isEqualTo(group);
