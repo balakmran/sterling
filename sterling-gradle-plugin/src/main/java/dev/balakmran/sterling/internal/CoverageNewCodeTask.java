@@ -166,7 +166,7 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
     ChangedLines.Result changed = ChangedLines.since(getProjectDirectory().get().getAsFile(), ref);
     String title =
         "New code since " + ref + " (merge base " + changed.mergeBase().substring(0, 7) + ")";
-    Function<String, String> repositoryPath =
+    Function<String, @Nullable String> repositoryPath =
         repositoryPaths(changed.workTree(), List.copyOf(getSourceDirectories().getFiles()));
 
     File xml = getXmlReport().isPresent() ? getXmlReport().get().getAsFile() : null;
@@ -624,7 +624,8 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
 
   // The repository path of a package-relative source path, or null when no source directory has
   // the file or the file isn't in the work tree.
-  private static Function<String, String> repositoryPaths(File workTree, List<File> directories) {
+  private static Function<String, @Nullable String> repositoryPaths(
+      File workTree, List<File> directories) {
     Path tree = real(workTree.toPath());
     return sourcePath -> {
       for (File directory : directories) {

@@ -127,7 +127,7 @@ final class NewCodeCoverage {
   static Result measure(
       Element report,
       Map<String, SortedSet<Integer>> changed,
-      Function<String, String> repositoryPath) {
+      Function<String, @Nullable String> repositoryPath) {
     long coveredInstructions = 0;
     long totalInstructions = 0;
     long coveredBranches = 0;
@@ -138,7 +138,7 @@ final class NewCodeCoverage {
       for (Element source : Xml.children(pkg, "sourcefile")) {
         String path = repositoryPath.apply(prefix + source.getAttribute("name"));
         SortedSet<Integer> lines = path == null ? null : changed.get(path);
-        if (lines == null) {
+        if (path == null || lines == null) {
           continue;
         }
         for (Element line : Xml.children(source, "line")) {
