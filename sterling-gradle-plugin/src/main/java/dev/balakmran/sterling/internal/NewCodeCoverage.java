@@ -106,7 +106,9 @@ final class NewCodeCoverage {
     static @Nullable BigDecimal percent(long covered, long total) {
       return total == 0
           ? null
-          : BigDecimal.valueOf(covered * 100)
+          // In BigDecimal before multiplying: covered * 100 can overflow a long.
+          : BigDecimal.valueOf(covered)
+              .multiply(BigDecimal.valueOf(100))
               .divide(BigDecimal.valueOf(total), 1, RoundingMode.FLOOR);
     }
   }

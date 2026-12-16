@@ -133,4 +133,13 @@ class NewCodeCoverageTest {
     assertThat(result.instructionBelow(67)).isTrue();
     assertThat(result.instructionBelow(66)).isFalse();
   }
+
+  @Test
+  void aPercentageOfHugeCountsDoesNotOverflow() {
+    assertThat(NewCodeCoverage.Result.percent(Long.MAX_VALUE, Long.MAX_VALUE))
+        .isEqualByComparingTo("100");
+    assertThat(NewCodeCoverage.Result.percent(Long.MAX_VALUE / 3, Long.MAX_VALUE))
+        .isEqualByComparingTo("33.3");
+    assertThat(NewCodeCoverage.Result.percent(0, 0)).isNull();
+  }
 }
