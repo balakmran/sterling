@@ -64,7 +64,7 @@ gradle.projectsEvaluated {
             val buildDir = project.layout.buildDirectory.get().asFile
             val dirs = main.java.srcDirs
             info["generatedSourceDirs"] =
-                dirs.filter { it.startsWith(buildDir) }.map { it.relativeTo(project.projectDir).path }
+                dirs.filter { it.startsWith(buildDir) }.map { it.relativeTo(project.projectDir).invariantSeparatorsPath }
             val sources =
                 dirs.filterNot { it.startsWith(buildDir) }
                     .filter { it.isDirectory }
