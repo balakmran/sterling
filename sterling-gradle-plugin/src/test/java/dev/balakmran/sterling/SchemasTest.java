@@ -105,7 +105,7 @@ class SchemasTest {
   }
 
   @Test
-  void theBreakingChangeCheckFindsARemovedKeyANarrowedTypeARemovedValueAndANewRequiredKey() {
+  void theBreakingChangeCheckFindsARemovedKeyANarrowedTypeARemovedValueAndAKeyNoLongerRequired() {
     JsonNode frozen = frozen("findings.v1.schema.json");
     ObjectNode changed = (ObjectNode) frozen.deepCopy();
     ObjectNode finding = (ObjectNode) changed.get("$defs").get("finding");
@@ -121,6 +121,28 @@ class SchemasTest {
             "findings[].line admits [integer, null], now [integer]",
             "findings[].severity no longer allows \"warning\"",
             "findings[] no longer requires tool");
+  }
+
+  @Test
+  void theBreakingChangeCheckLooksInsideEveryBranch() {
+    JsonNode frozen = frozen("cves.v1.schema.json");
+    ObjectNode changed = (ObjectNode) frozen.deepCopy();
+    String finding = "/$defs/finding/properties";
+    ObjectNode least = (ObjectNode) changed.at(finding + "/leastVulnerable/oneOf/1");
+    ((ObjectNode) least.get("properties")).remove("advisories");
+    ((ArrayNode) least.get("required")).remove(1);
+    ((ArrayNode) changed.at(finding + "/lowestClean/oneOf")).remove(1);
+    ObjectNode detect = (ObjectNode) frozen("detect.v1.schema.json").deepCopy();
+    ((ObjectNode) detect.at("/allOf/0/then")).remove("required");
+
+    assertThat(breaks(frozen, changed))
+        .containsExactlyInAnyOrder(
+            "findings[].leastVulnerable.advisories was removed",
+            "findings[].leastVulnerable no longer requires advisories",
+            "findings[].lowestClean admits [null, string], now [string]",
+            "findings[].lowestClean's oneOf[1] was removed");
+    assertThat(breaks(frozen("detect.v1.schema.json"), detect))
+        .containsExactly("the document no longer requires projects");
   }
 
   @Test
@@ -207,6 +229,32 @@ class SchemasTest {
           found.add(key + " was removed");
         } else {
           compare(frozenRoot, entry.getValue(), currentRoot, now, key, found);
+        }
+      }
+    }
+    // A branch's keys break readers as the schema's own do; branches pair up by position.
+    for (String keyword : List.of("oneOf", "anyOf", "allOf")) {
+      JsonNode wasBranches = was.get(keyword);
+      JsonNode isBranches = is.get(keyword);
+      if (wasBranches == null) {
+        continue;
+      }
+      for (int i = 0; i < wasBranches.size(); i++) {
+        if (isBranches == null || i >= isBranches.size()) {
+          found.add(where + "'s " + keyword + "[" + i + "] was removed");
+        } else {
+          compare(frozenRoot, wasBranches.get(i), currentRoot, isBranches.get(i), path, found);
+        }
+      }
+    }
+    for (String keyword : List.of("if", "then", "else")) {
+      JsonNode wasChild = was.get(keyword);
+      JsonNode isChild = is.get(keyword);
+      if (wasChild != null && wasChild.isObject()) {
+        if (isChild == null || !isChild.isObject()) {
+          found.add(where + "'s " + keyword + " was removed");
+        } else {
+          compare(frozenRoot, wasChild, currentRoot, isChild, path, found);
         }
       }
     }
