@@ -14,12 +14,10 @@ import dev.balakmran.sterling.internal.ToolchainCheckTask;
 import dev.balakmran.sterling.internal.Troubleshooting;
 import java.beans.Introspector;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -817,19 +815,13 @@ class DocsTest {
   }
 
   @Test
-  void everyJsonKeyIsDocumented() throws IOException {
+  void everyJsonKeyIsDocumented() {
     String section = section(configuration, "## Reading the configuration as JSON");
-    List<String> keys;
-    try (InputStream in = DocsTest.class.getResourceAsStream("stl-info-v1-keys.txt")) {
-      assertThat(in).describedAs("stl-info-v1-keys.txt").isNotNull();
-      keys =
-          new String(in.readAllBytes(), StandardCharsets.UTF_8)
-              .lines()
-              .filter(line -> !line.isBlank() && !line.startsWith("#"))
-              // Each tool's object is documented through its keys.
-              .filter(key -> !TOOLS_IN_JSON.contains(key))
-              .toList();
-    }
+    List<String> keys =
+        JsonSchemas.declaredKeys("stl-info.v1.schema.json").stream()
+            // Each tool's object is documented through its keys.
+            .filter(key -> !TOOLS_IN_JSON.contains(key))
+            .toList();
 
     // A key named after a setting is documented by the setting's own entry.
     assertThat(keys)

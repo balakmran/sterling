@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://balakmran.github.io/sterling/schemas/findings.v1.schema.json",
+  "title": "The findings file, schemaVersion 1",
+  "description": "Everything the gate found in one module, in build/sterling/findings.json. Properties are listed in output order. Within schemaVersion 1 keys are only added, so a reader must ignore keys it doesn't know.",
+  "type": "object",
+  "required": ["schemaVersion", "sterling", "project", "profile", "notCompiled", "findings"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "sterling": { "type": "string", "minLength": 1, "description": "The Sterling version that wrote the file." },
+    "project": { "$ref": "#/$defs/projectPath" },
+    "profile": {
+      "enum": ["LENIENT", "STANDARD", "STRICT"],
+      "description": "The module's profile in the build that wrote the file."
+    },
+    "notCompiled": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/taskPath" },
+      "uniqueItems": true,
+      "description": "Compile tasks in the module that have sources but have never run, so their findings aren't known."
+    },
+    "findings": {
+      "type": "array",
+      "description": "Sorted by file, line, tool, rule and message; identical findings are listed once.",
+      "items": { "$ref": "#/$defs/finding" }
+    }
+  },
+  "$defs": {
+    "projectPath": { "type": "string", "pattern": "^:" },
+    "taskPath": { "type": "string", "pattern": "^:.*[^:]$" },
+    "finding": {
+      "type": "object",
+      "required": ["tool", "rule", "severity", "file", "line", "message", "task", "stale"],
+      "properties": {
+        "tool": { "enum": ["ErrorProne", "NullAway", "javac", "SpotBugs", "JaCoCo"] },
+        "rule": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "description": "Check, lint key, bug pattern or counter; null for a javac diagnostic without one."
+        },
+        "severity": {
+          "enum": ["error", "warning"],
+          "description": "error fails the gate. SpotBugs and coverage findings are always error."
+        },
+        "file": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "description": "Source path relative to the module with / separators, or absolute outside it; null for coverage totals and sources that can't be located."
+        },
+        "line": {
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "description": "1-based; null for a coverage file or total, or a SpotBugs finding without a location."
+        },
+        "message": { "type": "string" },
+        "task": { "$ref": "#/$defs/taskPath", "description": "The task that ran the tool." },
+        "stale": {
+          "type": "boolean",
+          "description": "True for a compile finding whose compile hasn't run since, and whose severity this build's settings could change."
+        }
+      }
+    }
+  }
+}
