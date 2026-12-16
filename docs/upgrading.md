@@ -9,6 +9,26 @@ fail a build with no code changes.
 Upgrade one minor release at a time, each in a separate pull request. Bump the
 version, run `./gradlew build`, and fix or disable what newly fails.
 
+## 0.10.0 to 0.11.0
+
+**Can add findings:** no.
+
+**Changes in the agent plugin.** Nothing in your build changes. Update the
+plugin to get these:
+
+- **The skills' scripts are Java source files,** run with `java`, so they need
+  JDK 17 or later on the `PATH` and nothing else. They work the same in Bash,
+  PowerShell and cmd, so an agent on Windows no longer needs Git Bash.
+- **`fix-cves` suggests only releases your repositories serve.** A release that
+  a repository firewall such as Nexus quarantines is skipped and listed with its
+  HTTP status, so the plan never names a version the build can't download.
+- **`fix-cves` moves a direct dependency to the newest clean patch** of the
+  first clean minor, such as 1.2.9 rather than 1.2.5. It falls back to the first
+  clean release if that bump fails the gate.
+- **`fix-cves` names the proxy settings** when it can't download OSV's
+  database (see [Behind a proxy](vulnerabilities.md#behind-a-proxy)), and lists
+  advisory ids your build files or `SECURITY.md` name that OSV doesn't have.
+
 ## 0.9.0 to 0.10.0
 
 **Can add findings:** no.

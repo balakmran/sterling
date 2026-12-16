@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.11.0](https://github.com/balakmran/sterling/compare/v0.10.0...v0.11.0) (2026-12-16)
+
+
+### ⚠ Can change findings
+
+* No new findings: the tools' versions and the Gradle plugin are unchanged; this release changes only the agent plugin. Its skills' scripts now run with `java` (JDK 17 or later on the `PATH`), so the Git Bash steps for Windows in the fixes below no longer apply. See [the upgrade notes](https://balakmran.github.io/sterling/upgrading/#0100-to-0110).
+
+### Features
+
+* **skills:** move a direct dependency to the newest clean patch in fix-cves ([a5448e5](https://github.com/balakmran/sterling/commit/a5448e58ec623f798cd4fc7bb9515dca7d7b78f6))
+* **skills:** run the skills' scripts with java, not bash ([da70490](https://github.com/balakmran/sterling/commit/da704901c529f4e6b38a8269ba38353a60c14da0))
+
+
+### Bug Fixes
+
+* **skills:** fall back to lowestClean when every newer patch is refused ([d543dd9](https://github.com/balakmran/sterling/commit/d543dd92693b52d1da3b7455c60106bd49fff473))
+* **skills:** list advisory ids the project names that OSV doesn't have ([74021d4](https://github.com/balakmran/sterling/commit/74021d46381a04a68921dc9308fa33d3edb95055))
+* **skills:** name the proxy settings when fix-cves can't download OSV's database ([115155d](https://github.com/balakmran/sterling/commit/115155da6cb2c5d2f10ad8dc072d0e9b4c9ea8a2))
+* **skills:** read SECURITY.md and every build file for ids, and cap fix-cves' tries ([8d0b4dc](https://github.com/balakmran/sterling/commit/8d0b4dcb6ab79e21da94b55e9e56d68e63f6c0fa))
+* **skills:** run fix-cves with Git's bash on Windows, and update lockfiles per bump ([b5b2693](https://github.com/balakmran/sterling/commit/b5b2693f7cdbd4e20e53089520eccd244f4a753f))
+* **skills:** say how fix-cves runs on Windows, and handles pins and lockfiles ([5da1fd4](https://github.com/balakmran/sterling/commit/5da1fd4c7f48ac2f8ebae71869a3b89d5362f0f2))
+* **skills:** stop on a wrapper that can't run, and skip build output in Detect ([21de1a5](https://github.com/balakmran/sterling/commit/21de1a5ded81ecb59f0e3dde94cb44f5ff20c861))
+* **skills:** suggest only releases the repositories serve in fix-cves ([0718f07](https://github.com/balakmran/sterling/commit/0718f0701a74c39fee64a8667d5c89e91e7b4e2c))
+* **skills:** write detect's source paths with forward slashes on Windows ([492337c](https://github.com/balakmran/sterling/commit/492337c2164fe46acc6df17f21d844f819424cef))
+
 ## [0.10.0](https://github.com/balakmran/sterling/compare/v0.9.0...v0.10.0) (2026-12-15)
 
 

@@ -1,6 +1,6 @@
 {
   "name": "sterling",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Add Sterling, the code-quality gate for Java 21+ Gradle builds, to a project, fix its findings, bump vulnerable dependencies, upgrade Sterling, and help your coding agent write Java that passes the gate.",
   "author": {
     "name": "Balakumaran Manoharan",
