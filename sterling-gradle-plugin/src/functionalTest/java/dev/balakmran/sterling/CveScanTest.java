@@ -861,6 +861,21 @@ class CveScanTest extends ScriptTest {
     assertThat(scan()).containsOnlyKeys("t:lib:1.0");
   }
 
+  // The init script runs in an included build too, which gets none of the scan's -P properties.
+  @Test
+  void scansABuildWithAnIncludedBuild() {
+    library("t:lib:1.0");
+    advisory("LIB", "t:lib", events("introduced", "0"));
+    build("", "implementation(\"t:lib:1.0\")");
+    write(
+        "settings.gradle.kts",
+        "pluginManagement { includeBuild(\"build-logic\") }\n" + read("settings.gradle.kts"));
+    write("build-logic/settings.gradle.kts", "rootProject.name = \"build-logic\"\n");
+    write("build-logic/build.gradle.kts", "");
+
+    assertThat(scan()).containsOnlyKeys("t:lib:1.0");
+  }
+
   @Test
   void failsWithoutAResultWhenTheDatabaseCannotBeRead() throws IOException {
     library("t:lib:1.0");

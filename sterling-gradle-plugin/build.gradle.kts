@@ -107,6 +107,8 @@ testing {
                 // The Gradle API is compile-only; ProjectBuilder needs it at runtime.
                 implementation(gradleApi())
                 implementation(libs.assertj)
+                // Property-based and stateful tests, on its own engine beside Jupiter.
+                implementation(libs.jqwik)
                 implementation(libs.json.schema.validator)
                 implementation(libs.junit.jupiter.api)
             }
