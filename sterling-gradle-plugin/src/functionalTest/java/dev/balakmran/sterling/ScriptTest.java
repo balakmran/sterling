@@ -12,6 +12,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -27,12 +29,28 @@ abstract class ScriptTest {
       Path.of(System.getProperty("sterling.agentPlugins"), "sterling/skills");
   private static final Path WRAPPER = Path.of(System.getProperty("sterling.wrapper"));
 
-  private final Path scripts;
+  private final String skill;
+  private Path scripts = Path.of("");
 
-  @TempDir Path dir;
+  @TempDir Path temp;
+
+  /** The project, in a directory whose name has a space, as a Windows user's often does. */
+  Path dir = Path.of("");
 
   ScriptTest(String skill) {
-    this.scripts = SKILLS.resolve(skill).resolve("scripts");
+    this.skill = skill;
+  }
+
+  // The skill is copied to a path with a space too, so a script finds its init script there.
+  @BeforeEach
+  final void directories() throws IOException {
+    dir = Files.createDirectories(temp.resolve("a project"));
+    scripts = Files.createDirectories(temp.resolve("a skill").resolve("scripts"));
+    try (Stream<Path> files = Files.list(SKILLS.resolve(skill).resolve("scripts"))) {
+      for (Path file : files.toList()) {
+        Files.copy(file, scripts.resolve(file.getFileName().toString()));
+      }
+    }
   }
 
   record Run(int exitCode, String output) {}

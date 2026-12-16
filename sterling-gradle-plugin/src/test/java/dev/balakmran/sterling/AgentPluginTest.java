@@ -18,8 +18,10 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import javax.tools.JavaCompiler;
+import javax.tools.StandardJavaFileManager;
 import javax.tools.ToolProvider;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /** The agent plugin under agent-plugins/sterling: its manifests, skills and scripts. */
 class AgentPluginTest {
@@ -196,9 +198,8 @@ class AgentPluginTest {
   }
 
   @Test
-  void everyScriptIsAJava17SourceFileThatCompilesCleanly() throws IOException {
+  void everyScriptIsAJava17SourceFileThatCompilesCleanly(@TempDir Path out) throws IOException {
     JavaCompiler javac = ToolProvider.getSystemJavaCompiler();
-    Path out = Files.createTempDirectory("scripts");
     List<Path> sources = new ArrayList<>();
     for (Path skill : skills()) {
       Path scripts = skill.resolve("scripts");
@@ -221,26 +222,28 @@ class AgentPluginTest {
     }
     assertThat(sources).isNotEmpty();
     // One at a time, as the source launcher compiles them; Java 17, so a JDK below 21 runs them.
-    for (Path source : sources) {
-      StringWriter errors = new StringWriter();
-      boolean compiled =
-          javac
-              .getTask(
-                  errors,
-                  null,
-                  null,
-                  List.of(
-                      "--release",
-                      "17",
-                      "-Xlint:all",
-                      "-Werror",
-                      "-proc:none",
-                      "-d",
-                      out.toString()),
-                  null,
-                  javac.getStandardFileManager(null, null, null).getJavaFileObjects(source))
-              .call();
-      assertThat(compiled).describedAs(source + "\n" + errors).isTrue();
+    try (StandardJavaFileManager files = javac.getStandardFileManager(null, null, null)) {
+      for (Path source : sources) {
+        StringWriter errors = new StringWriter();
+        boolean compiled =
+            javac
+                .getTask(
+                    errors,
+                    files,
+                    null,
+                    List.of(
+                        "--release",
+                        "17",
+                        "-Xlint:all",
+                        "-Werror",
+                        "-proc:none",
+                        "-d",
+                        out.toString()),
+                    null,
+                    files.getJavaFileObjects(source))
+                .call();
+        assertThat(compiled).describedAs(source + "\n" + errors).isTrue();
+      }
     }
   }
 
