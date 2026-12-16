@@ -23,6 +23,7 @@ spotless-lib = "4.12.0" # What the Spotless plugin above depends on; bump them t
 
 # --- Sterling build: never shipped ---
 assertj = "3.27.7"
+json-schema-validator = "3.0.9"
 junit = "6.1.3"
 ktfmt = "0.64"
 plugin-publish = "2.2.1"
@@ -44,6 +45,7 @@ spotless-lib = { module = "com.diffplug.spotless:spotless-lib", version.ref = "s
 
 # --- Sterling build ---
 assertj = { module = "org.assertj:assertj-core", version.ref = "assertj" }
+json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }
 junit-jupiter-api = { module = "org.junit.jupiter:junit-jupiter-api", version.ref = "junit" }
 
 [plugins]

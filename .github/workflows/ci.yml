@@ -110,6 +110,13 @@ jobs:
                 ;;
             esac
             case "$file" in
+              # The schemas the functional tests check stlInfo, the findings file and the scripts against.
+              docs/schemas/*)
+                plugin=true
+                agent_scripts=true
+                ;;
+            esac
+            case "$file" in
               # The scripts, and the Markdown whose calls to them AgentScriptsTest checks.
               agent-plugins/sterling/skills/*)
                 agent_scripts=true

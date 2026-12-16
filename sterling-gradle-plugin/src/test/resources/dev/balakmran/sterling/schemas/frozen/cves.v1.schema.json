@@ -1,0 +1,193 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://balakmran.github.io/sterling/schemas/cves.v1.schema.json",
+  "title": "The fix-cves skill's cves.json, schemaVersion 1",
+  "description": "Written by the fix-cves skill's Scan.java to build/sterling-agent/cves.json: the resolved modules with a known advisory in OSV's Maven database, and what each could move to. The skill reads it; it ships with the skill, at Sterling's version.",
+  "type": "object",
+  "required": ["schemaVersion", "database", "scanned", "notScanned", "findings", "notInDatabase"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "database": {
+      "type": "object",
+      "required": ["newestAdvisory", "refreshed"],
+      "properties": {
+        "newestAdvisory": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "When the newest advisory in the database changed."
+        },
+        "refreshed": {
+          "type": "boolean",
+          "description": "False for a local copy named by STERLING_OSV_DATABASE, or an older copy used because the download failed."
+        }
+      }
+    },
+    "scanned": { "type": "integer", "minimum": 0, "description": "Resolved modules, vulnerable or not." },
+    "notScanned": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/projectPath" },
+      "uniqueItems": true,
+      "description": "Projects with a runtime classpath but without the java plugin, such as Android ones."
+    },
+    "findings": {
+      "type": "array",
+      "description": "Sorted by module, then version.",
+      "items": { "$ref": "#/$defs/finding" }
+    },
+    "notInDatabase": {
+      "type": "array",
+      "description": "Advisory ids the build files, version catalogs or a SECURITY.md name that the database doesn't have.",
+      "items": {
+        "type": "object",
+        "required": ["id", "files"],
+        "properties": {
+          "id": { "$ref": "#/$defs/advisoryId" },
+          "files": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1, "uniqueItems": true }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "projectPath": { "type": "string", "pattern": "^:" },
+    "module": { "type": "string", "pattern": "^[^:\\s]+:[^:\\s]+$" },
+    "version": { "type": "string", "minLength": 1 },
+    "advisoryId": { "type": "string", "minLength": 1 },
+    "strings": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+    "finding": {
+      "type": "object",
+      "required": [
+        "module",
+        "version",
+        "jar",
+        "lowestClean",
+        "newestCleanPatch",
+        "jump",
+        "leastVulnerable",
+        "unavailable",
+        "successors",
+        "controlledBy",
+        "newer",
+        "path",
+        "projects",
+        "scopes",
+        "usedBy",
+        "advisories"
+      ],
+      "properties": {
+        "module": { "$ref": "#/$defs/module" },
+        "version": { "$ref": "#/$defs/version" },
+        "jar": {
+          "type": "boolean",
+          "description": "False when this version's POM only redirects to a renamed artifact, so the build has none of its code."
+        },
+        "lowestClean": {
+          "oneOf": [{ "$ref": "#/$defs/version" }, { "type": "null" }],
+          "description": "The lowest later release the project's repositories serve with no known advisory, for the same Java variant; null when there is none."
+        },
+        "newestCleanPatch": {
+          "oneOf": [{ "$ref": "#/$defs/version" }, { "type": "null" }],
+          "description": "The newest clean, served release in lowestClean's major and minor; null exactly when lowestClean is."
+        },
+        "jump": { "enum": ["major", "minor", "patch", null], "description": "From version to lowestClean." },
+        "leastVulnerable": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["version", "advisories"],
+              "properties": {
+                "version": { "$ref": "#/$defs/version" },
+                "advisories": { "$ref": "#/$defs/strings" }
+              }
+            }
+          ],
+          "description": "With no clean release, the later release with the fewest advisories, if any has fewer."
+        },
+        "unavailable": {
+          "type": "object",
+          "description": "Releases the scan would have named that the repositories don't serve, by group:name:version, with why, such as \"HTTP 403\" or \"not found\".",
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        },
+        "successors": {
+          "type": "object",
+          "description": "Where the artifact moved, by group:name, with where that came from.",
+          "propertyNames": { "$ref": "#/$defs/module" },
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        },
+        "controlledBy": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Whose version line has to change.",
+          "items": {
+            "type": "string",
+            "pattern": "^(direct|constraint|transitive \\S+|platform .+|constraint in .+)$"
+          }
+        },
+        "newer": {
+          "type": "object",
+          "description": "For each platform or parent in controlledBy, by group:name:version, its newest later release in the same minor and major.",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["sameMinor", "sameMajor"],
+            "properties": {
+              "sameMinor": { "type": ["string", "null"] },
+              "sameMajor": { "type": ["string", "null"] }
+            }
+          }
+        },
+        "path": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "The shortest path from the project to this module."
+        },
+        "projects": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/projectPath" }
+        },
+        "scopes": {
+          "$ref": "#/$defs/strings",
+          "minItems": 1,
+          "description": "The runtime classpath configurations it's on."
+        },
+        "usedBy": {
+          "type": "object",
+          "description": "The project's files that import it, relative to the root: true or false for main code a test does or doesn't run, \"test\" for test code, \"unknown\" when coverage isn't known.",
+          "additionalProperties": { "enum": [true, false, "test", "unknown"] }
+        },
+        "advisories": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "cve", "severity", "summary", "fixed", "url"],
+            "properties": {
+              "id": { "$ref": "#/$defs/advisoryId" },
+              "cve": { "type": "array", "items": { "type": "string", "pattern": "^CVE-" } },
+              "severity": { "type": ["string", "null"] },
+              "summary": { "type": ["string", "null"] },
+              "fixed": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "The versions the advisory names as fixed for this module."
+              },
+              "url": { "type": "string", "pattern": "^https://osv\\.dev/vulnerability/" }
+            }
+          }
+        }
+      },
+      "if": { "properties": { "lowestClean": { "type": "null" } } },
+      "then": { "properties": { "newestCleanPatch": { "type": "null" }, "jump": { "type": "null" } } },
+      "else": {
+        "properties": {
+          "newestCleanPatch": { "type": "string" },
+          "jump": { "type": "string" },
+          "leastVulnerable": { "type": "null" }
+        }
+      }
+    }
+  }
+}

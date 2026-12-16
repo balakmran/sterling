@@ -28,11 +28,10 @@ class InfoJsonTest {
 
   // The JSON lines in a build's output, one per project.
   private static List<String> json(BuildResult result) {
-    return result
-        .getOutput()
-        .lines()
-        .filter(line -> line.startsWith("{\"schemaVersion\":"))
-        .toList();
+    List<String> lines =
+        result.getOutput().lines().filter(line -> line.startsWith("{\"schemaVersion\":")).toList();
+    lines.forEach(line -> JsonSchemas.assertValid("stl-info.v1.schema.json", line));
+    return lines;
   }
 
   @Test

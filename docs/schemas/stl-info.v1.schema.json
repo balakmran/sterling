@@ -1,0 +1,263 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://balakmran.github.io/sterling/schemas/stl-info.v1.schema.json",
+  "title": "stlInfo --json, schemaVersion 1",
+  "description": "One project's resolved Sterling configuration, printed by ./gradlew -q stlInfo --json, one line per project. Properties are listed in output order. Within schemaVersion 1 keys are only added, so a reader must ignore keys it doesn't know.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "sterling",
+    "consoleFormat",
+    "project",
+    "profile",
+    "profileProperty",
+    "attachToCheck",
+    "daemonJvm",
+    "javaToolchain",
+    "unsupportedPlugins",
+    "format",
+    "errorProne",
+    "nullAway",
+    "spotbugs",
+    "coverage"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "sterling": { "$ref": "#/$defs/version", "description": "Sterling's version." },
+    "consoleFormat": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The version of the console format Sterling prints its SpotBugs and coverage lines in."
+    },
+    "project": { "$ref": "#/$defs/projectPath" },
+    "profile": { "$ref": "#/$defs/profile" },
+    "profileProperty": {
+      "type": ["string", "null"],
+      "description": "The sterling.profile property as given, or null."
+    },
+    "attachToCheck": { "type": "boolean" },
+    "daemonJvm": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The Java version the Gradle daemon runs on."
+    },
+    "javaToolchain": {
+      "type": "object",
+      "description": "The project's Java toolchain, or why the Java tools aren't active, as without the java plugin.",
+      "properties": {
+        "active": { "type": "boolean" },
+        "version": { "type": "integer", "minimum": 1 },
+        "reason": { "type": "string" }
+      },
+      "oneOf": [
+        {
+          "properties": { "active": { "const": true } },
+          "required": ["active", "version"],
+          "not": { "required": ["reason"] }
+        },
+        {
+          "properties": { "active": { "const": false } },
+          "required": ["active", "reason"],
+          "not": { "required": ["version"] }
+        }
+      ]
+    },
+    "unsupportedPlugins": {
+      "$ref": "#/$defs/strings",
+      "description": "IDs of the Kotlin JVM or Android plugins applied to the project."
+    },
+    "projectDir": {
+      "$ref": "#/$defs/path",
+      "description": "The project's directory relative to the root project's, or \".\". Absent without the java plugin."
+    },
+    "findings": {
+      "$ref": "#/$defs/path",
+      "description": "The findings file, relative to the project directory. Absent without the java plugin."
+    },
+    "format": {
+      "type": "object",
+      "required": ["enabled", "style", "formatAnnotations", "ratchetFrom", "versions"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "style": { "enum": ["GOOGLE", "AOSP"] },
+        "formatAnnotations": { "type": "boolean" },
+        "ratchetFrom": { "type": ["string", "null"] },
+        "versions": {
+          "type": "object",
+          "required": ["google-java-format", "spotless"],
+          "properties": {
+            "google-java-format": { "$ref": "#/$defs/version" },
+            "spotless": { "$ref": "#/$defs/version" }
+          }
+        }
+      }
+    },
+    "errorProne": {
+      "type": "object",
+      "required": [
+        "enabled",
+        "version",
+        "versionSource",
+        "warningsAsErrors",
+        "errorsAsWarnings",
+        "disabledChecks",
+        "warnChecks",
+        "errorChecks",
+        "patchChecks"
+      ],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "version": { "$ref": "#/$defs/toolVersion" },
+        "versionSource": { "$ref": "#/$defs/versionSource" },
+        "warningsAsErrors": { "type": "boolean" },
+        "errorsAsWarnings": { "type": "boolean" },
+        "disabledChecks": { "$ref": "#/$defs/sortedNames" },
+        "warnChecks": { "$ref": "#/$defs/sortedNames" },
+        "errorChecks": { "$ref": "#/$defs/sortedNames" },
+        "patchChecks": { "$ref": "#/$defs/sortedNames" }
+      }
+    },
+    "nullAway": {
+      "type": "object",
+      "required": [
+        "enabled",
+        "active",
+        "version",
+        "versionSource",
+        "jspecify",
+        "jspecifySource",
+        "jspecifyMode",
+        "requireExplicitNullMarking"
+      ],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "active": {
+          "type": "boolean",
+          "description": "Whether NullAway runs, which needs both nullAway.enabled and Error Prone on."
+        },
+        "version": { "$ref": "#/$defs/toolVersion" },
+        "versionSource": { "$ref": "#/$defs/versionSource" },
+        "jspecify": { "$ref": "#/$defs/toolVersion" },
+        "jspecifySource": { "$ref": "#/$defs/versionSource" },
+        "jspecifyMode": { "type": "boolean" },
+        "requireExplicitNullMarking": { "type": "boolean" },
+        "packages": {
+          "type": "object",
+          "description": "Main's packages and how many are marked. Absent without the java plugin or when NullAway is inactive.",
+          "required": ["total", "nullMarked", "nullUnmarked", "unmarked"],
+          "properties": {
+            "total": { "type": "integer", "minimum": 0 },
+            "nullMarked": { "type": "integer", "minimum": 0 },
+            "nullUnmarked": { "type": "integer", "minimum": 0 },
+            "unmarked": {
+              "type": "array",
+              "items": { "type": "string" },
+              "uniqueItems": true,
+              "description": "Dotted names of the packages with neither annotation, sorted; \"\" is the default package."
+            }
+          }
+        }
+      }
+    },
+    "spotbugs": {
+      "type": "object",
+      "required": [
+        "enabled",
+        "version",
+        "versionSource",
+        "effort",
+        "reportLevel",
+        "excludeFilter",
+        "baselineFile"
+      ],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "version": { "$ref": "#/$defs/toolVersion" },
+        "versionSource": { "$ref": "#/$defs/versionSource" },
+        "effort": { "enum": ["MIN", "LESS", "DEFAULT", "MORE", "MAX"] },
+        "reportLevel": { "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "excludeFilter": { "oneOf": [{ "$ref": "#/$defs/path" }, { "type": "null" }] },
+        "baselineFile": { "oneOf": [{ "$ref": "#/$defs/path" }, { "type": "null" }] },
+        "reports": {
+          "type": "object",
+          "description": "Absent without the java plugin.",
+          "required": ["sarif", "xml"],
+          "properties": {
+            "sarif": { "$ref": "#/$defs/path" },
+            "xml": { "$ref": "#/$defs/path" }
+          }
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "required": [
+        "enabled",
+        "version",
+        "versionSource",
+        "instruction",
+        "branch",
+        "newCodeFrom",
+        "instructionFloor",
+        "excludes",
+        "testTasks",
+        "testedBy",
+        "excludesMainClass"
+      ],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "version": { "$ref": "#/$defs/toolVersion" },
+        "versionSource": { "$ref": "#/$defs/versionSource" },
+        "instruction": { "$ref": "#/$defs/percent" },
+        "branch": { "$ref": "#/$defs/percent" },
+        "newCodeFrom": { "type": ["string", "null"] },
+        "instructionFloor": {
+          "oneOf": [{ "$ref": "#/$defs/percent" }, { "type": "null" }]
+        },
+        "excludes": {
+          "$ref": "#/$defs/strings",
+          "description": "In the order the project set them."
+        },
+        "testTasks": { "$ref": "#/$defs/strings" },
+        "testedBy": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/projectPath" },
+          "uniqueItems": true
+        },
+        "excludesMainClass": { "type": "boolean" },
+        "reports": {
+          "type": "object",
+          "description": "Absent without the java plugin.",
+          "required": ["xml"],
+          "properties": {
+            "xml": { "$ref": "#/$defs/path" }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "version": { "type": "string", "minLength": 1 },
+    "toolVersion": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "description": "The version in use: Sterling's pin, the project's override, or null for an override declared without a version, as through a platform."
+    },
+    "versionSource": { "enum": ["sterling", "project"] },
+    "profile": { "enum": ["LENIENT", "STANDARD", "STRICT"] },
+    "projectPath": { "type": "string", "pattern": "^:" },
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Relative to the project directory with / separators, or absolute for a file on another drive."
+    },
+    "percent": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "strings": { "type": "array", "items": { "type": "string" } },
+    "sortedNames": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true,
+      "description": "Sorted."
+    }
+  }
+}

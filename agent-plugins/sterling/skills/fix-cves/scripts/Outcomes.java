@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
  * Runs the Gradle wrapper with a fixed set of tasks and flags, and records every task's outcome in
  * build/sterling-agent/outcomes.json: {"exitCode": N, "tasks": [{"path": ..., "outcome": ...}]}.
  * Gradle's output is also saved to build/sterling-agent/gradle.log. Outcomes: SUCCESS, UP_TO_DATE,
- * FROM_CACHE, SKIPPED, NO_SOURCE, FAILED.
+ * FROM_CACHE, SKIPPED, NO_SOURCE, FAILED, and UNKNOWN for a result type a newer Gradle adds.
  *
  * <p>Usage, from the project root: {@code java <skill>/scripts/Outcomes.java <task or flag>...}
  *

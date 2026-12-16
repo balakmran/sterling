@@ -157,7 +157,10 @@ still fail as usual.
 
 Each module that applies `java` gets a `build/sterling/findings.json` with
 everything the gate found, so a coding agent or CI step doesn't have to parse
-the console. `stlInfo --json` gives its path in the `findings` key.
+the console. `stlInfo --json` gives its path in the `findings` key, and
+[`findings.v1.schema.json`](schemas/findings.v1.schema.json) is its JSON
+Schema. As with `stlInfo --json`, keys are only added within a
+`schemaVersion`.
 
 ```json
 {

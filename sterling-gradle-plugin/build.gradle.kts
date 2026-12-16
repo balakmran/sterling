@@ -107,6 +107,7 @@ testing {
                 // The Gradle API is compile-only; ProjectBuilder needs it at runtime.
                 implementation(gradleApi())
                 implementation(libs.assertj)
+                implementation(libs.json.schema.validator)
                 implementation(libs.junit.jupiter.api)
             }
             // The pin, docs and tagline tests compare the code with these files.
@@ -166,6 +167,7 @@ testing {
                 implementation(gradleTestKit())
                 implementation(libs.assertj)
                 implementation(libs.jgit)
+                implementation(libs.json.schema.validator)
                 implementation(libs.junit.jupiter.api)
             }
             targets.configureEach {
@@ -230,6 +232,10 @@ fun Test.functionalTestCell(gradle: String, java: String) {
         .withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("sterling.agentPlugins", agentPlugins.asFile.absolutePath)
     systemProperty("sterling.wrapper", layout.settingsDirectory.asFile.absolutePath)
+    // The JSON Schemas that real output from stlInfo, the findings file and the scripts must meet.
+    val schemas = layout.settingsDirectory.dir("docs/schemas")
+    inputs.dir(schemas).withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("sterling.schemas", schemas.asFile.absolutePath)
     // JDK 17 checks the below-21 failures; 21 and 25 are consumer toolchains, plus the cell's own.
     val jdks = (listOf(17, 21, 25) + java.toInt()).distinct().associateWith { jdkPath(it) }
     // A local, so the lambda doesn't capture the script for the configuration cache.

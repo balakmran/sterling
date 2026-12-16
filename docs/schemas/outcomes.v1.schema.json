@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://balakmran.github.io/sterling/schemas/outcomes.v1.schema.json",
+  "title": "The agent plugin's outcomes.json, version 1",
+  "description": "Written by the skills' Outcomes.java to build/sterling-agent/outcomes.json: the wrapper's exit code and every task's outcome. The agent plugin reads it; it ships with the skills, at Sterling's version.",
+  "type": "object",
+  "required": ["exitCode", "tasks"],
+  "properties": {
+    "exitCode": { "type": "integer", "description": "The Gradle wrapper's exit code." },
+    "tasks": {
+      "type": "array",
+      "description": "Sorted. Empty when the build failed before any task ran.",
+      "items": {
+        "type": "object",
+        "required": ["path", "outcome"],
+        "properties": {
+          "path": { "type": "string", "pattern": "^:.*[^:]$" },
+          "outcome": {
+            "enum": ["SUCCESS", "UP_TO_DATE", "FROM_CACHE", "SKIPPED", "NO_SOURCE", "FAILED", "UNKNOWN"],
+            "description": "UNKNOWN only for a result type a newer Gradle adds."
+          }
+        }
+      }
+    }
+  }
+}

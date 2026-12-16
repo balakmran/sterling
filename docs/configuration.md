@@ -720,7 +720,10 @@ other keys.
 
 Within a schema version, keys are only added. Removing or renaming a key, or
 changing a value's type, raises `schemaVersion`, and the release notes call it a
-breaking change. Check `schemaVersion` before you read anything else.
+breaking change. Check `schemaVersion` before you read anything else. The JSON
+Schema for version 1 is
+[`stl-info.v1.schema.json`](schemas/stl-info.v1.schema.json); a reader should
+ignore keys it doesn't know.
 
 ## Configuring the tools directly
 

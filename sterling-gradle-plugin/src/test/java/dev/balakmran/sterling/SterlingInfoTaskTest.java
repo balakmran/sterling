@@ -5,8 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.balakmran.sterling.internal.SterlingInfoTask;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -17,8 +15,12 @@ import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.Project;
 import org.gradle.testfixtures.ProjectBuilder;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class SterlingInfoTaskTest {
+  private static final String SCHEMA = "stl-info.v1.schema.json";
+
   private final Project project = ProjectBuilder.builder().withName("orders").build();
   private final SterlingExtension sterling;
 
@@ -338,7 +340,7 @@ class SterlingInfoTaskTest {
   }
 
   @Test
-  void jsonHasExactlyTheSchemaVersion1Keys() throws IOException {
+  void jsonHasEverySchemaVersion1KeyInTheSchemasOrder() {
     SterlingInfoTask task = task();
     task.getJavaToolchain().set("25");
     task.getPackagesCounted().set(true);
@@ -353,7 +355,39 @@ class SterlingInfoTaskTest {
 
     // Removing or renaming a key, or changing a value's type, must raise the schema version.
     assertThat(SterlingInfoTask.SCHEMA_VERSION).isEqualTo(1);
-    assertThat(keys).containsExactlyElementsOf(schemaKeys());
+    // Every key but the inactive toolchain's reason, which an active one leaves out.
+    assertThat(keys)
+        .containsExactlyElementsOf(
+            JsonSchemas.declaredKeys(SCHEMA).stream()
+                .filter(key -> !key.equals("javaToolchain.reason"))
+                .toList());
+    JsonSchemas.assertValid(SCHEMA, task.renderJson("25"));
+  }
+
+  @ParameterizedTest
+  @EnumSource(Profile.class)
+  void jsonMeetsItsSchemaOnEveryProfileWithAndWithoutJava(Profile profile) {
+    sterling.getProfile().set(profile);
+    JsonSchemas.assertValid(SCHEMA, task().renderJson("21"));
+
+    project.getPluginManager().apply("java");
+    JsonSchemas.assertValid(SCHEMA, task().renderJson("21"));
+  }
+
+  @Test
+  void jsonMeetsItsSchemaWithOverriddenVersionsAndEveryOptionalSetting() {
+    SterlingInfoTask task = task();
+    task.getVersionOverrides()
+        .set(Map.of("errorprone", "9.9.9", "jspecify", SterlingInfoTask.MANAGED));
+    sterling.getFormat().getRatchetFrom().set("origin/main");
+    sterling.getCoverage().getNewCodeFrom().set("origin/main");
+    sterling.getCoverage().getInstructionFloor().set(50);
+    sterling.getSpotbugs().getBaselineFile().set(project.file("spotbugs-baseline.xml"));
+    sterling.getErrorProne().error("MissingOverride");
+    sterling.getErrorProne().warn("UnusedVariable");
+    sterling.getErrorProne().disable("StringSplitter");
+
+    JsonSchemas.assertValid(SCHEMA, task.renderJson("25"));
   }
 
   @Test
@@ -454,15 +488,5 @@ class SterlingInfoTaskTest {
         collectKeys(path + ".", nested, keys);
       }
     });
-  }
-
-  private static List<String> schemaKeys() throws IOException {
-    try (InputStream in = SterlingInfoTaskTest.class.getResourceAsStream("stl-info-v1-keys.txt")) {
-      assertThat(in).describedAs("stl-info-v1-keys.txt").isNotNull();
-      return new String(in.readAllBytes(), StandardCharsets.UTF_8)
-          .lines()
-          .filter(line -> !line.isBlank() && !line.startsWith("#"))
-          .toList();
-    }
   }
 }

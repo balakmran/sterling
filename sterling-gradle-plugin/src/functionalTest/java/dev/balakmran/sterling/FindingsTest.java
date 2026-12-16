@@ -130,6 +130,7 @@ class FindingsTest {
    * stale} after it when it is.
    */
   static List<String> findings(String json) {
+    JsonSchemas.assertValid("findings.v1.schema.json", json);
     return json.lines()
         .filter(line -> line.startsWith("{\"tool\""))
         .map(line -> {

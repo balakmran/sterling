@@ -96,7 +96,9 @@ abstract class ScriptTest {
       Process process = builder.start();
       String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
       assertThat(process.waitFor(10, TimeUnit.MINUTES)).describedAs(script + " finished").isTrue();
-      return new Run(process.exitValue(), output);
+      Run run = new Run(process.exitValue(), output);
+      assertOutputMeetsItsSchema(script, run);
+      return run;
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     } catch (InterruptedException e) {
@@ -126,10 +128,34 @@ abstract class ScriptTest {
   }
 
   final String read(String path) {
+    String text;
     try {
-      return Files.readString(dir.resolve(path));
+      text = Files.readString(dir.resolve(path));
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }
+    String name = Path.of(path).getFileName().toString();
+    if (name.equals("outcomes.json") || name.equals("cves.json")) {
+      JsonSchemas.assertValid(name.replace(".json", ".v1.schema.json"), text);
+    }
+    return text;
+  }
+
+  // What Detect.java and Coverage.java print is read by the skills, so it must meet its schema.
+  private static void assertOutputMeetsItsSchema(String script, Run run) {
+    String schema;
+    String start;
+    if (script.equals("Detect.java") && (run.exitCode() == 0 || run.exitCode() == 3)) {
+      schema = "detect.v1.schema.json";
+      start = "{\"supported\":";
+    } else if (script.equals("Coverage.java") && run.exitCode() == 0) {
+      schema = "coverage.v1.schema.json";
+      start = "{\"instruction\":";
+    } else {
+      return;
+    }
+    List<String> documents = run.output().lines().filter(line -> line.startsWith(start)).toList();
+    assertThat(documents).describedAs(script + "'s JSON in " + run.output()).hasSize(1);
+    JsonSchemas.assertValid(schema, documents.get(0));
   }
 }

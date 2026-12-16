@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://balakmran.github.io/sterling/schemas/coverage.v1.schema.json",
+  "title": "The agent plugin's Coverage.java output, version 1",
+  "description": "What Coverage.java prints from a JaCoCo XML report: each percentage rounded down to a whole percent. The adopt and upgrade skills read it; it ships with them, at Sterling's version.",
+  "type": "object",
+  "required": ["instruction", "branch", "branches"],
+  "properties": {
+    "instruction": { "$ref": "#/$defs/percent" },
+    "branch": { "$ref": "#/$defs/percent", "description": "0 when the code has no branches." },
+    "branches": { "type": "integer", "minimum": 0, "description": "The number of branches, covered or not." }
+  },
+  "$defs": {
+    "percent": { "type": "integer", "minimum": 0, "maximum": 100 }
+  }
+}

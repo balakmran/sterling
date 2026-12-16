@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://balakmran.github.io/sterling/schemas/detect.v1.schema.json",
+  "title": "The agent plugin's Detect.java output, version 1",
+  "description": "What the adopt skill's Detect.java prints: the build's Gradle, JVM, git and project facts, and whether Sterling can be adopted. It exits 3 with supported false. The adopt skill reads it; it ships with the skill, at Sterling's version.",
+  "type": "object",
+  "required": [
+    "supported",
+    "stopReason",
+    "gradle",
+    "daemonJvm",
+    "git",
+    "versionCatalog",
+    "buildLogic",
+    "sterlingVersion"
+  ],
+  "properties": {
+    "supported": { "type": "boolean" },
+    "stopReason": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "description": "Why adopting stops; null when supported."
+    },
+    "gradle": {
+      "type": "object",
+      "required": ["version", "wrapper"],
+      "properties": {
+        "version": {
+          "type": "string",
+          "description": "The wrapper's Gradle version, or \"\" when it can't be read."
+        },
+        "wrapper": { "type": "boolean", "description": "Whether ./gradlew is there and can be run." }
+      }
+    },
+    "daemonJvm": {
+      "type": "object",
+      "required": ["version", "source"],
+      "properties": {
+        "version": { "type": ["integer", "null"], "minimum": 1 },
+        "source": { "enum": ["gradle-daemon-jvm.properties", "JAVA_HOME"] }
+      }
+    },
+    "git": {
+      "type": "object",
+      "required": ["repository", "clean", "branch", "defaultBranch", "hookManager", "blameIgnoreRevs"],
+      "properties": {
+        "repository": { "type": "boolean" },
+        "clean": { "type": "boolean" },
+        "branch": { "type": "string", "description": "\"\" outside a repository or on a detached HEAD." },
+        "defaultBranch": { "type": "string" },
+        "hookManager": {
+          "enum": ["none", "pre-commit", "husky", "lefthook", "core.hooksPath", "git-hook"]
+        },
+        "blameIgnoreRevs": { "type": "boolean" }
+      }
+    },
+    "versionCatalog": { "type": "boolean" },
+    "buildLogic": { "enum": ["none", "buildSrc", "build-logic"] },
+    "sterlingVersion": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "The Sterling version a project applies, or null."
+    },
+    "projects": {
+      "type": "array",
+      "description": "One per project. Absent when adopting stopped before Gradle ran.",
+      "items": { "$ref": "#/$defs/project" }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "supported": { "const": true } } },
+      "then": { "properties": { "stopReason": { "type": "null" } }, "required": ["projects"] },
+      "else": { "properties": { "stopReason": { "type": "string" } } }
+    }
+  ],
+  "$defs": {
+    "project": {
+      "type": "object",
+      "required": ["path", "plugins", "dependencies"],
+      "properties": {
+        "path": { "type": "string", "pattern": "^:" },
+        "plugins": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true,
+          "description": "The plugins Detect looks for that the project applies."
+        },
+        "dependencies": {
+          "type": "object",
+          "description": "Declared versions of the libraries Detect looks for, by short name; null for one declared without a version.",
+          "propertyNames": { "enum": ["lombok", "mapstruct", "errorProne", "nullAway", "jspecify"] },
+          "additionalProperties": { "type": ["string", "null"] }
+        },
+        "toolchain": {
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "description": "The Java toolchain; null when none is set. The keys from here on are present only with the java plugin."
+        },
+        "generatedSourceDirs": { "type": "array", "items": { "type": "string" } },
+        "javaSources": { "type": "integer", "minimum": 0 },
+        "nullMarkedPackages": { "type": "integer", "minimum": 0 },
+        "fourSpaceIndentShare": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "jacocoRules": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "counter:value:minimum for each JaCoCo verification limit."
+        }
+      },
+      "dependentRequired": {
+        "toolchain": ["generatedSourceDirs", "javaSources", "nullMarkedPackages", "fourSpaceIndentShare", "jacocoRules"]
+      }
+    }
+  }
+}
