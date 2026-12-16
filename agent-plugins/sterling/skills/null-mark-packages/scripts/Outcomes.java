@@ -30,10 +30,11 @@ class Outcomes {
           "compileJava", "compileTestJava", "test", "jacocoTestReport", "--continue", "-q",
           "-Psterling.profile=lenient", "-Psterling.profile=standard", "-Psterling.profile=strict");
 
-  // A task in one module: the path must be plain module names.
+  // A task in one module: plain module names, none starting with . or -, and a task name of
+  // letters and digits.
   private static final Pattern MODULE_TASK =
       Pattern.compile(
-          "(:[A-Za-z0-9_.-]+)+:(stl[A-Za-z0-9_.-]*|compileJava|compileTestJava|test|jacocoTestReport)");
+          "(:[A-Za-z0-9_][A-Za-z0-9_.-]*)+:(stl[A-Za-z0-9]*|compileJava|compileTestJava|test|jacocoTestReport)");
 
   public static void main(String[] args) throws IOException, InterruptedException {
     if (args.length == 0) {
@@ -41,7 +42,7 @@ class Outcomes {
       System.exit(2);
     }
     for (String arg : args) {
-      if (!ALLOWED.contains(arg) && !MODULE_TASK.matcher(arg).matches()) {
+      if (!allowed(arg)) {
         System.err.println("Outcomes.java: '" + arg + "' is not allowed; run the wrapper directly instead.");
         System.exit(2);
       }
@@ -60,6 +61,11 @@ class Outcomes {
     String tasks = Files.isRegularFile(out) ? Files.readString(out).strip() : "[]";
     Files.writeString(out, "{\"exitCode\":" + code + ",\"tasks\":" + tasks + "}\n");
     System.out.println("outcomes: build/sterling-agent/outcomes.json (exit code " + code + ")");
+  }
+
+  /** Whether an argument may go to Gradle: one of the tasks or flags, or such a task in one module. */
+  static boolean allowed(String arg) {
+    return ALLOWED.contains(arg) || MODULE_TASK.matcher(arg).matches();
   }
 
   /** The project's Gradle wrapper, gradlew.bat on Windows; exits 2 when it can't be run. */
