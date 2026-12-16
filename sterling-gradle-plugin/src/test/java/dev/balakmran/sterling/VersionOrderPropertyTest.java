@@ -35,16 +35,26 @@ class VersionOrderPropertyTest {
   }
 
   // Sorted by a consistent order, every pair is in order: a cycle such as a < b < c < a can't be.
+  // And two equal versions compare alike with every other: no a = b, b = c but a < c.
   @Property(tries = 1000)
   void sortedVersionsAreInOrderPairByPair(
-      @ForAll @Size(min = 2, max = 12) List<@From("versions") String> versions) {
+      @ForAll @Size(min = 2, max = 12) List<@From("versionsOftenEqual") String> versions) {
     List<String> sorted = new ArrayList<>(versions);
     sorted.sort(ORDER);
     for (int i = 0; i < sorted.size(); i++) {
       for (int j = i + 1; j < sorted.size(); j++) {
-        assertThat(ORDER.compare(sorted.get(i), sorted.get(j)))
-            .describedAs("%s then %s, sorted from %s", sorted.get(i), sorted.get(j), versions)
+        String a = sorted.get(i);
+        String b = sorted.get(j);
+        assertThat(ORDER.compare(a, b))
+            .describedAs("%s then %s, sorted from %s", a, b, versions)
             .isNotPositive();
+        if (ORDER.compare(a, b) == 0) {
+          for (String other : sorted) {
+            assertThat(Integer.signum(ORDER.compare(a, other)))
+                .describedAs("%s = %s, against %s", a, b, other)
+                .isEqualTo(Integer.signum(ORDER.compare(b, other)));
+          }
+        }
       }
     }
   }
@@ -112,6 +122,14 @@ class VersionOrderPropertyTest {
     }
     assertThat(ORDER.compare("1.0.0.RC1", "1-rc1")).isZero();
     assertThat(ORDER.compare("1-cr1", "1-rc1")).isZero();
+  }
+
+  // Random versions, and spellings of 1.0 often enough that equal pairs meet in one list.
+  @Provide
+  Arbitrary<String> versionsOftenEqual() {
+    return Arbitraries.frequencyOf(
+        Tuple.of(3, versions()),
+        Tuple.of(1, Arbitraries.of("1", "1.0", "1.0.0", "1-ga", "1.0.FINAL", "1.0-release")));
   }
 
   @Provide
