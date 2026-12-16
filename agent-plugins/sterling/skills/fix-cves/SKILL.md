@@ -94,9 +94,10 @@ In each finding:
 
 `notInDatabase` lists advisory ids that the build files (`buildSrc` and included
 builds too), the version catalogs or a `SECURITY.md` name and OSV's database
-doesn't have. A `lowestClean` says nothing about them. Read where each is named, and
-when it's about a module the build uses, report it with that module: the scan
-can't tell whether the release it names is affected.
+doesn't have. Neither `lowestClean` nor `newestCleanPatch` says anything about
+them. Read where each is named, and when it's about a module the build uses,
+report it with that module: the scan can't tell whether the release it names
+is affected.
 
 Scan only with this script. Dependencies outside Gradle, such as a `package.json`
 or a Dockerfile's base image, go in the report as not checked.
