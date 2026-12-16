@@ -882,6 +882,7 @@ class CveScanTest extends ScriptTest {
     assertThat(run("Scan.java", "--all").exitCode()).isEqualTo(2);
 
     Files.delete(dir.resolve("gradlew"));
+    Files.delete(dir.resolve("gradlew.bat"));
     Run run = run("Scan.java");
     assertThat(run.exitCode()).isEqualTo(2);
     assertThat(run.output()).contains("no ./gradlew here");
