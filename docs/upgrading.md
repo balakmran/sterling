@@ -26,12 +26,27 @@ doesn't change; a script can now validate what it reads.
   pattern where the path goes; it now names its class. A finding without a
   message printed nothing after the rule; it now repeats the bug pattern. The
   findings file's `message` gets the same fallback.
+- **New-code coverage can't overflow.** The percentage was computed as
+  `covered * 100` in a `long`; it is now computed exactly, whatever the
+  counts.
 
 **Changes in the agent plugin.** Update the plugin to get these:
 
 - **`Detect.java` always prints valid JSON.** When the build failed with a
   control character in its output, such as an ANSI escape, the `adopt` skill
   got JSON it couldn't read.
+- **`fix-cves` matches versions in `Scan.java`,** which compiles itself to
+  `build/sterling-agent/scan-classes/` for the scan's init script. `cves.json`
+  is unchanged, except that a version with a digit from another script, such
+  as `١`, no longer fails the scan: only ASCII digits are numbers.
+- **`fix-cves` no longer runs out of memory when OSV's database has changed
+  since the last scan.** It held the old and the new copy at once, more than
+  Gradle's default 512 MB heap; it now holds one, with only the fields it
+  reads.
+- **`Outcomes.java` refuses a module name starting with `.` or `-`, and an
+  `stl` task name that isn't letters and digits,** such as `:..:test` or
+  `:app:stl--init-script`. No skill passes one; Gradle never ran them as
+  options, but nothing outside Sterling's tasks gets through now.
 
 ## 0.10.0 to 0.11.0
 
