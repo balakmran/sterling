@@ -46,11 +46,7 @@ class Outcomes {
         System.exit(2);
       }
     }
-    Path wrapper = wrapper();
-    if (wrapper == null) {
-      System.err.println("Outcomes.java: no ./gradlew here; run from the project root.");
-      System.exit(2);
-    }
+    Path wrapper = wrapper("Outcomes.java");
 
     Path dir = Path.of("build", "sterling-agent");
     Path out = dir.resolve("outcomes.json");
@@ -61,16 +57,24 @@ class Outcomes {
     // The log is for reading what failed beyond the findings file, such as a build script error.
     int code = run(command, dir.resolve("gradle.log"));
 
-    String tasks = Files.isRegularFile(out) ? Files.readString(out) : "[]";
+    String tasks = Files.isRegularFile(out) ? Files.readString(out).strip() : "[]";
     Files.writeString(out, "{\"exitCode\":" + code + ",\"tasks\":" + tasks + "}\n");
     System.out.println("outcomes: build/sterling-agent/outcomes.json (exit code " + code + ")");
   }
 
-  /** The project's Gradle wrapper, gradlew.bat on Windows, or null when there's none. */
-  static Path wrapper() {
+  /** The project's Gradle wrapper, gradlew.bat on Windows; exits 2 when it can't be run. */
+  static Path wrapper(String script) {
     boolean windows = System.getProperty("os.name").startsWith("Windows");
     Path wrapper = Path.of(windows ? "gradlew.bat" : "gradlew").toAbsolutePath();
-    return Files.isRegularFile(wrapper) ? wrapper : null;
+    if (!Files.isRegularFile(wrapper)) {
+      System.err.println(script + ": no ./gradlew here; run from the project root.");
+      System.exit(2);
+    }
+    if (!windows && !Files.isExecutable(wrapper)) {
+      System.err.println(script + ": ./gradlew isn't executable; run chmod +x gradlew.");
+      System.exit(2);
+    }
+    return wrapper;
   }
 
   /** A file beside this one, which the source launcher names in a system property. */

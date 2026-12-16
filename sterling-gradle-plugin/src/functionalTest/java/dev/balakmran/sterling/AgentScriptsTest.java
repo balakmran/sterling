@@ -12,6 +12,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 
 /** The scripts the agent plugin's skills share, and {@code Detect.java}. */
 class AgentScriptsTest extends ScriptTest {
@@ -77,6 +79,20 @@ class AgentScriptsTest extends ScriptTest {
       Run run = run("Outcomes.java", args.split("\\s+"));
       assertThat(run.output()).describedAs(args).contains("no ./gradlew here");
     }
+  }
+
+  @Test
+  @DisabledOnOs(
+      value = OS.WINDOWS,
+      disabledReason = "Windows runs gradlew.bat, which needs no mode")
+  void outcomesStopsWhenTheWrapperIsNotExecutable() {
+    javaProject();
+    assertThat(dir.resolve("gradlew").toFile().setExecutable(false)).isTrue();
+
+    Run run = run("Outcomes.java", "stlCheck");
+
+    assertThat(run.exitCode()).isEqualTo(2);
+    assertThat(run.output()).contains("./gradlew isn't executable");
   }
 
   @Test

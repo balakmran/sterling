@@ -30,6 +30,10 @@ class Scan {
       System.err.println("Scan.java: no ./gradlew here; run from the project root.");
       System.exit(2);
     }
+    if (!windows && !Files.isExecutable(wrapper)) {
+      System.err.println("Scan.java: ./gradlew isn't executable; run chmod +x gradlew.");
+      System.exit(2);
+    }
     String self = System.getProperty("jdk.launcher.sourcefile");
     if (self == null) {
       throw new IllegalStateException("run this file with java <path>/Scan.java");
