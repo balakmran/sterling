@@ -7,8 +7,16 @@ fun json(value: Any?): String =
     when (value) {
         null -> "null"
         is Boolean, is Int -> value.toString()
+        // Every control character escaped, so any path or version still gives JSON.
         is String ->
-            "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\""
+            value.map {
+                when {
+                    it == '\\' -> "\\\\"
+                    it == '"' -> "\\\""
+                    it < ' ' -> "\\u%04x".format(it.code)
+                    else -> it.toString()
+                }
+            }.joinToString("", "\"", "\"")
         is Map<*, *> -> value.entries.joinToString(",", "{", "}") { "${json(it.key)}:${json(it.value)}" }
         is Iterable<*> -> value.joinToString(",", "[", "]") { json(it) }
         else -> json(value.toString())

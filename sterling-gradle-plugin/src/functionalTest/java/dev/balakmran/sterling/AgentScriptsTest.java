@@ -220,6 +220,20 @@ class AgentScriptsTest extends ScriptTest {
     assertThat(run.output()).contains("Java toolchain below 21 in: : (17)");
   }
 
+  // A control character in Gradle's output, such as a bell or an ANSI escape, must still give JSON.
+  @Test
+  void detectStopsWithValidJsonWhenTheBuildFailsWithAControlCharacter() {
+    javaProject();
+    write(
+        "build.gradle.kts",
+        "plugins { java }\n\nthrow GradleException(\"bad\\u0007build\\u001b\")\n");
+
+    Run run = run("Detect.java");
+
+    assertThat(run.exitCode()).isEqualTo(3);
+    assertThat(run.output()).contains("The build failed while detecting").contains("\\u0007");
+  }
+
   @Test
   void detectDescribesToolsDependenciesSourcesAndGit() {
     javaProject();
