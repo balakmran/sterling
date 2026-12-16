@@ -3,16 +3,27 @@ package dev.balakmran.sterling.internal;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.function.IntConsumer;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
-/** Reading javac's lines, class files and the kept findings. */
+/** Reading javac's lines, class files and the kept findings, also from many threads at once. */
 class CompileFindingsTest {
   @TempDir Path dir;
 
@@ -182,5 +193,100 @@ class CompileFindingsTest {
     assertThat(here).isEqualTo(there);
     assertThat(CompileFindings.arguments(List.of("-Werror"), one.resolve("app"), one))
         .isNotEqualTo(here);
+  }
+
+  @Test
+  void linesFromManyThreadsAreWrittenWholeAndNoneOnceTheCompileFinished() throws Exception {
+    Path source =
+        Files.writeString(dir.resolve("A.java"), "class A {}").toAbsolutePath().normalize();
+    Path out = Files.createFile(dir.resolve("diagnostics.tsv"));
+    var listener =
+        new CompileFindings.Listener(Set.of(source), null, dir, out, false, ":compileJava");
+    int threads = 8;
+    int lines = 200;
+
+    // In a parallel build, every module's compile prints to every listener at once.
+    runConcurrently(
+        threads,
+        thread -> {
+          for (int line = 1; line <= lines; line++) {
+            listener.onOutput(source + ":" + line + ": warning: [removal] thread " + thread + "\n");
+          }
+        });
+
+    List<FileFinding> written = FileFinding.read(out);
+    assertThat(written).hasSize(threads * lines);
+    for (int thread = 0; thread < threads; thread++) {
+      String message = "thread " + thread;
+      assertThat(written.stream().filter(f -> f.message().equals(message)).map(FileFinding::line))
+          .containsExactlyElementsOf(IntStream.rangeClosed(1, lines).boxed().toList());
+    }
+
+    // The compile finishes, emptying run/, while other compiles still print about the source.
+    CountDownLatch printing = new CountDownLatch(threads);
+    runConcurrently(
+        threads + 1,
+        thread -> {
+          if (thread == threads) {
+            awaitUninterruptibly(printing);
+            deleteWhenClosed(out);
+            return;
+          }
+          printing.countDown();
+          for (int line = 1; line <= lines; line++) {
+            listener.onOutput(source + ":" + line + ": warning: [removal] late\n");
+          }
+        });
+
+    assertThat(out).doesNotExist();
+  }
+
+  // Runs the body on each of these threads at once, and rethrows what any of them threw.
+  private static void runConcurrently(int threads, IntConsumer body) throws Exception {
+    ExecutorService pool = Executors.newFixedThreadPool(threads);
+    try {
+      CountDownLatch start = new CountDownLatch(1);
+      List<Future<?>> done = new ArrayList<>();
+      for (int thread = 0; thread < threads; thread++) {
+        int id = thread;
+        done.add(
+            pool.submit(() -> {
+              start.await();
+              body.accept(id);
+              return null;
+            }));
+      }
+      start.countDown();
+      for (Future<?> future : done) {
+        future.get(1, TimeUnit.MINUTES);
+      }
+    } finally {
+      pool.shutdownNow();
+    }
+  }
+
+  private static void awaitUninterruptibly(CountDownLatch latch) {
+    try {
+      latch.await();
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException(e);
+    }
+  }
+
+  // Windows refuses to delete a file another thread has open, as merge would then find.
+  private static void deleteWhenClosed(Path file) {
+    while (true) {
+      try {
+        Files.delete(file);
+        return;
+      } catch (NoSuchFileException e) {
+        return;
+      } catch (FileSystemException e) {
+        Thread.onSpinWait();
+      } catch (IOException e) {
+        throw new UncheckedIOException(e);
+      }
+    }
   }
 }
