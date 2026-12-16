@@ -70,6 +70,10 @@ In each finding:
   whether it's a patch, minor or major away. `null` means there is none;
   `leastVulnerable` is then the later release with the fewest advisories, if
   any has fewer
+- `newestCleanPatch`: the newest release with no known advisory in
+  `lowestClean`'s major and minor, often `lowestClean` itself. It's as small a
+  change, with the fixes of later patches, some of them never given a CVE. When
+  the repositories refuse the newest, it's the one below
 - `controlledBy`: whose version line has to change: a `platform` (Spring Boot
   or another BOM), `direct`, the direct dependency a `transitive` one comes
   from, or a `constraint` the build itself sets, in `constraints { }`, a
@@ -79,7 +83,7 @@ In each finding:
 - `unavailable`: releases the scan would have named that the project's
   repositories don't serve, with why. `HTTP 403` is usually a repository
   firewall's quarantine; `not found`, a release that isn't there. `lowestClean`,
-  `leastVulnerable` and `newer` skip them, since a build couldn't download them
+  `newestCleanPatch`, `leastVulnerable` and `newer` skip them, since a build couldn't download them
 - `successors`: where the artifact moved. Only "Maven's relocation" is certain;
   check any other before naming it
 - `usedBy`: the project's files that import it: `true` or `false` for main code a
@@ -107,9 +111,10 @@ before test-only. For each, pick:
    first doesn't fix it. Never override one module a platform manages while a
    release of the platform has the fix. When none has, offer the override and
    wait for an answer.
-2. **Direct:** `lowestClean`.
+2. **Direct:** `newestCleanPatch`, then `lowestClean` when it differs.
 3. **Transitive:** the parent's `sameMinor` release, then `sameMajor`. When
-   neither fixes it, a constraint on the module at `lowestClean`, with the CVE
+   neither fixes it, a constraint on the module at `newestCleanPatch`, then
+   `lowestClean`, with the CVE
    in its `because(...)`.
 4. **No clean release:** no bump. It's an upgrade path. When `unavailable` holds
    a release that would fix it, say that the repositories refuse it.

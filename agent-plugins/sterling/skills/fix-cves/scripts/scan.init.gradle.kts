@@ -304,6 +304,8 @@ class Module(val name: String, val version: String) {
     /** Set once, where the repositories can be asked. */
     val chosen = java.util.concurrent.atomic.AtomicBoolean()
     @Volatile var lowestClean: String? = null
+    /** The newest clean, served release in lowestClean's minor: as small a change, with more fixes. */
+    @Volatile var newestCleanPatch: String? = null
     @Volatile var leastVulnerable: Json? = null
     /** Releases it would have suggested that the repositories don't serve, with why. */
     val unavailable = ConcurrentHashMap<String, String>()
@@ -602,8 +604,16 @@ fun choose(project: Project, db: Database, m: Module) {
     val type = if (m.hasJar) "jar" else "pom"
     fun served(version: String) = served(project, "${m.name}:$version", type, m.unavailable)
     val later = later(db, m)
-    m.lowestClean = later.filter { db.isClean(m.name, it) }.take(TRIES).firstOrNull(::served)
-    if (m.lowestClean != null) return
+    val clean = later.filter { db.isClean(m.name, it) }
+    val lowest = clean.take(TRIES).firstOrNull(::served)
+    m.lowestClean = lowest
+    if (lowest != null) {
+        // Newest first; a release the firewall holds back gives way to the one below it.
+        m.newestCleanPatch =
+            clean.filter { Versions.same(it, lowest, 2) && Versions.compare(it, lowest) >= 0 }
+                .reversed().take(TRIES).firstOrNull(::served)
+        return
+    }
     val count = db.ids(m.name, m.version).size
     // Fewest advisories first; the sort keeps version order among equals.
     m.leastVulnerable =
@@ -648,6 +658,7 @@ fun scan(db: Database, refreshed: Boolean, named: Map<String, Set<String>>): Jso
                 "version" to m.version,
                 "jar" to m.hasJar,
                 "lowestClean" to clean,
+                "newestCleanPatch" to m.newestCleanPatch,
                 "jump" to clean?.let { Versions.jump(m.version, it) },
                 "leastVulnerable" to m.leastVulnerable,
                 "unavailable" to m.unavailable.toSortedMap(),
@@ -803,7 +814,15 @@ gradle.projectsEvaluated {
             val findings = result["findings"] as List<Json>
             findings.forEach { f ->
                 val worst = (f["advisories"] as List<Json>).groupingBy { it["severity"] ?: "UNKNOWN" }.eachCount()
-                val target = if (f["jar"] == true) f["lowestClean"] ?: "no clean release found" else "no jar, only a redirect"
+                val lowest = f["lowestClean"]
+                val newest = f["newestCleanPatch"]
+                val target =
+                    when {
+                        f["jar"] != true -> "no jar, only a redirect"
+                        lowest == null -> "no clean release found"
+                        newest == null || newest == lowest -> lowest
+                        else -> "$newest (lowest clean $lowest)"
+                    }
                 @Suppress("UNCHECKED_CAST")
                 val unavailable = f["unavailable"] as Map<String, String>
                 val refused =
