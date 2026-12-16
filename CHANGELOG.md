@@ -3,6 +3,10 @@
 ## [0.11.0](https://github.com/balakmran/sterling/compare/v0.10.0...v0.11.0) (2026-12-16)
 
 
+### ⚠ Can change findings
+
+* No new findings: the tools' versions and the Gradle plugin are unchanged; this release changes only the agent plugin. Its skills' scripts now run with `java` (JDK 17 or later on the `PATH`), so the Git Bash steps for Windows in the fixes below no longer apply. See [the upgrade notes](https://balakmran.github.io/sterling/upgrading/#0100-to-0110).
+
 ### Features
 
 * **skills:** move a direct dependency to the newest clean patch in fix-cves ([a5448e5](https://github.com/balakmran/sterling/commit/a5448e58ec623f798cd4fc7bb9515dca7d7b78f6))
