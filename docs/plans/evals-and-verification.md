@@ -1,8 +1,10 @@
 # Evals and mechanized verification
 
-**Status: proposed (2026-12-15).** Joins [`agent-plugin.md`](agent-plugin.md) and
-[`fix-cves.md`](fix-cves.md), targeting the pre-1.0 contract freeze and
-cross-agent release gate in [`ROADMAP.md`](../../ROADMAP.md).
+**Status: accepted (2026-12-16).** Phase 1 (V1, V2 and V3's ArchUnit rules) is
+v0.12.0; Phases 2 to 4 have no release of their own. Joins
+[`agent-plugin.md`](agent-plugin.md) and [`fix-cves.md`](fix-cves.md),
+targeting the pre-1.0 contract freeze and cross-agent release gate in
+[`ROADMAP.md`](../../ROADMAP.md).
 
 ## Why
 
@@ -186,16 +188,28 @@ Add under `agent-plugins/evals/fixtures/`:
 
 ---
 
-## Release timing (`0.11.0` vs. pre-`1.0.0`)
+## Release timing (`0.12.0`, then unversioned work before `1.0.0`)
 
-- **Do not bundle any of this into `0.11.0`.** `release-0.11.0` is already reviewed and ready to publish; adding a refactor or new test dependencies to the release PR creates unnecessary churn.
-- **Land Phases 1–3 on `main` before `v1.0.0`:**
-  - Phase 1 (V1/V2/V3-Arch) validates gate soundness, property invariants, and locks v1 schemas *before* `1.0.0` makes them breaking-change promises.
-  - Phases 2–3 (E1–E4) directly close [`ROADMAP.md`](../../ROADMAP.md)'s remaining pre-1.0 gate (*"the agent plugin's open checks in Copilot CLI and Codex, `fix-cves` included"*).
-- **Cut one pre-1.0 patch release (`0.11.1`) if Phases 1–3 modify shipped code:**
-  - Pure test, schema, ArchUnit, PITest, and eval-harness PRs require **no release** by themselves.
-  - Extracting matching logic into `Scan.java` and fixing any bugs uncovered by `jqwik` or Copilot/Codex/quarantine evals *does* touch shipped files (`agent-plugins/sterling/` or `sterling-gradle-plugin/src/main`). Releasing those fixes in **`0.11.1` (patch)** lets them soak in dogfooding and marketplace installs *before* `1.0.0`, keeping `1.0.0` strictly a low-risk contract freeze + alias removal. (Use **`0.12.0` minor** instead only if schema/findings fixes require a Rule 7 minor bump.)
-- **Phase 4 (`PITest` & optional Windows CI eval job):** Wiring PITest/nightly mutation workflows and optional Windows CI runs can land before or right after `1.0.0` with no release impact.
+Decided 2026-12-16 (`ROADMAP.md`'s decisions log).
+
+- **Nothing here went into `0.11.0`,** which was already reviewed when this
+  plan was written.
+- **Phase 1 ships as `0.12.0`, a minor release, not `0.11.1`:** V2's schemas,
+  V1 (with `Scan.java` holding `fix-cves`'s matching) and V3's ArchUnit rules.
+  - The schemas may force fixes to a contract, which must land before `1.0.0`
+    freezes it; each gets an upgrade note.
+  - Moving the matching into `Scan.java` changes shipped agent-plugin code.
+  - A clean minor also counts toward `1.0.0`'s two minors without a breaking
+    change.
+- **Phases 2 to 4 are unversioned** test, CI and build work (the eval harness,
+  the Copilot CLI and Codex evals, PITest). They land on `main` whenever
+  ready. The Copilot CLI and Codex evals still close
+  [`ROADMAP.md`](../../ROADMAP.md)'s pre-1.0 gate (*"the agent plugin's open
+  checks in Copilot CLI and Codex, `fix-cves` included"*), so they come before
+  `1.0.0`.
+- **A fix that Phases 2 to 4 find in shipped code** (`agent-plugins/sterling/`
+  or `sterling-gradle-plugin/src/main`) goes out in the next release before
+  `1.0.0`, so it soaks in dogfooding and marketplace installs first.
 
 ---
 
@@ -207,7 +221,7 @@ Ordered PRs; each leaves `./gradlew build` (and `./gradlew functionalTestLocal` 
 2. **`refactor(skills): move OSV matching to Scan.java and add jqwik property suite`** (V1) — extract `Versions`/`Osv`/`Database`/`choose` into `Scan.java`, add `VersionsPropertyTest` (+ Maven `ComparableVersion` oracle), `OsvMatcherPropertyTest`, `CompileFindingsStateMachineTest` (stateful `ActionChain` + listener concurrency stress), `OutcomesSecurityPropertyTest`, `NewCodeCoveragePropertyTest`, and `ConfigurationLatticeTest`.
 3. **`test: enforce plugin authoring rules with ArchUnit and enable jspecifyMode`** (V3-Arch) — `ArchitectureTest`, `jspecifyMode = true` in `sterling-gradle-plugin/build.gradle.kts`, unit coverage tracking for pure core.
 4. **`test(evals): add cross-agent Java eval harness and dual-layer graders`** (E1, E3, E2 Tier 0) — `agent-plugins/evals/harness/` with Claude/Copilot/Codex/Manual adapters, `NormalizedTranscript`, Windows `gradlew.bat`, `--trials N` `pass@k`/`pass^k`, `summary.json`/`compare`, Layer 1 + Layer 2 graders, and Tier 0 CI verifier self-tests.
-5. **`fix(skills): address Copilot/Codex/property findings and release 0.11.1`** (if needed) — fix any bugs surfaced by PRs 2 & 4 and let them soak before `1.0.0`.
+5. **`fix(skills): address Copilot/Codex findings`** (if needed) — fix any bugs surfaced by PR 4 in the next release, and let them soak before `1.0.0`.
 6. **`test(evals): add Tier 1 guardrail micro-evals and 0.11.0 fixture matrix`** (E2 Tier 1, E4) — guardrail probes, routing suite, and the 6 new fixtures (`vulnerable-quarantine`, `vulnerable-lockfile`, `vulnerable-major-passing`, `vulnerable-injection`, `adopt-groovy-dsl`, `adopt-ratchet-newcode`), plus `v1.0.0` baseline scorecard (`pass^3 = 1.0` on `adopt`/`fix-cves`).
 7. **`verify: add PITest mutation gate and optional Windows CI eval job`** (V3-Mut) — PITest local/nightly workflow (`>= 85%` target) and optional Windows CI eval job.
 
@@ -218,4 +232,4 @@ Ordered PRs; each leaves `./gradlew build` (and `./gradlew functionalTestLocal` 
 - [ ] `ArchitectureTest` enforces all `CLAUDE.md` Plugin Authoring Rules and `nullAway.jspecifyMode = true` passes on Sterling's own codebase.
 - [ ] Tier 0 eval self-checks run green in PR CI; Tier 1 + Tier 2 evals pass `pass^3 = 1.0` on `adopt` and `fix-cves` and `1/1` across all remaining fixtures in Claude Code, Copilot CLI, and Codex CLI.
 - [ ] PITest kills `>= 85%` of mutations in pure core plugin/matcher logic.
-- [ ] `v1.0.0` ships after any shipped fixes have soaked in `0.11.1`, with an archived eval & verification scorecard on `main`.
+- [ ] `v1.0.0` ships after any shipped fixes have soaked in `0.12.0` or a later pre-1.0 release, with an archived eval & verification scorecard on `main`.
