@@ -106,6 +106,8 @@ testing {
             dependencies {
                 // The Gradle API is compile-only; ProjectBuilder needs it at runtime.
                 implementation(gradleApi())
+                // Checks the plugin authoring rules on the compiled classes, run by Jupiter.
+                implementation(libs.archunit)
                 implementation(libs.assertj)
                 // Property-based and stateful tests, on its own engine beside Jupiter.
                 implementation(libs.jqwik)
@@ -159,6 +161,14 @@ testing {
                     systemProperty("sterling.claude", claude.asFile.absolutePath)
                     systemProperty("sterling.packageInfo", packageInfo.asFile.absolutePath)
                     systemProperty("sterling.description", pluginDescription)
+                    // The authoring rules check the Error Prone loader's classes too.
+                    val loaderClasses = errorProneLoader.output.classesDirs
+                    inputs.files(loaderClasses).withPathSensitivity(PathSensitivity.RELATIVE)
+                    jvmArgumentProviders.add(
+                        CommandLineArgumentProvider {
+                            listOf("-Dsterling.errorProneLoaderClasses=${loaderClasses.asPath}")
+                        }
+                    )
                 }
             }
         }
