@@ -4,9 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.file.FileSystemException;
 import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -104,7 +102,8 @@ class CompileFindingsTest {
   void processorOutputPrintedThroughALinkIsFoundOnceItExistsAndKeptRelative() throws IOException {
     Path module = Files.createDirectories(dir.resolve("module"));
     Path linked = Files.createSymbolicLink(dir.resolve("linked"), module);
-    Path out = Files.createFile(dir.resolve("diagnostics.tsv"));
+    Path run = Files.createDirectories(dir.resolve("run"));
+    Path out = Files.createFile(run.resolve("diagnostics.tsv"));
     var listener =
         new CompileFindings.Listener(
             Set.of(), linked.resolve("build/generated"), linked, out, true, ":compileJava");
@@ -199,7 +198,8 @@ class CompileFindingsTest {
   void linesFromManyThreadsAreWrittenWholeAndNoneOnceTheCompileFinished() throws Exception {
     Path source =
         Files.writeString(dir.resolve("A.java"), "class A {}").toAbsolutePath().normalize();
-    Path out = Files.createFile(dir.resolve("diagnostics.tsv"));
+    Path run = Files.createDirectories(dir.resolve("run"));
+    Path out = Files.createFile(run.resolve("diagnostics.tsv"));
     var listener =
         new CompileFindings.Listener(Set.of(source), null, dir, out, false, ":compileJava");
     int threads = 8;
@@ -222,14 +222,18 @@ class CompileFindingsTest {
           .containsExactlyElementsOf(IntStream.rangeClosed(1, lines).boxed().toList());
     }
 
-    // The compile finishes, emptying run/, while other compiles still print about the source.
+    // The compile finishes, emptying run/ as merge does, while other compiles still print.
     CountDownLatch printing = new CountDownLatch(threads);
     runConcurrently(
         threads + 1,
         thread -> {
           if (thread == threads) {
             awaitUninterruptibly(printing);
-            deleteWhenClosed(out);
+            try {
+              CompileFindings.deleteContents(run);
+            } catch (IOException e) {
+              throw new UncheckedIOException(e);
+            }
             return;
           }
           printing.countDown();
@@ -271,22 +275,6 @@ class CompileFindingsTest {
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
       throw new IllegalStateException(e);
-    }
-  }
-
-  // Windows refuses to delete a file another thread has open, as merge would then find.
-  private static void deleteWhenClosed(Path file) {
-    while (true) {
-      try {
-        Files.delete(file);
-        return;
-      } catch (NoSuchFileException e) {
-        return;
-      } catch (FileSystemException e) {
-        Thread.onSpinWait();
-      } catch (IOException e) {
-        throw new UncheckedIOException(e);
-      }
     }
   }
 }

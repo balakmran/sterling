@@ -479,14 +479,28 @@ public final class CompileFindings {
         .anyMatch(provider -> provider instanceof NoWarn);
   }
 
-  private static void deleteContents(Path directory) throws IOException {
-    if (!Files.isDirectory(directory)) {
-      return;
-    }
-    try (Stream<Path> files = Files.walk(directory)) {
-      for (Path file : files.sorted((a, b) -> b.compareTo(a)).toList()) {
-        if (!file.equals(directory)) {
-          Files.delete(file);
+  /**
+   * Held while a listener appends to {@code run/} and while {@code run/} is emptied, so a delete
+   * never meets a file a listener has open: Windows refuses that.
+   */
+  private static final Object RUN_FILES = new Object();
+
+  /**
+   * Deletes what a directory holds, but not the directory, waiting for any listener's write.
+   *
+   * @param directory the directory, which may not exist
+   * @throws IOException if a file can't be deleted
+   */
+  static void deleteContents(Path directory) throws IOException {
+    synchronized (RUN_FILES) {
+      if (!Files.isDirectory(directory)) {
+        return;
+      }
+      try (Stream<Path> files = Files.walk(directory)) {
+        for (Path file : files.sorted((a, b) -> b.compareTo(a)).toList()) {
+          if (!file.equals(directory)) {
+            Files.delete(file);
+          }
         }
       }
     }
@@ -518,6 +532,7 @@ public final class CompileFindings {
       this.taskPath = taskPath;
     }
 
+    // Synchronized for the lazily filled fields; RUN_FILES is only ever taken inside it.
     @Override
     public synchronized void onOutput(CharSequence output) {
       StringBuilder rows = new StringBuilder();
@@ -527,13 +542,16 @@ public final class CompileFindings {
             .ifPresent(finding -> rows.append(finding.toRow()).append('\n'));
       }
       if (rows.length() > 0) {
-        try {
-          // Never creates it: once the compile finished, its lines go nowhere.
-          Files.writeString(out, rows, StandardCharsets.UTF_8, StandardOpenOption.APPEND);
-        } catch (NoSuchFileException e) {
-          // The compile finished, and another task printed a line about the same source.
-        } catch (IOException e) {
-          throw FileErrors.of("Couldn't write " + out, e);
+        // One lock for every listener: rows stay whole, and none is written while run/ empties.
+        synchronized (RUN_FILES) {
+          try {
+            // Never creates it: once the compile finished, its lines go nowhere.
+            Files.writeString(out, rows, StandardCharsets.UTF_8, StandardOpenOption.APPEND);
+          } catch (NoSuchFileException e) {
+            // The compile finished, and another task printed a line about the same source.
+          } catch (IOException e) {
+            throw FileErrors.of("Couldn't write " + out, e);
+          }
         }
       }
     }
