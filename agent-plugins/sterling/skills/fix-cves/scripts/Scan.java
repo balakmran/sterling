@@ -210,7 +210,7 @@ public final class Scan {
               hyphen = true;
             }
             String text = runs.get(r);
-            if (text.charAt(0) >= '0' && text.charAt(0) <= '9') {
+            if (isAsciiDigit(text.charAt(0))) {
               all.add(new Token(hyphen, "", new BigInteger(text)));
             } else {
               String word = r + 1 < runs.size() ? SHORT.getOrDefault(text, text) : text;
@@ -331,9 +331,14 @@ public final class Scan {
       return words;
     }
 
+    // Only ASCII digits are numbers: another script's digit is a letter here, as in parse.
+    private static boolean isAsciiDigit(char c) {
+      return c >= '0' && c <= '9';
+    }
+
     private static boolean isDate(String version) {
       int digits = 0;
-      while (digits < version.length() && Character.isDigit(version.charAt(digits))) {
+      while (digits < version.length() && isAsciiDigit(version.charAt(digits))) {
         digits++;
       }
       return digits >= 6;
