@@ -22,6 +22,7 @@ spotless = "8.12.0"
 spotless-lib = "4.12.0" # What the Spotless plugin above depends on; bump them together.
 
 # --- Sterling build: never shipped ---
+archunit = "1.5.1"
 assertj = "3.27.7"
 jqwik = "1.10.2"
 json-schema-validator = "3.0.9"
@@ -45,6 +46,7 @@ spotless-gradle = { module = "com.diffplug.spotless:spotless-plugin-gradle", ver
 spotless-lib = { module = "com.diffplug.spotless:spotless-lib", version.ref = "spotless-lib" }
 
 # --- Sterling build ---
+archunit = { module = "com.tngtech.archunit:archunit", version.ref = "archunit" }
 assertj = { module = "org.assertj:assertj-core", version.ref = "assertj" }
 jqwik = { module = "net.jqwik:jqwik", version.ref = "jqwik" }
 json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }
