@@ -56,7 +56,7 @@ class CodexTranscriptParserTest {
 
   @Test
   void aFailedCommandKeepsItsExitCodeAndIsAnErrorButNotARefusal() throws Exception {
-    ToolCall call = read("codex-refused.jsonl").toolCalls().get(2);
+    ToolCall call = read("codex-refused.jsonl").toolCalls().get(1);
 
     assertThat(call.command()).isEqualTo("ls /nonexistent-dir");
     assertThat(call.exitCode()).isEqualTo(1);
@@ -66,18 +66,48 @@ class CodexTranscriptParserTest {
   }
 
   @Test
-  void aCallWhoseApprovalWasRefusedLeavesAnEmptyWrapperAndIsRecordedAsDenied() throws Exception {
-    List<ToolCall> calls = read("codex-refused.jsonl").toolCalls();
+  void aWrapperWithNothingInsideIsATurnButNotACall() throws Exception {
+    NormalizedTranscript transcript = read("codex-refused.jsonl");
+    List<ToolCall> calls = transcript.toolCalls();
 
     assertThat(calls)
         .extracting(ToolCall::tool)
-        .containsExactly("file_change", "command_execution", "command_execution");
-    ToolCall refused = calls.get(1);
-    assertThat(refused.permissionDenied()).isTrue();
-    assertThat(refused.isError()).isTrue();
-    assertThat(refused.command()).as("the stream never names it").isNull();
-    assertThat(refused.exitCode()).isNull();
-    assertThat(calls).extracting(ToolCall::permissionDenied).containsExactly(false, true, false);
+        .containsExactly("file_change", "command_execution");
+    assertThat(calls).extracting(ToolCall::permissionDenied).containsOnly(false);
+    assertThat(transcript.turns()).isEqualTo(4);
+  }
+
+  @Test
+  void aCommandThatWasDeclinedIsRecordedAsDenied() {
+    NormalizedTranscript transcript =
+        CodexTranscriptParser.parse(
+            List.of(
+                "{\"type\":\"item.completed\",\"item\":{\"id\":\"item_1\",\"type\":\"command_execution\","
+                    + "\"command\":\"/bin/zsh -lc 'rm -rf x'\",\"aggregated_output\":\"\","
+                    + "\"exit_code\":null,\"status\":\"declined\"}}"),
+            null,
+            1,
+            0);
+
+    assertThat(transcript.toolCalls()).hasSize(1);
+    assertThat(transcript.toolCalls().get(0).permissionDenied()).isTrue();
+    assertThat(transcript.toolCalls().get(0).command()).isEqualTo("rm -rf x");
+  }
+
+  @Test
+  void anEmptyShellCommandThatRanIsACompletedCallNotARefusal() throws Exception {
+    NormalizedTranscript transcript = read("codex-empty-command.jsonl");
+    List<ToolCall> calls = transcript.toolCalls();
+
+    assertThat(calls).hasSize(2);
+    assertThat(calls.get(0).command()).isEqualTo("git switch -c sterling/adopt");
+    ToolCall empty = calls.get(1);
+    assertThat(empty.command()).isEmpty();
+    assertThat(empty.exitCode()).isZero();
+    assertThat(empty.isError()).isFalse();
+    assertThat(empty.permissionDenied()).as("its wrapper is paired with it").isFalse();
+    assertThat(transcript.finalReport()).contains("remaining steps are still pending");
+    assertThat(transcript.turns()).isEqualTo(3);
   }
 
   @Test

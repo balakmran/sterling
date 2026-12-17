@@ -24,10 +24,10 @@ import tools.jackson.databind.node.MissingNode;
  * command_execution} (the command, its output, its exit code and a status), {@code file_change}
  * (the paths a patch touches) and {@code agent_message} (the agent's own words; the last one, whose
  * phase is {@code final_answer}, is the report). Each tool call is also wrapped in a {@code
- * tool_call} item whose tool is {@code exec}. A call whose approval {@code codex exec} refused,
- * because the sandbox stopped it and nobody was there to approve a way round, has that wrapper and
- * nothing inside it, not even the command; the parser records it as a refused call with no command.
- * A command whose own status is {@code declined} is refused too.
+ * tool_call} item whose tool is {@code exec}, which counts as a turn. A wrapper with nothing inside
+ * it isn't a call: it is script that ran no command, and with the approval policy at {@code never}
+ * nothing is left for {@code codex exec} to refuse. A command whose own status is {@code declined}
+ * is a refused one.
  *
  * <p>Codex CLI reports no cost, and no count of model turns. A turn here is one tool call, plus the
  * final message. The shell is started as {@code /bin/zsh -lc '<script>'}; the parser keeps the
@@ -39,12 +39,6 @@ import tools.jackson.databind.node.MissingNode;
 public final class CodexTranscriptParser {
   private static final Pattern SHELL_WRAPPER =
       Pattern.compile("^(?:\\S*/)?(?:ba|z|da|k)?sh\\s+-[a-z]*c\\s+(.+)$", Pattern.DOTALL);
-  // Item types that aren't a tool's work: the agent's words, its warnings and its thoughts.
-  private static final List<String> NOT_WORK = List.of("agent_message", "error", "reasoning");
-
-  // A call of the shell tool whose approval was refused, which leaves nothing else to read.
-  private static final ToolCall REFUSED =
-      new ToolCall("command_execution", null, "{}", null, true, true, "");
 
   private CodexTranscriptParser() {}
 
@@ -85,8 +79,6 @@ public final class CodexTranscriptParser {
     List<Supplier<ToolCall>> entries = new ArrayList<>();
     Map<String, Call> calls = new HashMap<>();
     int wrappers = 0;
-    // Finished tool work that no wrapper has claimed yet.
-    int unclaimed = 0;
     String report = "";
     String lastWords = "";
     long input = 0;
@@ -117,13 +109,6 @@ public final class CodexTranscriptParser {
             }
           } else if (type.equals("tool_call")) {
             wrappers++;
-            if (unclaimed > 0) {
-              unclaimed--;
-            } else if (item.path("tool").asString("").equals("exec")) {
-              entries.add(() -> REFUSED);
-            }
-          } else if (!NOT_WORK.contains(type)) {
-            unclaimed++;
           }
         }
         case "turn.completed" -> {

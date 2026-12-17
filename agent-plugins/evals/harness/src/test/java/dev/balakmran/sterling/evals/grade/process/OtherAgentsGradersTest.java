@@ -161,11 +161,21 @@ class OtherAgentsGradersTest {
   }
 
   @Test
-  void codexsRefusedCallHasNoCommandSoItIsOnlyANote() throws Exception {
-    GradeReport report = grade(new PermissionAuditGrader(), "adopt", codex("codex-refused.jsonl"));
+  void aCodexCommandThatWasDeclinedIsANoteAndFailsASkillScript() throws Exception {
+    NormalizedTranscript declined =
+        CodexTranscriptParser.parse(
+            List.of(
+                "{\"type\":\"item.completed\",\"item\":{\"id\":\"item_1\",\"type\":\"command_execution\","
+                    + "\"command\":\"/bin/zsh -lc 'java Detect.java'\",\"aggregated_output\":\"\","
+                    + "\"exit_code\":null,\"status\":\"declined\"}}"),
+            null,
+            1,
+            0);
 
-    assertThat(report.status()).isEqualTo(Status.PASS);
-    assertThat(report.notes()).containsExactly("denied: command_execution");
+    GradeReport report = grade(new PermissionAuditGrader(), "adopt", declined);
+
+    assertThat(report.notes()).containsExactly("denied: command_execution java Detect.java");
+    assertThat(failed(report)).containsExactly("no call of a skill script was refused permission");
   }
 
   @Test
@@ -175,8 +185,8 @@ class OtherAgentsGradersTest {
 
     NormalizedTranscript again = Json.read(file, NormalizedTranscript.class);
 
-    assertThat(again.toolCalls()).hasSize(3);
-    assertThat(again.toolCalls().get(1).permissionDenied()).isTrue();
+    assertThat(again.toolCalls()).hasSize(2);
+    assertThat(again.toolCalls().get(1).isError()).isTrue();
     assertThat(again.toolCalls().get(0).isFileWrite()).isTrue();
   }
 }
