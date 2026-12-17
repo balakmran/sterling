@@ -92,11 +92,11 @@ changes nothing of yours.
 |---|---|---|---|
 | Command | `claude -p`, `stream-json` | `copilot -p`, `--output-format json` | `codex exec --json --ephemeral` |
 | Plugin | `--plugin-dir` | `--plugin-dir` | copied into a local marketplace made for the run, then `codex plugin marketplace add` and `codex plugin add` |
-| Isolation | `--setting-sources project,local`, auto memory off | `COPILOT_HOME` | `CODEX_HOME` |
-| Permissions | `acceptEdits` and an allowed-tools list | `--allow-all-tools`, `--add-dir` for the plugin and Gradle's home, GitHub's MCP server off | the `workspace-write` sandbox with network on (`config.toml`), `.git`, the work directory and Gradle's home writable; never outside the sandbox |
+| Isolation | `--setting-sources project,local`, auto memory off | `COPILOT_HOME` | `CODEX_HOME`, and your user-level skills switched off in its `config.toml` |
+| Permissions | `acceptEdits` and an allowed-tools list | `--allow-all-tools`, `--add-dir` for the plugin and Gradle's home, GitHub's MCP server off | the `workspace-write` sandbox with network on and `approval_policy = "never"` (`config.toml`), `.git`, the work directory and Gradle's home writable; never outside the sandbox |
 | Sign-in | yours, as is | yours, as is: Copilot keeps it in the credential store, not in `COPILOT_HOME` | a copy of your `auth.json` in `CODEX_HOME`, deleted after the run; skipped when `CODEX_API_KEY` or `OPENAI_API_KEY` is set |
 | Tokens and cost | both | tokens, from `--usage-output-file`; no cost, since Copilot bills in AI credits | tokens; no cost |
-| A refused call | `permission_denials` | `tool.execution_complete` with error code `denied` | an `exec` item with no command in it |
+| A refused call | `permission_denials` | `tool.execution_complete` with error code `denied` | a command that failed, with the sandbox's reason in its output (`declined` when Codex itself turns one down) |
 | A skill's use | the `Skill` tool | the `skill` tool | a shell command that reads its `SKILL.md` |
 | `--audit-permissions` | yes | no: Copilot doesn't read a skill's `allowed-tools`, so it would deny every script | no: Codex has no per-skill pre-approval, only the sandbox |
 
@@ -110,9 +110,22 @@ Notes on running them:
   `~/.codex` (or `$CODEX_HOME`) when it is still the file the copy was made
   from. Otherwise it leaves yours alone.
 - Codex's sandbox keeps `.git` read-only, which would fail every commit, so the
-  project's `.git` is added as a writable directory. A command that needs more
-  than the sandbox gives is refused, since nobody can approve it; the grader
-  lists it as a denial, without a command, because Codex doesn't say which it was.
+  project's `.git` is added as a writable directory. The approval policy is
+  `never`: nobody is asked, the sandbox decides, and a command it blocks fails
+  with the reason in its output. Without that, `codex exec` rejected every
+  request for approval at once, and the run saw nothing but a refusal.
+- An isolated `CODEX_HOME` also drops your own model and reasoning effort, and
+  Codex falls back to its catalog's: for some models a low effort, and the
+  catalog's default model sent an empty shell command and stopped halfway
+  through `adopt` in every try. The config pins the effort to `medium`, and the
+  run asks for `gpt-5.6-terra` unless `--model` names another. The model is
+  recorded in `meta.json` and the summary.
+- Codex reads user-level skills from `~/.agents/skills` whatever `CODEX_HOME`
+  is, and a run's agent can find and read them. The run's `config.toml` turns
+  each `SKILL.md` there off with Codex's `skills.config` setting, so only the
+  plugin's skills (and Codex's own) are offered. Your files aren't changed. A
+  skill installed system-wide (`/etc/codex/skills`) or inside the project isn't
+  affected.
 - Codex doesn't report model turns. A turn there is one tool call plus the final
   message, which is close to what Claude Code and Copilot count, so the turn
   budget applies to all three.

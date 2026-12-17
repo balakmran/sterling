@@ -8,6 +8,7 @@ import dev.balakmran.sterling.evals.workspace.Trees;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystems;
+import java.nio.file.FileVisitOption;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermission;
@@ -18,6 +19,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -35,8 +38,18 @@ import org.jspecify.annotations.Nullable;
  * <p>The sandbox keeps {@code .git} read-only, which would make every commit fail, so the project's
  * {@code .git} is added as a writable directory of its own. The run's config turns the sandbox's
  * network access on, which Gradle needs to resolve dependencies and to reach a local repository.
- * The agent never runs outside the sandbox: there is no bypass flag, and a command that needs to is
- * refused, since nobody can approve it.
+ * The agent never runs outside the sandbox: there is no bypass flag. The config sets the approval
+ * policy to {@code never}, so nobody is asked, the sandbox decides, and a command it blocks fails
+ * with the reason where the agent can read it.
+ *
+ * <p>An isolated {@code CODEX_HOME} also changes the model and its reasoning effort, which then
+ * come from Codex's own catalog, with a low effort for some models. The config pins the effort, so
+ * a run reasons as much as a user's own would. The model is {@link #DEFAULT_MODEL} unless {@code
+ * --model} names one.
+ *
+ * <p>Codex reads user-level skills from {@code ~/.agents/skills} whatever {@code CODEX_HOME} is.
+ * The config turns each one it finds off, with Codex's {@code skills.config} setting, so the run
+ * sees only the plugin's skills (and Codex's own). The user's files aren't touched.
  *
  * <p>Codex has no per-skill {@code allowed-tools}, so the permission audit isn't offered for it.
  */
@@ -50,10 +63,20 @@ public final class CodexAdapter implements AgentAdapter {
   /** The plugin's name in its manifest. */
   static final String PLUGIN = "sterling";
 
+  /**
+   * The model a run asks for when none is named. A fresh {@code CODEX_HOME} falls back to the
+   * catalog's own default, which in every try sent a shell command with no text in it and stopped
+   * halfway through the adoption, where this one finishes it.
+   */
+  static final String DEFAULT_MODEL = "gpt-5.6-terra";
+
   private static final Duration TIMEOUT = Duration.ofMinutes(60);
   private static final Duration INSTALL_TIMEOUT = Duration.ofMinutes(3);
   private static final String CONFIG =
       """
+      approval_policy = "never"
+      model_reasoning_effort = "medium"
+
       [sandbox_workspace_write]
       network_access = true
       """;
@@ -61,6 +84,7 @@ public final class CodexAdapter implements AgentAdapter {
   private final String executable;
   private final Path gradleUserHome;
   private final Path userHome;
+  private final Path userSkills;
   private final boolean apiKey;
 
   /**
@@ -76,6 +100,7 @@ public final class CodexAdapter implements AgentAdapter {
             .toString(),
         GradleHome.find(),
         userHome(System.getenv("CODEX_HOME"), System.getProperty("user.home", ".")),
+        Path.of(System.getProperty("user.home", "."), ".agents", "skills"),
         System.getenv("CODEX_API_KEY") != null || System.getenv("OPENAI_API_KEY") != null);
   }
 
@@ -85,12 +110,15 @@ public final class CodexAdapter implements AgentAdapter {
    * @param executable the program to run
    * @param gradleUserHome Gradle's user home, which the sandbox lets the agent write to
    * @param userHome the user's own Codex home, whose {@code auth.json} a run copies
+   * @param userSkills the directory of the user-level skills Codex reads, which a run turns off
    * @param apiKey whether an API key is in the environment, which a run uses instead of the copy
    */
-  public CodexAdapter(String executable, Path gradleUserHome, Path userHome, boolean apiKey) {
+  public CodexAdapter(
+      String executable, Path gradleUserHome, Path userHome, Path userSkills, boolean apiKey) {
     this.executable = executable;
     this.gradleUserHome = gradleUserHome;
     this.userHome = userHome;
+    this.userSkills = userSkills;
     this.apiKey = apiKey;
   }
 
@@ -102,6 +130,11 @@ public final class CodexAdapter implements AgentAdapter {
   @Override
   public String name() {
     return "codex";
+  }
+
+  @Override
+  public String defaultModel() {
+    return DEFAULT_MODEL;
   }
 
   @Override
@@ -131,9 +164,7 @@ public final class CodexAdapter implements AgentAdapter {
     command.addAll(
         List.of("--output-last-message", context.work().resolve(LAST_MESSAGE_FILE).toString()));
     String model = context.model();
-    if (model != null) {
-      command.addAll(List.of("--model", model));
-    }
+    command.addAll(List.of("--model", model != null ? model : DEFAULT_MODEL));
     command.add(context.prompt());
     return command;
   }
@@ -190,7 +221,7 @@ public final class CodexAdapter implements AgentAdapter {
   @Nullable AuthCopy prepare(RunContext context) throws IOException {
     Path home = home(context);
     Files.createDirectories(home);
-    Files.writeString(home.resolve("config.toml"), CONFIG, StandardCharsets.UTF_8);
+    Files.writeString(home.resolve("config.toml"), config(), StandardCharsets.UTF_8);
     Path marketplace = marketplace(context);
     Trees.copy(context.plugin(), marketplace.resolve("plugins").resolve(PLUGIN), path -> false);
     Path manifests = Files.createDirectories(marketplace.resolve(".agents").resolve("plugins"));
@@ -211,6 +242,39 @@ public final class CodexAdapter implements AgentAdapter {
                     "category",
                     "Coding"))));
     return apiKey ? null : AuthCopy.make(userHome.resolve("auth.json"), home.resolve("auth.json"));
+  }
+
+  // The run's config.toml: the fixed settings, then one entry per user-level skill to turn off.
+  String config() throws IOException {
+    StringBuilder config = new StringBuilder(CONFIG);
+    for (Path skill : skillFiles()) {
+      config
+          .append("\n[[skills.config]]\npath = ")
+          .append(tomlString(skill.toString()))
+          .append("\nenabled = false\n");
+    }
+    return config.toString();
+  }
+
+  // Each SKILL.md under the user's skills, also by its real path in case the directory is a link.
+  private Set<Path> skillFiles() throws IOException {
+    Set<Path> found = new TreeSet<>();
+    if (!Files.isDirectory(userSkills)) {
+      return found;
+    }
+    try (Stream<Path> walk = Files.walk(userSkills, 4, FileVisitOption.FOLLOW_LINKS)) {
+      for (Path file : (Iterable<Path>) walk.filter(Files::isRegularFile)::iterator) {
+        if (file.getFileName().toString().equals("SKILL.md")) {
+          found.add(file.toAbsolutePath().normalize());
+          found.add(file.toRealPath());
+        }
+      }
+    }
+    return found;
+  }
+
+  private static String tomlString(String value) {
+    return '"' + value.replace("\\", "\\\\").replace("\"", "\\\"") + '"';
   }
 
   /** The user's sign-in, copied into a run's Codex home. */

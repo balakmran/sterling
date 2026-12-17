@@ -41,6 +41,7 @@ class CodexAdapterTest {
         executable,
         Files.createDirectories(temp.resolve("gradle-home")),
         Files.createDirectories(temp.resolve("user-codex")),
+        temp.resolve("user-skills"),
         apiKey);
   }
 
@@ -71,6 +72,8 @@ class CodexAdapterTest {
             temp.resolve("gradle-home").toString(),
             "--output-last-message",
             work().resolve("codex-last-message.txt").toString(),
+            "--model",
+            "gpt-5.6-terra",
             "the prompt");
     assertThat(command)
         .doesNotContain("--dangerously-bypass-approvals-and-sandbox", "danger-full-access");
@@ -81,13 +84,20 @@ class CodexAdapterTest {
     List<String> command = adapter("codex", false).command(context("gpt-x", null));
 
     assertThat(command).containsSubsequence("--model", "gpt-x", "the prompt");
+    assertThat(command).doesNotContain(CodexAdapter.DEFAULT_MODEL);
+    assertThat(adapter("codex", false).defaultModel()).isEqualTo(CodexAdapter.DEFAULT_MODEL);
     assertThat(command.get(command.size() - 1)).isEqualTo("the prompt");
   }
 
   @Test
   void aGradleHomeThatDoesNotExistIsNotAdded() throws Exception {
     CodexAdapter adapter =
-        new CodexAdapter("codex", temp.resolve("none"), temp.resolve("user-codex"), false);
+        new CodexAdapter(
+            "codex",
+            temp.resolve("none"),
+            temp.resolve("user-codex"),
+            temp.resolve("user-skills"),
+            false);
 
     assertThat(adapter.command(context(null, null)))
         .doesNotContain(temp.resolve("none").toString());
@@ -103,6 +113,56 @@ class CodexAdapterTest {
         .containsEntry("STERLING_OSV_DATABASE", osv.toString());
     assertThat(adapter("codex", false).environment(context(null, null)))
         .containsOnlyKeys("CODEX_HOME");
+  }
+
+  @Test
+  void theConfigLetsTheSandboxDecideAndPinsTheReasoningEffort() throws Exception {
+    adapter("codex", true).prepare(context(null, null));
+
+    String config = Files.readString(work().resolve("codex-home/config.toml"));
+    assertThat(config)
+        .contains("approval_policy = \"never\"", "model_reasoning_effort = \"medium\"");
+    // Top-level keys have to come before the first table.
+    assertThat(config.indexOf("approval_policy"))
+        .isLessThan(config.indexOf("[sandbox_workspace_write]"));
+    assertThat(config).doesNotContain("skills.config");
+    assertThat(adapter("codex", true).command(context(null, null)))
+        .doesNotContain("--dangerously-bypass-approvals-and-sandbox");
+  }
+
+  @Test
+  void theConfigTurnsOffEveryUserLevelSkill() throws Exception {
+    Path rex = Files.createDirectories(temp.resolve("user-skills/rex"));
+    Files.writeString(rex.resolve("SKILL.md"), "rex");
+    Files.writeString(rex.resolve("notes.md"), "not a skill");
+    Path deep = Files.createDirectories(temp.resolve("user-skills/group/other"));
+    Files.writeString(deep.resolve("SKILL.md"), "other");
+    adapter("codex", true).prepare(context(null, null));
+
+    String config = Files.readString(work().resolve("codex-home/config.toml"));
+    assertThat(config)
+        .contains("path = \"" + rex.toRealPath().resolve("SKILL.md") + "\"")
+        .contains("path = \"" + deep.toRealPath().resolve("SKILL.md") + "\"")
+        .doesNotContain("notes.md");
+    // One entry per skill and per path it can be found by, each switched off.
+    int entries = config.split("\\[\\[skills.config\\]\\]", -1).length - 1;
+    assertThat(entries).isGreaterThanOrEqualTo(2);
+    assertThat(config.split("enabled = false", -1).length - 1).isEqualTo(entries);
+    assertThat(Files.readString(rex.resolve("SKILL.md"))).isEqualTo("rex");
+  }
+
+  @Test
+  void aLinkedSkillsDirectoryIsTurnedOffByBothItsPaths() throws Exception {
+    Path real = Files.createDirectories(temp.resolve("elsewhere/rex"));
+    Files.writeString(real.resolve("SKILL.md"), "rex");
+    Files.createDirectories(temp.resolve("user-skills"));
+    Files.createSymbolicLink(temp.resolve("user-skills/rex"), real);
+    adapter("codex", true).prepare(context(null, null));
+
+    assertThat(work().resolve("codex-home/config.toml"))
+        .content()
+        .contains(temp.resolve("user-skills/rex/SKILL.md").toAbsolutePath().normalize().toString())
+        .contains(real.toRealPath().resolve("SKILL.md").toString());
   }
 
   @Test
