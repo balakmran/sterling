@@ -116,6 +116,8 @@ testing {
                 implementation(libs.jqwik)
                 implementation(libs.json.schema.validator)
                 implementation(libs.junit.jupiter.api)
+                // The oracle for the version order of fix-cves' Scan.java.
+                implementation(libs.maven.artifact)
             }
             // The pin, docs and tagline tests compare the code with these files.
             targets.configureEach {

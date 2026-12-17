@@ -28,6 +28,7 @@ jqwik = "1.10.2"
 json-schema-validator = "3.0.9"
 junit = "6.1.3"
 ktfmt = "0.64"
+maven-artifact = "3.10.3"
 plugin-publish = "2.2.1"
 sterling = "0.12.0" # The released Sterling that gates this build; bumped after each release.
 
@@ -51,6 +52,7 @@ assertj = { module = "org.assertj:assertj-core", version.ref = "assertj" }
 jqwik = { module = "net.jqwik:jqwik", version.ref = "jqwik" }
 json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }
 junit-jupiter-api = { module = "org.junit.jupiter:junit-jupiter-api", version.ref = "junit" }
+maven-artifact = { module = "org.apache.maven:maven-artifact", version.ref = "maven-artifact" }
 
 [plugins]
 # --- Consumer tools ---
