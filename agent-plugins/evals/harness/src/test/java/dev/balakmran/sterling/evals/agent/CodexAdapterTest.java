@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
+import dev.balakmran.sterling.evals.Json;
 import dev.balakmran.sterling.evals.process.Processes;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -125,10 +126,14 @@ class CodexAdapterTest {
         .content()
         .contains("[sandbox_workspace_write]", "network_access = true");
     Path marketplace = work().resolve("codex-marketplace");
-    assertThat(marketplace.resolve(".agents/plugins/marketplace.json"))
-        .content()
-        .contains("\"name\": \"sterling-eval\"", "\"name\": \"sterling\"")
-        .contains("\"path\": \"./plugins/sterling\"");
+    var offered =
+        Json.tree(Files.readString(marketplace.resolve(".agents/plugins/marketplace.json")));
+    assertThat(offered.path("name").asString()).isEqualTo("sterling-eval");
+    assertThat(offered.path("plugins")).hasSize(1);
+    var plugin = offered.path("plugins").get(0);
+    assertThat(plugin.path("name").asString()).isEqualTo("sterling");
+    assertThat(plugin.path("source").path("source").asString()).isEqualTo("local");
+    assertThat(plugin.path("source").path("path").asString()).isEqualTo("./plugins/sterling");
     assertThat(marketplace.resolve("plugins/sterling/.codex-plugin/plugin.json")).isRegularFile();
     assertThat(marketplace.resolve("plugins/sterling/skills/adopt/SKILL.md")).isRegularFile();
     assertThat(marketplace.resolve("plugins/sterling/skills/.DS_Store")).doesNotExist();

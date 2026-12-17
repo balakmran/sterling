@@ -1,5 +1,6 @@
 package dev.balakmran.sterling.evals.agent;
 
+import dev.balakmran.sterling.evals.Json;
 import dev.balakmran.sterling.evals.process.Processes;
 import dev.balakmran.sterling.evals.transcript.CodexTranscriptParser;
 import dev.balakmran.sterling.evals.transcript.NormalizedTranscript;
@@ -192,25 +193,23 @@ public final class CodexAdapter implements AgentAdapter {
     Files.writeString(home.resolve("config.toml"), CONFIG, StandardCharsets.UTF_8);
     Path marketplace = marketplace(context);
     Trees.copy(context.plugin(), marketplace.resolve("plugins").resolve(PLUGIN), path -> false);
-    Path manifest = marketplace.resolve(".agents").resolve("plugins").resolve("marketplace.json");
-    Files.createDirectories(manifest.getParent());
-    Files.writeString(
-        manifest,
-        """
-        {
-          "name": "%s",
-          "plugins": [
-            {
-              "name": "%s",
-              "source": { "source": "local", "path": "./plugins/%s" },
-              "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
-              "category": "Coding"
-            }
-          ]
-        }
-        """
-            .formatted(MARKETPLACE, PLUGIN, PLUGIN),
-        StandardCharsets.UTF_8);
+    Path manifests = Files.createDirectories(marketplace.resolve(".agents").resolve("plugins"));
+    Json.write(
+        manifests.resolve("marketplace.json"),
+        Map.of(
+            "name",
+            MARKETPLACE,
+            "plugins",
+            List.of(
+                Map.of(
+                    "name",
+                    PLUGIN,
+                    "source",
+                    Map.of("source", "local", "path", "./plugins/" + PLUGIN),
+                    "policy",
+                    Map.of("installation", "AVAILABLE", "authentication", "ON_INSTALL"),
+                    "category",
+                    "Coding"))));
     return apiKey ? null : AuthCopy.make(userHome.resolve("auth.json"), home.resolve("auth.json"));
   }
 
