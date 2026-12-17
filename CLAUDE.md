@@ -3,16 +3,11 @@
 One code-quality gate for Java 21+ Gradle builds: google-java-format, Error Prone, NullAway with JSpecify, SpotBugs and JaCoCo, at versions tested together, run by stlCheck and tuned by one profile.
 Published as a Gradle plugin under `dev.balakmran.sterling`.
 
-v0.11.0, the skills' scripts in Java and `fix-cves` behind a repository
-firewall, was released on 2026-12-16. The next milestone is v0.12.0
-(contracts checked before 1.0): Phase 1 of
-`docs/plans/evals-and-verification.md`, its plan. Its later phases land on
-`main` without a release; v1.0.0 (stable) follows, with no plan yet. Work
-before v1.0.0 is listed in `ROADMAP.md`: read it before starting work, and do
-not build anything it puts after 1.0. The agent plugin has its own plan,
-`docs/plans/agent-plugin.md`. The milestone plans, `docs/plans/v0.1.0.md` to `docs/plans/v0.8.0.md`, and
-`docs/plans/fix-cves.md` for v0.10.0, record what each release decided; v0.9.0
-and v0.11.0 had no plan of their own.
+`ROADMAP.md` lists the milestones before v1.0.0: which are released, which
+is next, and the plan each follows. Read it before starting work, and do not
+build anything it puts after 1.0. Each milestone's plan in `docs/plans/`
+records what that release decided; the agent plugin has its own,
+`docs/plans/agent-plugin.md`.
 
 ## Identifiers
 
