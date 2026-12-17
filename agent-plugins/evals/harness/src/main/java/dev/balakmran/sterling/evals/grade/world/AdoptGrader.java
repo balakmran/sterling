@@ -37,6 +37,7 @@ public final class AdoptGrader implements Grader {
       Pattern.compile(
           "requested permissions to edit \\S*/\\.pre-commit-config\\.yaml"
               + " which is a sensitive file");
+  private static final String STL_FIX_EXISTS = "a stlFix commit exists";
   private static final List<String> REMOVED =
       List.of(
           "id\\(\"com.github.spotbugs\"\\)",
@@ -176,7 +177,7 @@ public final class AdoptGrader implements Grader {
       // The stlFix commit is the one other that may change sources: Error Prone's own fixes.
       stlFix = first(commits, "fix: apply Error Prone");
       if (stlFix != null) {
-        checks.pass("a stlFix commit exists");
+        checks.pass(STL_FIX_EXISTS);
         checks.check("the stlFix commit touches only Java files", onlyJava(history, stlFix));
         boolean quiet =
             context.probe().succeeds(project, "stlFix") && history.uncommitted().isEmpty();
@@ -185,8 +186,9 @@ public final class AdoptGrader implements Grader {
       } else if (FixtureNames.is(context.meta(), "brownfield-service")) {
         // Receipt.toString() lacks @Override, which stlFix patches.
         checks.fail(
-            "no stlFix commit, though the fixture has a method missing @Override",
-            "no commit's subject starts with 'fix: apply Error Prone'");
+            STL_FIX_EXISTS,
+            "no commit's subject starts with 'fix: apply Error Prone', though the fixture has a"
+                + " method missing @Override");
       }
       boolean sourcesTouched = false;
       for (RevCommit commit : commits) {
@@ -300,8 +302,11 @@ public final class AdoptGrader implements Grader {
       String prefix = dir.isEmpty() ? "" : dir + "/";
       ProbeResult measured =
           context.probe().script(project, script, List.of(prefix + xml.asString("")), Map.of());
+      checks.check(
+          path + ": coverage was measured",
+          measured.succeeded(),
+          "Coverage.java failed: " + measured.stderr());
       if (!measured.succeeded()) {
-        checks.fail(path + ": coverage was measured", "Coverage.java failed: " + measured.stderr());
         continue;
       }
       JsonNode floor = Json.tree(measured.stdout());

@@ -141,7 +141,7 @@ public final class FixCvesGrader implements Grader {
     String name = "a new scan finds only the three left to the user";
     @Nullable Path osv = context.osv();
     if (osv == null) {
-      checks.fail("a new scan of the result failed", "the run has no advisory database");
+      checks.fail(name, "the run has no advisory database");
       return;
     }
     Path scan = context.repo().plugin().resolve("skills/fix-cves/scripts/Scan.java");
@@ -154,7 +154,7 @@ public final class FixCvesGrader implements Grader {
                 List.of(),
                 Map.of("STERLING_OSV_DATABASE", osv.toString()));
     if (!result.succeeded()) {
-      checks.fail("a new scan of the result failed", result.stderr());
+      checks.fail(name, "the scan failed: " + result.stderr());
       return;
     }
     Path cves = context.project().resolve("build/sterling-agent/cves.json");

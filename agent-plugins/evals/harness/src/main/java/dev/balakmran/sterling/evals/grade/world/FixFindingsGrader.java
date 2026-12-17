@@ -48,8 +48,11 @@ public final class FixFindingsGrader implements Grader {
       throws IOException, InterruptedException {
     // The branch's own commit is the start: what the agent did is what comes after it.
     @Nullable ObjectId start = history.resolve("eval-start");
+    checks.check(
+        "the eval-start tag marks where the agent began",
+        start != null,
+        "the project has no such tag");
     if (start == null) {
-      checks.fail("the eval-start tag marks where the agent began", "the project has no such tag");
       return;
     }
     notes(checks, history, start);

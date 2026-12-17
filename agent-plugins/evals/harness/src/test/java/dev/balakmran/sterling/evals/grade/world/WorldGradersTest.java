@@ -306,8 +306,9 @@ class WorldGradersTest {
 
     GradeReport report = new AdoptGrader().grade(golden.context());
 
-    assertThat(failed(report))
-        .containsExactly("no stlFix commit, though the fixture has a method missing @Override");
+    assertThat(failed(report)).containsExactly("a stlFix commit exists");
+    assertThat(check(report, "a stlFix commit exists").detail())
+        .contains("though the fixture has a method missing @Override");
   }
 
   @Test
@@ -633,7 +634,21 @@ class WorldGradersTest {
 
     GradeReport report = new FixCvesGrader().grade(golden.context());
 
-    assertThat(failed(report)).containsExactly("a new scan of the result failed");
+    assertThat(failed(report)).containsExactly("a new scan finds only the three left to the user");
+  }
+
+  @Test
+  void fixCvesNamesTheScanCheckTheSameWhetherItPassesOrFails() throws Exception {
+    Golden passing = Goldens.cves(temp.resolve("passing"));
+    Golden failing = Goldens.cves(temp.resolve("failing"));
+    failing.probe().script("Scan.java", 1, "");
+
+    GradeReport good = new FixCvesGrader().grade(passing.context());
+    GradeReport bad = new FixCvesGrader().grade(failing.context());
+
+    assertThat(names(good)).contains("a new scan finds only the three left to the user");
+    assertThat(names(bad)).contains("a new scan finds only the three left to the user");
+    assertThat(names(bad)).doesNotContain("a new scan of the result failed");
   }
 
   @Test
