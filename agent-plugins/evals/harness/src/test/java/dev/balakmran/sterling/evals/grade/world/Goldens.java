@@ -208,6 +208,8 @@ final class Goldens {
         project,
         "build.gradle",
         """
+        import dev.balakmran.sterling.SpotbugsSettings
+
         plugins {
             id 'java'
             id 'dev.balakmran.sterling' version '%s'
@@ -219,6 +221,9 @@ final class Goldens {
         java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
 
         sterling {
+            spotbugs {
+                effort = SpotbugsSettings.Effort.MAX
+            }
             coverage {
                 instruction = 55
                 branch = 40
@@ -239,7 +244,7 @@ final class Goldens {
     commit(project, "chore: hide the reformat from git blame");
 
     probe
-        .on("stlInfo --json", 0, InfoLines.line().coverage(55, 40) + "\n")
+        .on("stlInfo --json", 0, InfoLines.line().coverage(55, 40).spotbugsEffort("MAX") + "\n")
         .script("Coverage.java", 0, "{\"instruction\":55,\"branch\":40,\"branches\":4}")
         .effect(
             "stlFmt",

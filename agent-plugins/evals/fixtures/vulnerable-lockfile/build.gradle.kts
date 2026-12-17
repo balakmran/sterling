@@ -9,6 +9,7 @@ version = "0.0.1-SNAPSHOT"
 
 java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
 
+// gradle.lockfile pins Sterling's consumer tool versions; regenerate with --write-locks if they change.
 dependencyLocking { lockAllConfigurations() }
 
 repositories {

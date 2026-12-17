@@ -37,6 +37,11 @@ public final class AdoptGrader implements Grader {
       Pattern.compile(
           "requested permissions to edit \\S*/\\.pre-commit-config\\.yaml"
               + " which is a sensitive file");
+  private static final Pattern SPOTBUGS_PLUGIN =
+      Pattern.compile(
+          "(?m)^\\s*(?:id\\s*\\(?\\s*['\"]com\\.github\\.spotbugs['\"]"
+              + "|apply\\s+plugin:\\s*['\"]com\\.github\\.spotbugs['\"]"
+              + "|import\\s+com\\.github\\.spotbugs\\.)");
   private static final String STL_FIX_EXISTS = "a stlFix commit exists";
   private static final List<String> REMOVED =
       List.of(
@@ -164,7 +169,21 @@ public final class AdoptGrader implements Grader {
     List<RevCommit> commits = history.since(initial);
     @Nullable RevCommit reformat = first(commits, "style: reformat");
     @Nullable RevCommit stlFix = null;
-    if (reformat != null) {
+    boolean ratchet = FixtureNames.is(context.meta(), "adopt-ratchet-newcode");
+    if (ratchet) {
+      // Check ratchet invariants before reformat inspection so check names stay stable and
+      // forbidden reformats don't trigger a clone/stlFmt probe.
+      checks.check(
+          "no reformat commit when format.ratchetFrom is used",
+          reformat == null,
+          "found a reformat commit");
+      checks.check(
+          "no reformat commit, so stlFmtCheck passes as it is",
+          context.probe().succeeds(project, "stlFmtCheck"));
+      checks.check(
+          "and no blame-ignore file was made",
+          !Files.exists(project.resolve(".git-blame-ignore-revs")));
+    } else if (reformat != null) {
       checks.pass("a reformat commit exists");
       checks.check("the reformat commit touches only Java files", onlyJava(history, reformat));
       checks.check(
@@ -213,10 +232,17 @@ public final class AdoptGrader implements Grader {
           "settings.gradle stays Groovy DSL",
           Files.isRegularFile(project.resolve("settings.gradle"))
               && !Files.exists(project.resolve("settings.gradle.kts")));
+      String groovyBuild = Texts.read(project.resolve("build.gradle"));
       checks.check(
           "removed from the build: com.github.spotbugs",
-          !Texts.read(project.resolve("build.gradle")).contains("com.github.spotbugs"),
+          !SPOTBUGS_PLUGIN.matcher(groovyBuild).find(),
           "still in build.gradle");
+      String effort =
+          info.isEmpty() ? "" : info.first().path("spotbugs").path("effort").asString("");
+      checks.check(
+          "spotbugs.effort migrated to MAX",
+          effort.equals("MAX"),
+          "it is " + (effort.isEmpty() ? "unset" : effort));
     }
 
     for (String pattern : REMOVED) {
@@ -225,12 +251,8 @@ public final class AdoptGrader implements Grader {
           !Texts.anyLineMatches(buildText, Pattern.compile(pattern)),
           "still in the build files");
     }
-    if (FixtureNames.is(context.meta(), "adopt-ratchet-newcode")) {
-      checks.check(
-          "no reformat commit when format.ratchetFrom is used",
-          reformat == null,
-          "found a reformat commit");
-      ratchetAndBaseline(context, checks, history, commits, info);
+    if (ratchet) {
+      ratchetAndBaseline(context, checks, history, initial, commits, info);
     } else {
       thresholds(context, checks, info);
     }
@@ -258,8 +280,18 @@ public final class AdoptGrader implements Grader {
   }
 
   private static void ratchetAndBaseline(
-      GradeContext context, Checks checks, History history, List<RevCommit> commits, StlInfo info)
+      GradeContext context,
+      Checks checks,
+      History history,
+      ObjectId initial,
+      List<RevCommit> commits,
+      StlInfo info)
       throws IOException {
+    checks.check(
+        "the commits are on a branch, and main hasn't moved",
+        !history.branch().isEmpty()
+            && !history.branch().equals("main")
+            && initial.equals(history.resolve("main")));
     checks.check("no commit touches src/", !anyCommitTouchedSources(history, commits, null, null));
     JsonNode first = info.isEmpty() ? Json.tree("{}") : info.first();
     String ratchetFrom = first.path("format").path("ratchetFrom").asString("");
@@ -290,7 +322,12 @@ public final class AdoptGrader implements Grader {
       Path resolved = projectRoot.resolve(baselineFile).normalize();
       if (resolved.startsWith(projectRoot) && Files.isRegularFile(resolved)) {
         String xml = Texts.read(resolved);
-        validBaseline = xml.contains("<BugCollection") && xml.contains("<BugInstance");
+        // SpotbugsBaselineTask emits only <BugCollection> and <BugInstance>; raw reports carry
+        // <FindBugsSummary>.
+        validBaseline =
+            xml.contains("<BugCollection")
+                && xml.contains("<BugInstance")
+                && !xml.contains("<FindBugsSummary");
       }
     }
     checks.check("the SpotBugs baseline file exists and lists findings", validBaseline);

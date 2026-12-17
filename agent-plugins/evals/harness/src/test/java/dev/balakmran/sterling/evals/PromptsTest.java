@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class PromptsTest {
@@ -26,12 +27,14 @@ class PromptsTest {
 
   @Test
   void adoptRatchetAsksForRatchetNewCodeAndSpotBugsBaseline() {
-    assertThat(Prompts.build("adopt", "adopt-ratchet-newcode", "aosp", null, WORK))
-        .contains("format.style AOSP")
-        .contains("format.ratchetFrom = \"main\"")
-        .contains("coverage.newCodeFrom = \"main\"")
-        .contains("stlBugsBaseline")
-        .contains("I approve the plan in advance");
+    for (String fixture : List.of("adopt-ratchet-newcode", "fixtures\\adopt-ratchet-newcode")) {
+      assertThat(Prompts.build("adopt", fixture, "aosp", null, WORK))
+          .contains("format.style AOSP")
+          .contains("format.ratchetFrom = \"main\"")
+          .contains("coverage.newCodeFrom = \"main\"")
+          .contains("stlBugsBaseline")
+          .contains("I approve the plan in advance");
+    }
   }
 
   @Test

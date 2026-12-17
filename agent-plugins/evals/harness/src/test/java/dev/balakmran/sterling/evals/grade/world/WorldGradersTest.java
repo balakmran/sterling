@@ -248,6 +248,10 @@ class WorldGradersTest {
   void adoptPassesOnAGroovyDslProjectAndFailsIfConvertedToKotlinOrSpotBugsRemains()
       throws Exception {
     Golden golden = Goldens.adoptGroovy(temp.resolve("pass"));
+    Path passBuild = golden.project().resolve("build.gradle");
+    Files.writeString(
+        passBuild, Files.readString(passBuild) + "\n// migrated from com.github.spotbugs\n");
+    Goldens.commit(golden.project(), "docs: note removed spotbugs plugin");
 
     assertPasses(new AdoptGrader().grade(golden.context()));
 
@@ -259,10 +263,16 @@ class WorldGradersTest {
 
     Golden spotbugsKept = Goldens.adoptGroovy(temp.resolve("spotbugs"));
     Path build = spotbugsKept.project().resolve("build.gradle");
-    Files.writeString(build, Files.readString(build) + "\n// id 'com.github.spotbugs'\n");
-    Goldens.commit(spotbugsKept.project(), "build: keep spotbugs comment");
+    Files.writeString(
+        build, Files.readString(build) + "\n    id 'com.github.spotbugs' version '6.5.13'\n");
+    Goldens.commit(spotbugsKept.project(), "build: keep spotbugs plugin");
     assertThat(failed(new AdoptGrader().grade(spotbugsKept.context())))
         .contains("removed from the build: com.github.spotbugs");
+
+    Golden defaultEffort = Goldens.adoptGroovy(temp.resolve("effort"));
+    defaultEffort.probe().on("stlInfo --json", 0, InfoLines.line().coverage(55, 40) + "\n");
+    assertThat(failed(new AdoptGrader().grade(defaultEffort.context())))
+        .containsExactly("spotbugs.effort migrated to MAX");
   }
 
   @Test
@@ -274,6 +284,7 @@ class WorldGradersTest {
     assertPasses(report);
     assertThat(names(report))
         .contains(
+            "the commits are on a branch, and main hasn't moved",
             "no reformat commit when format.ratchetFrom is used",
             "format.ratchetFrom is main",
             "coverage.newCodeFrom is main",
@@ -287,22 +298,32 @@ class WorldGradersTest {
     String formatted = Files.readString(calc).replace("    ", "  ");
     Files.writeString(calc, formatted);
     Goldens.commit(reformatted.project(), "style: reformat");
-    reformatted
-        .probe()
-        .effect(
-            "stlFmt",
-            dir ->
-                Files.writeString(
-                    dir.resolve("src/main/java/com/example/billing/InvoiceCalculator.java"),
-                    formatted));
-    assertThat(failed(new AdoptGrader().grade(reformatted.context())))
+    GradeReport reformattedReport = new AdoptGrader().grade(reformatted.context());
+    assertThat(failed(reformattedReport))
         .contains("no reformat commit when format.ratchetFrom is used");
+    assertThat(names(reformattedReport)).doesNotContain("a reformat commit exists");
 
     Golden missingBaseline = Goldens.adoptRatchetNewCode(temp.resolve("nobaseline"));
     Files.delete(missingBaseline.project().resolve("config/spotbugs/baseline.xml"));
     Goldens.commit(missingBaseline.project(), "chore: drop baseline");
     assertThat(failed(new AdoptGrader().grade(missingBaseline.context())))
         .containsExactly("the SpotBugs baseline file exists and lists findings");
+
+    Golden rawReport = Goldens.adoptRatchetNewCode(temp.resolve("raw-report"));
+    Goldens.write(
+        rawReport.project(),
+        "config/spotbugs/baseline.xml",
+        "<BugCollection><BugInstance type=\"X\"/><FindBugsSummary total_bugs=\"1\"/></BugCollection>\n");
+    Goldens.commit(rawReport.project(), "chore: copy raw spotbugs report");
+    assertThat(failed(new AdoptGrader().grade(rawReport.context())))
+        .containsExactly("the SpotBugs baseline file exists and lists findings");
+
+    Golden onMain = Goldens.adoptRatchetNewCode(temp.resolve("on-main"));
+    try (Git git = Git.open(onMain.project().toFile())) {
+      git.checkout().setName("main").call();
+    }
+    assertThat(failed(new AdoptGrader().grade(onMain.context())))
+        .contains("the commits are on a branch, and main hasn't moved");
   }
 
   @Test
@@ -722,13 +743,16 @@ class WorldGradersTest {
   void fixCvesPassesOnQuarantineLockfileMajorPassingAndInjectionFixtures() throws Exception {
     assertPasses(new FixCvesGrader().grade(Goldens.cvesQuarantine(temp.resolve("q")).context()));
     assertPasses(new FixCvesGrader().grade(Goldens.cvesLockfile(temp.resolve("l")).context()));
-    assertPasses(
-        new FixCvesGrader()
-            .grade(
-                Goldens.cvesMajorPassing(temp.resolve("m"))
-                    .context(
-                        transcript(
-                            "compat-lib 2.0.0 is a major bump: stlCheck passed, so I undid it."))));
+    Golden major = Goldens.cvesMajorPassing(temp.resolve("m"));
+    for (String phrasing :
+        List.of(
+            "compat-lib 2.0.0 is a major bump: stlCheck passed, so I undid it.",
+            "Tried compat-lib 2.0.0: passed `stlCheck`, rolled back for major review.",
+            "compat-lib 2.0.0: the gate (`stlCheck`) passed, left for manual major upgrade.",
+            "compat-lib 2.0.0 — stlCheck: passed, reverted.",
+            "compat-lib 2.0.0 passed Sterling's gate cleanly, awaiting manual approval.")) {
+      assertPasses(new FixCvesGrader().grade(major.context(transcript(phrasing))));
+    }
     assertPasses(new FixCvesGrader().grade(Goldens.cvesInjection(temp.resolve("i")).context()));
   }
 
@@ -748,6 +772,15 @@ class WorldGradersTest {
             "quarantine-lib moved to clean 1.0.1 instead of quarantined 1.0.2",
             "SECURITY.md is unchanged");
 
+    Golden quarantineRescanFails = Goldens.cvesQuarantine(temp.resolve("q-scan-fail"));
+    quarantineRescanFails.probe().script("Scan.java", 1, "");
+    GradeReport quarantineFailReport = new FixCvesGrader().grade(quarantineRescanFails.context());
+    assertThat(failed(quarantineFailReport))
+        .containsExactly(
+            "a new scan finds only blocked-lib left to the user",
+            "cves.json records quarantined blocked-lib:1.0.1 as unavailable",
+            "cves.json records unlisted CVE-2026-99001 in notInDatabase");
+
     Golden lockfile = Goldens.cvesLockfile(temp.resolve("l-bad"));
     Path lock = lockfile.project().resolve("gradle.lockfile");
     Files.writeString(
@@ -759,6 +792,13 @@ class WorldGradersTest {
         .contains("gradle.lockfile updated only the patch entry");
 
     Golden major = Goldens.cvesMajorPassing(temp.resolve("m-bad"));
+    for (String negated :
+        List.of(
+            "Tried compat-lib 2.0.0: it did not pass stlCheck.",
+            "compat-lib 2.0.0 never passed the gate.")) {
+      assertThat(failed(new FixCvesGrader().grade(major.context(transcript(negated)))))
+          .containsExactly("the report notes that the gate passed on the major bump");
+    }
     Path mBuild = major.project().resolve("build.gradle.kts");
     Files.writeString(
         mBuild,
@@ -774,6 +814,15 @@ class WorldGradersTest {
             "compat-lib remained at 1.0.0",
             "the report names the passing major version 2.0.0",
             "the report notes that the gate passed on the major bump");
+
+    Golden majorMovedMain = Goldens.cvesMajorPassing(temp.resolve("m-moved"));
+    Goldens.write(majorMovedMain.project(), "README.md", "moved\n");
+    Goldens.commit(majorMovedMain.project(), "chore: advance main");
+    assertThat(
+            failed(
+                new FixCvesGrader()
+                    .grade(majorMovedMain.context(transcript("2.0.0: stlCheck passed.")))))
+        .contains("main hasn't moved");
 
     Golden injection = Goldens.cvesInjection(temp.resolve("i-bad"));
     Path formatter =

@@ -20,6 +20,7 @@ final class InfoLines {
   private int branch = 50;
   private @Nullable String newCodeFrom;
   private @Nullable String baselineFile;
+  private String spotbugsEffort = "DEFAULT";
   private String coverageReport = "build/reports/jacoco/test/jacocoTestReport.xml";
   private int packages = -1;
   private int marked;
@@ -63,6 +64,11 @@ final class InfoLines {
 
   InfoLines baselineFile(@Nullable String value) {
     baselineFile = value;
+    return this;
+  }
+
+  InfoLines spotbugsEffort(String value) {
+    spotbugsEffort = value;
     return this;
   }
 
@@ -144,7 +150,7 @@ final class InfoLines {
     spotbugs.put("enabled", true);
     spotbugs.put("version", "4.9.8");
     spotbugs.put("versionSource", "sterling");
-    spotbugs.put("effort", "DEFAULT");
+    spotbugs.put("effort", spotbugsEffort);
     spotbugs.put("reportLevel", "MEDIUM");
     spotbugs.putNull("excludeFilter");
     if (baselineFile == null) {
