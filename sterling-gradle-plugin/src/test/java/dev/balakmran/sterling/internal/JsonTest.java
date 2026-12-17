@@ -42,4 +42,9 @@ class JsonTest {
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("java.lang.Double");
   }
+
+  @Test
+  void aSpaceAndOtherPrintableCharactersAreWrittenAsTheyAre() {
+    assertThat(Json.write(" ~\u001f\u007f")).isEqualTo("\" ~\\u001f\u007f\"");
+  }
 }

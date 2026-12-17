@@ -52,4 +52,14 @@ class ErrorsAsWarningsTest {
         .hasMessageContaining("errorsAsWarnings")
         .hasMessageContaining("warningsAsErrors");
   }
+
+  @Test
+  void isEnabledOnlyWhileErrorsAsWarningsAndErrorProneAreBothOn() {
+    assertThat(provider(true, false, true).isEnabled()).isTrue();
+    assertThat(provider(false, false, true).isEnabled()).isFalse();
+    assertThat(provider(false, true, true).isEnabled()).isFalse();
+    assertThat(provider(true, false, false).isEnabled()).isFalse();
+    assertThat(provider(false, false, false).isEnabled()).isFalse();
+    assertThat(provider(true, true, false).isEnabled()).isFalse();
+  }
 }

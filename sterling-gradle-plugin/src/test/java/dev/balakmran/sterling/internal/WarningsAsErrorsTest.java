@@ -28,4 +28,12 @@ class WarningsAsErrorsTest {
     assertThat(new WarningsAsErrors(of(false), false).asArguments()).isEqualTo(List.of());
     assertThat(new WarningsAsErrors(of(false), true).asArguments()).isEqualTo(List.of());
   }
+
+  @Test
+  void reportsTheSettingAndWhetherTheCompilationIsCaptured() {
+    assertThat(new WarningsAsErrors(of(true), false).isEnabled()).isTrue();
+    assertThat(new WarningsAsErrors(of(false), false).isEnabled()).isFalse();
+    assertThat(new WarningsAsErrors(of(true), true).isCaptured()).isTrue();
+    assertThat(new WarningsAsErrors(of(true), false).isCaptured()).isFalse();
+  }
 }
