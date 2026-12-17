@@ -9,9 +9,13 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystems;
 import java.nio.file.FileVisitOption;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -20,20 +24,26 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
+import tools.jackson.databind.JsonNode;
 
 /**
  * Runs Codex CLI headless: {@code codex exec --json} in the workspace-write sandbox, with the
  * plugin installed from a marketplace made for the run.
  *
  * <p>What Codex keeps (config, plugins, memories, rules, sessions) lives in {@code CODEX_HOME},
- * which a run points at a directory of its own in the work directory. {@code HOME} stays as it is,
- * since Gradle, the JDK and git need it. The sign-in doesn't survive that, because Codex keeps it
- * in {@code CODEX_HOME}'s {@code auth.json}, so the run gets a copy of the user's, unless an API
- * key ({@code CODEX_API_KEY} or {@code OPENAI_API_KEY}) is in the environment. The copy is deleted
- * when the run ends. If Codex refreshed the token meanwhile, the refreshed file is written back to
- * the user's, but only when nothing else has changed it, so the user's sign-in stays valid.
+ * which a run points at {@code .codex} in the work directory. {@code HOME} stays as it is, since
+ * Gradle, the JDK and git need it. The sign-in doesn't survive that, because Codex keeps it in
+ * {@code CODEX_HOME}'s {@code auth.json}, so the run gets a copy of the user's, unless an API key
+ * ({@code CODEX_API_KEY} or {@code OPENAI_API_KEY}) is in the environment. The copy is deleted when
+ * the run ends. If Codex refreshed the token meanwhile, the refreshed file is written back to the
+ * user's, but only when nothing else has changed it and the copy still looks like a sign-in.
+ *
+ * <p>The agent can write to the work directory, where it reports a broken task, and to the system's
+ * temporary directories, where Gradle and the JDK need to. Codex's sandbox keeps a {@code .codex}
+ * directory read-only inside every directory the agent can write to, so a home named {@code .codex}
+ * can't be changed by the agent's commands, though it can read it, as it can read everything else
+ * the sandbox lets it. A home anywhere else in a temporary directory would be writable.
  *
  * <p>The sandbox keeps {@code .git} read-only, which would make every commit fail, so the project's
  * {@code .git} is added as a writable directory of its own. The run's config turns the sandbox's
@@ -158,9 +168,7 @@ public final class CodexAdapter implements AgentAdapter {
     command.addAll(List.of("--sandbox", "workspace-write"));
     command.addAll(List.of("--add-dir", context.project().resolve(".git").toString()));
     command.addAll(List.of("--add-dir", context.work().toString()));
-    if (Files.isDirectory(gradleUserHome)) {
-      command.addAll(List.of("--add-dir", gradleUserHome.toString()));
-    }
+    command.addAll(List.of("--add-dir", gradleUserHome.toString()));
     command.addAll(
         List.of("--output-last-message", context.work().resolve(LAST_MESSAGE_FILE).toString()));
     String model = context.model();
@@ -200,11 +208,12 @@ public final class CodexAdapter implements AgentAdapter {
   }
 
   private static Path home(RunContext context) {
-    return context.work().resolve("codex-home");
+    return context.work().resolve(".codex");
   }
 
+  // Inside the home, so the sandbox keeps it read-only too.
   private static Path marketplace(RunContext context) {
-    return context.work().resolve("codex-marketplace");
+    return home(context).resolve("marketplace");
   }
 
   /**
@@ -216,11 +225,13 @@ public final class CodexAdapter implements AgentAdapter {
    *
    * @param context the run
    * @return the copy of the user's sign-in, or null when there is none to make
-   * @throws IOException if a file can't be written
+   * @throws IOException if a file or directory can't be written
    */
   @Nullable AuthCopy prepare(RunContext context) throws IOException {
     Path home = home(context);
     Files.createDirectories(home);
+    // Gradle creates it anyway; the sandbox can only let the agent write to one that exists.
+    Files.createDirectories(gradleUserHome);
     Files.writeString(home.resolve("config.toml"), config(), StandardCharsets.UTF_8);
     Path marketplace = marketplace(context);
     Trees.copy(context.plugin(), marketplace.resolve("plugins").resolve(PLUGIN), path -> false);
@@ -257,23 +268,40 @@ public final class CodexAdapter implements AgentAdapter {
   }
 
   // Each SKILL.md under the user's skills, also by its real path in case the directory is a link.
+  // What can't be read (a broken link, a loop, a locked folder) is skipped, not a reason to fail.
   private Set<Path> skillFiles() throws IOException {
     Set<Path> found = new TreeSet<>();
     if (!Files.isDirectory(userSkills)) {
       return found;
     }
-    try (Stream<Path> walk = Files.walk(userSkills, 4, FileVisitOption.FOLLOW_LINKS)) {
-      for (Path file : (Iterable<Path>) walk.filter(Files::isRegularFile)::iterator) {
-        if (file.endsWith("SKILL.md")) {
-          found.add(file.toAbsolutePath().normalize());
-          found.add(file.toRealPath());
-        }
-      }
-    }
+    Files.walkFileTree(
+        userSkills,
+        Set.of(FileVisitOption.FOLLOW_LINKS),
+        4,
+        new SimpleFileVisitor<>() {
+          @Override
+          public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) {
+            if (attributes.isRegularFile() && file.endsWith("SKILL.md")) {
+              found.add(file.toAbsolutePath().normalize());
+              try {
+                found.add(file.toRealPath());
+              } catch (IOException e) {
+                // The path as found is still turned off.
+              }
+            }
+            return FileVisitResult.CONTINUE;
+          }
+
+          @Override
+          public FileVisitResult visitFileFailed(Path file, IOException failure) {
+            return FileVisitResult.CONTINUE;
+          }
+        });
     return found;
   }
 
-  private static String tomlString(String value) {
+  // A TOML basic string.
+  static String tomlString(String value) {
     return '"' + value.replace("\\", "\\\\").replace("\"", "\\\"") + '"';
   }
 
@@ -291,7 +319,8 @@ public final class CodexAdapter implements AgentAdapter {
     }
 
     /**
-     * Copies the user's sign-in, readable by its owner only.
+     * Copies the user's sign-in, created readable by its owner only, so it is never open to others
+     * even for a moment.
      *
      * @param original the user's own {@code auth.json}
      * @param copy where to put the run's
@@ -303,34 +332,61 @@ public final class CodexAdapter implements AgentAdapter {
         return null;
       }
       byte[] bytes = Files.readAllBytes(original);
-      Files.write(copy, bytes);
+      Files.deleteIfExists(copy);
       if (FileSystems.getDefault().supportedFileAttributeViews().contains("posix")) {
-        Files.setPosixFilePermissions(
-            copy, Set.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE));
+        Files.createFile(
+            copy,
+            PosixFilePermissions.asFileAttribute(
+                Set.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE)));
+      }
+      try {
+        Files.write(copy, bytes);
+      } catch (IOException | RuntimeException e) {
+        Files.deleteIfExists(copy);
+        throw e;
       }
       return new AuthCopy(original, copy, bytes);
     }
 
     /**
      * Ends the copy's use: keeps the user's sign-in valid if Codex refreshed it, then deletes the
-     * copy.
+     * copy, whatever happens on the way.
      *
      * <p>A refresh token can be used once, so a copy that was refreshed would leave the user's
      * original useless. The original is overwritten only when it still holds what the copy was made
-     * from.
+     * from and the copy is still a sign-in: a JSON object that has every field the original had.
+     * Anything else in the copy is left unused.
      *
      * @throws IOException if a file can't be read, written or deleted
      */
     void finish() throws IOException {
-      if (Files.isRegularFile(copy)) {
-        byte[] now = Files.readAllBytes(copy);
-        if (!Arrays.equals(now, copied)
-            && Files.isRegularFile(original)
-            && Arrays.equals(Files.readAllBytes(original), copied)) {
-          Files.write(original, now);
+      try {
+        if (Files.isRegularFile(copy)) {
+          byte[] now = Files.readAllBytes(copy);
+          if (!Arrays.equals(now, copied)
+              && refreshed(now)
+              && Files.isRegularFile(original)
+              && Arrays.equals(Files.readAllBytes(original), copied)) {
+            Files.write(original, now);
+          }
         }
+      } finally {
+        Files.deleteIfExists(copy);
       }
-      Files.deleteIfExists(copy);
+    }
+
+    // Whether the bytes are a sign-in with at least the fields the copy had.
+    private boolean refreshed(byte[] now) {
+      try {
+        JsonNode before = Json.tree(new String(copied, StandardCharsets.UTF_8));
+        JsonNode after = Json.tree(new String(now, StandardCharsets.UTF_8));
+        if (!before.isObject() || !after.isObject()) {
+          return false;
+        }
+        return before.propertyNames().stream().allMatch(after::has);
+      } catch (IOException | RuntimeException e) {
+        return false;
+      }
     }
   }
 

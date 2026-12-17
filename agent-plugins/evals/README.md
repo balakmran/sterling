@@ -92,7 +92,7 @@ changes nothing of yours.
 |---|---|---|---|
 | Command | `claude -p`, `stream-json` | `copilot -p`, `--output-format json` | `codex exec --json --ephemeral` |
 | Plugin | `--plugin-dir` | `--plugin-dir` | copied into a local marketplace made for the run, then `codex plugin marketplace add` and `codex plugin add` |
-| Isolation | `--setting-sources project,local`, auto memory off | `COPILOT_HOME` | `CODEX_HOME`, and your user-level skills switched off in its `config.toml` |
+| Isolation | `--setting-sources project,local`, auto memory off | `COPILOT_HOME` | `CODEX_HOME` as `.codex` in the work directory, and your user-level skills switched off in its `config.toml` |
 | Permissions | `acceptEdits` and an allowed-tools list | `--allow-all-tools`, `--add-dir` for the plugin and Gradle's home, GitHub's MCP server off | the `workspace-write` sandbox with network on and `approval_policy = "never"` (`config.toml`), `.git`, the work directory and Gradle's home writable; never outside the sandbox |
 | Sign-in | yours, as is | yours, as is: Copilot keeps it in the credential store, not in `COPILOT_HOME` | a copy of your `auth.json` in `CODEX_HOME`, deleted after the run; skipped when `CODEX_API_KEY` or `OPENAI_API_KEY` is set |
 | Tokens and cost | both | tokens, from `--usage-output-file`; no cost, since Copilot bills in AI credits | tokens; no cost |
@@ -120,6 +120,14 @@ Notes on running them:
   through `adopt` in every try. The config pins the effort to `medium`, and the
   run asks for `gpt-5.6-terra` unless `--model` names another. The model is
   recorded in `meta.json` and the summary.
+- Codex's sandbox keeps a `.codex` directory read-only inside every directory the
+  agent may write to, so the run's home, with the copy of `auth.json`, the config
+  and the plugin, is `.codex` in the work directory and the agent's commands
+  can't change it. They can read it, as they can read anything the sandbox lets
+  them. A home elsewhere in a temporary directory would be writable, since Gradle
+  needs the system's temporary directories. The harness also hands a refreshed
+  `auth.json` back only when it is still a JSON object with every field the
+  original had.
 - Codex reads user-level skills from `~/.agents/skills` whatever `CODEX_HOME`
   is, and a run's agent can find and read them. The run's `config.toml` turns
   each `SKILL.md` there off with Codex's `skills.config` setting, so only the

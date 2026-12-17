@@ -57,7 +57,7 @@ class ScorecardTest {
     TestRepos.write(work.resolve("transcript.jsonl"), "{}");
     TestRepos.write(work.resolve("copilot-usage.json"), "{}");
     TestRepos.write(work.resolve("codex-last-message.txt"), "done");
-    TestRepos.write(work.resolve("codex-home/auth.json"), "secret");
+    TestRepos.write(work.resolve(".codex/auth.json"), "secret");
     Path trial = temp.resolve("results/adopt-x/trial-1");
 
     Scorecard.collect(work, trial);
