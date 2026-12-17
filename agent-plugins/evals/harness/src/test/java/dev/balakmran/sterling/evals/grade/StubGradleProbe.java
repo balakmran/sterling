@@ -1,16 +1,20 @@
 package dev.balakmran.sterling.evals.grade;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 
 /** A probe with canned answers, which records what it was asked and never starts a process. */
 public final class StubGradleProbe implements GradleProbe {
   private final Map<String, ProbeResult> gradle = new LinkedHashMap<>();
   private final Map<String, ProbeResult> scripts = new LinkedHashMap<>();
   private final List<String> asked = new ArrayList<>();
+  private final Map<String, Effect> effects = new LinkedHashMap<>();
+  private final Map<String, Map<String, String>> environments = new LinkedHashMap<>();
   private ProbeResult fallback = new ProbeResult(0, "", "");
   private int stopped;
 
@@ -20,7 +24,25 @@ public final class StubGradleProbe implements GradleProbe {
     return this;
   }
 
-  /** Answers a script, by its file name. */
+  /** What a build does to the project directory it runs in, such as formatting its sources. */
+  @FunctionalInterface
+  public interface Effect {
+    /** Changes the files of the directory the build ran in. */
+    void apply(Path project) throws IOException;
+  }
+
+  /** Makes an invocation, given as its arguments joined by spaces, change the directory too. */
+  public StubGradleProbe effect(String arguments, Effect effect) {
+    effects.put(arguments, effect);
+    return this;
+  }
+
+  /** The environment a script was given, by the script's file name. */
+  public Map<String, String> environmentOf(String fileName) {
+    return environments.getOrDefault(fileName, Map.of());
+  }
+
+  /** Answers a script, by its file name, or by its file name and arguments joined by spaces. */
   public StubGradleProbe script(String fileName, int exitCode, String stdout) {
     scripts.put(fileName, new ProbeResult(exitCode, stdout, ""));
     return this;
@@ -43,17 +65,25 @@ public final class StubGradleProbe implements GradleProbe {
   }
 
   @Override
-  public ProbeResult gradle(Path project, List<String> arguments, Map<String, String> environment) {
+  public ProbeResult gradle(Path project, List<String> arguments, Map<String, String> environment)
+      throws IOException {
     String key = String.join(" ", arguments);
     asked.add(key);
+    @Nullable Effect effect = effects.get(key);
+    if (effect != null) {
+      effect.apply(project);
+    }
     return gradle.getOrDefault(key, fallback);
   }
 
   @Override
   public ProbeResult script(
       Path project, Path script, List<String> arguments, Map<String, String> environment) {
-    asked.add(script.getFileName() + " " + String.join(" ", arguments));
-    return scripts.getOrDefault(script.getFileName().toString(), fallback);
+    String name = script.getFileName().toString();
+    String key = name + " " + String.join(" ", arguments);
+    asked.add(key);
+    environments.put(name, environment);
+    return scripts.getOrDefault(key.strip(), scripts.getOrDefault(name, fallback));
   }
 
   @Override

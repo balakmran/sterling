@@ -4,7 +4,9 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -40,5 +42,20 @@ public final class Json {
    */
   public static <T> T read(Path file, Class<T> type) throws IOException {
     return MAPPER.readValue(Files.readString(file, StandardCharsets.UTF_8), type);
+  }
+
+  /**
+   * Parses JSON text into a tree.
+   *
+   * @param json the text
+   * @return the tree
+   * @throws IOException if the text isn't JSON
+   */
+  public static JsonNode tree(String json) throws IOException {
+    try {
+      return MAPPER.readTree(json);
+    } catch (JacksonException e) {
+      throw new IOException("Not JSON: " + e.getOriginalMessage(), e);
+    }
   }
 }

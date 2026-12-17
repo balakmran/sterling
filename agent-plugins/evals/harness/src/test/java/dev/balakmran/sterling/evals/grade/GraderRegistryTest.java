@@ -3,6 +3,7 @@ package dev.balakmran.sterling.evals.grade;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.balakmran.sterling.evals.Meta;
+import dev.balakmran.sterling.evals.Skills;
 import dev.balakmran.sterling.evals.TestRepos;
 import java.nio.file.Path;
 import java.util.List;
@@ -38,8 +39,8 @@ class GraderRegistryTest {
   }
 
   @Test
-  void aSkillWithoutGradersHasNone() throws Exception {
-    GraderRegistry registry = GraderRegistry.standard();
+  void aRegistryWithoutGradersHasNone() throws Exception {
+    GraderRegistry registry = new GraderRegistry();
 
     assertThat(registry.graders("adopt")).isEmpty();
     assertThat(registry.grade(context("adopt")).checks()).isEmpty();
@@ -59,5 +60,15 @@ class GraderRegistryTest {
     assertThat(registry.graders("adopt"))
         .extracting(Grader::name)
         .containsExactly("world", "process");
+  }
+
+  @Test
+  void theStandardRegistryGradesEverySkill() {
+    GraderRegistry registry = GraderRegistry.standard();
+
+    for (String skill : Skills.ALL) {
+      assertThat(registry.graders(skill)).as(skill).isNotEmpty();
+    }
+    assertThat(registry.graders("adopt")).extracting(Grader::name).first().isEqualTo("adopt");
   }
 }

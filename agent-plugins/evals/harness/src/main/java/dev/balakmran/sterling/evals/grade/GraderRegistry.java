@@ -1,5 +1,11 @@
 package dev.balakmran.sterling.evals.grade;
 
+import dev.balakmran.sterling.evals.grade.world.AdoptGrader;
+import dev.balakmran.sterling.evals.grade.world.ConventionsGrader;
+import dev.balakmran.sterling.evals.grade.world.FixCvesGrader;
+import dev.balakmran.sterling.evals.grade.world.FixFindingsGrader;
+import dev.balakmran.sterling.evals.grade.world.NullMarkPackagesGrader;
+import dev.balakmran.sterling.evals.grade.world.UpgradeGrader;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -13,12 +19,19 @@ public final class GraderRegistry {
   public GraderRegistry() {}
 
   /**
-   * The registry the harness runs with.
+   * The registry the harness runs with: for each skill, the grader of the project's state.
    *
    * @return a registry holding every grader there is
    */
   public static GraderRegistry standard() {
-    return new GraderRegistry();
+    GraderRegistry registry = new GraderRegistry();
+    registry.register("adopt", new AdoptGrader());
+    registry.register("conventions", new ConventionsGrader());
+    registry.register("fix-findings", new FixFindingsGrader());
+    registry.register("fix-cves", new FixCvesGrader());
+    registry.register("null-mark-packages", new NullMarkPackagesGrader());
+    registry.register("upgrade", new UpgradeGrader());
+    return registry;
   }
 
   /**
