@@ -89,11 +89,14 @@ may add findings. Wait for confirmation (guardrail 6).
 2. Decide the reformat from the check, not from the formatter's version: after
    commit 1 run `java scripts/Outcomes.java stlFmtCheck`. If it fails (a changed
    google-java-format version or formatting default), run `java scripts/Outcomes.java stlFmt` and commit it alone as
-   `style: reformat with google-java-format <version>` (the version from
-   `stlInfo --json`), then verify it's formatting only (stage with
+   `style: reformat with google-java-format <version>` (the version is
+   `format.versions["google-java-format"]` from `stlInfo --json`, never one from
+   memory), then verify it's formatting only (stage with
    `git add -A`; `git diff --cached --name-only` lists only `.java` files) and
-   append its SHA, with a comment, to `.git-blame-ignore-revs` in a third
-   commit, `chore: ignore the reformat in git blame`. When `stlFmtCheck`
+   append its full SHA, with a comment, to `.git-blame-ignore-revs` in a third
+   commit, `chore: ignore the reformat in git blame`. Write the SHA from
+   `git rev-parse HEAD` right after the reformat commit, never from memory,
+   and check that `git rev-parse --verify <sha>^{commit}` prints it back. When `stlFmtCheck`
    passes, make no reformat commit.
 3. If the notes say coverage's counted tasks or excluded classes changed
    (the `coverage` block of `stlInfo --json` shows what applies), re-measure:

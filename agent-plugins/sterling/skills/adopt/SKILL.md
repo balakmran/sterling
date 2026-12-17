@@ -151,7 +151,8 @@ After each, `git status` is clean.
 2. **`style: reformat with google-java-format <version>`** (skip this and
    commit 3 when `stlFmt` changes nothing: the sources were already formatted,
    and the report says so and leaves out the `blame.ignoreRevsFile` step) (the version is
-   the formatter's, from `stlInfo --json`; skip when using
+   `format.versions["google-java-format"]` from `stlInfo --json`, never one from
+   memory; skip when using
    `format.ratchetFrom`). Set `format.style` first when it isn't `GOOGLE`, in
    commit 1. Run `java scripts/Outcomes.java stlFmt`, commit only that: stage with
    `git add -A` and check `git diff --cached --name-only` lists nothing but
@@ -160,7 +161,11 @@ After each, `git status` is clean.
    stlFmtCheck` must succeed. In task outcomes, `UP_TO_DATE` with exit code 0
    counts as success.
 3. **`chore: ignore the reformat in git blame`.** Append the reformat commit's
-   SHA, with a comment, to `.git-blame-ignore-revs` (create it if missing).
+   full SHA, with a comment, to `.git-blame-ignore-revs` (create it if missing).
+   Write the SHA from a command's output, such as `git rev-parse HEAD` right
+   after the reformat commit, never typed from memory or lengthened from a
+   short one, then check it: `git rev-parse --verify <sha>^{commit}` must print
+   it back.
    Tell the user in the report to run `git config blame.ignoreRevsFile
    .git-blame-ignore-revs`; don't change git config.
 4. **`build: let Sterling own the tool configuration`.** Remove what
