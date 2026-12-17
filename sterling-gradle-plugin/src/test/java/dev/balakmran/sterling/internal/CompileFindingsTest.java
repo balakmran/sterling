@@ -87,6 +87,24 @@ class CompileFindingsTest {
   }
 
   @Test
+  void aFieldEndingInALoneBackslashIsReadAsItIs() {
+    String row = "javac\t\\N\terror\tA.java\t3\tends with \\\ttask";
+
+    assertThat(FileFinding.fromRow(row).message()).isEqualTo("ends with \\");
+  }
+
+  @Test
+  void findingsAreWrittenSortedInADirectoryTheWriteCreates() throws IOException {
+    Path file = dir.resolve("new/deeper/findings.tsv");
+    var late = new FileFinding("javac", null, "error", "B.java", 1, "m", ":c");
+    var early = new FileFinding("javac", null, "error", "A.java", 1, "m", ":c");
+
+    FileFinding.write(file, List.of(late, early));
+
+    assertThat(FileFinding.read(file)).containsExactly(early, late);
+  }
+
+  @Test
   void aClassFileNamesItsSourceInItsPackage() throws IOException {
     byte[] bytes;
     try (var in = CompileFindingsTest.class.getResourceAsStream("CompileFindingsTest.class")) {
