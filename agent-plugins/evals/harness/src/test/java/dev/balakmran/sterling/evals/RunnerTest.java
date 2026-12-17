@@ -109,6 +109,37 @@ class RunnerTest {
   }
 
   @Test
+  void verifyRefusesAFixtureWithAMockMavenServer() throws Exception {
+    TestRepos.write(
+        repo.fixtures().resolve("mocked/.eval/maven-repo/a/b/1/b-1.pom"), "<project/>\n");
+    new Meta("fix-cves", "mocked", "google", "0.12.0", null, "claude", "p", true, null, null, 1)
+        .write(work);
+
+    int code = execute(registry(Check.pass("one")), new Command.Verify(work, null));
+
+    assertThat(code).isEqualTo(Runner.USAGE);
+    assertThat(err.toString(StandardCharsets.UTF_8)).contains("mock Maven server");
+    assertThat(seen).isNull();
+  }
+
+  @Test
+  void aBrokenServerJsonIsAUsageErrorBeforeTheReleaseIsPublished() throws Exception {
+    TestRepos.write(repo.fixtures().resolve("broken/.eval/server.json"), "{\"rules\": {}}");
+
+    int code =
+        execute(
+            registry(),
+            Cli.parse(
+                List.of("run", "codex", "fix-cves", "broken", "--repo", repo.root().toString())));
+
+    assertThat(code).isEqualTo(Runner.USAGE);
+    assertThat(err.toString(StandardCharsets.UTF_8))
+        .contains("server.json")
+        .contains("'rules' must be an array");
+    assertThat(output()).doesNotContain("publishing");
+  }
+
+  @Test
   void graderGetsTheProjectTheMetaAndTheRecordedTranscript() throws Exception {
     Json.write(work.resolve("normalized.json"), NormalizedTranscript.empty());
     TestRepos.write(work.resolve("osv.zip"), "zip");

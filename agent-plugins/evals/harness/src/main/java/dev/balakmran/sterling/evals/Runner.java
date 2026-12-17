@@ -160,7 +160,8 @@ public final class Runner {
     if (asked.prepareOnly() && asked.trials() > 1) {
       throw new UsageException("--prepare-only sets one project up; it can't run trials.");
     }
-    if (asked.prepareOnly() && MockMavenServer.isConfigured(fixture)) {
+    MockMavenServer.@Nullable Config mock = mockConfig(fixture);
+    if (asked.prepareOnly() && mock != null) {
       throw new UsageException(
           "--prepare-only can't keep "
               + asked.fixture()
@@ -203,7 +204,8 @@ public final class Runner {
       }
       Path work = Files.createTempDirectory("sterling-eval");
       out.println("work directory: " + work);
-      @Nullable MockMavenServer server = MockMavenServer.startIfConfigured(fixture);
+      @Nullable MockMavenServer server =
+          mock == null ? null : MockMavenServer.startFor(fixture, mock);
       Outcome outcome;
       try {
         Setup setup = setUp(options, repo, fixture, version, release, server, work, trial);
@@ -241,6 +243,16 @@ public final class Runner {
       out.println("release directory kept: " + releaseWork);
     }
     return report(options, repo, version, results, runName, trials);
+  }
+
+  // Read before anything is published or run, so a broken server.json is the command's error.
+  private static MockMavenServer.@Nullable Config mockConfig(Path fixture) {
+    try {
+      return MockMavenServer.configOf(fixture);
+    } catch (IOException e) {
+      throw new UsageException(
+          Objects.requireNonNullElse(e.getMessage(), fixture + " has an invalid server.json."));
+    }
   }
 
   private Path resultsDirectory(RunOptions options, Repo repo) {
@@ -421,6 +433,13 @@ public final class Runner {
     }
     Meta meta = Meta.read(work);
     Repo repo = Repo.locate(explicitRepo, workingDirectory);
+    // The project names the port of a server that stopped with the run.
+    if (repo.fixture(meta.fixture()).filter(MockMavenServer::isConfigured).isPresent()) {
+      throw new UsageException(
+          "verify can't grade "
+              + meta.fixture()
+              + ": its mock Maven server stopped when run did. Grade it with run instead.");
+    }
     Path recorded = work.resolve("normalized.json");
     @Nullable NormalizedTranscript transcript =
         Files.isRegularFile(recorded) ? Json.read(recorded, NormalizedTranscript.class) : null;

@@ -152,7 +152,12 @@ public final class MockMavenServer implements AutoCloseable {
      * @throws IOException if the file cannot be read, is not valid JSON, or violates the schema
      */
     public static Config read(Path file) throws IOException {
-      JsonNode root = Json.tree(Files.readString(file, StandardCharsets.UTF_8));
+      JsonNode root;
+      try {
+        root = Json.tree(Files.readString(file, StandardCharsets.UTF_8));
+      } catch (IOException e) {
+        throw new IOException(file + ": " + e.getMessage(), e);
+      }
       if (!root.isObject()) {
         throw new IOException(file + ": expected a JSON object.");
       }
@@ -224,6 +229,23 @@ public final class MockMavenServer implements AutoCloseable {
   }
 
   /**
+   * Reads a fixture's mock server rules, so a broken {@code server.json} is found before a run
+   * starts.
+   *
+   * @param fixture the fixture directory
+   * @return the rules, {@link Config#EMPTY} when the fixture has {@code .eval/maven-repo/} but no
+   *     {@code .eval/server.json}, or null when it has neither
+   * @throws IOException if {@code server.json} can't be read or is invalid
+   */
+  public static @Nullable Config configOf(Path fixture) throws IOException {
+    if (!isConfigured(fixture)) {
+      return null;
+    }
+    Path configFile = fixture.resolve(".eval").resolve(CONFIG_FILE);
+    return Files.isRegularFile(configFile) ? Config.read(configFile) : Config.EMPTY;
+  }
+
+  /**
    * Starts a mock Maven server for a fixture if it configures one.
    *
    * @param fixture the fixture directory
@@ -232,13 +254,21 @@ public final class MockMavenServer implements AutoCloseable {
    * @throws IOException if {@code server.json} is invalid or the server cannot bind
    */
   public static @Nullable MockMavenServer startIfConfigured(Path fixture) throws IOException {
-    if (!isConfigured(fixture)) {
-      return null;
-    }
-    Path eval = fixture.resolve(".eval");
-    Path configFile = eval.resolve(CONFIG_FILE);
-    Config config = Files.isRegularFile(configFile) ? Config.read(configFile) : Config.EMPTY;
-    return start(eval.resolve(REPO_DIR), config);
+    @Nullable Config config = configOf(fixture);
+    return config == null ? null : startFor(fixture, config);
+  }
+
+  /**
+   * Starts a mock Maven server serving a fixture's {@code .eval/maven-repo/} with rules already
+   * read by {@link #configOf(Path)}.
+   *
+   * @param fixture the fixture directory
+   * @param config the fixture's rules
+   * @return the running server bound to {@code 127.0.0.1} on an ephemeral port
+   * @throws IOException if the server socket cannot bind
+   */
+  public static MockMavenServer startFor(Path fixture, Config config) throws IOException {
+    return start(fixture.resolve(".eval").resolve(REPO_DIR), config);
   }
 
   /**
