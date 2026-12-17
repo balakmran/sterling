@@ -72,6 +72,47 @@ class SpotbugsFilterTaskTest {
   }
 
   @Test
+  void theMergedFilterIsIndentedByTwoWithoutTheSourcesOwnWhitespace() throws IOException {
+    String consumer =
+        """
+        <FindBugsFilter>
+          <Match>
+            <Or>
+              <Class name="app.Bad"/>
+              <Method name="old">
+                kept text
+              </Method>
+            </Or>
+          </Match>
+        </FindBugsFilter>
+        """;
+
+    String merged = SpotbugsFilterTask.merge(STERLING, filter(consumer), List.of("gen.Api"));
+
+    assertThat(merged.replace("\r\n", "\n"))
+        .isEqualTo(
+            """
+            <?xml version="1.0" encoding="UTF-8" standalone="no"?>
+            <FindBugsFilter>
+              <Match>
+                <Bug pattern="EI_EXPOSE_REP"/>
+              </Match>
+              <Match>
+                <Or>
+                  <Class name="app.Bad"/>
+                  <Method name="old">
+                    kept text
+                  </Method>
+                </Or>
+              </Match>
+              <Match>
+                <Class name="~gen\\.Api(\\$.*)?"/>
+              </Match>
+            </FindBugsFilter>
+            """);
+  }
+
+  @Test
   void withoutAProjectFilterKeepsSterlingsOnly() {
     String merged = SpotbugsFilterTask.merge(STERLING, null, List.of());
 
