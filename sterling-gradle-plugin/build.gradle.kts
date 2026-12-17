@@ -496,12 +496,12 @@ tasks.register<JacocoCoverageVerification>("unitCoverageVerification") {
             limit {
                 counter = "INSTRUCTION"
                 value = "COVEREDRATIO"
-                minimum = "0.86".toBigDecimal()
+                minimum = "0.95".toBigDecimal()
             }
             limit {
                 counter = "BRANCH"
                 value = "COVEREDRATIO"
-                minimum = "0.82".toBigDecimal()
+                minimum = "0.91".toBigDecimal()
             }
         }
     }
@@ -568,8 +568,8 @@ if (gradle.startParameter.taskNames.any { it == "pitest" || it.endsWith(":pitest
             )
         // Two minions at most: each is a JVM beside the Gradle daemon.
         threads = 2
-        // The score measured when this was added, rounded down; the aim is 85.
-        mutationThreshold = 74
+        // The score measured when last raised, rounded down; the aim was 85.
+        mutationThreshold = 91
         outputFormats = setOf("HTML", "XML")
         timestampedReports = false
     }
