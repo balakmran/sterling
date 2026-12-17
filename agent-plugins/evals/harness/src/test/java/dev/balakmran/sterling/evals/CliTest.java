@@ -89,9 +89,56 @@ class CliTest {
   }
 
   @Test
-  void onlyClaudeHasAHeadlessRunner() {
-    rejects("no headless runner for 'copilot' yet", "run", "copilot", "adopt", "greenfield");
+  void claudeCopilotAndCodexAreAgentsAndNoOtherIs() {
+    for (String agent : List.of("claude", "copilot", "codex")) {
+      assertThat(run("run", agent, "adopt", "greenfield").agent()).isEqualTo(agent);
+    }
     rejects("Unknown agent 'gemini'", "run", "gemini", "adopt", "greenfield");
+  }
+
+  @Test
+  void aModelAndTrialsAreForEveryAgent() {
+    RunOptions options =
+        run("run", "codex", "fix-cves", "vulnerable-service", "--model", "gpt-x", "--trials", "2");
+
+    assertThat(options.model()).isEqualTo("gpt-x");
+    assertThat(options.trials()).isEqualTo(2);
+  }
+
+  @Test
+  void thePermissionAuditIsForClaudeBecauseOnlyItReadsAllowedTools() {
+    assertThat(
+            run("run", "claude", "adopt", "greenfield", "--audit-permissions").auditPermissions())
+        .isTrue();
+    rejects(
+        "--audit-permissions is for claude: Copilot CLI doesn't read a skill's allowed-tools",
+        "run",
+        "copilot",
+        "adopt",
+        "greenfield",
+        "--audit-permissions");
+    rejects(
+        "--audit-permissions is for claude: Codex CLI has no per-skill pre-approval",
+        "run",
+        "codex",
+        "adopt",
+        "greenfield",
+        "--audit-permissions");
+  }
+
+  @Test
+  void anotherHarnessMayPlayAnyAgentUnderTheAuditToo() {
+    assertThat(
+            run("run", "codex", "adopt", "greenfield", "--prepare-only", "--audit-permissions")
+                .auditPermissions())
+        .isTrue();
+  }
+
+  @Test
+  void theUsageNamesEveryAgent() {
+    assertThat(Cli.USAGE)
+        .contains("agent      claude | copilot | codex")
+        .doesNotContain("no headless");
   }
 
   @Test

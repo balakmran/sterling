@@ -3,6 +3,8 @@ package dev.balakmran.sterling.evals;
 import dev.balakmran.sterling.evals.agent.AgentAdapter;
 import dev.balakmran.sterling.evals.agent.AgentResult;
 import dev.balakmran.sterling.evals.agent.ClaudeAdapter;
+import dev.balakmran.sterling.evals.agent.CodexAdapter;
+import dev.balakmran.sterling.evals.agent.CopilotAdapter;
 import dev.balakmran.sterling.evals.agent.ManualAdapter;
 import dev.balakmran.sterling.evals.agent.RunContext;
 import dev.balakmran.sterling.evals.grade.Check;
@@ -378,13 +380,16 @@ public final class Runner {
     if (options.prepareOnly()) {
       return new ManualAdapter(out);
     }
-    if (!options.agent().equals("claude")) {
-      throw new UsageException("no headless runner for '" + options.agent() + "' yet.");
-    }
     try {
-      return new ClaudeAdapter();
+      return switch (options.agent()) {
+        case "claude" -> new ClaudeAdapter();
+        case "copilot" -> new CopilotAdapter();
+        case "codex" -> new CodexAdapter();
+        default -> throw new UsageException("Unknown agent '" + options.agent() + "'.");
+      };
     } catch (IllegalStateException e) {
-      throw new UsageException(Objects.requireNonNullElse(e.getMessage(), "claude is missing."));
+      throw new UsageException(
+          Objects.requireNonNullElse(e.getMessage(), options.agent() + " is missing."));
     }
   }
 

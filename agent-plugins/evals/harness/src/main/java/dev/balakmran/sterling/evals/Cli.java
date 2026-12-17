@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import org.jspecify.annotations.Nullable;
 
-/** Parses the command line and rejects what {@code run.sh} rejected. */
+/** Parses the command line and rejects what can't be run. */
 public final class Cli {
   /** The usage text. */
   public static final String USAGE =
@@ -18,7 +18,7 @@ public final class Cli {
                        [--audit-permissions] [--repo DIR]
              evals verify <work directory> [--repo DIR]
              evals compare <baseline summary.json> <current summary.json>
-        agent      claude (copilot and codex have no headless runner here yet)
+        agent      claude | copilot | codex
         skill      adopt | fix-findings | fix-cves | upgrade | conventions | null-mark-packages
         fixture    a directory name under fixtures/, such as brownfield-service or
                    unsupported/gradle-8, or the path of any project directory
@@ -31,7 +31,7 @@ public final class Cli {
       agent; `evals verify` then grades it.
       --trials runs N times in turn; --out says where the scorecards go.
       --audit-permissions leaves blanket shell permission off, so a skill's own pre-approval of its
-      scripts is what lets them run.
+      scripts is what lets them run; only claude reads that (allowed-tools), so it is for claude.
       Exit codes: 0 pass, 1 fail, 2 usage, 3 environment blocked (and nothing else failed).
       """;
 
@@ -121,7 +121,7 @@ public final class Cli {
         default -> throw new UsageException("Unknown option '" + option + "'.");
       }
     }
-    validate(agent, skill, fixture, style, profile, prepareOnly);
+    validate(agent, skill, fixture, style, profile, audit, prepareOnly);
     return new Command.Run(
         new RunOptions(
             agent,
@@ -146,6 +146,7 @@ public final class Cli {
       String fixture,
       String style,
       @Nullable String profile,
+      boolean audit,
       boolean prepareOnly) {
     if (!List.of("claude", "copilot", "codex").contains(agent)) {
       throw new UsageException("Unknown agent '" + agent + "'.");
@@ -168,8 +169,14 @@ public final class Cli {
             "coverage is off at LENIENT, so findings-new-code has nothing to fix.");
       }
     }
-    if (!agent.equals("claude") && !prepareOnly) {
-      throw new UsageException("no headless runner for '" + agent + "' yet; only claude.");
+    if (audit && !prepareOnly && !agent.equals("claude")) {
+      throw new UsageException(
+          "--audit-permissions is for claude: "
+              + (agent.equals("copilot")
+                  ? "Copilot CLI doesn't read a skill's allowed-tools, so it would deny every"
+                      + " skill script."
+                  : "Codex CLI has no per-skill pre-approval, only a sandbox, so there is nothing"
+                      + " to audit."));
     }
   }
 
