@@ -44,7 +44,9 @@ artifact. Run it locally with:
 ```
 
 The build fails below the threshold in `sterling-gradle-plugin/build.gradle.kts`.
-Raise it when a change kills more mutants.
+Raise it when a change kills more mutants. The mutants left are ones a unit test
+can't see: log lines, hardening the JDK enforces twice over, and defaults that
+the code sets again.
 
 ## Docs site
 
