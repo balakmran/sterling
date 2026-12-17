@@ -10,7 +10,9 @@ import dev.balakmran.sterling.evals.grade.GradeReport;
 import dev.balakmran.sterling.evals.grade.Grader;
 import dev.balakmran.sterling.evals.grade.GraderRegistry;
 import dev.balakmran.sterling.evals.grade.StubGradleProbe;
+import dev.balakmran.sterling.evals.score.Summarizer;
 import dev.balakmran.sterling.evals.score.Summary;
+import dev.balakmran.sterling.evals.score.TrialResult;
 import dev.balakmran.sterling.evals.workspace.Trees;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -382,5 +384,73 @@ class RunnerTrialsTest {
 
     assertThat(code).isEqualTo(Runner.USAGE);
     assertThat(err.toString(StandardCharsets.UTF_8)).contains("--prepare-only");
+  }
+
+  @Test
+  void compareExitsOneOnARegressionAndZeroWithoutOne() throws Exception {
+    Summary good =
+        new Summary(
+            1,
+            "t",
+            "0.12.0",
+            "a",
+            "claude",
+            null,
+            List.of(Summarizer.summarize("r", "adopt", "x", null, List.of(trialOf(true)))));
+    Summary bad =
+        new Summary(
+            1,
+            "t",
+            "0.12.0",
+            "b",
+            "claude",
+            null,
+            List.of(Summarizer.summarize("r", "adopt", "x", null, List.of(trialOf(false)))));
+    Json.write(temp.resolve("good.json"), good);
+    Json.write(temp.resolve("bad.json"), bad);
+
+    int regressed =
+        new Runner(
+                new PrintStream(out, true, StandardCharsets.UTF_8),
+                new PrintStream(err, true, StandardCharsets.UTF_8),
+                temp,
+                new GraderRegistry(),
+                probe)
+            .execute(new Command.Compare(temp.resolve("good.json"), temp.resolve("bad.json")));
+    String regressedOutput = out.toString(StandardCharsets.UTF_8);
+    out.reset();
+    int same =
+        new Runner(
+                new PrintStream(out, true, StandardCharsets.UTF_8),
+                new PrintStream(err, true, StandardCharsets.UTF_8),
+                temp,
+                new GraderRegistry(),
+                probe)
+            .execute(new Command.Compare(temp.resolve("good.json"), temp.resolve("good.json")));
+
+    assertThat(regressed).isEqualTo(Runner.FAIL);
+    assertThat(regressedOutput).contains("## Regressions").contains("pass^k fell");
+    assertThat(same).isEqualTo(Runner.PASS);
+    assertThat(out.toString(StandardCharsets.UTF_8)).contains("No regressions.");
+  }
+
+  @Test
+  void compareNeedsBothFilesToExist() throws Exception {
+    int code =
+        new Runner(
+                new PrintStream(out, true, StandardCharsets.UTF_8),
+                new PrintStream(err, true, StandardCharsets.UTF_8),
+                temp,
+                new GraderRegistry(),
+                probe)
+            .execute(new Command.Compare(temp.resolve("none.json"), temp.resolve("other.json")));
+
+    assertThat(code).isEqualTo(Runner.USAGE);
+    assertThat(err.toString(StandardCharsets.UTF_8)).contains("none.json is not a summary.json");
+  }
+
+  private static TrialResult trialOf(boolean pass) {
+    Check check = pass ? Check.pass("builds") : Check.fail("builds", "red");
+    return new TrialResult(1, check.status(), List.of(check), 5, 1000, null, "r/trial-1");
   }
 }

@@ -11,6 +11,7 @@ import dev.balakmran.sterling.evals.grade.GradeReport;
 import dev.balakmran.sterling.evals.grade.GraderRegistry;
 import dev.balakmran.sterling.evals.grade.GradleProbe;
 import dev.balakmran.sterling.evals.grade.Status;
+import dev.balakmran.sterling.evals.score.Comparison;
 import dev.balakmran.sterling.evals.score.Scorecard;
 import dev.balakmran.sterling.evals.score.Summarizer;
 import dev.balakmran.sterling.evals.score.Summary;
@@ -137,7 +138,7 @@ public final class Runner {
         }
         case Command.Run run -> run(run.options());
         case Command.Verify verify -> verify(verify.work(), verify.repo());
-        case Command.Compare compare -> notImplemented("compare");
+        case Command.Compare compare -> compare(compare.baseline(), compare.current());
       };
     } catch (UsageException | IllegalArgumentException e) {
       err.println("evals: " + e.getMessage());
@@ -262,9 +263,15 @@ public final class Runner {
         : PASS;
   }
 
-  private int notImplemented(String what) {
-    err.println("evals: " + what + " is not implemented yet.");
-    return USAGE;
+  private int compare(Path baseline, Path current) throws IOException {
+    for (Path file : List.of(baseline, current)) {
+      if (!Files.isRegularFile(file)) {
+        throw new UsageException(file + " is not a summary.json.");
+      }
+    }
+    Comparison comparison = Comparison.of(Summary.read(baseline), Summary.read(current));
+    comparison.lines().forEach(out::println);
+    return comparison.regressed() ? FAIL : PASS;
   }
 
   /** A trial's project, prompt and what the agent needs. */

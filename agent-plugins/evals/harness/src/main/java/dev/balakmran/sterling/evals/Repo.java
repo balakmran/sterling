@@ -40,7 +40,9 @@ public record Repo(Path root) {
       }
     }
     throw new IllegalArgumentException(
-        "No Sterling checkout above " + start + "; run from one or pass --repo.");
+        "No Sterling checkout above "
+            + start.toAbsolutePath().normalize()
+            + "; run from one or pass --repo.");
   }
 
   private static boolean isRepo(Path dir) {
