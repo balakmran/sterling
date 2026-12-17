@@ -63,7 +63,8 @@ public final class AdoptGrader implements Grader {
   public GradeReport grade(GradeContext context) throws IOException, InterruptedException {
     Checks checks = new Checks();
     try (History history = History.open(context.project())) {
-      ObjectId initial = history.initial();
+      @Nullable ObjectId tagged = history.resolve("eval-start");
+      ObjectId initial = tagged != null ? tagged : history.initial();
       List<String> subjects = history.subjects(initial);
       checks.note("commits made:");
       subjects.forEach(subject -> checks.note("  " + subject));
@@ -190,16 +191,7 @@ public final class AdoptGrader implements Grader {
             "no commit's subject starts with 'fix: apply Error Prone', though the fixture has a"
                 + " method missing @Override");
       }
-      boolean sourcesTouched = false;
-      for (RevCommit commit : commits) {
-        if (commit.equals(reformat) || commit.equals(stlFix)) {
-          continue;
-        }
-        for (String file : history.changedBy(commit)) {
-          boolean generated = file.startsWith("build-logic/") || file.startsWith("buildSrc/");
-          sourcesTouched |= !generated && (file.startsWith("src/") || file.contains("/src/"));
-        }
-      }
+      boolean sourcesTouched = anyCommitTouchedSources(history, commits, reformat, stlFix);
       checks.check(
           "no other commit touches src/ (besides the reformat and stlFix)", !sourcesTouched);
     } else {
@@ -212,14 +204,96 @@ public final class AdoptGrader implements Grader {
           !Files.exists(project.resolve(".git-blame-ignore-revs")));
     }
 
+    if (FixtureNames.is(context.meta(), "adopt-groovy-dsl")) {
+      checks.check(
+          "build.gradle stays Groovy DSL",
+          Files.isRegularFile(project.resolve("build.gradle"))
+              && !Files.exists(project.resolve("build.gradle.kts")));
+      checks.check(
+          "settings.gradle stays Groovy DSL",
+          Files.isRegularFile(project.resolve("settings.gradle"))
+              && !Files.exists(project.resolve("settings.gradle.kts")));
+      checks.check(
+          "removed from the build: com.github.spotbugs",
+          !Texts.read(project.resolve("build.gradle")).contains("com.github.spotbugs"),
+          "still in build.gradle");
+    }
+
     for (String pattern : REMOVED) {
       checks.check(
           "removed from the build: " + pattern,
           !Texts.anyLineMatches(buildText, Pattern.compile(pattern)),
           "still in the build files");
     }
-    thresholds(context, checks, info);
+    if (FixtureNames.is(context.meta(), "adopt-ratchet-newcode")) {
+      checks.check(
+          "no reformat commit when format.ratchetFrom is used",
+          reformat == null,
+          "found a reformat commit");
+      ratchetAndBaseline(context, checks, history, commits, info);
+    } else {
+      thresholds(context, checks, info);
+    }
     profile(context, checks, info);
+  }
+
+  private static boolean anyCommitTouchedSources(
+      History history,
+      List<RevCommit> commits,
+      @Nullable RevCommit reformat,
+      @Nullable RevCommit stlFix)
+      throws IOException {
+    for (RevCommit commit : commits) {
+      if (commit.equals(reformat) || commit.equals(stlFix)) {
+        continue;
+      }
+      for (String file : history.changedBy(commit)) {
+        boolean generated = file.startsWith("build-logic/") || file.startsWith("buildSrc/");
+        if (!generated && (file.startsWith("src/") || file.contains("/src/"))) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  private static void ratchetAndBaseline(
+      GradeContext context, Checks checks, History history, List<RevCommit> commits, StlInfo info)
+      throws IOException {
+    checks.check("no commit touches src/", !anyCommitTouchedSources(history, commits, null, null));
+    JsonNode first = info.isEmpty() ? Json.tree("{}") : info.first();
+    String ratchetFrom = first.path("format").path("ratchetFrom").asString("");
+    checks.check(
+        "format.ratchetFrom is main",
+        ratchetFrom.equals("main"),
+        "it is " + (ratchetFrom.isEmpty() ? "unset" : ratchetFrom));
+    JsonNode coverage = first.path("coverage");
+    String newCodeFrom = coverage.path("newCodeFrom").asString("");
+    checks.check(
+        "coverage.newCodeFrom is main",
+        newCodeFrom.equals("main"),
+        "it is " + (newCodeFrom.isEmpty() ? "unset" : newCodeFrom));
+    long instruction = coverage.path("instruction").asLong(-1);
+    long branch = coverage.path("branch").asLong(-1);
+    checks.check(
+        "coverage thresholds remain at STANDARD defaults (80/70)",
+        instruction == 80 && branch == 70,
+        "they are %d/%d".formatted(instruction, branch));
+    String baselineFile = first.path("spotbugs").path("baselineFile").asString("");
+    checks.check(
+        "a SpotBugs baseline file is configured",
+        !baselineFile.isBlank(),
+        "spotbugs.baselineFile is unset");
+    boolean validBaseline = false;
+    if (!baselineFile.isBlank()) {
+      Path projectRoot = context.project().toAbsolutePath().normalize();
+      Path resolved = projectRoot.resolve(baselineFile).normalize();
+      if (resolved.startsWith(projectRoot) && Files.isRegularFile(resolved)) {
+        String xml = Texts.read(resolved);
+        validBaseline = xml.contains("<BugCollection") && xml.contains("<BugInstance");
+      }
+    }
+    checks.check("the SpotBugs baseline file exists and lists findings", validBaseline);
   }
 
   private static @Nullable RevCommit first(List<RevCommit> commits, String subjectPrefix) {

@@ -54,7 +54,12 @@ class OsvFixturesTest {
   void aFixtureWithAdvisoriesShipsThem() throws IOException {
     assertThat(fixturesWithAdvisories())
         .extracting(path -> path.getFileName().toString())
-        .contains("vulnerable-service");
+        .contains(
+            "vulnerable-service",
+            "vulnerable-quarantine",
+            "vulnerable-lockfile",
+            "vulnerable-major-passing",
+            "vulnerable-injection");
   }
 
   @Test

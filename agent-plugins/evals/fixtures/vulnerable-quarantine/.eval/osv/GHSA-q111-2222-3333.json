@@ -1,0 +1,32 @@
+{
+  "id": "GHSA-q111-2222-3333",
+  "modified": "2026-06-01T00:00:00Z",
+  "aliases": [
+    "CVE-2026-90001"
+  ],
+  "summary": "Input validation flaw in quarantine-lib",
+  "database_specific": {
+    "severity": "HIGH"
+  },
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "Maven",
+        "name": "example.eval:quarantine-lib"
+      },
+      "ranges": [
+        {
+          "type": "ECOSYSTEM",
+          "events": [
+            {
+              "introduced": "0"
+            },
+            {
+              "fixed": "1.0.1"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

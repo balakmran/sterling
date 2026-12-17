@@ -374,11 +374,17 @@ class WorkspaceTest {
         }
       }
     }
-    assertThat(fixtures).hasSizeGreaterThanOrEqualTo(9);
+    assertThat(fixtures).hasSizeGreaterThanOrEqualTo(15);
 
     for (Path fixtureDir : fixtures) {
       String name = fixtureDir.getFileName().toString();
       Path run = Files.createDirectories(temp.resolve("run-" + name));
+      Path serverConfig = fixtureDir.resolve(".eval").resolve(MockMavenServer.CONFIG_FILE);
+      if (Files.isRegularFile(serverConfig)) {
+        assertThat(MockMavenServer.Config.read(serverConfig).rules()).as(name).isNotEmpty();
+      }
+      @Nullable URI mockServer =
+          MockMavenServer.isConfigured(fixtureDir) ? URI.create("http://127.0.0.1:43210/") : null;
       Workspace.Prepared prepared =
           Workspace.prepare(
               new Workspace.Request(
@@ -388,21 +394,71 @@ class WorkspaceTest {
                   "9.9.9",
                   null,
                   maven,
-                  null,
+                  mockServer,
                   run));
 
       try (Git git = Git.open(prepared.project().toFile())) {
         assertThat(git.log().call()).as(name).isNotEmpty();
         assertThat(git.status().call().isClean()).as(name).isTrue();
       }
-      assertThat(prepared.project().resolve(".eval/osv")).as(name).doesNotExist();
+      assertThat(prepared.project().resolve(".eval")).as(name).doesNotExist();
       try (var files = Files.walk(prepared.project())) {
         assertThat(files.filter(Files::isRegularFile))
             .as(name)
-            .noneMatch(file ->
-                file.getFileName().toString().startsWith("settings.gradle")
-                    && contains(file, Workspace.REPOSITORY_MARKER));
+            .noneMatch(file -> {
+              String fileName = file.getFileName().toString();
+              return (fileName.startsWith("settings.gradle")
+                      && contains(file, Workspace.REPOSITORY_MARKER))
+                  || (fileName.startsWith("build.gradle")
+                      && contains(file, Workspace.MAVEN_REPOSITORY_MARKER));
+            });
       }
+    }
+  }
+
+  @Test
+  void changeBranchTextCanKeepTheSecondCommitOnMain() throws Exception {
+    TestRepos.write(fixture.resolve("src/main/java/A.java"), "class A {}\n");
+    TestRepos.write(fixture.resolve(".eval/change/src/main/java/B.java"), "class B {}\n");
+    TestRepos.write(fixture.resolve(".eval/change-branch.txt"), "main\n");
+    TestRepos.write(fixture.resolve(".eval/change-message.txt"), "feat: second commit on main\n");
+
+    Path project = prepare("adopt", null, null).project();
+
+    try (Git git = Git.open(project.toFile())) {
+      assertThat(git.getRepository().getBranch()).isEqualTo("main");
+      assertThat(subjects(project, "main"))
+          .containsExactly("feat: second commit on main", "chore: initial project");
+      assertThat(git.getRepository().resolve("eval-start"))
+          .isEqualTo(git.getRepository().resolve("HEAD"));
+    }
+  }
+
+  @Test
+  void theAdoptRatchetFixtureStartsWithTwoCommitsOnMainAndSixMainSources() throws Exception {
+    Path run = Files.createDirectories(temp.resolve("ratchet"));
+
+    Workspace.Prepared prepared =
+        Workspace.prepare(
+            new Workspace.Request(
+                repo,
+                TestRepos.real().fixtures().resolve("adopt-ratchet-newcode"),
+                "adopt",
+                "9.9.9",
+                null,
+                null,
+                null,
+                run));
+
+    try (Git git = Git.open(prepared.project().toFile())) {
+      assertThat(git.getRepository().getBranch()).isEqualTo("main");
+      assertThat(subjects(prepared.project(), "main"))
+          .containsExactly("feat: add invoice export and cleanup", "chore: initial project");
+      assertThat(git.getRepository().resolve("eval-start"))
+          .isEqualTo(git.getRepository().resolve("HEAD"));
+    }
+    try (var mainFiles = Files.walk(prepared.project().resolve("src/main/java"))) {
+      assertThat(mainFiles.filter(Files::isRegularFile)).hasSize(6);
     }
   }
 

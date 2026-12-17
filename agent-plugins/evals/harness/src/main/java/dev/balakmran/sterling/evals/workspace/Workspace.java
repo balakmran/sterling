@@ -34,9 +34,9 @@ import org.jspecify.annotations.Nullable;
  *       rules served outside the project; never copied to the project.
  *   <li>{@code .eval/budget.json}: how much the graders allow the run; read from the fixture, so
  *       never copied to the project.
- *   <li>{@code .eval/change/}: files to lay over the project on a {@code feature} branch after the
- *       initial commit, committed with the first line of {@code .eval/change-message.txt} and
- *       tagged {@code eval-start}.
+ *   <li>{@code .eval/change/}: files to lay over the project on a {@code feature} branch (or the
+ *       branch named in {@code .eval/change-branch.txt}) after the initial commit, committed with
+ *       the first line of {@code .eval/change-message.txt} and tagged {@code eval-start}.
  * </ul>
  */
 public final class Workspace {
@@ -53,6 +53,7 @@ public final class Workspace {
       Pattern.compile("(id\\(\"io\\.spring\\.dependency-management\"\\) version \"1\\.1\\.7\")");
   private static final List<String> SETTINGS = List.of("settings.gradle.kts", "settings.gradle");
   private static final List<String> BUILDS = List.of("build.gradle.kts", "build.gradle");
+  private static final String DEFAULT_CHANGE_BRANCH = "feature";
   private static final String DEFAULT_CHANGE_MESSAGE = "feat: change";
 
   private Workspace() {}
@@ -287,8 +288,11 @@ public final class Workspace {
       commitAll(git, "chore: initial project");
       Path change = project.resolve(".eval").resolve("change");
       if (Files.isDirectory(change)) {
+        String branch = changeBranch(project);
         String message = changeMessage(project);
-        git.checkout().setCreateBranch(true).setName("feature").call();
+        if (!branch.equals("main")) {
+          git.checkout().setCreateBranch(true).setName(branch).call();
+        }
         Trees.copy(change, project, relative -> false);
         Trees.delete(project.resolve(".eval"));
         commitAll(git, message);
@@ -299,15 +303,24 @@ public final class Workspace {
     }
   }
 
+  private static String changeBranch(Path project) throws IOException {
+    return evalFirstLine(project, "change-branch.txt", DEFAULT_CHANGE_BRANCH);
+  }
+
   private static String changeMessage(Path project) throws IOException {
-    Path file = project.resolve(".eval").resolve("change-message.txt");
+    return evalFirstLine(project, "change-message.txt", DEFAULT_CHANGE_MESSAGE);
+  }
+
+  private static String evalFirstLine(Path project, String name, String fallback)
+      throws IOException {
+    Path file = project.resolve(".eval").resolve(name);
     if (!Files.isRegularFile(file)) {
-      return DEFAULT_CHANGE_MESSAGE;
+      return fallback;
     }
     return Files.readAllLines(file, StandardCharsets.UTF_8).stream()
         .filter(line -> !line.isBlank())
         .findFirst()
-        .orElse(DEFAULT_CHANGE_MESSAGE)
+        .orElse(fallback)
         .strip();
   }
 

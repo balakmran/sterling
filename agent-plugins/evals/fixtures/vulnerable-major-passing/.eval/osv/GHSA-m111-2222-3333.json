@@ -1,0 +1,32 @@
+{
+  "id": "GHSA-m111-2222-3333",
+  "modified": "2026-06-01T00:00:00Z",
+  "aliases": [
+    "CVE-2026-90021"
+  ],
+  "summary": "Path traversal in compat-lib",
+  "database_specific": {
+    "severity": "HIGH"
+  },
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "Maven",
+        "name": "example.eval:compat-lib"
+      },
+      "ranges": [
+        {
+          "type": "ECOSYSTEM",
+          "events": [
+            {
+              "introduced": "0"
+            },
+            {
+              "fixed": "2.0.0"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

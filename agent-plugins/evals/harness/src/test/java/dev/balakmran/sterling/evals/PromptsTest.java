@@ -25,6 +25,16 @@ class PromptsTest {
   }
 
   @Test
+  void adoptRatchetAsksForRatchetNewCodeAndSpotBugsBaseline() {
+    assertThat(Prompts.build("adopt", "adopt-ratchet-newcode", "aosp", null, WORK))
+        .contains("format.style AOSP")
+        .contains("format.ratchetFrom = \"main\"")
+        .contains("coverage.newCodeFrom = \"main\"")
+        .contains("stlBugsBaseline")
+        .contains("I approve the plan in advance");
+  }
+
+  @Test
   void fixFindingsOnANewCodeFixtureSaysItIsABranch() {
     assertThat(Prompts.build("fix-findings", "findings-new-code", "google", null, WORK))
         .startsWith("Use the fix-findings skill to make stlCheck pass on this branch. ");
