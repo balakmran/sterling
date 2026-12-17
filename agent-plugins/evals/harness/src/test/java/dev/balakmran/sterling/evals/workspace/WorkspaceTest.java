@@ -9,6 +9,7 @@ import dev.balakmran.sterling.evals.Repo;
 import dev.balakmran.sterling.evals.TestRepos;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
@@ -46,7 +47,7 @@ class WorkspaceTest {
   private Workspace.Prepared prepare(String skill, @Nullable String profile, @Nullable Path maven)
       throws IOException {
     return Workspace.prepare(
-        new Workspace.Request(repo, fixture, skill, "9.9.9", profile, maven, work));
+        new Workspace.Request(repo, fixture, skill, "9.9.9", profile, maven, null, work));
   }
 
   private static List<String> subjects(Path project, String ref) throws Exception {
@@ -140,6 +141,66 @@ class WorkspaceTest {
     Path project = prepare("adopt", null, null).project();
 
     assertThat(project.resolve("settings.gradle.kts")).hasContent("// @sterling-eval-repo\n");
+  }
+
+  @Test
+  void rewritesTheMavenRepositoryMarkerInKotlinAndGroovyBuildsAtEveryDepth() throws Exception {
+    TestRepos.write(
+        fixture.resolve("build.gradle.kts"),
+        "repositories {\n    // @sterling-eval-maven-repo\n    mavenCentral()\n}\n");
+    TestRepos.write(
+        fixture.resolve("sub/build.gradle"),
+        "repositories {\n    // @sterling-eval-maven-repo\n    mavenCentral()\n}\n");
+    TestRepos.write(
+        fixture.resolve("settings.gradle.kts"),
+        "pluginManagement { repositories { // @sterling-eval-maven-repo\n} }\n");
+    URI serverUri = URI.create("http://127.0.0.1:43210/");
+
+    Path project =
+        Workspace.prepare(
+                new Workspace.Request(
+                    repo, fixture, "fix-cves", "9.9.9", null, null, serverUri, work))
+            .project();
+
+    assertThat(project.resolve("build.gradle.kts"))
+        .content()
+        .contains(
+            "maven { url = uri(\"http://127.0.0.1:43210/\"); isAllowInsecureProtocol = true }")
+        .doesNotContain("@sterling-eval-maven-repo");
+    assertThat(project.resolve("sub/build.gradle"))
+        .content()
+        .contains("maven { url = uri('http://127.0.0.1:43210/'); allowInsecureProtocol = true }")
+        .doesNotContain("@sterling-eval-maven-repo");
+    assertThat(project.resolve("settings.gradle.kts"))
+        .content()
+        .contains("// @sterling-eval-maven-repo");
+  }
+
+  @Test
+  void leavesTheMavenRepositoryMarkerAloneWithoutAMockServer() throws Exception {
+    TestRepos.write(fixture.resolve("build.gradle.kts"), "// @sterling-eval-maven-repo\n");
+
+    Path project = prepare("fix-cves", null, null).project();
+
+    assertThat(project.resolve("build.gradle.kts")).hasContent("// @sterling-eval-maven-repo\n");
+  }
+
+  @Test
+  void keepsMockServerFilesOutOfTheProjectAndGitHistory() throws Exception {
+    TestRepos.write(
+        fixture.resolve(".eval/server.json"),
+        "{\"rules\":[{\"group\":\"a\",\"artifact\":\"b\",\"version\":\"1\",\"file\":\"*\",\"get\":403}]}");
+    TestRepos.write(fixture.resolve(".eval/maven-repo/a/b/1/b-1.jar"), "jar");
+
+    Path project = prepare("fix-cves", null, null).project();
+
+    assertThat(project.resolve(".eval")).doesNotExist();
+    assertThat(fixture.resolve(".eval/server.json")).exists();
+    assertThat(fixture.resolve(".eval/maven-repo/a/b/1/b-1.jar")).exists();
+    assertThat(committedPaths(project, "main")).noneMatch(path -> path.startsWith(".eval/"));
+    try (Git git = Git.open(project.toFile())) {
+      assertThat(git.status().call().isClean()).isTrue();
+    }
   }
 
   @Test
@@ -327,6 +388,7 @@ class WorkspaceTest {
                   "9.9.9",
                   null,
                   maven,
+                  null,
                   run));
 
       try (Git git = Git.open(prepared.project().toFile())) {
@@ -357,6 +419,7 @@ class WorkspaceTest {
                 "9.9.9",
                 null,
                 null,
+                null,
                 run));
 
     assertThat(subjects(prepared.project(), "HEAD"))
@@ -377,6 +440,7 @@ class WorkspaceTest {
                 TestRepos.real().fixtures().resolve("vulnerable-service"),
                 "fix-cves",
                 "9.9.9",
+                null,
                 null,
                 null,
                 run));

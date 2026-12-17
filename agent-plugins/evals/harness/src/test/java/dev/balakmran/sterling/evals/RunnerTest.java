@@ -193,6 +193,29 @@ class RunnerTest {
   }
 
   @Test
+  void prepareOnlyRefusesAFixtureWithAMockMavenServer() throws Exception {
+    TestRepos.write(
+        repo.fixtures().resolve("mocked/.eval/maven-repo/a/b/1/b-1.pom"), "<project/>\n");
+
+    int code =
+        execute(
+            registry(),
+            Cli.parse(
+                List.of(
+                    "run",
+                    "codex",
+                    "fix-cves",
+                    "mocked",
+                    "--published",
+                    "--prepare-only",
+                    "--repo",
+                    repo.root().toString())));
+
+    assertThat(code).isEqualTo(Runner.USAGE);
+    assertThat(err.toString(StandardCharsets.UTF_8)).contains("--prepare-only");
+  }
+
+  @Test
   void anUnknownFixtureIsAUsageError() throws Exception {
     int code =
         execute(

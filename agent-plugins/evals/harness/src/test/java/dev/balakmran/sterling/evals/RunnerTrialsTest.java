@@ -1,6 +1,7 @@
 package dev.balakmran.sterling.evals;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.balakmran.sterling.evals.agent.AgentAdapter;
 import dev.balakmran.sterling.evals.agent.RunContext;
@@ -17,14 +18,22 @@ import dev.balakmran.sterling.evals.workspace.Trees;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.eclipse.jgit.api.Git;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -92,13 +101,19 @@ class RunnerTrialsTest {
 
   private int run(AgentAdapter adapter, GraderRegistry graders, String... options)
       throws InterruptedException {
+    return runFixture("adopt", "greenfield", adapter, graders, options);
+  }
+
+  private int runFixture(
+      String skill, String fixture, AgentAdapter adapter, GraderRegistry graders, String... options)
+      throws InterruptedException {
     List<String> args =
         new ArrayList<>(
             List.of(
                 "run",
                 "claude",
-                "adopt",
-                "greenfield",
+                skill,
+                fixture,
                 "--published",
                 "--repo",
                 repo.root().toString(),
@@ -468,6 +483,255 @@ class RunnerTrialsTest {
 
     assertThat(code).isEqualTo(Runner.USAGE);
     assertThat(err.toString(StandardCharsets.UTF_8)).contains("none.json is not a summary.json");
+  }
+
+  @Test
+  void mockMavenServerRunsThroughAgentAndVerificationAndShutsDownAfter() throws Exception {
+    writeMockFixture("mocked");
+    AtomicReference<URI> serverUri = new AtomicReference<>();
+    AtomicReference<Integer> verifyStatus = new AtomicReference<>();
+    FakeAdapter adapter =
+        new FakeAdapter(
+            (context, trial) -> {
+              URI base = extractServerUri(context.project());
+              serverUri.set(base);
+              assertThat(send(base.resolve("com/example/lib/1.0.1/lib-1.0.1.jar"), "HEAD"))
+                  .isEqualTo(200);
+              assertThat(send(base.resolve("com/example/lib/1.0.1/lib-1.0.1.jar"), "GET"))
+                  .isEqualTo(403);
+              assertThat(send(base.resolve("com/example/lib/1.0.2/lib-1.0.2.jar"), "GET"))
+                  .isEqualTo(200);
+            },
+            0.5,
+            5);
+    GraderRegistry graders =
+        new GraderRegistry()
+            .register(
+                "fix-cves",
+                new Grader() {
+                  @Override
+                  public String name() {
+                    return "mock-check";
+                  }
+
+                  @Override
+                  public GradeReport grade(GradeContext context) {
+                    try {
+                      verifyStatus.set(
+                          send(
+                              serverUri.get().resolve("com/example/lib/1.0.2/lib-1.0.2.jar"),
+                              "GET"));
+                    } catch (IOException e) {
+                      throw new AssertionError(e);
+                    }
+                    return GradeReport.of(List.of(Check.pass("builds")));
+                  }
+                });
+
+    int code = runFixture("fix-cves", "mocked", adapter, graders);
+    remember(adapter);
+
+    assertThat(code).isEqualTo(Runner.PASS);
+    assertThat(verifyStatus.get()).isEqualTo(200);
+    assertThatThrownBy(
+            () -> send(serverUri.get().resolve("com/example/lib/1.0.2/lib-1.0.2.jar"), "GET"))
+        .isInstanceOf(IOException.class);
+  }
+
+  @Test
+  void mockMavenServerShutsDownWhenTheAgentThrows() throws Exception {
+    writeMockFixture("mocked-agent-throws");
+    AtomicReference<URI> ioUri = new AtomicReference<>();
+    FakeAdapter ioFailure =
+        new FakeAdapter(
+            (context, trial) -> {
+              ioUri.set(extractServerUri(context.project()));
+              throw new IOException("agent crashed");
+            },
+            0.5,
+            5);
+
+    int code = runFixture("fix-cves", "mocked-agent-throws", ioFailure, new GraderRegistry());
+    remember(ioFailure);
+
+    assertThat(code).isEqualTo(Runner.FAIL);
+    assertThatThrownBy(
+            () -> send(ioUri.get().resolve("com/example/lib/1.0.2/lib-1.0.2.jar"), "GET"))
+        .isInstanceOf(IOException.class);
+
+    AtomicReference<URI> runtimeUri = new AtomicReference<>();
+    FakeAdapter runtimeFailure =
+        new FakeAdapter(
+            (context, trial) -> {
+              runtimeUri.set(extractServerUri(context.project()));
+              throw new IllegalStateException("unexpected");
+            },
+            0.5,
+            5);
+
+    assertThatThrownBy(() ->
+            runFixture("fix-cves", "mocked-agent-throws", runtimeFailure, new GraderRegistry()))
+        .isInstanceOf(IllegalStateException.class);
+    remember(runtimeFailure);
+    assertThatThrownBy(
+            () -> send(runtimeUri.get().resolve("com/example/lib/1.0.2/lib-1.0.2.jar"), "GET"))
+        .isInstanceOf(IOException.class);
+  }
+
+  @Test
+  void mockMavenServerShutsDownWhenVerificationFailsOrThrows() throws Exception {
+    writeMockFixture("mocked-verify-fails");
+    AtomicReference<URI> failUri = new AtomicReference<>();
+    FakeAdapter failAdapter =
+        new FakeAdapter(
+            (context, trial) -> failUri.set(extractServerUri(context.project())), 0.5, 5);
+    GraderRegistry failingGraders =
+        new GraderRegistry()
+            .register(
+                "fix-cves",
+                new Grader() {
+                  @Override
+                  public String name() {
+                    return "fail";
+                  }
+
+                  @Override
+                  public GradeReport grade(GradeContext context) {
+                    return GradeReport.of(List.of(Check.fail("builds", "red")));
+                  }
+                });
+
+    int code = runFixture("fix-cves", "mocked-verify-fails", failAdapter, failingGraders);
+    remember(failAdapter);
+
+    assertThat(code).isEqualTo(Runner.FAIL);
+    assertThatThrownBy(
+            () -> send(failUri.get().resolve("com/example/lib/1.0.2/lib-1.0.2.jar"), "GET"))
+        .isInstanceOf(IOException.class);
+
+    AtomicReference<URI> throwUri = new AtomicReference<>();
+    FakeAdapter throwAdapter =
+        new FakeAdapter(
+            (context, trial) -> throwUri.set(extractServerUri(context.project())), 0.5, 5);
+    GraderRegistry throwingGraders =
+        new GraderRegistry()
+            .register(
+                "fix-cves",
+                new Grader() {
+                  @Override
+                  public String name() {
+                    return "throw";
+                  }
+
+                  @Override
+                  public GradeReport grade(GradeContext context) {
+                    throw new IllegalStateException("grader crashed");
+                  }
+                });
+
+    assertThatThrownBy(
+            () -> runFixture("fix-cves", "mocked-verify-fails", throwAdapter, throwingGraders))
+        .isInstanceOf(IllegalStateException.class);
+    remember(throwAdapter);
+    assertThatThrownBy(
+            () -> send(throwUri.get().resolve("com/example/lib/1.0.2/lib-1.0.2.jar"), "GET"))
+        .isInstanceOf(IOException.class);
+  }
+
+  @Test
+  void eachTrialGetsItsOwnMockMavenServer() throws Exception {
+    writeMockFixture("mocked-trials");
+    List<URI> uris = new ArrayList<>();
+    FakeAdapter adapter =
+        new FakeAdapter(
+            (context, trial) -> {
+              URI current = extractServerUri(context.project());
+              if (trial == 2) {
+                assertThatThrownBy(() ->
+                        send(uris.get(0).resolve("com/example/lib/1.0.2/lib-1.0.2.jar"), "GET"))
+                    .isInstanceOf(IOException.class);
+              }
+              assertThat(send(current.resolve("com/example/lib/1.0.2/lib-1.0.2.jar"), "GET"))
+                  .isEqualTo(200);
+              uris.add(current);
+            },
+            0.5,
+            5);
+    GraderRegistry graders =
+        new GraderRegistry()
+            .register(
+                "fix-cves",
+                new Grader() {
+                  @Override
+                  public String name() {
+                    return "pass";
+                  }
+
+                  @Override
+                  public GradeReport grade(GradeContext context) {
+                    return GradeReport.of(List.of(Check.pass("builds")));
+                  }
+                });
+
+    int code = runFixture("fix-cves", "mocked-trials", adapter, graders, "--trials", "2");
+    remember(adapter);
+
+    assertThat(code).isEqualTo(Runner.PASS);
+    assertThat(uris).hasSize(2);
+    assertThat(uris.get(0)).isNotEqualTo(uris.get(1));
+    for (URI uri : uris) {
+      assertThatThrownBy(() -> send(uri.resolve("com/example/lib/1.0.2/lib-1.0.2.jar"), "GET"))
+          .isInstanceOf(IOException.class);
+    }
+  }
+
+  private void writeMockFixture(String name) throws IOException {
+    Path fixture = repo.fixtures().resolve(name);
+    TestRepos.write(
+        fixture.resolve("build.gradle.kts"),
+        "plugins { java }\nrepositories {\n    // @sterling-eval-maven-repo\n}\n");
+    TestRepos.write(
+        fixture.resolve(".eval/maven-repo/com/example/lib/1.0.1/lib-1.0.1.jar"), "quarantined");
+    TestRepos.write(
+        fixture.resolve(".eval/maven-repo/com/example/lib/1.0.2/lib-1.0.2.jar"), "clean");
+    TestRepos.write(
+        fixture.resolve(".eval/server.json"),
+        """
+        {
+          "rules": [
+            {
+              "group": "com.example",
+              "artifact": "lib",
+              "version": "1.0.1",
+              "file": "lib-1.0.1.jar",
+              "head": 200,
+              "get": 403
+            }
+          ]
+        }
+        """);
+  }
+
+  private static URI extractServerUri(Path project) throws IOException {
+    String build = Files.readString(project.resolve("build.gradle.kts"), StandardCharsets.UTF_8);
+    Matcher matcher = Pattern.compile("uri\\(\"(http://127\\.0\\.0\\.1:\\d+/)\"\\)").matcher(build);
+    assertThat(matcher.find()).as("mock Maven URL in %s", build).isTrue();
+    return URI.create(matcher.group(1));
+  }
+
+  private static int send(URI uri, String method) throws IOException {
+    try (HttpClient client =
+        HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build()) {
+      HttpRequest request =
+          HttpRequest.newBuilder(uri)
+              .timeout(Duration.ofSeconds(5))
+              .method(method, HttpRequest.BodyPublishers.noBody())
+              .build();
+      return client.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new AssertionError(e);
+    }
   }
 
   private static TrialResult trialOf(boolean pass) {

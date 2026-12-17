@@ -20,6 +20,7 @@ import dev.balakmran.sterling.evals.score.Summary;
 import dev.balakmran.sterling.evals.score.SummaryMarkdown;
 import dev.balakmran.sterling.evals.score.TrialResult;
 import dev.balakmran.sterling.evals.transcript.NormalizedTranscript;
+import dev.balakmran.sterling.evals.workspace.MockMavenServer;
 import dev.balakmran.sterling.evals.workspace.SimulatedRelease;
 import dev.balakmran.sterling.evals.workspace.Trees;
 import dev.balakmran.sterling.evals.workspace.Workspace;
@@ -159,6 +160,12 @@ public final class Runner {
     if (asked.prepareOnly() && asked.trials() > 1) {
       throw new UsageException("--prepare-only sets one project up; it can't run trials.");
     }
+    if (asked.prepareOnly() && MockMavenServer.isConfigured(fixture)) {
+      throw new UsageException(
+          "--prepare-only can't keep "
+              + asked.fixture()
+              + "'s mock Maven server running after this process exits.");
+    }
     AgentAdapter adapter = adapters.create(asked);
     // The model a run used is recorded, so one the agent picks for itself is named too.
     @Nullable String fallback = adapter.defaultModel();
@@ -178,7 +185,7 @@ public final class Runner {
     if (!adapter.headless()) {
       Path work = Files.createTempDirectory("sterling-eval");
       out.println("work directory: " + work);
-      Setup setup = setUp(options, repo, fixture, version, release, work, 1);
+      Setup setup = setUp(options, repo, fixture, version, release, null, work, 1);
       out.println("prepared " + options.fixture() + " for " + options.skill());
       adapter.run(setup.context());
       if (releaseWork != null) {
@@ -196,10 +203,18 @@ public final class Runner {
       }
       Path work = Files.createTempDirectory("sterling-eval");
       out.println("work directory: " + work);
-      Setup setup = setUp(options, repo, fixture, version, release, work, trial);
-      out.println(
-          "running " + adapter.name() + " on " + options.fixture() + " with " + options.skill());
-      Outcome outcome = play(adapter, setup, repo);
+      @Nullable MockMavenServer server = MockMavenServer.startIfConfigured(fixture);
+      Outcome outcome;
+      try {
+        Setup setup = setUp(options, repo, fixture, version, release, server, work, trial);
+        out.println(
+            "running " + adapter.name() + " on " + options.fixture() + " with " + options.skill());
+        outcome = play(adapter, setup, repo);
+      } finally {
+        if (server != null) {
+          server.close();
+        }
+      }
       Path trialDirectory = Scorecard.trialDirectory(results, runName, trial);
       Scorecard.collect(work, trialDirectory);
       boolean keep = options.keep() || outcome.status() != Status.PASS || hasBrokenReports(work);
@@ -289,6 +304,7 @@ public final class Runner {
       Path fixture,
       String version,
       @Nullable SimulatedRelease release,
+      @Nullable MockMavenServer server,
       Path work,
       int trial)
       throws IOException {
@@ -301,6 +317,7 @@ public final class Runner {
                 version,
                 options.profile(),
                 release == null ? null : release.mavenRepository(),
+                server == null ? null : server.uri(),
                 work));
     Path plugin = release == null ? repo.plugin() : release.plugin();
     Path osv = prepared.osv();
