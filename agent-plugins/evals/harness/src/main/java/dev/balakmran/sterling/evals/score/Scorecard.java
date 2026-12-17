@@ -26,6 +26,7 @@ public final class Scorecard {
       List.of(
           "transcript.jsonl",
           "raw-agent.log",
+          "copilot-usage.json",
           "normalized.json",
           "checks.json",
           "meta.json",
