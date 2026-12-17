@@ -346,6 +346,8 @@ vulnerable dependencies, and reports what each of the others needs.
 
 ### v0.12.0 — Contracts checked before 1.0
 
+Released 2026-12-17.
+
 Scope and acceptance criteria: Phase 1 of
 [`docs/plans/evals-and-verification.md`](docs/plans/evals-and-verification.md).
 
