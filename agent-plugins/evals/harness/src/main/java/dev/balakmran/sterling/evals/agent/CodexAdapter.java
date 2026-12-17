@@ -264,7 +264,7 @@ public final class CodexAdapter implements AgentAdapter {
     }
     try (Stream<Path> walk = Files.walk(userSkills, 4, FileVisitOption.FOLLOW_LINKS)) {
       for (Path file : (Iterable<Path>) walk.filter(Files::isRegularFile)::iterator) {
-        if (file.getFileName().toString().equals("SKILL.md")) {
+        if (file.endsWith("SKILL.md")) {
           found.add(file.toAbsolutePath().normalize());
           found.add(file.toRealPath());
         }
