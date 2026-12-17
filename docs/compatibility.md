@@ -7,7 +7,7 @@ tested with, and how much time Sterling adds to a build.
 
 | Sterling | Error Prone | NullAway | JSpecify | SpotBugs | JaCoCo | google-java-format | Spotless |
 |---|---|---|---|---|---|---|---|
-| [0.3.0](upgrading.md#020-to-030) to 0.11.0 | **2.53.0** | **0.14.4** | 1.0.1 | 4.10.5 | 0.8.16 | 2.0.0 | **8.12.0** |
+| [0.3.0](upgrading.md#020-to-030) to 0.12.0 | **2.53.0** | **0.14.4** | 1.0.1 | 4.10.5 | 0.8.16 | 2.0.0 | **8.12.0** |
 | 0.1.0 to 0.2.0 | 2.52.0 | 0.14.3 | 1.0.1 | 4.10.5 | 0.8.16 | 2.0.0 | 8.11.0 |
 
 Each row covers every release that pinned the same versions, including patch

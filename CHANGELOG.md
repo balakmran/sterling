@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.12.0](https://github.com/balakmran/sterling/compare/v0.11.0...v0.12.0) (2026-12-17)
+
+
+### ⚠ Can change findings
+
+* No new findings: the tools' versions are unchanged. A SpotBugs finding without a source line now names its class where the path goes, and one without a message repeats its bug pattern, in the console and the findings file. `stlInfo --json` and the findings file now have published JSON Schemas; their content is unchanged. See [the upgrade notes](https://balakmran.github.io/sterling/upgrading/#0110-to-0120).
+
+### Features
+
+* publish JSON Schemas for every machine-read output ([3cfe94f](https://github.com/balakmran/sterling/commit/3cfe94fb555a5c3344b19bd672e2883a5e5e8bdd))
+
+
+### Bug Fixes
+
+* compute new-code coverage percentages without overflowing ([03882e3](https://github.com/balakmran/sterling/commit/03882e3229d6caef6b78a3fd3e07d31b920af504))
+* declare that new-code coverage's path lookup can return null ([53e193d](https://github.com/balakmran/sterling/commit/53e193d770f5bb811c159a8d8720385eeaef52e2))
+* keep stlBugsBaselineScan out of the verification group ([85093d1](https://github.com/balakmran/sterling/commit/85093d1dcd841730f6591078a3d92ab011f65f73))
+* never delete a compile's diagnostics while a listener writes them ([e38e7ce](https://github.com/balakmran/sterling/commit/e38e7ceddfbda0d33025e78aed4846cadf0f1f41))
+* **skills:** count only ASCII digits in a date version ([7546e22](https://github.com/balakmran/sterling/commit/7546e2211911d22e976f875a2948bc731cd9c2f9))
+* **skills:** match fix-cves versions in Scan.java, with property tests ([0a84605](https://github.com/balakmran/sterling/commit/0a846058c55b11f45a040eca5e12176a2b9021e0))
+* **skills:** print valid JSON from Detect.java whatever Gradle's output holds ([b09e00d](https://github.com/balakmran/sterling/commit/b09e00d073be5d4b1e28facb4d3f6cd5e060d6f0))
+* **skills:** refuse Outcomes.java task paths that aren't plain names ([087d6ab](https://github.com/balakmran/sterling/commit/087d6abcf2cce7de9c138f7f9d26270e94705223))
+* start every SpotBugs console line with a path and end it with a message ([77b658e](https://github.com/balakmran/sterling/commit/77b658e9dcf468eaa5dedb450f2f7235004e53ba))
+
 ## [0.11.0](https://github.com/balakmran/sterling/compare/v0.10.0...v0.11.0) (2026-12-16)
 
 
