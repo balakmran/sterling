@@ -1,0 +1,292 @@
+package dev.balakmran.sterling.evals.agent;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
+
+import dev.balakmran.sterling.evals.process.Processes;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class CodexAdapterTest {
+  @TempDir Path temp;
+
+  private Path work() throws IOException {
+    return Files.createDirectories(temp.resolve("work"));
+  }
+
+  private RunContext context(@Nullable String model, @Nullable Path osv) throws IOException {
+    Path plugin = temp.resolve("plugin");
+    if (!Files.exists(plugin)) {
+      Files.createDirectories(plugin.resolve(".codex-plugin"));
+      Files.writeString(plugin.resolve(".codex-plugin/plugin.json"), "{\"name\":\"sterling\"}");
+      Files.createDirectories(plugin.resolve("skills/adopt"));
+      Files.writeString(plugin.resolve("skills/adopt/SKILL.md"), "adopt");
+      Files.writeString(plugin.resolve("skills/.DS_Store"), "junk");
+    }
+    return new RunContext(
+        "adopt", work().resolve("project"), plugin, "the prompt", work(), osv, model, false);
+  }
+
+  private CodexAdapter adapter(String executable, boolean apiKey) throws IOException {
+    return new CodexAdapter(
+        executable,
+        Files.createDirectories(temp.resolve("gradle-home")),
+        Files.createDirectories(temp.resolve("user-codex")),
+        apiKey);
+  }
+
+  private void signIn(String content) throws IOException {
+    Files.createDirectories(temp.resolve("user-codex"));
+    Files.writeString(temp.resolve("user-codex/auth.json"), content, StandardCharsets.UTF_8);
+  }
+
+  @Test
+  void runsExecInTheWorkspaceWriteSandboxAndNeverBypassesIt() throws Exception {
+    List<String> command = adapter("codex", false).command(context(null, null));
+
+    assertThat(command)
+        .containsExactly(
+            "codex",
+            "exec",
+            "--json",
+            "--ephemeral",
+            "-C",
+            work().resolve("project").toString(),
+            "--sandbox",
+            "workspace-write",
+            "--add-dir",
+            work().resolve("project/.git").toString(),
+            "--add-dir",
+            work().toString(),
+            "--add-dir",
+            temp.resolve("gradle-home").toString(),
+            "--output-last-message",
+            work().resolve("codex-last-message.txt").toString(),
+            "the prompt");
+    assertThat(command)
+        .doesNotContain("--dangerously-bypass-approvals-and-sandbox", "danger-full-access");
+  }
+
+  @Test
+  void aModelIsPassedOnBeforeThePrompt() throws Exception {
+    List<String> command = adapter("codex", false).command(context("gpt-x", null));
+
+    assertThat(command).containsSubsequence("--model", "gpt-x", "the prompt");
+    assertThat(command.get(command.size() - 1)).isEqualTo("the prompt");
+  }
+
+  @Test
+  void aGradleHomeThatDoesNotExistIsNotAdded() throws Exception {
+    CodexAdapter adapter =
+        new CodexAdapter("codex", temp.resolve("none"), temp.resolve("user-codex"), false);
+
+    assertThat(adapter.command(context(null, null)))
+        .doesNotContain(temp.resolve("none").toString());
+  }
+
+  @Test
+  void keepsItsStateInTheWorkDirectoryAndNeverMovesHome() throws Exception {
+    Path osv = temp.resolve("osv.zip");
+
+    assertThat(adapter("codex", false).environment(context(null, osv)))
+        .containsOnlyKeys("CODEX_HOME", "STERLING_OSV_DATABASE")
+        .containsEntry("CODEX_HOME", work().resolve("codex-home").toString())
+        .containsEntry("STERLING_OSV_DATABASE", osv.toString());
+    assertThat(adapter("codex", false).environment(context(null, null)))
+        .containsOnlyKeys("CODEX_HOME");
+  }
+
+  @Test
+  void installsThePluginFromAMarketplaceMadeForTheRun() throws Exception {
+    assertThat(adapter("codex", false).installCommands(context(null, null)))
+        .containsExactly(
+            List.of(
+                "codex",
+                "plugin",
+                "marketplace",
+                "add",
+                work().resolve("codex-marketplace").toString()),
+            List.of("codex", "plugin", "add", "sterling@sterling-eval"));
+  }
+
+  @Test
+  void prepareWritesTheConfigTheMarketplaceAndACopyOfThePlugin() throws Exception {
+    adapter("codex", true).prepare(context(null, null));
+
+    assertThat(work().resolve("codex-home/config.toml"))
+        .content()
+        .contains("[sandbox_workspace_write]", "network_access = true");
+    Path marketplace = work().resolve("codex-marketplace");
+    assertThat(marketplace.resolve(".agents/plugins/marketplace.json"))
+        .content()
+        .contains("\"name\": \"sterling-eval\"", "\"name\": \"sterling\"")
+        .contains("\"path\": \"./plugins/sterling\"");
+    assertThat(marketplace.resolve("plugins/sterling/.codex-plugin/plugin.json")).isRegularFile();
+    assertThat(marketplace.resolve("plugins/sterling/skills/adopt/SKILL.md")).isRegularFile();
+    assertThat(marketplace.resolve("plugins/sterling/skills/.DS_Store")).doesNotExist();
+  }
+
+  @Test
+  void theRunGetsACopyOfTheUsersSignInOwnerReadableOnly() throws Exception {
+    signIn("{\"tokens\":\"original\"}");
+
+    var auth = Objects.requireNonNull(adapter("codex", false).prepare(context(null, null)));
+
+    Path copy = work().resolve("codex-home/auth.json");
+    assertThat(auth).isNotNull();
+    assertThat(copy).content().isEqualTo("{\"tokens\":\"original\"}");
+    if (!Processes.isWindows()) {
+      assertThat(Files.getPosixFilePermissions(copy))
+          .map(Object::toString)
+          .containsExactlyInAnyOrder("OWNER_READ", "OWNER_WRITE");
+    }
+  }
+
+  @Test
+  void anApiKeyInTheEnvironmentMeansNoCopyOfTheSignIn() throws Exception {
+    signIn("{\"tokens\":\"original\"}");
+
+    assertThat(adapter("codex", true).prepare(context(null, null))).isNull();
+    assertThat(work().resolve("codex-home/auth.json")).doesNotExist();
+  }
+
+  @Test
+  void aUserWhoIsNotSignedInGetsNoCopy() throws Exception {
+    assertThat(adapter("codex", false).prepare(context(null, null))).isNull();
+    assertThat(work().resolve("codex-home/auth.json")).doesNotExist();
+  }
+
+  @Test
+  void aSignInCodexRefreshedIsHandedBackAndTheCopyDeleted() throws Exception {
+    signIn("old");
+    var auth = Objects.requireNonNull(adapter("codex", false).prepare(context(null, null)));
+    Files.writeString(work().resolve("codex-home/auth.json"), "refreshed");
+
+    auth.finish();
+
+    assertThat(temp.resolve("user-codex/auth.json")).content().isEqualTo("refreshed");
+    assertThat(work().resolve("codex-home/auth.json")).doesNotExist();
+  }
+
+  @Test
+  void anUntouchedSignInIsLeftAloneAndTheCopyDeleted() throws Exception {
+    signIn("old");
+    var auth = Objects.requireNonNull(adapter("codex", false).prepare(context(null, null)));
+
+    auth.finish();
+
+    assertThat(temp.resolve("user-codex/auth.json")).content().isEqualTo("old");
+    assertThat(work().resolve("codex-home/auth.json")).doesNotExist();
+  }
+
+  @Test
+  void aSignInSomethingElseChangedMeanwhileIsNotOverwritten() throws Exception {
+    signIn("old");
+    var auth = Objects.requireNonNull(adapter("codex", false).prepare(context(null, null)));
+    Files.writeString(work().resolve("codex-home/auth.json"), "refreshed here");
+    signIn("refreshed elsewhere");
+
+    auth.finish();
+
+    assertThat(temp.resolve("user-codex/auth.json")).content().isEqualTo("refreshed elsewhere");
+    assertThat(work().resolve("codex-home/auth.json")).doesNotExist();
+  }
+
+  @Test
+  void usesCodexHomeWhenSetAndOtherwiseDotCodex() {
+    assertThat(CodexAdapter.userHome("/x/codex", "/home/u")).isEqualTo(Path.of("/x/codex"));
+    assertThat(CodexAdapter.userHome(null, "/home/u")).isEqualTo(Path.of("/home/u", ".codex"));
+    assertThat(CodexAdapter.userHome(" ", "/home/u")).isEqualTo(Path.of("/home/u", ".codex"));
+  }
+
+  @Test
+  void parsesTheTranscriptAndTheLastMessageBesideIt() throws Exception {
+    Path stdout = work().resolve("transcript.jsonl");
+    Files.writeString(
+        stdout,
+        "{\"type\":\"item.completed\",\"item\":{\"id\":\"i\",\"type\":\"agent_message\",\"text\":\"streamed\",\"phase\":\"final_answer\"}}\n",
+        StandardCharsets.UTF_8);
+    Files.writeString(work().resolve("codex-last-message.txt"), "from the file\n");
+
+    var transcript =
+        adapter("codex", false).parse(new AgentResult(0, 900, stdout, work().resolve("e")));
+
+    assertThat(transcript.finalReport()).isEqualTo("from the file");
+    assertThat(transcript.wallTimeMs()).isEqualTo(900);
+  }
+
+  // A script that stands in for codex, so nothing real is started.
+  private Path fakeCodex(String pluginExit) throws IOException {
+    Path log = temp.resolve("calls.log");
+    Path fake = temp.resolve("fake-codex");
+    Files.writeString(
+        fake,
+        """
+        #!/bin/sh
+        echo "$CODEX_HOME|$PWD|$*" >> "%s"
+        case "$1" in
+          plugin) [ "%s" = 0 ] || { echo 'no such marketplace' >&2; exit %s; }; exit 0 ;;
+          exec) printf '{"type":"turn.started"}\\n'; echo 'last' > "%s"
+                echo refreshed > "$CODEX_HOME/auth.json"; exit 0 ;;
+        esac
+        """
+            .formatted(log, pluginExit, pluginExit, work().resolve("codex-last-message.txt")),
+        StandardCharsets.UTF_8);
+    assertThat(fake.toFile().setExecutable(true)).isTrue();
+    return fake;
+  }
+
+  @Test
+  void runInstallsThePluginThenRunsExecAndHandsBackARefreshedSignIn() throws Exception {
+    assumeFalse(Processes.isWindows());
+    signIn("old");
+    Path project = Files.createDirectories(work().resolve("project"));
+
+    AgentResult result = adapter(fakeCodex("0").toString(), false).run(context(null, null));
+
+    List<String> calls = Files.readAllLines(temp.resolve("calls.log"));
+    String home = work().resolve("codex-home").toString();
+    assertThat(calls).hasSize(3);
+    assertThat(calls.get(0))
+        .isEqualTo(
+            home
+                + "|"
+                + project.toRealPath()
+                + "|plugin marketplace add "
+                + work().resolve("codex-marketplace"));
+    assertThat(calls.get(1)).endsWith("|plugin add sterling@sterling-eval");
+    assertThat(calls.get(2)).contains("|exec --json --ephemeral -C ");
+    assertThat(result.exitCode()).isZero();
+    assertThat(Files.readString(result.stdout())).contains("turn.started");
+    assertThat(temp.resolve("user-codex/auth.json"))
+        .content()
+        .isEqualToIgnoringNewLines("refreshed");
+    assertThat(work().resolve("codex-home/auth.json")).doesNotExist();
+  }
+
+  @Test
+  void aFailedInstallStopsTheRunWithWhatCodexSaidAndDeletesTheCopy() throws Exception {
+    assumeFalse(Processes.isWindows());
+    signIn("old");
+    Files.createDirectories(work().resolve("project"));
+    CodexAdapter adapter = adapter(fakeCodex("3").toString(), false);
+    RunContext context = context(null, null);
+
+    assertThatThrownBy(() -> adapter.run(context))
+        .isInstanceOf(IOException.class)
+        .hasMessageContaining("'plugin marketplace add")
+        .hasMessageContaining("exit code 3")
+        .hasMessageContaining("no such marketplace");
+    assertThat(Files.readAllLines(temp.resolve("calls.log"))).hasSize(1);
+    assertThat(temp.resolve("user-codex/auth.json")).content().isEqualTo("old");
+    assertThat(work().resolve("codex-home/auth.json")).doesNotExist();
+  }
+}

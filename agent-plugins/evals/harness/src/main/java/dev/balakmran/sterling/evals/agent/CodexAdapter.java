@@ -1,0 +1,313 @@
+package dev.balakmran.sterling.evals.agent;
+
+import dev.balakmran.sterling.evals.process.Processes;
+import dev.balakmran.sterling.evals.transcript.CodexTranscriptParser;
+import dev.balakmran.sterling.evals.transcript.NormalizedTranscript;
+import dev.balakmran.sterling.evals.workspace.Trees;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystems;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermission;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Runs Codex CLI headless: {@code codex exec --json} in the workspace-write sandbox, with the
+ * plugin installed from a marketplace made for the run.
+ *
+ * <p>What Codex keeps (config, plugins, memories, rules, sessions) lives in {@code CODEX_HOME},
+ * which a run points at a directory of its own in the work directory. {@code HOME} stays as it is,
+ * since Gradle, the JDK and git need it. The sign-in doesn't survive that, because Codex keeps it
+ * in {@code CODEX_HOME}'s {@code auth.json}, so the run gets a copy of the user's, unless an API
+ * key ({@code CODEX_API_KEY} or {@code OPENAI_API_KEY}) is in the environment. The copy is deleted
+ * when the run ends. If Codex refreshed the token meanwhile, the refreshed file is written back to
+ * the user's, but only when nothing else has changed it, so the user's sign-in stays valid.
+ *
+ * <p>The sandbox keeps {@code .git} read-only, which would make every commit fail, so the project's
+ * {@code .git} is added as a writable directory of its own. The run's config turns the sandbox's
+ * network access on, which Gradle needs to resolve dependencies and to reach a local repository.
+ * The agent never runs outside the sandbox: there is no bypass flag, and a command that needs to is
+ * refused, since nobody can approve it.
+ *
+ * <p>Codex has no per-skill {@code allowed-tools}, so the permission audit isn't offered for it.
+ */
+public final class CodexAdapter implements AgentAdapter {
+  /** The file next to the transcript that {@code --output-last-message} writes. */
+  public static final String LAST_MESSAGE_FILE = "codex-last-message.txt";
+
+  /** The marketplace the run installs the plugin from. */
+  static final String MARKETPLACE = "sterling-eval";
+
+  /** The plugin's name in its manifest. */
+  static final String PLUGIN = "sterling";
+
+  private static final Duration TIMEOUT = Duration.ofMinutes(60);
+  private static final Duration INSTALL_TIMEOUT = Duration.ofMinutes(3);
+  private static final String CONFIG =
+      """
+      [sandbox_workspace_write]
+      network_access = true
+      """;
+
+  private final String executable;
+  private final Path gradleUserHome;
+  private final Path userHome;
+  private final boolean apiKey;
+
+  /**
+   * Creates an adapter that finds {@code codex} on the {@code PATH} and the user's sign-in where
+   * Codex keeps it.
+   *
+   * @throws IllegalStateException if {@code codex} isn't on the {@code PATH}
+   */
+  public CodexAdapter() {
+    this(
+        Processes.find("codex")
+            .orElseThrow(() -> new IllegalStateException("codex is not on PATH."))
+            .toString(),
+        GradleHome.find(),
+        userHome(System.getenv("CODEX_HOME"), System.getProperty("user.home", ".")),
+        System.getenv("CODEX_API_KEY") != null || System.getenv("OPENAI_API_KEY") != null);
+  }
+
+  /**
+   * Creates an adapter for a given executable.
+   *
+   * @param executable the program to run
+   * @param gradleUserHome Gradle's user home, which the sandbox lets the agent write to
+   * @param userHome the user's own Codex home, whose {@code auth.json} a run copies
+   * @param apiKey whether an API key is in the environment, which a run uses instead of the copy
+   */
+  public CodexAdapter(String executable, Path gradleUserHome, Path userHome, boolean apiKey) {
+    this.executable = executable;
+    this.gradleUserHome = gradleUserHome;
+    this.userHome = userHome;
+    this.apiKey = apiKey;
+  }
+
+  // Codex's own rule: CODEX_HOME when it is set, else .codex in the user's home.
+  static Path userHome(@Nullable String variable, String home) {
+    return variable != null && !variable.isBlank() ? Path.of(variable) : Path.of(home, ".codex");
+  }
+
+  @Override
+  public String name() {
+    return "codex";
+  }
+
+  @Override
+  public boolean headless() {
+    return true;
+  }
+
+  /**
+   * The command line for a run.
+   *
+   * <p>The agent may write to the project, its {@code .git}, the work directory (where it reports a
+   * broken task) and Gradle's user home.
+   *
+   * @param context the run
+   * @return the program and its arguments
+   */
+  public List<String> command(RunContext context) {
+    List<String> command = new ArrayList<>();
+    command.addAll(List.of(executable, "exec", "--json", "--ephemeral"));
+    command.addAll(List.of("-C", context.project().toString()));
+    command.addAll(List.of("--sandbox", "workspace-write"));
+    command.addAll(List.of("--add-dir", context.project().resolve(".git").toString()));
+    command.addAll(List.of("--add-dir", context.work().toString()));
+    if (Files.isDirectory(gradleUserHome)) {
+      command.addAll(List.of("--add-dir", gradleUserHome.toString()));
+    }
+    command.addAll(
+        List.of("--output-last-message", context.work().resolve(LAST_MESSAGE_FILE).toString()));
+    String model = context.model();
+    if (model != null) {
+      command.addAll(List.of("--model", model));
+    }
+    command.add(context.prompt());
+    return command;
+  }
+
+  /**
+   * The environment variables added for a run: Codex's own state in the work directory, and the
+   * advisory database when the fixture has one.
+   *
+   * @param context the run
+   * @return the variables
+   */
+  public Map<String, String> environment(RunContext context) {
+    Map<String, String> environment = new LinkedHashMap<>();
+    environment.put("CODEX_HOME", home(context).toString());
+    Path osv = context.osv();
+    if (osv != null) {
+      environment.put("STERLING_OSV_DATABASE", osv.toString());
+    }
+    return environment;
+  }
+
+  /**
+   * The commands that put the plugin in the run's Codex home: add the run's marketplace, then
+   * install the plugin from it.
+   *
+   * @param context the run
+   * @return the two commands, to run in order
+   */
+  public List<List<String>> installCommands(RunContext context) {
+    return List.of(
+        List.of(executable, "plugin", "marketplace", "add", marketplace(context).toString()),
+        List.of(executable, "plugin", "add", PLUGIN + "@" + MARKETPLACE));
+  }
+
+  private static Path home(RunContext context) {
+    return context.work().resolve("codex-home");
+  }
+
+  private static Path marketplace(RunContext context) {
+    return context.work().resolve("codex-marketplace");
+  }
+
+  /**
+   * Writes what Codex needs before it starts: the run's config, a copy of the user's sign-in, and a
+   * marketplace that offers the plugin.
+   *
+   * <p>A marketplace's plugins must sit inside it, at a path relative to it, so the plugin is
+   * copied there; an absolute path to it isn't accepted.
+   *
+   * @param context the run
+   * @return the copy of the user's sign-in, or null when there is none to make
+   * @throws IOException if a file can't be written
+   */
+  @Nullable AuthCopy prepare(RunContext context) throws IOException {
+    Path home = home(context);
+    Files.createDirectories(home);
+    Files.writeString(home.resolve("config.toml"), CONFIG, StandardCharsets.UTF_8);
+    Path marketplace = marketplace(context);
+    Trees.copy(context.plugin(), marketplace.resolve("plugins").resolve(PLUGIN), path -> false);
+    Path manifest = marketplace.resolve(".agents").resolve("plugins").resolve("marketplace.json");
+    Files.createDirectories(manifest.getParent());
+    Files.writeString(
+        manifest,
+        """
+        {
+          "name": "%s",
+          "plugins": [
+            {
+              "name": "%s",
+              "source": { "source": "local", "path": "./plugins/%s" },
+              "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+              "category": "Coding"
+            }
+          ]
+        }
+        """
+            .formatted(MARKETPLACE, PLUGIN, PLUGIN),
+        StandardCharsets.UTF_8);
+    return apiKey ? null : AuthCopy.make(userHome.resolve("auth.json"), home.resolve("auth.json"));
+  }
+
+  /** The user's sign-in, copied into a run's Codex home. */
+  static final class AuthCopy {
+    private final Path original;
+    private final Path copy;
+    // What the copy held when it was made.
+    private final byte[] copied;
+
+    private AuthCopy(Path original, Path copy, byte[] copied) {
+      this.original = original;
+      this.copy = copy;
+      this.copied = copied;
+    }
+
+    /**
+     * Copies the user's sign-in, readable by its owner only.
+     *
+     * @param original the user's own {@code auth.json}
+     * @param copy where to put the run's
+     * @return the copy, or null when the user has no {@code auth.json}
+     * @throws IOException if the copy can't be written
+     */
+    static @Nullable AuthCopy make(Path original, Path copy) throws IOException {
+      if (!Files.isRegularFile(original)) {
+        return null;
+      }
+      byte[] bytes = Files.readAllBytes(original);
+      Files.write(copy, bytes);
+      if (FileSystems.getDefault().supportedFileAttributeViews().contains("posix")) {
+        Files.setPosixFilePermissions(
+            copy, Set.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE));
+      }
+      return new AuthCopy(original, copy, bytes);
+    }
+
+    /**
+     * Ends the copy's use: keeps the user's sign-in valid if Codex refreshed it, then deletes the
+     * copy.
+     *
+     * <p>A refresh token can be used once, so a copy that was refreshed would leave the user's
+     * original useless. The original is overwritten only when it still holds what the copy was made
+     * from.
+     *
+     * @throws IOException if a file can't be read, written or deleted
+     */
+    void finish() throws IOException {
+      if (Files.isRegularFile(copy)) {
+        byte[] now = Files.readAllBytes(copy);
+        if (!Arrays.equals(now, copied)
+            && Files.isRegularFile(original)
+            && Arrays.equals(Files.readAllBytes(original), copied)) {
+          Files.write(original, now);
+        }
+      }
+      Files.deleteIfExists(copy);
+    }
+  }
+
+  @Override
+  public AgentResult run(RunContext context) throws IOException, InterruptedException {
+    @Nullable AuthCopy auth = prepare(context);
+    try {
+      Map<String, String> environment = environment(context);
+      for (List<String> install : installCommands(context)) {
+        Processes.Captured done =
+            Processes.capture(install, context.project(), environment, INSTALL_TIMEOUT);
+        if (done.exitCode() != 0) {
+          throw new IOException(
+              "'%s' failed with exit code %d: %s"
+                  .formatted(
+                      String.join(" ", install.subList(1, install.size())),
+                      done.exitCode(),
+                      done.stderr().isBlank() ? done.stdout().strip() : done.stderr().strip()));
+        }
+      }
+      Path stdout = context.work().resolve("transcript.jsonl");
+      Path stderr = context.work().resolve("raw-agent.log");
+      long start = System.nanoTime();
+      int code =
+          Processes.run(command(context), context.project(), environment, stdout, stderr, TIMEOUT);
+      long wallTimeMs = Duration.ofNanos(System.nanoTime() - start).toMillis();
+      return new AgentResult(code, wallTimeMs, stdout, stderr);
+    } finally {
+      if (auth != null) {
+        auth.finish();
+      }
+    }
+  }
+
+  @Override
+  public NormalizedTranscript parse(AgentResult result) throws IOException {
+    return CodexTranscriptParser.parse(
+        result.stdout(),
+        result.stdout().resolveSibling(LAST_MESSAGE_FILE),
+        result.wallTimeMs(),
+        result.exitCode());
+  }
+}

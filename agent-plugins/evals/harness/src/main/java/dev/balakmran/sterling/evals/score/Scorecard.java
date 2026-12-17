@@ -27,6 +27,7 @@ public final class Scorecard {
           "transcript.jsonl",
           "raw-agent.log",
           "copilot-usage.json",
+          "codex-last-message.txt",
           "normalized.json",
           "checks.json",
           "meta.json",
