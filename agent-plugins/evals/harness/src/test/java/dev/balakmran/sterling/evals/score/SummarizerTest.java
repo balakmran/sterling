@@ -30,6 +30,17 @@ class SummarizerTest {
   }
 
   @Test
+  void aRunWithNoTrialsSummarizesToZerosInsteadOfFailing() {
+    Summary.Run none = run("r");
+
+    assertThat(none.trials()).isZero();
+    assertThat(none.passAtK()).isFalse();
+    assertThat(none.passAllK()).isFalse();
+    assertThat(none.turns()).isEqualTo(new Summary.Stat(0, 0, 0));
+    assertThat(none.costUsd()).isNull();
+  }
+
+  @Test
   void aBlockedTrialIsNeverAPassAndIsCountedApart() {
     Summary.Run onlyBlocked = run("r", trial(1, BLOCKED), trial(2, BLOCKED));
     Summary.Run oneBlocked = run("r", trial(1, OK), trial(2, BLOCKED));

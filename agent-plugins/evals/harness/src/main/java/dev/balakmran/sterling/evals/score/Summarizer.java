@@ -111,10 +111,13 @@ public final class Summarizer {
   /**
    * The least, middle and greatest of some values.
    *
-   * @param values at least one value
+   * @param values the values; none gives zeros, as a run with no trials has no turns or time
    * @return the statistics
    */
   public static Summary.Stat stat(List<Double> values) {
+    if (values.isEmpty()) {
+      return new Summary.Stat(0, 0, 0);
+    }
     List<Double> sorted = new ArrayList<>(values);
     Collections.sort(sorted);
     int size = sorted.size();

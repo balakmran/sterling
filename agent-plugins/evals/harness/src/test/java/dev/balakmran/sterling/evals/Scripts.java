@@ -1,5 +1,6 @@
 package dev.balakmran.sterling.evals;
 
+import dev.balakmran.sterling.evals.workspace.Trees;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URL;
@@ -46,6 +47,8 @@ public final class Scripts {
   private static ClassLoader compile(Path source) {
     try {
       Path classes = Files.createTempDirectory("sterling-script");
+      // The loader outlives every test, so the classes go when the JVM does.
+      Runtime.getRuntime().addShutdownHook(new Thread(() -> delete(classes)));
       JavaCompiler javac = ToolProvider.getSystemJavaCompiler();
       int code =
           javac.run(
@@ -66,6 +69,14 @@ public final class Scripts {
           new URL[] {classes.toUri().toURL()}, ClassLoader.getPlatformClassLoader());
     } catch (IOException e) {
       throw new UncheckedIOException(e);
+    }
+  }
+
+  private static void delete(Path directory) {
+    try {
+      Trees.delete(directory);
+    } catch (IOException e) {
+      // Left for the operating system's temp cleanup.
     }
   }
 }
