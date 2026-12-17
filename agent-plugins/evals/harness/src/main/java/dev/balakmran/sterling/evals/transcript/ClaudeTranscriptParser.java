@@ -27,6 +27,8 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public final class ClaudeTranscriptParser {
   private static final JsonMapper MAPPER = JsonMapper.builder().build();
+  // Enough for a refusal's wording; a build's whole log would bloat normalized.json.
+  private static final int OUTPUT_LIMIT = 2000;
   private static final Pattern EXIT_CODE = Pattern.compile("^\\s*Exit code (-?\\d+)");
   // The keys that say what a call acts on, in the order to try them.
   private static final List<String> TARGET_KEYS =
@@ -162,6 +164,7 @@ public final class ClaudeTranscriptParser {
     private boolean isError;
     private @Nullable Integer exitCode;
     private boolean answered;
+    private String output = "";
 
     Call(JsonNode block) {
       this.tool = block.path("name").asString("");
@@ -171,7 +174,9 @@ public final class ClaudeTranscriptParser {
     void setResult(JsonNode block) {
       answered = true;
       isError = block.path("is_error").asBoolean(false);
-      Matcher matcher = EXIT_CODE.matcher(text(block.path("content")));
+      String text = text(block.path("content"));
+      output = text.length() > OUTPUT_LIMIT ? text.substring(0, OUTPUT_LIMIT) : text;
+      Matcher matcher = EXIT_CODE.matcher(text);
       if (matcher.find()) {
         exitCode = Integer.valueOf(matcher.group(1));
       }
@@ -183,7 +188,8 @@ public final class ClaudeTranscriptParser {
       if (code == null && shell && answered && !isError) {
         code = 0;
       }
-      return new ToolCall(tool, target(), input.toString(), code, isError, permissionDenied);
+      return new ToolCall(
+          tool, target(), input.toString(), code, isError, permissionDenied, output);
     }
 
     private @Nullable String target() {

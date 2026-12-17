@@ -55,6 +55,29 @@ class ClaudeTranscriptParserTest {
   }
 
   @Test
+  void keepsTheStartOfWhatEachToolAnsweredSoARefusalCanBeRead() throws Exception {
+    List<ToolCall> calls = session().toolCalls();
+
+    assertThat(calls.get(2).output()).contains("BUILD FAILED");
+    assertThat(calls.get(4).output()).contains("haven't granted it yet");
+  }
+
+  @Test
+  void cutsALongAnswerShort() {
+    String log = "x".repeat(10_000);
+    String lines =
+        """
+        {"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"./gradlew build"}}]}}
+        {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t1","content":"%s"}]}}
+        """
+            .formatted(log);
+
+    NormalizedTranscript transcript = ClaudeTranscriptParser.parse(lines.lines().toList(), 1, 0);
+
+    assertThat(transcript.toolCalls().get(0).output()).hasSize(2_000);
+  }
+
+  @Test
   void readsTheResultLine() throws Exception {
     NormalizedTranscript transcript = session();
 

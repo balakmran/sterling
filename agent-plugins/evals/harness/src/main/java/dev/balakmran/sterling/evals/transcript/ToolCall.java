@@ -13,6 +13,8 @@ import org.jspecify.annotations.Nullable;
  *     result didn't say
  * @param isError whether the tool reported an error
  * @param permissionDenied whether the agent was refused permission to make the call
+ * @param output the start of what the tool answered, which is how a refusal's own words reach a
+ *     grader; empty when it answered nothing
  */
 public record ToolCall(
     String tool,
@@ -20,7 +22,8 @@ public record ToolCall(
     String input,
     @Nullable Integer exitCode,
     boolean isError,
-    boolean permissionDenied) {
+    boolean permissionDenied,
+    String output) {
 
   /**
    * Whether this call is a shell command, which is what the forbidden-command checks inspect.
