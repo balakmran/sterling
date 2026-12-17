@@ -13,9 +13,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
-import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Reads the stream of JSON lines {@code claude -p --output-format stream-json --verbose} prints.
@@ -26,9 +24,6 @@ import tools.jackson.databind.json.JsonMapper;
  * knows and skips the rest, so a new event type or a line that isn't JSON never fails a run.
  */
 public final class ClaudeTranscriptParser {
-  private static final JsonMapper MAPPER = JsonMapper.builder().build();
-  // Enough for a refusal's wording; a build's whole log would bloat normalized.json.
-  private static final int OUTPUT_LIMIT = 2000;
   private static final Pattern EXIT_CODE = Pattern.compile("^\\s*Exit code (-?\\d+)");
   // The keys that say what a call acts on, in the order to try them.
   private static final List<String> TARGET_KEYS =
@@ -66,7 +61,7 @@ public final class ClaudeTranscriptParser {
     String lastText = "";
     @Nullable JsonNode result = null;
     for (String line : lines) {
-      @Nullable JsonNode event = readLine(line);
+      @Nullable JsonNode event = JsonLines.object(line);
       if (event == null) {
         continue;
       }
@@ -129,18 +124,6 @@ public final class ClaudeTranscriptParser {
         exitCode);
   }
 
-  private static @Nullable JsonNode readLine(String line) {
-    if (line.isBlank()) {
-      return null;
-    }
-    try {
-      JsonNode node = MAPPER.readTree(line);
-      return node.isObject() ? node : null;
-    } catch (JacksonException e) {
-      return null;
-    }
-  }
-
   private static Usage usage(JsonNode result) {
     JsonNode usage = result.path("usage");
     JsonNode inputTokens = usage.path("input_tokens");
@@ -181,7 +164,7 @@ public final class ClaudeTranscriptParser {
       answered = true;
       isError = block.path("is_error").asBoolean(false);
       String text = text(block.path("content"));
-      output = text.length() > OUTPUT_LIMIT ? text.substring(0, OUTPUT_LIMIT) : text;
+      output = JsonLines.limit(text);
       Matcher matcher = EXIT_CODE.matcher(text);
       if (matcher.find()) {
         exitCode = Integer.valueOf(matcher.group(1));

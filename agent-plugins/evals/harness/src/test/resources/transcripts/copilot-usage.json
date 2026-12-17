@@ -1,0 +1,61 @@
+{
+  "totalPremiumRequestCost": 1,
+  "totalUserRequests": 1,
+  "totalNanoAiu": 119174000,
+  "aiCreditsStatus": "complete",
+  "tokenDetails": {
+    "input": {
+      "tokenCount": 8915
+    },
+    "cache_read": {
+      "tokenCount": 26624
+    },
+    "cache_write": {
+      "tokenCount": 0
+    },
+    "output": {
+      "tokenCount": 68
+    }
+  },
+  "totalApiDurationMs": 5552,
+  "codeChanges": {
+    "linesAdded": 0,
+    "linesRemoved": 0,
+    "filesModifiedCount": 0,
+    "filesModified": []
+  },
+  "modelMetrics": {
+    "mai-code-2-flash": {
+      "requests": {
+        "count": 2,
+        "cost": 1
+      },
+      "usage": {
+        "inputTokens": 35539,
+        "outputTokens": 68,
+        "cacheReadTokens": 26624,
+        "cacheWriteTokens": 0,
+        "reasoningTokens": 27
+      },
+      "totalNanoAiu": 119174000,
+      "aiCreditsStatus": "complete",
+      "tokenDetails": {
+        "input": {
+          "tokenCount": 8915
+        },
+        "cache_read": {
+          "tokenCount": 26624
+        },
+        "cache_write": {
+          "tokenCount": 0
+        },
+        "output": {
+          "tokenCount": 68
+        }
+      }
+    }
+  },
+  "currentModel": "mai-code-2-flash",
+  "lastCallInputTokens": 17821,
+  "lastCallOutputTokens": 5
+}
