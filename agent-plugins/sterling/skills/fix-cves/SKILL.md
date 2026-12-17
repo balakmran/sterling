@@ -11,7 +11,7 @@ description: >-
 license: Apache-2.0
 allowed-tools: Bash(java ${CLAUDE_SKILL_DIR}/scripts/Scan.java) Bash(java ${CLAUDE_SKILL_DIR}/scripts/Outcomes.java:*)
 metadata:
-  sterling-version: "0.11.0" # x-release-please-version
+  sterling-version: "0.12.0" # x-release-please-version
 ---
 
 # Fix vulnerable dependencies
