@@ -73,7 +73,7 @@ class SimulatedReleaseTest {
     SimulatedRelease release = SimulatedRelease.create(real, work, "7.8.9");
 
     try (var skills = Files.list(release.plugin().resolve("skills"))) {
-      for (Path skill : skills.toList()) {
+      for (Path skill : skills.filter(Files::isDirectory).toList()) {
         assertThat(skill.resolve("SKILL.md")).content().contains("sterling-version: \"7.8.9\"");
       }
     }

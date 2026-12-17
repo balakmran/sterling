@@ -252,10 +252,10 @@ class WorkspaceTest {
     Files.createDirectories(maven);
     List<Path> fixtures = new ArrayList<>();
     try (var top = Files.list(real.fixtures())) {
-      for (Path dir : top.sorted().toList()) {
+      for (Path dir : top.filter(Files::isDirectory).sorted().toList()) {
         if (dir.getFileName().toString().equals("unsupported")) {
           try (var inner = Files.list(dir)) {
-            inner.sorted().forEach(fixtures::add);
+            inner.filter(Files::isDirectory).sorted().forEach(fixtures::add);
           }
         } else {
           fixtures.add(dir);

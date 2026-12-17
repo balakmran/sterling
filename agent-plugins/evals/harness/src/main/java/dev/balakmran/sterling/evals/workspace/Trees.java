@@ -18,10 +18,16 @@ import java.util.function.Predicate;
 
 /** Copies and deletes directory trees, which the JDK has no one-call way to do. */
 public final class Trees {
+  // Files a desktop drops into folders it shows; never part of a fixture or the repository.
+  private static final Set<String> DESKTOP_FILES = Set.of(".DS_Store", "Thumbs.db", "desktop.ini");
+
   private Trees() {}
 
   /**
    * Copies a tree, keeping each file's executable bit and skipping symbolic links.
+   *
+   * <p>Files a desktop leaves in folders, such as macOS's {@code .DS_Store}, are never copied, so
+   * they don't reach an eval's project or its commits.
    *
    * @param from the source directory
    * @param to the destination, created if needed; existing files are overwritten
@@ -48,7 +54,9 @@ public final class Trees {
           public FileVisitResult visitFile(Path file, BasicFileAttributes attrs)
               throws IOException {
             Path relative = from.relativize(file);
-            if (attrs.isRegularFile() && !skip.test(relative)) {
+            if (attrs.isRegularFile()
+                && !DESKTOP_FILES.contains(name(relative))
+                && !skip.test(relative)) {
               Path target = to.resolve(relative.toString());
               Files.copy(file, target, StandardCopyOption.REPLACE_EXISTING);
               if (Files.isExecutable(file)) {
