@@ -13,15 +13,23 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.PosixFilePermission;
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 import java.util.function.Predicate;
 
 /** Copies and deletes directory trees, which the JDK has no one-call way to do. */
 public final class Trees {
+  // Lower-cased, since case-insensitive file systems spell them either way.
+  private static final Set<String> DESKTOP_FILES =
+      Set.of(".ds_store", "thumbs.db", "ehthumbs.db", "desktop.ini");
+
   private Trees() {}
 
   /**
    * Copies a tree, keeping each file's executable bit and skipping symbolic links.
+   *
+   * <p>Files a desktop leaves in folders are never copied, so they don't reach an eval's project or
+   * its commits: see {@link #isDesktopFile(String)}.
    *
    * @param from the source directory
    * @param to the destination, created if needed; existing files are overwritten
@@ -48,7 +56,7 @@ public final class Trees {
           public FileVisitResult visitFile(Path file, BasicFileAttributes attrs)
               throws IOException {
             Path relative = from.relativize(file);
-            if (attrs.isRegularFile() && !skip.test(relative)) {
+            if (attrs.isRegularFile() && !isDesktopFile(name(relative)) && !skip.test(relative)) {
               Path target = to.resolve(relative.toString());
               Files.copy(file, target, StandardCopyOption.REPLACE_EXISTING);
               if (Files.isExecutable(file)) {
@@ -58,6 +66,19 @@ public final class Trees {
             return FileVisitResult.CONTINUE;
           }
         });
+  }
+
+  /**
+   * Whether a file is one a desktop leaves in the folders it shows rather than part of the tree:
+   * macOS's {@code .DS_Store} and the {@code ._} files it writes beside others on volumes without
+   * extended attributes, and Windows's {@code Thumbs.db}, {@code ehthumbs.db} and {@code
+   * desktop.ini}, in any case.
+   *
+   * @param name the file's name
+   * @return whether {@link #copy} leaves it out
+   */
+  static boolean isDesktopFile(String name) {
+    return name.startsWith("._") || DESKTOP_FILES.contains(name.toLowerCase(Locale.ROOT));
   }
 
   /**
