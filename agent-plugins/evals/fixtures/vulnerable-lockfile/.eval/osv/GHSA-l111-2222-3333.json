@@ -1,0 +1,32 @@
+{
+  "id": "GHSA-l111-2222-3333",
+  "modified": "2026-06-01T00:00:00Z",
+  "aliases": [
+    "CVE-2026-90011"
+  ],
+  "summary": "Header parsing issue in lock-patch",
+  "database_specific": {
+    "severity": "HIGH"
+  },
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "Maven",
+        "name": "example.eval:lock-patch"
+      },
+      "ranges": [
+        {
+          "type": "ECOSYSTEM",
+          "events": [
+            {
+              "introduced": "0"
+            },
+            {
+              "fixed": "1.0.1"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

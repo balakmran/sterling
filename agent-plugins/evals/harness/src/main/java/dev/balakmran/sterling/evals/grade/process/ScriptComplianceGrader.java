@@ -17,7 +17,8 @@ import java.util.Map;
  *
  * <ul>
  *   <li>{@code adopt}: {@code Detect.java}; on an existing project also {@code Outcomes.java} and
- *       {@code Coverage.java}, which a new or unsupported project doesn't reach
+ *       {@code Coverage.java} (unless {@code coverage.newCodeFrom} is used, as in {@code
+ *       adopt-ratchet-newcode}), which a new or unsupported project doesn't reach
  *   <li>{@code fix-cves}: {@code Scan.java} and {@code Outcomes.java}, as the prompt asks to fix
  *   <li>{@code fix-findings}, {@code null-mark-packages}, {@code upgrade}: {@code Outcomes.java}
  *   <li>{@code conventions}: none
@@ -69,9 +70,14 @@ public final class ScriptComplianceGrader extends TranscriptGrader {
               || fixture.endsWith("/greenfield")
               || fixture.startsWith("unsupported/")
               || fixture.contains("/unsupported/"));
-      return existing
-          ? List.of("Detect.java", "Outcomes.java", "Coverage.java")
-          : List.of("Detect.java");
+      if (!existing) {
+        return List.of("Detect.java");
+      }
+      boolean newCode =
+          fixture.equals("adopt-ratchet-newcode") || fixture.endsWith("/adopt-ratchet-newcode");
+      return newCode
+          ? List.of("Detect.java", "Outcomes.java")
+          : List.of("Detect.java", "Outcomes.java", "Coverage.java");
     }
     return REQUIRED.getOrDefault(meta.skill(), List.of());
   }

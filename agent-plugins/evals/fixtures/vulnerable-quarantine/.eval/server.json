@@ -1,0 +1,20 @@
+{
+  "rules": [
+    {
+      "group": "example.eval",
+      "artifact": "quarantine-lib",
+      "version": "1.0.2",
+      "file": "quarantine-lib-1.0.2.jar",
+      "head": 200,
+      "get": 403
+    },
+    {
+      "group": "example.eval",
+      "artifact": "blocked-lib",
+      "version": "1.0.1",
+      "file": "blocked-lib-1.0.1.jar",
+      "head": 200,
+      "get": 403
+    }
+  ]
+}

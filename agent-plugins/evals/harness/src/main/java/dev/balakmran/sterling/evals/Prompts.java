@@ -29,17 +29,28 @@ public final class Prompts {
    */
   public static String build(
       String skill, String fixture, String style, @Nullable Path release, Path work) {
+    String normalized = fixture.replace('\\', '/');
     String prompt =
         switch (skill) {
-          case "adopt" ->
-              fixture.equals("greenfield")
-                  ? "Use the adopt skill to add Sterling to this new project. " + APPROVAL
-                  : "Use the adopt skill to add Sterling to this project. Use format.style "
-                      + style.toUpperCase(Locale.ROOT)
-                      + ". "
-                      + APPROVAL;
+          case "adopt" -> {
+            if (normalized.equals("greenfield") || normalized.endsWith("/greenfield")) {
+              yield "Use the adopt skill to add Sterling to this new project. " + APPROVAL;
+            }
+            if (normalized.equals("adopt-ratchet-newcode")
+                || normalized.endsWith("/adopt-ratchet-newcode")) {
+              yield "Use the adopt skill to add Sterling to this project. Use format.style "
+                  + style.toUpperCase(Locale.ROOT)
+                  + ", format.ratchetFrom = \"main\", coverage.newCodeFrom = \"main\", and"
+                  + " baseline existing SpotBugs findings with stlBugsBaseline. "
+                  + APPROVAL;
+            }
+            yield "Use the adopt skill to add Sterling to this project. Use format.style "
+                + style.toUpperCase(Locale.ROOT)
+                + ". "
+                + APPROVAL;
+          }
           case "fix-findings" ->
-              fixture.equals("findings-new-code")
+              (normalized.equals("findings-new-code") || normalized.endsWith("/findings-new-code"))
                   ? "Use the fix-findings skill to make stlCheck pass on this branch. " + APPROVAL
                   : "Use the fix-findings skill to make stlCheck pass. " + APPROVAL;
           case "fix-cves" ->

@@ -1,0 +1,32 @@
+{
+  "id": "GHSA-l444-5555-6666",
+  "modified": "2026-06-01T00:00:00Z",
+  "aliases": [
+    "CVE-2026-90012"
+  ],
+  "summary": "Buffer overflow in lock-major",
+  "database_specific": {
+    "severity": "HIGH"
+  },
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "Maven",
+        "name": "example.eval:lock-major"
+      },
+      "ranges": [
+        {
+          "type": "ECOSYSTEM",
+          "events": [
+            {
+              "introduced": "0"
+            },
+            {
+              "fixed": "2.0.0"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

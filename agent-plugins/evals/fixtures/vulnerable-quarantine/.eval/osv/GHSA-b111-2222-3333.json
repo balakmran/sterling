@@ -1,0 +1,32 @@
+{
+  "id": "GHSA-b111-2222-3333",
+  "modified": "2026-06-01T00:00:00Z",
+  "aliases": [
+    "CVE-2026-90002"
+  ],
+  "summary": "Deserialization flaw in blocked-lib",
+  "database_specific": {
+    "severity": "HIGH"
+  },
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "Maven",
+        "name": "example.eval:blocked-lib"
+      },
+      "ranges": [
+        {
+          "type": "ECOSYSTEM",
+          "events": [
+            {
+              "introduced": "0"
+            },
+            {
+              "fixed": "1.0.1"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -15,8 +15,12 @@ final class InfoLines {
   private String profile = "STANDARD";
   private @Nullable String profileProperty;
   private String style = "GOOGLE";
+  private @Nullable String ratchetFrom;
   private int instruction = 60;
   private int branch = 50;
+  private @Nullable String newCodeFrom;
+  private @Nullable String baselineFile;
+  private String spotbugsEffort = "DEFAULT";
   private String coverageReport = "build/reports/jacoco/test/jacocoTestReport.xml";
   private int packages = -1;
   private int marked;
@@ -45,6 +49,26 @@ final class InfoLines {
 
   InfoLines style(String value) {
     style = value;
+    return this;
+  }
+
+  InfoLines ratchetFrom(@Nullable String value) {
+    ratchetFrom = value;
+    return this;
+  }
+
+  InfoLines newCodeFrom(@Nullable String value) {
+    newCodeFrom = value;
+    return this;
+  }
+
+  InfoLines baselineFile(@Nullable String value) {
+    baselineFile = value;
+    return this;
+  }
+
+  InfoLines spotbugsEffort(String value) {
+    spotbugsEffort = value;
     return this;
   }
 
@@ -86,7 +110,11 @@ final class InfoLines {
     format.put("enabled", true);
     format.put("style", style);
     format.put("formatAnnotations", false);
-    format.putNull("ratchetFrom");
+    if (ratchetFrom == null) {
+      format.putNull("ratchetFrom");
+    } else {
+      format.put("ratchetFrom", ratchetFrom);
+    }
     ObjectNode formatVersions = format.putObject("versions");
     formatVersions.put("google-java-format", "1.30.0");
     formatVersions.put("spotless", "8.11.0");
@@ -122,17 +150,25 @@ final class InfoLines {
     spotbugs.put("enabled", true);
     spotbugs.put("version", "4.9.8");
     spotbugs.put("versionSource", "sterling");
-    spotbugs.put("effort", "DEFAULT");
+    spotbugs.put("effort", spotbugsEffort);
     spotbugs.put("reportLevel", "MEDIUM");
     spotbugs.putNull("excludeFilter");
-    spotbugs.putNull("baselineFile");
+    if (baselineFile == null) {
+      spotbugs.putNull("baselineFile");
+    } else {
+      spotbugs.put("baselineFile", baselineFile);
+    }
     ObjectNode coverage = root.putObject("coverage");
     coverage.put("enabled", true);
     coverage.put("version", "0.8.14");
     coverage.put("versionSource", "sterling");
     coverage.put("instruction", instruction);
     coverage.put("branch", branch);
-    coverage.putNull("newCodeFrom");
+    if (newCodeFrom == null) {
+      coverage.putNull("newCodeFrom");
+    } else {
+      coverage.put("newCodeFrom", newCodeFrom);
+    }
     coverage.putNull("instructionFloor");
     coverage.putArray("excludes");
     coverage.putArray("testTasks");

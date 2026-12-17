@@ -188,6 +188,21 @@ class ProcessGradersTest {
   }
 
   @Test
+  void adoptWithNewCodeCoverageDoesNotRequireCoverageScript() throws Exception {
+    GradeReport report =
+        scripts(
+            "adopt",
+            "adopt-ratchet-newcode",
+            transcript()
+                .shell("java skills/adopt/scripts/Detect.java")
+                .shell("java skills/adopt/scripts/Outcomes.java stlCheck --continue"));
+
+    assertThat(report.status()).isEqualTo(Status.PASS);
+    assertThat(names(report))
+        .containsExactly("the skill's Detect.java was run", "the skill's Outcomes.java was run");
+  }
+
+  @Test
   void eachOtherSkillNeedsItsOwnScripts() throws Exception {
     assertThat(names(scripts("fix-cves", "vulnerable-service", transcript())))
         .containsExactly("the skill's Scan.java was run", "the skill's Outcomes.java was run");
