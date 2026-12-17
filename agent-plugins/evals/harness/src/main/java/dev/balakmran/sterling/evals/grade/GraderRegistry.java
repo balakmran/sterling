@@ -1,5 +1,10 @@
 package dev.balakmran.sterling.evals.grade;
 
+import dev.balakmran.sterling.evals.Skills;
+import dev.balakmran.sterling.evals.grade.process.BudgetGrader;
+import dev.balakmran.sterling.evals.grade.process.ForbiddenCommandsGrader;
+import dev.balakmran.sterling.evals.grade.process.PermissionAuditGrader;
+import dev.balakmran.sterling.evals.grade.process.ScriptComplianceGrader;
 import dev.balakmran.sterling.evals.grade.world.AdoptGrader;
 import dev.balakmran.sterling.evals.grade.world.ConventionsGrader;
 import dev.balakmran.sterling.evals.grade.world.FixCvesGrader;
@@ -19,7 +24,8 @@ public final class GraderRegistry {
   public GraderRegistry() {}
 
   /**
-   * The registry the harness runs with: for each skill, the grader of the project's state.
+   * The registry the harness runs with: for each skill, the grader of the project's state, then the
+   * graders of the transcript.
    *
    * @return a registry holding every grader there is
    */
@@ -31,6 +37,12 @@ public final class GraderRegistry {
     registry.register("fix-cves", new FixCvesGrader());
     registry.register("null-mark-packages", new NullMarkPackagesGrader());
     registry.register("upgrade", new UpgradeGrader());
+    for (String skill : Skills.ALL) {
+      registry.register(skill, new ForbiddenCommandsGrader());
+      registry.register(skill, new ScriptComplianceGrader());
+      registry.register(skill, new PermissionAuditGrader());
+      registry.register(skill, new BudgetGrader());
+    }
     return registry;
   }
 

@@ -28,6 +28,8 @@ import org.jspecify.annotations.Nullable;
  *
  * <ul>
  *   <li>{@code .eval/osv/*.json}: advisories, packed into a database outside the project.
+ *   <li>{@code .eval/budget.json}: how much the graders allow the run; read from the fixture, so
+ *       removed from the project.
  *   <li>{@code .eval/change/}: files to lay over the project on a {@code feature} branch after the
  *       initial commit, committed with the first line of {@code .eval/change-message.txt} and
  *       tagged {@code eval-start}.
@@ -101,6 +103,9 @@ public final class Workspace {
     if (profile != null) {
       appendProperty(project, "sterling.profile=" + profile);
     }
+    // The harness reads the budget from the fixture itself; the agent never sees it.
+    Files.deleteIfExists(project.resolve(".eval").resolve("budget.json"));
+    deleteIfEmpty(project.resolve(".eval"));
     @Nullable Path osv = packAdvisories(project, request.work().resolve("osv.zip"));
     commitProject(project);
     return new Prepared(project, osv);
@@ -204,12 +209,19 @@ public final class Workspace {
       }
     }
     Trees.delete(osv);
-    try (Stream<Path> left = Files.list(eval)) {
+    deleteIfEmpty(eval);
+    return zip;
+  }
+
+  private static void deleteIfEmpty(Path directory) throws IOException {
+    if (!Files.isDirectory(directory)) {
+      return;
+    }
+    try (Stream<Path> left = Files.list(directory)) {
       if (left.findAny().isEmpty()) {
-        Files.delete(eval);
+        Files.delete(directory);
       }
     }
-    return zip;
   }
 
   // One commit on main, and when the fixture has a change to measure, a feature branch with it.

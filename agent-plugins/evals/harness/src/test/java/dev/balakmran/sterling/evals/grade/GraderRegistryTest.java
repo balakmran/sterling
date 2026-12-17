@@ -69,6 +69,9 @@ class GraderRegistryTest {
     for (String skill : Skills.ALL) {
       assertThat(registry.graders(skill)).as(skill).isNotEmpty();
     }
-    assertThat(registry.graders("adopt")).extracting(Grader::name).first().isEqualTo("adopt");
+    assertThat(registry.graders("adopt"))
+        .extracting(Grader::name)
+        .containsExactly(
+            "adopt", "forbidden-commands", "script-compliance", "permission-audit", "budget");
   }
 }

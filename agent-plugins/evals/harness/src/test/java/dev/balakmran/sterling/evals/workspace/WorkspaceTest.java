@@ -224,6 +224,19 @@ class WorkspaceTest {
   }
 
   @Test
+  void aFixturesBudgetStaysWithTheFixtureAndOutOfTheProject() throws Exception {
+    TestRepos.write(fixture.resolve(".eval/budget.json"), "{\"turns\": 400}");
+
+    Path project = prepare("adopt", null, null).project();
+
+    assertThat(project.resolve(".eval")).doesNotExist();
+    assertThat(fixture.resolve(".eval/budget.json")).exists();
+    try (Git git = Git.open(project.toFile())) {
+      assertThat(git.status().call().isClean()).isTrue();
+    }
+  }
+
+  @Test
   void aFixtureWithoutAChangeStaysOnMainWithoutATag() throws Exception {
     Path project = prepare("adopt", null, null).project();
 
