@@ -129,8 +129,7 @@ on `main`. When the changes you want are on `main`:
     - Update the output in `docs/tour.md` where the release changed it.
     - Extend the newest row of `docs/compatibility.md` to the release. A release
       that moved a pin already has a row, from the bump.
-    - Move the `previous-sterling` eval fixture and `verify/upgrade.sh` to the
-      release before this one.
+    - Move the `previous-sterling` eval fixture to the release before this one.
 5. Merge the release PR and wait for CI to pass on `main`, which is the only run
    that tests Windows. Then run `gh workflow run release.yml --ref main` again.
    That run tags and creates the release, and its `publish` job uploads to the

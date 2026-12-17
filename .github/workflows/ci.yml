@@ -107,7 +107,8 @@ jobs:
                 ;;
             esac
             case "$file" in
-              agent-plugins/*|.github/workflows/ci.yml)
+              # What the job validates: the plugin and the schema it is checked against.
+              agent-plugins/sterling/*|agent-plugins/schemas/*|.github/workflows/ci.yml)
                 agent_plugin=true
                 ;;
             esac
@@ -380,9 +381,6 @@ jobs:
           pipx run check-jsonschema==0.39.0
           --schemafile agent-plugins/schemas/agent-plugins-1.0.0-plugin.schema.json
           agent-plugins/sterling/plugin.json
-
-      - name: Check the scripts
-        run: shellcheck -x agent-plugins/evals/run.sh agent-plugins/evals/verify/*.sh
 
   docs:
     name: Docs site

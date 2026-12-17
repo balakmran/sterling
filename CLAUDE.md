@@ -61,7 +61,7 @@ sterling/
 │   └── plans/
 ├── agent-plugins/
 │   ├── sterling/                    # the agent plugin: manifests per agent, skills/
-│   ├── evals/                       # fixtures, the Java eval harness (harness/), run.sh and verify/ for the skills
+│   ├── evals/                       # fixtures and the Java eval harness (harness/) that runs the skills
 │   └── schemas/                     # Agent Plugins schema, vendored for CI
 └── .github/workflows/
 ```
