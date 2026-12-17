@@ -56,6 +56,7 @@ public final class ProcessGradleProbe implements GradleProbe {
 
   // The JDK running the harness, so a script runs on the Java the harness was started with.
   private static String java() {
-    return Path.of(System.getProperty("java.home"), "bin", "java").toString();
+    String name = Processes.isWindows() ? "java.exe" : "java";
+    return Path.of(System.getProperty("java.home"), "bin", name).toString();
   }
 }

@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -101,7 +102,8 @@ public final class Processes {
   }
 
   /**
-   * Finds a program on {@code PATH}, trying the extensions Windows adds when the name has none.
+   * Finds a program on {@code PATH}. On Windows the extensions are tried before the bare name,
+   * which may be a shim that can't be started.
    *
    * @param name the program's name, such as {@code claude}
    * @return its path, or empty when no directory on {@code PATH} has it
@@ -122,18 +124,25 @@ public final class Processes {
     if (searchPath == null) {
       return Optional.empty();
     }
-    List<String> names = new ArrayList<>(List.of(name));
+    List<String> names = new ArrayList<>();
     if (windows) {
+      // npm leaves an extensionless POSIX shim beside claude.cmd that CreateProcess can't run.
       for (String extension : List.of(".exe", ".cmd", ".bat", ".com")) {
         names.add(name + extension);
       }
     }
+    names.add(name);
     for (String directory : PATH_SEPARATOR.splitAsStream(searchPath).toList()) {
       if (directory.isBlank()) {
         continue;
       }
       for (String candidate : names) {
-        Path path = Path.of(directory, candidate);
+        Path path;
+        try {
+          path = Path.of(directory, candidate);
+        } catch (InvalidPathException e) {
+          break;
+        }
         if (Files.isRegularFile(path) && Files.isExecutable(path)) {
           return Optional.of(path);
         }

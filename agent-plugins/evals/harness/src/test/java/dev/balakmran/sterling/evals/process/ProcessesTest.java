@@ -33,6 +33,21 @@ class ProcessesTest {
   }
 
   @Test
+  void prefersAWindowsLauncherToAnExtensionlessShimAndSkipsMalformedEntries() throws Exception {
+    Path bin = Files.createDirectories(temp.resolve("npm"));
+    Path shim = bin.resolve("claude");
+    Path launcher = bin.resolve("claude.cmd");
+    for (Path program : List.of(shim, launcher)) {
+      TestRepos.write(program, "x\n");
+      program.toFile().setExecutable(true);
+    }
+    String searchPath = "bad\0dir" + File.pathSeparator + bin;
+
+    assertThat(Processes.find("claude", searchPath, true)).contains(launcher);
+    assertThat(Processes.find("claude", searchPath, false)).contains(shim);
+  }
+
+  @Test
   void capturesBothStreamsAndTheExitCode() throws Exception {
     Path source = temp.resolve("Out.java");
     TestRepos.write(
