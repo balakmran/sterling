@@ -31,6 +31,21 @@ TestKit builds use a separate Gradle home, `~/.gradle/testkit`, which CI caches.
 It holds a dependency cache for each Gradle version, so delete it if you need
 the space.
 
+## Mutation testing
+
+PITest mutates the pure core (the logic the unit tests call, not the task glue)
+and reports which mutants the unit tests don't kill. It takes about a minute, so
+it isn't part of `build`; the `Mutation testing` workflow runs it nightly and
+on demand (`gh workflow run mutation.yml --ref <branch>`), with the report as an
+artifact. Run it locally with:
+
+```bash
+./gradlew :sterling-gradle-plugin:pitest   # report: sterling-gradle-plugin/build/reports/pitest
+```
+
+The build fails below the threshold in `sterling-gradle-plugin/build.gradle.kts`.
+Raise it when a change kills more mutants.
+
 ## Docs site
 
 The guide in `docs/` is published at <https://balakmran.github.io/sterling/>.
