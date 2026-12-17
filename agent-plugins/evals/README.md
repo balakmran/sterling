@@ -6,15 +6,15 @@ agent's tool calls, never its prose. Run by hand before a release; see
 `docs/plans/agent-plugin.md` ("Skills (evals)") for what must pass.
 
 The harness is Java: the `:eval-harness` subproject in `harness/`. Its offline
-tests run in `./gradlew build`; they start no agent and no Gradle build.
-`run.sh` and `verify/*.sh` still exist and still work, until the Copilot and
-Codex adapters land (Phase 2b). Then they are removed.
+tests run in `./gradlew build`; they start no agent and no Gradle build. It
+runs Claude Code, GitHub Copilot CLI and Codex CLI the same way and reads each
+one's output into one transcript shape, so the same checks grade all three.
 
 ## Running an eval
 
 Build the launcher once, then run it from anywhere inside this repository (or
 pass `--repo DIR`). It needs Java 21 or later on the `PATH` or in `JAVA_HOME`,
-and `claude` on the `PATH`.
+and the agent's own CLI on the `PATH`: `claude`, `copilot` or `codex`, signed in.
 
 ```bash
 ./gradlew :eval-harness:installDist
@@ -32,6 +32,8 @@ evals run claude null-mark-packages unmarked-service --profile lenient
 evals run claude conventions greenfield
 evals run claude adopt unsupported/gradle-8
 evals run claude adopt brownfield-service --trials 3
+evals run codex adopt brownfield-service
+evals run copilot fix-cves vulnerable-service --model claude-sonnet-5.5
 ```
 
 Without installing, `./gradlew -q :eval-harness:run --args="run claude adopt
@@ -40,9 +42,9 @@ non-zero exit code into its own exit code 1, so scripts that read the exit codes
 below need the launcher.
 
 `run` copies a fixture to a temporary directory, adds this repository's
-wrapper and a git history, loads the plugin with `claude --plugin-dir`, runs the
-agent headless with a prompt that pre-approves the plan, and grades the result
-twice: the project's state (the checks of the skill), then the transcript
+wrapper and a git history, loads the plugin into the agent (see
+[Agents](#agents)), runs the agent headless with a prompt that pre-approves the
+plan, and grades the result twice: the project's state (the checks of the skill), then the transcript
 (forbidden commands, whether the skill's scripts were used, permission
 denials, a turn budget, and for `fix-cves` whether the report matches
 `cves.json`). It prints each check as `ok:`, `FAIL:` or `blocked:`.
@@ -62,11 +64,11 @@ denials, a turn budget, and for `fix-cves` whether the report matches
 | `--profile lenient\|standard\|strict` | sets `sterling.profile` in the project, for `fix-findings`, `fix-cves` and `null-mark-packages` |
 | `--published` | uses the plugin as it is, from the Plugin Portal, and skips the simulated release |
 | `--sterling-version V` | the version to simulate (default: `version.txt`'s) |
-| `--model M` | the model to ask the agent for |
+| `--model M` | the model to ask the agent for; without it the agent picks, which for Copilot CLI is its `auto` router, so name one to compare runs |
 | `--trials N` | runs N trials, one after the other |
 | `--out DIR` | where results go (default: `build/eval-results/` in this repository) |
 | `--keep` | keeps every trial's work directory; by default a trial's is kept only when it fails or the agent reported something broken |
-| `--audit-permissions` | leaves blanket `Bash` permission off, so a skill's own pre-approval of its scripts is what lets them run; a denial of a command that runs a skill script with `java` fails the run; any other denial is only a note, such as the `cat` of a script, or the shell redirect the prompt asks the agent to use to write `broken.txt`, which is denied here too |
+| `--audit-permissions` | Claude Code only: leaves blanket `Bash` permission off, so a skill's own pre-approval of its scripts is what lets them run; a denial of a command that runs a skill script with `java` fails the run; any other denial is only a note, such as the `cat` of a script, or the shell redirect the prompt asks the agent to use to write `broken.txt`, which is denied here too |
 | `--prepare-only` | sets the project up and prints how to play the agent yourself |
 | `--repo DIR` | the Sterling checkout, when not run from inside it |
 
@@ -77,6 +79,46 @@ to read them from the findings file, and the grader checks the result with
 has no `LENIENT` run. `fix-cves` takes it too: with coverage off nothing says
 which code a test runs, so the skill has to check every file that uses a bumped
 library.
+
+## Agents
+
+Every agent runs headless in the project, with a prompt that pre-approves the
+plan and the plugin loaded from a directory, and keeps what it writes in the
+run's work directory. None of them moves `HOME` (Gradle, the JDK and git need
+it), so nothing you installed or changed in an agent reaches a run, and a run
+changes nothing of yours.
+
+| | Claude Code | Copilot CLI | Codex CLI |
+|---|---|---|---|
+| Command | `claude -p`, `stream-json` | `copilot -p`, `--output-format json` | `codex exec --json --ephemeral` |
+| Plugin | `--plugin-dir` | `--plugin-dir` | copied into a local marketplace made for the run, then `codex plugin marketplace add` and `codex plugin add` |
+| Isolation | `--setting-sources project,local`, auto memory off | `COPILOT_HOME` | `CODEX_HOME` |
+| Permissions | `acceptEdits` and an allowed-tools list | `--allow-all-tools`, `--add-dir` for the plugin and Gradle's home, GitHub's MCP server off | the `workspace-write` sandbox with network on (`config.toml`), `.git`, the work directory and Gradle's home writable; never outside the sandbox |
+| Sign-in | yours, as is | yours, as is: Copilot keeps it in the credential store, not in `COPILOT_HOME` | a copy of your `auth.json` in `CODEX_HOME`, deleted after the run; skipped when `CODEX_API_KEY` or `OPENAI_API_KEY` is set |
+| Tokens and cost | both | tokens, from `--usage-output-file`; no cost, since Copilot bills in AI credits | tokens; no cost |
+| A refused call | `permission_denials` | `tool.execution_complete` with error code `denied` | an `exec` item with no command in it |
+| A skill's use | the `Skill` tool | the `skill` tool | a shell command that reads its `SKILL.md` |
+| `--audit-permissions` | yes | no: Copilot doesn't read a skill's `allowed-tools`, so it would deny every script | no: Codex has no per-skill pre-approval, only the sandbox |
+
+Notes on running them:
+
+- Copilot CLI on a machine without a credential store (a Linux box without a
+  keyring, say) needs `COPILOT_GITHUB_TOKEN`, `GH_TOKEN` or `GITHUB_TOKEN` in
+  the environment; the run inherits it. The harness never reads or writes one.
+- Codex refreshes an expired token in the run's copy of `auth.json`. A refresh
+  token works once, so the harness writes the refreshed file back to your
+  `~/.codex` (or `$CODEX_HOME`) when it is still the file the copy was made
+  from. Otherwise it leaves yours alone.
+- Codex's sandbox keeps `.git` read-only, which would fail every commit, so the
+  project's `.git` is added as a writable directory. A command that needs more
+  than the sandbox gives is refused, since nobody can approve it; the grader
+  lists it as a denial, without a command, because Codex doesn't say which it was.
+- Codex doesn't report model turns. A turn there is one tool call plus the final
+  message, which is close to what Claude Code and Copilot count, so the turn
+  budget applies to all three.
+- `fix-cves` may reach the web: Claude gets `WebFetch` and `WebSearch`, and
+  Copilot `--allow-all-urls`. Codex gets nothing more than the sandbox's
+  network access, which its shell commands use.
 
 ## Trials and results
 
@@ -92,6 +134,8 @@ adopt-brownfield-service/          # <skill>-<fixture>[-<profile>]
 └── trial-1/
     ├── transcript.jsonl           # the agent's own output, raw
     ├── raw-agent.log              # its standard error
+    ├── copilot-usage.json         # Copilot CLI only: its final token counts
+    ├── codex-last-message.txt     # Codex CLI only: the last thing it said
     ├── normalized.json            # turns, tool calls, final report, usage
     ├── checks.json                # every check and its status
     ├── verify.txt                 # the checks as printed
@@ -143,7 +187,8 @@ Headless Claude Code sometimes refuses to write `.pre-commit-config.yaml` as a
 sensitive file. `adopt`'s hook check then reports `blocked:`, not `FAIL:`, the
 run exits 3 when nothing else failed, and `summary.md` lists the trial apart.
 It never counts as a pass, in pass@k or pass^k. Look at the blocked trials
-before counting a run as a full pass.
+before counting a run as a full pass. Only Claude Code's refusal is recognized;
+a missing hook after a Copilot or Codex run is a plain failure.
 
 ## Before the release exists
 
@@ -163,8 +208,7 @@ database to set as `STERLING_OSV_DATABASE`. Load the plugin in any agent, give i
 `<work>/prompt.txt` in `<work>/project`, then `evals verify <work>`. `verify`
 grades the project's state (a manual run has no transcript, so the transcript
 graders have nothing to read), prints the checks and exits like `run`. It
-needs the `meta.json` a `run` of this harness wrote; a work directory of
-`run.sh` has `meta.env` instead, and is graded with `run.sh --verify`.
+needs the `meta.json` a `run` of this harness wrote.
 
 ```bash
 evals run codex adopt brownfield-service --prepare-only
