@@ -5,6 +5,7 @@ import com.networknt.schema.Schema;
 import com.networknt.schema.SchemaLocation;
 import com.networknt.schema.SchemaRegistry;
 import com.networknt.schema.dialect.Dialects;
+import dev.balakmran.sterling.evals.Json;
 import dev.balakmran.sterling.evals.Repo;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -81,13 +82,22 @@ public final class Schemas {
    *
    * @param schema the schema's file name, such as {@link #STL_INFO}
    * @param json the document
-   * @return one message per violation; empty when the document is valid
+   * @return one message per violation, one that says so when the text isn't JSON; empty when the
+   *     document is valid
    * @throws IllegalArgumentException if there is no such schema
    */
   public List<String> errors(String schema, String json) {
     if (!names.contains(schema)) {
       // An unknown name would otherwise be fetched from the network.
       throw new IllegalArgumentException("No schema " + schema + " in the checkout.");
+    }
+    try {
+      if (Json.tree(json).isMissingNode()) {
+        return List.of("the document is empty");
+      }
+    } catch (IOException e) {
+      // A truncated or garbled file is a violation of its schema, not a crash.
+      return List.of(e.getMessage());
     }
     Schema compiled =
         schemas.computeIfAbsent(schema, name -> registry.getSchema(SchemaLocation.of(BASE + name)));

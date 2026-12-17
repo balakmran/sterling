@@ -25,10 +25,14 @@ public final class Json {
    *
    * @param file where to write it
    * @param value the value; a record, a map or a list
-   * @throws IOException if the file can't be written
+   * @throws IOException if the file can't be written or the value can't be made JSON
    */
   public static void write(Path file, Object value) throws IOException {
-    Files.writeString(file, MAPPER.writeValueAsString(value) + "\n", StandardCharsets.UTF_8);
+    try {
+      Files.writeString(file, MAPPER.writeValueAsString(value) + "\n", StandardCharsets.UTF_8);
+    } catch (JacksonException e) {
+      throw new IOException("Can't write " + file + " as JSON: " + e.getOriginalMessage(), e);
+    }
   }
 
   /**
@@ -38,10 +42,14 @@ public final class Json {
    * @param type the type to read
    * @param <T> the type to read
    * @return the value
-   * @throws IOException if the file can't be read
+   * @throws IOException if the file can't be read or isn't JSON of that type
    */
   public static <T> T read(Path file, Class<T> type) throws IOException {
-    return MAPPER.readValue(Files.readString(file, StandardCharsets.UTF_8), type);
+    try {
+      return MAPPER.readValue(Files.readString(file, StandardCharsets.UTF_8), type);
+    } catch (JacksonException e) {
+      throw new IOException(file + " isn't valid: " + e.getOriginalMessage(), e);
+    }
   }
 
   /**

@@ -120,6 +120,22 @@ class ClaudeTranscriptParserTest {
   }
 
   @Test
+  void usageFieldsThatAreNullCountAsMissing() {
+    NormalizedTranscript transcript =
+        ClaudeTranscriptParser.parse(
+            List.of(
+                "{\"type\":\"result\",\"num_turns\":2,\"result\":\"ok\",\"total_cost_usd\":null,"
+                    + "\"usage\":{\"input_tokens\":10,\"cache_creation_input_tokens\":null,"
+                    + "\"output_tokens\":null}}"),
+            0,
+            0);
+
+    assertThat(transcript.usage().costUsd()).isNull();
+    assertThat(transcript.usage().outputTokens()).isNull();
+    assertThat(transcript.usage().inputTokens()).isEqualTo(10);
+  }
+
+  @Test
   void anEmptyFileIsAnEmptyRun() throws IOException {
     Path empty = Files.createTempFile("transcript", ".jsonl");
     try {

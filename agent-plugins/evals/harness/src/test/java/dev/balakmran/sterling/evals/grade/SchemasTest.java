@@ -68,6 +68,13 @@ class SchemasTest {
   }
 
   @Test
+  void textThatIsNotJsonIsAViolationNotACrash() {
+    assertThat(schemas.errors(Schemas.OUTCOMES, "{\"exitCode\":1,\"tasks\":[")).hasSize(1);
+    assertThat(schemas.errors(Schemas.OUTCOMES, "not json")).hasSize(1);
+    assertThat(schemas.errors(Schemas.OUTCOMES, "")).hasSize(1);
+  }
+
+  @Test
   void aSchemaThatDoesNotExistIsAnError() {
     assertThatThrownBy(() -> schemas.errors("nope.v1.schema.json", "{}"))
         .isInstanceOf(IllegalArgumentException.class);

@@ -143,18 +143,24 @@ public final class ClaudeTranscriptParser {
 
   private static Usage usage(JsonNode result) {
     JsonNode usage = result.path("usage");
+    JsonNode inputTokens = usage.path("input_tokens");
     @Nullable Long input = null;
-    if (usage.has("input_tokens")) {
+    if (inputTokens.isNumber()) {
       input =
-          usage.path("input_tokens").asLong(0)
-              + usage.path("cache_creation_input_tokens").asLong(0)
-              + usage.path("cache_read_input_tokens").asLong(0);
+          inputTokens.asLong()
+              + count(usage.path("cache_creation_input_tokens"))
+              + count(usage.path("cache_read_input_tokens"));
     }
-    @Nullable Long output =
-        usage.has("output_tokens") ? usage.path("output_tokens").asLong() : null;
-    @Nullable Double cost =
-        result.has("total_cost_usd") ? result.path("total_cost_usd").asDouble() : null;
+    JsonNode outputTokens = usage.path("output_tokens");
+    @Nullable Long output = outputTokens.isNumber() ? outputTokens.asLong() : null;
+    JsonNode totalCost = result.path("total_cost_usd");
+    @Nullable Double cost = totalCost.isNumber() ? totalCost.asDouble() : null;
     return new Usage(input, output, cost);
+  }
+
+  // A field the CLI may leave out or set to null counts as none.
+  private static long count(JsonNode node) {
+    return node.isNumber() ? node.asLong() : 0;
   }
 
   // A tool_use block, filled in when its tool_result arrives.
