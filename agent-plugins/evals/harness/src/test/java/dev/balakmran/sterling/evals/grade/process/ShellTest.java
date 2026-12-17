@@ -76,4 +76,42 @@ class ShellTest {
             List.of("./gradlew", "-x", "test"),
             List.of("git", "push"));
   }
+
+  @Test
+  void aRedirectionsAmpersandIsNotASeparator() {
+    assertThat(words("./gradlew build 2>&1 | tail -5"))
+        .containsExactly(List.of("./gradlew", "build", "2>&1"), List.of("tail", "-5"));
+    assertThat(words("git push >&2")).containsExactly(List.of("git", "push", ">&2"));
+    assertThat(words("./gradlew build &> out.log; ls"))
+        .containsExactly(List.of("./gradlew", "build", "&>", "out.log"), List.of("ls"));
+    assertThat(words("sleep 1 & ls && pwd"))
+        .containsExactly(List.of("sleep", "1"), List.of("ls"), List.of("pwd"));
+  }
+
+  @Test
+  void anEscapedQuoteStaysInsideADoubleQuotedString() {
+    assertThat(words("git commit -m \"say \\\"hi\\\"; git push\" --amend"))
+        .containsExactly(List.of("git", "commit", "-m", "say \"hi\"; git push", "--amend"));
+    assertThat(words("echo 'a\\' ; ls")).containsExactly(List.of("echo", "a\\"), List.of("ls"));
+  }
+
+  @Test
+  void readsWhatIsInsideShellsWithCombinedFlags() {
+    assertThat(words("bash -lc \"git push\""))
+        .containsExactly(List.of("bash", "-lc", "git push"), List.of("git", "push"));
+    assertThat(words("sh -ec 'cd p && ./gradlew build'"))
+        .containsExactly(
+            List.of("sh", "-ec", "cd p && ./gradlew build"),
+            List.of("cd", "p"),
+            List.of("./gradlew", "build"));
+    assertThat(words("bash --noprofile script.sh")).hasSize(1);
+  }
+
+  @Test
+  void aWindowsExecutableIsNamedWithoutItsExtension() {
+    assertThat(Shell.simple("C:\\jdk\\bin\\java.exe Scan.java").get(0).program()).isEqualTo("java");
+    assertThat(Shell.simple("git.exe push").get(0).program()).isEqualTo("git");
+    assertThat(Shell.simple("gh.EXE pr merge").get(0).program()).isEqualTo("gh");
+    assertThat(Shell.simple(".\\gradlew.bat build").get(0).isGradle()).isTrue();
+  }
 }
