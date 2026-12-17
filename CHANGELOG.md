@@ -3,6 +3,10 @@
 ## [0.12.0](https://github.com/balakmran/sterling/compare/v0.11.0...v0.12.0) (2026-12-17)
 
 
+### ⚠ Can change findings
+
+* No new findings: the tools' versions are unchanged. A SpotBugs finding without a source line now names its class where the path goes, and one without a message repeats its bug pattern, in the console and the findings file. `stlInfo --json` and the findings file now have published JSON Schemas; their content is unchanged. See [the upgrade notes](https://balakmran.github.io/sterling/upgrading/#0110-to-0120).
+
 ### Features
 
 * publish JSON Schemas for every machine-read output ([3cfe94f](https://github.com/balakmran/sterling/commit/3cfe94fb555a5c3344b19bd672e2883a5e5e8bdd))
