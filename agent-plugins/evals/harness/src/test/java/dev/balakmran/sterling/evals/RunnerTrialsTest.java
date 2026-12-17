@@ -175,6 +175,27 @@ class RunnerTrialsTest {
   }
 
   @Test
+  void anAgentsDefaultModelIsAskedForAndRecordedUnlessOneIsNamed() throws Exception {
+    List<Check> good = List.of(Check.pass("builds"));
+    FakeAdapter fallback =
+        new FakeAdapter((context, trial) -> {}, 0.5, 5).defaultingTo("m-default");
+
+    run(fallback, graders(List.of(good)), "--keep");
+    remember(fallback);
+
+    assertThat(fallback.contexts().get(0).model()).isEqualTo("m-default");
+    assertThat(Summary.read(card().resolve("summary.json")).model()).isEqualTo("m-default");
+    assertThat(Meta.read(card().resolve("adopt-greenfield/trial-1")).model())
+        .isEqualTo("m-default");
+
+    FakeAdapter named = new FakeAdapter((context, trial) -> {}, 0.5, 5).defaultingTo("m-default");
+    run(named, graders(List.of(good)), "--keep", "--model", "m-asked");
+    remember(named);
+
+    assertThat(named.contexts().get(0).model()).isEqualTo("m-asked");
+  }
+
+  @Test
   void keepsTheWorkDirectoriesOfFailuresOnlyAndDeletesThePassingOnes() throws Exception {
     FakeAdapter adapter = new FakeAdapter((context, trial) -> {}, 0.5, 5);
     List<Check> good = List.of(Check.pass("builds"));

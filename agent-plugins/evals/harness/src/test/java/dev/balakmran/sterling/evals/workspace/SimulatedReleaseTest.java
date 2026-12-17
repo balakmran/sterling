@@ -23,7 +23,7 @@ class SimulatedReleaseTest {
     TestRepos.write(repo.root().resolve(".git"), "gitdir: elsewhere");
     TestRepos.write(repo.root().resolve(".gradle/caches"), "x");
     TestRepos.write(repo.root().resolve(".kotlin/sessions"), "x");
-    TestRepos.write(repo.root().resolve("agent-plugins/evals/run.sh"), "x");
+    TestRepos.write(repo.root().resolve("agent-plugins/evals/README.md"), "x");
     TestRepos.write(repo.root().resolve("agent-plugins/evals/harness/build/out"), "x");
     Path work = Files.createDirectories(temp.resolve("work"));
 

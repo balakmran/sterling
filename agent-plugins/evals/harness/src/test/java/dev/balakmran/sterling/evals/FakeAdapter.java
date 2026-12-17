@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.errors.GitAPIException;
+import org.jspecify.annotations.Nullable;
 
 /**
  * An agent that does what a test says: writes a canned stream-json transcript, makes a commit in
@@ -29,11 +30,23 @@ final class FakeAdapter implements AgentAdapter {
   private final Play play;
   private final int[] turns;
   private final double cost;
+  private @Nullable String defaultModel;
 
   FakeAdapter(Play play, double cost, int... turns) {
     this.play = play;
     this.cost = cost;
     this.turns = turns;
+  }
+
+  /** Makes this agent fall back to a model when none is asked for. */
+  FakeAdapter defaultingTo(String model) {
+    this.defaultModel = model;
+    return this;
+  }
+
+  @Override
+  public @Nullable String defaultModel() {
+    return defaultModel;
   }
 
   /** The contexts the runner gave, one per trial. */

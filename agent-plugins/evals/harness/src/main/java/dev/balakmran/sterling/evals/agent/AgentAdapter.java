@@ -2,6 +2,7 @@ package dev.balakmran.sterling.evals.agent;
 
 import dev.balakmran.sterling.evals.transcript.NormalizedTranscript;
 import java.io.IOException;
+import org.jspecify.annotations.Nullable;
 
 /**
  * One coding agent's command line, as the harness drives it.
@@ -27,6 +28,16 @@ public interface AgentAdapter {
    * @return true when {@link #run} starts the agent
    */
   boolean headless();
+
+  /**
+   * The model a run asks for when the user names none, for an agent whose own default isn't one to
+   * compare runs by.
+   *
+   * @return the model, or null to leave the choice to the agent
+   */
+  default @Nullable String defaultModel() {
+    return null;
+  }
 
   /**
    * Runs the agent on the project and waits for it to end.

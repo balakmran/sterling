@@ -50,4 +50,22 @@ class ScorecardTest {
           .containsExactlyInAnyOrder("meta.json", "verify.txt");
     }
   }
+
+  @Test
+  void collectKeepsWhatCopilotAndCodexWriteBesideTheTranscript() throws Exception {
+    Path work = temp.resolve("work");
+    TestRepos.write(work.resolve("transcript.jsonl"), "{}");
+    TestRepos.write(work.resolve("copilot-usage.json"), "{}");
+    TestRepos.write(work.resolve("codex-last-message.txt"), "done");
+    TestRepos.write(work.resolve(".codex/auth.json"), "secret");
+    Path trial = temp.resolve("results/adopt-x/trial-1");
+
+    Scorecard.collect(work, trial);
+
+    try (var files = Files.list(trial)) {
+      assertThat(files.map(file -> file.getFileName().toString()))
+          .containsExactlyInAnyOrder(
+              "transcript.jsonl", "copilot-usage.json", "codex-last-message.txt");
+    }
+  }
 }

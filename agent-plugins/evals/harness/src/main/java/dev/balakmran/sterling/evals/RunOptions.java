@@ -36,4 +36,29 @@ public record RunOptions(
     int trials,
     @Nullable Path out,
     boolean auditPermissions,
-    @Nullable Path repo) {}
+    @Nullable Path repo) {
+
+  /**
+   * These options with a model.
+   *
+   * @param name the model to ask the agent for
+   * @return the copy
+   */
+  public RunOptions withModel(String name) {
+    return new RunOptions(
+        agent,
+        skill,
+        fixture,
+        style,
+        profile,
+        published,
+        version,
+        name,
+        keep,
+        prepareOnly,
+        trials,
+        out,
+        auditPermissions,
+        repo);
+  }
+}

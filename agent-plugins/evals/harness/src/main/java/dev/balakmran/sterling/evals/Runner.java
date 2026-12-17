@@ -3,6 +3,8 @@ package dev.balakmran.sterling.evals;
 import dev.balakmran.sterling.evals.agent.AgentAdapter;
 import dev.balakmran.sterling.evals.agent.AgentResult;
 import dev.balakmran.sterling.evals.agent.ClaudeAdapter;
+import dev.balakmran.sterling.evals.agent.CodexAdapter;
+import dev.balakmran.sterling.evals.agent.CopilotAdapter;
 import dev.balakmran.sterling.evals.agent.ManualAdapter;
 import dev.balakmran.sterling.evals.agent.RunContext;
 import dev.balakmran.sterling.evals.grade.Check;
@@ -149,15 +151,19 @@ public final class Runner {
     }
   }
 
-  private int run(RunOptions options) throws IOException, InterruptedException {
-    Repo repo = Repo.locate(options.repo(), workingDirectory);
+  private int run(RunOptions asked) throws IOException, InterruptedException {
+    Repo repo = Repo.locate(asked.repo(), workingDirectory);
     Path fixture =
-        repo.fixture(options.fixture())
-            .orElseThrow(() -> new UsageException("no fixture '" + options.fixture() + "'."));
-    if (options.prepareOnly() && options.trials() > 1) {
+        repo.fixture(asked.fixture())
+            .orElseThrow(() -> new UsageException("no fixture '" + asked.fixture() + "'."));
+    if (asked.prepareOnly() && asked.trials() > 1) {
       throw new UsageException("--prepare-only sets one project up; it can't run trials.");
     }
-    AgentAdapter adapter = adapters.create(options);
+    AgentAdapter adapter = adapters.create(asked);
+    // The model a run used is recorded, so one the agent picks for itself is named too.
+    @Nullable String fallback = adapter.defaultModel();
+    RunOptions options =
+        asked.model() == null && fallback != null ? asked.withModel(fallback) : asked;
     String version = options.version() != null ? options.version() : repo.version();
 
     // The release is published once and every trial's project resolves Sterling from it.
@@ -378,13 +384,16 @@ public final class Runner {
     if (options.prepareOnly()) {
       return new ManualAdapter(out);
     }
-    if (!options.agent().equals("claude")) {
-      throw new UsageException("no headless runner for '" + options.agent() + "' yet.");
-    }
     try {
-      return new ClaudeAdapter();
+      return switch (options.agent()) {
+        case "claude" -> new ClaudeAdapter();
+        case "copilot" -> new CopilotAdapter();
+        case "codex" -> new CodexAdapter();
+        default -> throw new UsageException("Unknown agent '" + options.agent() + "'.");
+      };
     } catch (IllegalStateException e) {
-      throw new UsageException(Objects.requireNonNullElse(e.getMessage(), "claude is missing."));
+      throw new UsageException(
+          Objects.requireNonNullElse(e.getMessage(), options.agent() + " is missing."));
     }
   }
 
