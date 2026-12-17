@@ -148,24 +148,25 @@ After each, `git status` is clean.
    reports Error Prone's and NullAway's errors as warnings, so it does unless
    the project fails to compile for another reason. If it fails, stop and
    hand over to `fix-findings` (with the user's go-ahead).
-2. **`style: reformat with google-java-format <version>`** (skip this and
-   commit 3 when `stlFmt` changes nothing: the sources were already formatted,
-   and the report says so and leaves out the `blame.ignoreRevsFile` step) (the version is
-   `format.versions["google-java-format"]` from `stlInfo --json`, never one from
-   memory; skip when using
-   `format.ratchetFrom`). Set `format.style` first when it isn't `GOOGLE`, in
-   commit 1. Run `java scripts/Outcomes.java stlFmt`, commit only that: stage with
+2. **`style: reformat with google-java-format <version>`.** Skip this and
+   commit 3 when using `format.ratchetFrom`, or when `stlFmt` changes nothing:
+   the sources were already formatted, and the report says so and leaves out
+   the `blame.ignoreRevsFile` step. Take `<version>` from
+   `format.versions["google-java-format"]` in `java scripts/Outcomes.java -q
+   stlInfo --json`, run now that commit 1 applies Sterling, never from memory.
+   Set `format.style` first when it isn't `GOOGLE`, in commit 1. Run `java scripts/Outcomes.java stlFmt`, commit only that: stage with
    `git add -A` and check `git diff --cached --name-only` lists nothing but
    `.java` files. Then verify it's formatting only: run `stlFmt` again and
    `git status --porcelain` must be empty, and `java scripts/Outcomes.java
    stlFmtCheck` must succeed. In task outcomes, `UP_TO_DATE` with exit code 0
    counts as success.
-3. **`chore: ignore the reformat in git blame`.** Append the reformat commit's
-   full SHA, with a comment, to `.git-blame-ignore-revs` (create it if missing).
-   Write the SHA from a command's output, such as `git rev-parse HEAD` right
-   after the reformat commit, never typed from memory or lengthened from a
-   short one, then check it: `git rev-parse --verify <sha>^{commit}` must print
-   it back.
+3. **`chore: ignore the reformat in git blame`.** Add a comment line to
+   `.git-blame-ignore-revs` (create it if missing), then let git write the
+   reformat commit's full SHA under it, with no SHA typed by hand: right after
+   the reformat commit, `git rev-parse HEAD >> .git-blame-ignore-revs` in Bash
+   or cmd, `git rev-parse HEAD | Add-Content .git-blame-ignore-revs` in
+   PowerShell (whose `>>` can write UTF-16). Then `git cat-file -t` with the
+   SHA as the file now reads must print `commit`.
    Tell the user in the report to run `git config blame.ignoreRevsFile
    .git-blame-ignore-revs`; don't change git config.
 4. **`build: let Sterling own the tool configuration`.** Remove what
