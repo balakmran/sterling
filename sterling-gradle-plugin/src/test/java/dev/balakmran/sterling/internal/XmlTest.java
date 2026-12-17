@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
+import java.io.StringReader;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.SocketTimeoutException;
@@ -16,6 +17,8 @@ import org.junit.jupiter.api.io.TempDir;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
+import org.xml.sax.InputSource;
+import org.xml.sax.SAXParseException;
 
 /** Parsing the XML of a tool's report, which never fetches anything the report names. */
 class XmlTest {
@@ -46,6 +49,21 @@ class XmlTest {
     assertThatThrownBy(() -> Xml.parseReport(report.toFile(), "SpotBugs"))
         .isInstanceOf(GradleException.class)
         .hasMessageStartingWith("Couldn't read SpotBugs's report " + report + ": ");
+  }
+
+  @Test
+  void aFileAUserWritesIsRejectedForAnyDocumentTypeDeclaration() throws Exception {
+    var strict = Xml.strictBuilder();
+
+    assertThatThrownBy(
+            () -> strict.parse(new InputSource(new StringReader("<!DOCTYPE filter><filter/>"))))
+        .isInstanceOf(SAXParseException.class);
+    assertThat(
+            Xml.strictBuilder()
+                .parse(new InputSource(new StringReader("<filter/>")))
+                .getDocumentElement()
+                .getNodeName())
+        .isEqualTo("filter");
   }
 
   @Test
