@@ -121,6 +121,9 @@ fi
 # --- The project: the fixture, the repo's wrapper, a git history of one commit.
 mkdir -p "$project"
 cp -R "$fixture_dir/." "$project/"
+# Desktop clutter in the checkout isn't the fixture's; the Java harness skips the same files.
+find "$project" -type f \( -name '._*' -o -iname .DS_Store -o -iname Thumbs.db -o -iname ehthumbs.db \
+  -o -iname desktop.ini \) -delete
 cp "$repo/gradlew" "$project/gradlew"
 mkdir -p "$project/gradle/wrapper"
 cp "$repo/gradle/wrapper/gradle-wrapper.jar" "$project/gradle/wrapper/"

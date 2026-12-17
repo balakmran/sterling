@@ -20,6 +20,8 @@ import java.util.zip.ZipInputStream;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.revwalk.RevCommit;
+import org.eclipse.jgit.revwalk.RevWalk;
+import org.eclipse.jgit.treewalk.TreeWalk;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -221,6 +223,55 @@ class WorkspaceTest {
     assertThat(project.resolve("src/main/java/A.java")).hasContent("class A { int abs; }\n");
     assertThat(project.resolve("src/main/java/B.java")).exists();
     assertThat(project.resolve(".eval")).doesNotExist();
+  }
+
+  @Test
+  void leavesDesktopFilesOutOfTheProjectAndEveryCommit() throws Exception {
+    TestRepos.write(fixture.resolve(".DS_Store"), "finder");
+    TestRepos.write(fixture.resolve("src/main/java/._A.java"), "apple double");
+    TestRepos.write(fixture.resolve(".eval/.DS_Store"), "finder");
+    TestRepos.write(fixture.resolve(".eval/change/src/main/java/B.java"), "class B {}\n");
+    TestRepos.write(fixture.resolve(".eval/change/src/main/java/Thumbs.db"), "explorer");
+
+    Path project = prepare("fix-findings", null, null).project();
+
+    assertThat(project.resolve(".DS_Store")).doesNotExist();
+    assertThat(project.resolve("src/main/java/._A.java")).doesNotExist();
+    assertThat(project.resolve("src/main/java/Thumbs.db")).doesNotExist();
+    assertThat(project.resolve("src/main/java/B.java")).exists();
+    assertThat(project.resolve(".eval")).doesNotExist();
+    assertThat(committedPaths(project, "main"))
+        .containsExactlyInAnyOrder(
+            ".gitignore",
+            "gradlew",
+            "gradlew.bat",
+            "gradle/wrapper/gradle-wrapper.jar",
+            "gradle/wrapper/gradle-wrapper.properties",
+            ".eval/change/src/main/java/B.java",
+            "src/main/java/A.java");
+    assertThat(committedPaths(project, "HEAD"))
+        .containsExactlyInAnyOrder(
+            ".gitignore",
+            "gradlew",
+            "gradlew.bat",
+            "gradle/wrapper/gradle-wrapper.jar",
+            "gradle/wrapper/gradle-wrapper.properties",
+            "src/main/java/A.java",
+            "src/main/java/B.java");
+  }
+
+  private static List<String> committedPaths(Path project, String ref) throws Exception {
+    try (Git git = Git.open(project.toFile());
+        RevWalk walk = new RevWalk(git.getRepository());
+        TreeWalk tree = new TreeWalk(git.getRepository())) {
+      tree.addTree(walk.parseCommit(git.getRepository().resolve(ref)).getTree());
+      tree.setRecursive(true);
+      List<String> paths = new ArrayList<>();
+      while (tree.next()) {
+        paths.add(tree.getPathString());
+      }
+      return paths;
+    }
   }
 
   @Test
