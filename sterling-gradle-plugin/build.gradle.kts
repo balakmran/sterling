@@ -131,6 +131,9 @@ testing {
                     val guide = layout.settingsDirectory.dir("docs")
                     val zensical = layout.settingsDirectory.file("zensical.toml")
                     val agentPlugins = layout.settingsDirectory.dir("agent-plugins")
+                    // Not agent-plugins/evals, whose harness has build outputs of its own.
+                    val agentPluginInputs =
+                        listOf(agentPlugins.dir("sterling"), agentPlugins.dir("schemas"))
                     inputs
                         .files(catalog, versionFile, readme, claude, packageInfo, zensical)
                         .withPathSensitivity(PathSensitivity.RELATIVE)
@@ -150,7 +153,7 @@ testing {
                             }
                         )
                         .withPathSensitivity(PathSensitivity.RELATIVE)
-                    inputs.dir(agentPlugins).withPathSensitivity(PathSensitivity.RELATIVE)
+                    inputs.files(agentPluginInputs).withPathSensitivity(PathSensitivity.RELATIVE)
                     inputs
                         .file(layout.settingsDirectory.file("release-please-config.json"))
                         .withPathSensitivity(PathSensitivity.RELATIVE)
@@ -238,7 +241,10 @@ fun Test.functionalTestCell(gradle: String, java: String) {
     systemProperty("sterling.javaVersion", java)
     // The agent plugin's scripts, and this build's wrapper for the projects they run against.
     val agentPlugins = layout.settingsDirectory.dir("agent-plugins")
-    inputs.dir(agentPlugins).withPathSensitivity(PathSensitivity.RELATIVE)
+    // Not agent-plugins/evals, whose harness has build outputs of its own.
+    inputs
+        .files(agentPlugins.dir("sterling"), agentPlugins.dir("schemas"))
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     inputs
         .files(
             layout.settingsDirectory.file("gradlew"),
