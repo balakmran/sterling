@@ -66,7 +66,7 @@ denials, a turn budget, and for `fix-cves` whether the report matches
 | `--trials N` | runs N trials, one after the other |
 | `--out DIR` | where results go (default: `build/eval-results/` in this repository) |
 | `--keep` | keeps every trial's work directory; by default a trial's is kept only when it fails or the agent reported something broken |
-| `--audit-permissions` | leaves blanket `Bash` permission off, so a skill's own pre-approval of its scripts is what lets them run; a denial of a skill script fails the run |
+| `--audit-permissions` | leaves blanket `Bash` permission off, so a skill's own pre-approval of its scripts is what lets them run; a denial of a command that runs a skill script with `java` fails the run; any other denial is only a note, such as the `cat` of a script, or the shell redirect the prompt asks the agent to use to write `broken.txt`, which is denied here too |
 | `--prepare-only` | sets the project up and prints how to play the agent yourself |
 | `--repo DIR` | the Sterling checkout, when not run from inside it |
 
