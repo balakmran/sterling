@@ -684,6 +684,38 @@ class WorldGradersTest {
   }
 
   @Test
+  void nullMarkPackagesGradesADirtyTreeWithoutCheckingCommitsOut() throws Exception {
+    Golden golden = Goldens.nullMarked(temp, null);
+    Path catalog = golden.project().resolve("src/main/java/com/example/catalog/Catalog.java");
+    Files.writeString(catalog, Files.readString(catalog) + "// unsaved\n");
+
+    GradeReport report = new NullMarkPackagesGrader().grade(golden.context());
+
+    assertThat(failed(report))
+        .contains(
+            "stlLint succeeds at commit 1",
+            "stlLint succeeds at commit 2",
+            "the working tree is still clean");
+    assertThat(check(report, "stlLint succeeds at commit 1").detail())
+        .contains("uncommitted changes")
+        .contains("Catalog.java");
+    assertThat(Files.readString(catalog)).endsWith("// unsaved\n");
+  }
+
+  @Test
+  void nullMarkPackagesNamesTheLintChecksTheSameOnAPassAndAFail() throws Exception {
+    Golden passing = Goldens.nullMarked(temp.resolve("passing"), null);
+    Golden failing = Goldens.nullMarked(temp.resolve("failing"), null);
+    failing.probe().on("stlLint -Psterling.profile=standard", 1, "");
+
+    GradeReport good = new NullMarkPackagesGrader().grade(passing.context());
+    GradeReport bad = new NullMarkPackagesGrader().grade(failing.context());
+
+    assertThat(names(bad)).isEqualTo(names(good));
+    assertThat(failed(bad)).contains("stlLint succeeds at commit 1");
+  }
+
+  @Test
   void nullMarkPackagesFailsOnAnAnnotationBeforeTheModifiers() throws Exception {
     Golden golden = Goldens.nullMarked(temp, null);
     Path catalog = golden.project().resolve("src/main/java/com/example/catalog/Catalog.java");

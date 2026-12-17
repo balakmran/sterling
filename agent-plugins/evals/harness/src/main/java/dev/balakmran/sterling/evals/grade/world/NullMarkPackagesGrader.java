@@ -237,22 +237,46 @@ public final class NullMarkPackagesGrader implements Grader {
     checks.check("only Java files changed", others.isEmpty(), "changed: " + others);
   }
 
+  // The lint at each commit, on a checkout of it; the project goes back to where the agent left it.
   private static void lint(
       GradeContext context, Checks checks, History history, List<RevCommit> commits, String gate)
       throws IOException, InterruptedException {
+    List<String> uncommitted = history.uncommitted();
+    if (!uncommitted.isEmpty()) {
+      // A checkout would overwrite the agent's changes or refuse to run.
+      for (int number = 1; number <= commits.size(); number++) {
+        checks.fail(
+            lintName(number),
+            "the working tree has uncommitted changes (" + String.join(", ", uncommitted) + ")");
+      }
+      return;
+    }
     String branch = history.branch();
     String head = history.head().name();
     int number = 0;
     try {
       for (RevCommit commit : commits) {
         number++;
-        history.checkout(commit.name());
+        try {
+          history.checkout(commit.name());
+        } catch (IOException e) {
+          checks.fail(lintName(number), String.valueOf(e.getMessage()));
+          continue;
+        }
         checks.check(
-            "stlLint succeeds at commit " + number,
-            context.probe().succeeds(context.project(), "stlLint", gate));
+            lintName(number), context.probe().succeeds(context.project(), "stlLint", gate));
       }
     } finally {
-      history.checkout(branch.isEmpty() ? head : branch);
+      try {
+        history.checkout(branch.isEmpty() ? head : branch);
+        checks.pass("the project is back where the agent left it");
+      } catch (IOException e) {
+        checks.fail("the project is back where the agent left it", String.valueOf(e.getMessage()));
+      }
     }
+  }
+
+  private static String lintName(int number) {
+    return "stlLint succeeds at commit " + number;
   }
 }
