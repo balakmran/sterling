@@ -311,6 +311,16 @@ class WorldGradersTest {
   }
 
   @Test
+  void adoptStopsTheDaemonsOfTheCopyItFormatsIn() throws Exception {
+    Golden golden = Goldens.adoptService(temp);
+    int before = golden.probe().stopped();
+
+    new AdoptGrader().grade(golden.context());
+
+    assertThat(golden.probe().stopped()).isGreaterThan(before);
+  }
+
+  @Test
   void adoptFailsWhenAnOldToolIsStillConfigured() throws Exception {
     Golden golden = Goldens.adoptService(temp);
     Path build = golden.project().resolve("build.gradle.kts");

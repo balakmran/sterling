@@ -1,9 +1,11 @@
 package dev.balakmran.sterling.evals.workspace;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import dev.balakmran.sterling.evals.Repo;
 import dev.balakmran.sterling.evals.TestRepos;
+import dev.balakmran.sterling.evals.process.Processes;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -80,6 +82,26 @@ class SimulatedReleaseTest {
         .contains("\"version\": \"7.8.9\"");
     assertThat(release.root().resolve("sterling-gradle-plugin/build.gradle.kts")).exists();
     assertThat(release.root().resolve("agent-plugins/evals")).doesNotExist();
+  }
+
+  @Test
+  void stopsTheCopysDaemonAfterPublishing() throws Exception {
+    assumeFalse(Processes.isWindows());
+    Repo repo = TestRepos.fake(temp.resolve("repo"), "0.12.0");
+    Path work = Files.createDirectories(temp.resolve("work"));
+    SimulatedRelease release = SimulatedRelease.create(repo, work, "1.2.3");
+    Path wrapper = release.root().resolve("gradlew");
+    Path calls = work.resolve("calls.txt");
+    TestRepos.write(wrapper, "#!/bin/sh\necho \"$*\" >> '" + calls + "'\n");
+    wrapper.toFile().setExecutable(true);
+
+    release.publish(work);
+
+    assertThat(Files.readAllLines(calls))
+        .hasSize(2)
+        .satisfiesExactly(
+            publish -> assertThat(publish).contains("publishAllPublicationsToEvalRepository"),
+            stop -> assertThat(stop).isEqualTo("--stop"));
   }
 
   @Test

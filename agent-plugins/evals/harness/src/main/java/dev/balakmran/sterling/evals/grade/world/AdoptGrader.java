@@ -262,7 +262,22 @@ public final class AdoptGrader implements Grader {
     } catch (GitAPIException e) {
       throw new IOException("Couldn't check out the reformat's parent: " + e.getMessage(), e);
     } finally {
+      discard(context, copy);
+    }
+  }
+
+  // The copy's Gradle daemon holds it open, and Windows can't delete a tree that is held. A copy
+  // that stays behind is only litter, so it never fails the grading.
+  private static void discard(GradeContext context, Path copy) throws InterruptedException {
+    try {
+      context.probe().stopDaemons(copy);
+    } catch (IOException e) {
+      // No wrapper in the copy, or Gradle never started: nothing to stop.
+    }
+    try {
       Trees.delete(copy);
+    } catch (IOException e) {
+      // Left for the operating system's temp cleanup.
     }
   }
 

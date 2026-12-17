@@ -1,6 +1,7 @@
 package dev.balakmran.sterling.evals.workspace;
 
 import java.io.IOException;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.FileSystems;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
@@ -108,16 +109,31 @@ public final class Trees {
           @Override
           public FileVisitResult visitFile(Path file, BasicFileAttributes attrs)
               throws IOException {
-            Files.delete(file);
+            deleteFile(file);
             return FileVisitResult.CONTINUE;
           }
 
           @Override
           public FileVisitResult postVisitDirectory(Path dir, IOException error)
               throws IOException {
+            if (error != null) {
+              throw error;
+            }
             Files.delete(dir);
             return FileVisitResult.CONTINUE;
           }
         });
+  }
+
+  /** Deletes a file, clearing the read-only flag Windows keeps on Git's pack files if it blocks. */
+  private static void deleteFile(Path file) throws IOException {
+    try {
+      Files.delete(file);
+    } catch (AccessDeniedException e) {
+      if (!file.toFile().setWritable(true)) {
+        throw e;
+      }
+      Files.delete(file);
+    }
   }
 }

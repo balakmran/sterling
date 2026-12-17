@@ -129,22 +129,42 @@ public final class SimulatedRelease {
     Path init = work.resolve("publish.init.gradle");
     Path log = work.resolve("publish.log");
     Files.writeString(init, initScript(), StandardCharsets.UTF_8);
-    int code =
-        Processes.run(
-            List.of(
-                wrapper(root).toString(),
-                "-q",
-                "--init-script",
-                init.toString(),
-                ":sterling-gradle-plugin:publishAllPublicationsToEvalRepository"),
-            root,
-            Map.of(),
-            log,
-            log,
-            PUBLISH_TIMEOUT);
+    int code;
+    try {
+      code =
+          Processes.run(
+              List.of(
+                  wrapper(root).toString(),
+                  "-q",
+                  "--init-script",
+                  init.toString(),
+                  ":sterling-gradle-plugin:publishAllPublicationsToEvalRepository"),
+              root,
+              Map.of(),
+              log,
+              log,
+              PUBLISH_TIMEOUT);
+    } finally {
+      stopDaemon();
+    }
     if (code != 0) {
       throw new IOException(
           "Publishing Sterling failed (exit " + code + "):\n" + Files.readString(log));
+    }
+  }
+
+  // A daemon left running holds the copy's files open, and Windows can't delete them.
+  private void stopDaemon() throws InterruptedException {
+    try {
+      Processes.run(
+          List.of(wrapper(root).toString(), "--stop"),
+          root,
+          Map.of(),
+          null,
+          null,
+          Duration.ofMinutes(2));
+    } catch (IOException e) {
+      // The publish already reported what went wrong; a daemon that won't stop is not worth more.
     }
   }
 
