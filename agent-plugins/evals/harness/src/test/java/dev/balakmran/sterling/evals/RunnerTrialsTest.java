@@ -1,0 +1,386 @@
+package dev.balakmran.sterling.evals;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import dev.balakmran.sterling.evals.agent.AgentAdapter;
+import dev.balakmran.sterling.evals.agent.RunContext;
+import dev.balakmran.sterling.evals.grade.Check;
+import dev.balakmran.sterling.evals.grade.GradeContext;
+import dev.balakmran.sterling.evals.grade.GradeReport;
+import dev.balakmran.sterling.evals.grade.Grader;
+import dev.balakmran.sterling.evals.grade.GraderRegistry;
+import dev.balakmran.sterling.evals.grade.StubGradleProbe;
+import dev.balakmran.sterling.evals.score.Summary;
+import dev.balakmran.sterling.evals.workspace.Trees;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import org.eclipse.jgit.api.Git;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class RunnerTrialsTest {
+  private static final Clock CLOCK =
+      Clock.fixed(Instant.parse("2026-12-16T10:11:12Z"), ZoneOffset.UTC);
+
+  @TempDir Path temp;
+  Repo repo;
+  Path results;
+  String sha;
+  ByteArrayOutputStream out = new ByteArrayOutputStream();
+  ByteArrayOutputStream err = new ByteArrayOutputStream();
+  StubGradleProbe probe = new StubGradleProbe();
+  List<Path> works = new ArrayList<>();
+
+  @BeforeEach
+  void setUp() throws Exception {
+    repo = TestRepos.fake(temp.resolve("repo"), "0.12.0");
+    TestRepos.write(repo.fixtures().resolve("greenfield/build.gradle.kts"), "plugins { java }\n");
+    try (Git git = Git.init().setDirectory(repo.root().toFile()).call()) {
+      git.add().addFilepattern(".").call();
+      sha =
+          git.commit()
+              .setMessage("chore: fake")
+              .setAuthor("T", "t@example.com")
+              .setCommitter("T", "t@example.com")
+              .call()
+              .abbreviate(7)
+              .name();
+    }
+    results = temp.resolve("results");
+  }
+
+  @AfterEach
+  void cleanUp() throws IOException {
+    for (Path work : works) {
+      if (Files.exists(work)) {
+        Trees.delete(work);
+      }
+    }
+  }
+
+  /** A grader whose checks, per trial, are given up front. */
+  private static GraderRegistry graders(List<List<Check>> perTrial) {
+    int[] seen = {0};
+    return new GraderRegistry()
+        .register(
+            "adopt",
+            new Grader() {
+              @Override
+              public String name() {
+                return "canned";
+              }
+
+              @Override
+              public GradeReport grade(GradeContext context) {
+                return GradeReport.of(perTrial.get(seen[0]++));
+              }
+            });
+  }
+
+  private int run(AgentAdapter adapter, GraderRegistry graders, String... options)
+      throws InterruptedException {
+    List<String> args =
+        new ArrayList<>(
+            List.of(
+                "run",
+                "claude",
+                "adopt",
+                "greenfield",
+                "--published",
+                "--repo",
+                repo.root().toString(),
+                "--out",
+                results.toString()));
+    args.addAll(List.of(options));
+    return new Runner(
+            new PrintStream(out, true, StandardCharsets.UTF_8),
+            new PrintStream(err, true, StandardCharsets.UTF_8),
+            repo.root(),
+            graders,
+            probe,
+            runOptions -> adapter,
+            CLOCK)
+        .execute(Cli.parse(args));
+  }
+
+  private Path card() {
+    return results.resolve("20261216-101112-" + sha);
+  }
+
+  private void remember(FakeAdapter adapter) {
+    adapter.contexts().forEach(context -> works.add(context.work()));
+  }
+
+  @Test
+  void runsEachTrialInItsOwnWorkDirectoryAndWritesTheScorecard() throws Exception {
+    FakeAdapter adapter = new FakeAdapter((context, trial) -> {}, 0.5, 10, 20, 30);
+    List<Check> good = List.of(Check.pass("builds"));
+    List<Check> bad = List.of(Check.fail("builds", "red"));
+
+    int code = run(adapter, graders(List.of(good, bad, good)), "--trials", "3");
+    remember(adapter);
+
+    assertThat(code).isEqualTo(Runner.FAIL);
+    assertThat(adapter.contexts()).hasSize(3);
+    assertThat(adapter.contexts()).extracting(RunContext::work).doesNotHaveDuplicates();
+    assertThat(adapter.contexts())
+        .extracting(RunContext::project)
+        .allSatisfy(project -> assertThat(project.getFileName()).hasToString("project"));
+    assertThat(probe.stopped()).as("daemons stopped after every trial").isEqualTo(3);
+
+    Path run = card().resolve("adopt-greenfield");
+    for (int trial = 1; trial <= 3; trial++) {
+      Path directory = run.resolve("trial-" + trial);
+      assertThat(directory.resolve("transcript.jsonl")).isRegularFile();
+      assertThat(directory.resolve("raw-agent.log")).isRegularFile();
+      assertThat(directory.resolve("normalized.json")).isRegularFile();
+      assertThat(directory.resolve("checks.json")).isRegularFile();
+      assertThat(directory.resolve("verify.txt")).isRegularFile();
+      assertThat(directory.resolve("repo.bundle")).isRegularFile();
+      assertThat(directory.resolve("broken.txt")).doesNotExist();
+      assertThat(Meta.read(directory).trial()).isEqualTo(trial);
+    }
+    assertThat(card().resolve("summary.md"))
+        .content()
+        .contains("| adopt-greenfield | 3 | yes | no |");
+
+    Summary summary = Summary.read(card().resolve("summary.json"));
+    assertThat(summary.schemaVersion()).isEqualTo(1);
+    assertThat(summary.sterlingVersion()).isEqualTo("0.12.0");
+    assertThat(summary.gitSha()).isEqualTo(sha);
+    assertThat(summary.agent()).isEqualTo("claude");
+    assertThat(summary.createdAt()).isEqualTo("2026-12-16T10:11:12Z");
+    Summary.Run summarized = summary.runs().get(0);
+    assertThat(summarized.name()).isEqualTo("adopt-greenfield");
+    assertThat(summarized.passAtK()).isTrue();
+    assertThat(summarized.passAllK()).isFalse();
+    assertThat(summarized.turns()).isEqualTo(new Summary.Stat(10, 20, 30));
+    assertThat(summarized.wallTimeMs()).isEqualTo(new Summary.Stat(1_000, 2_000, 3_000));
+    assertThat(summarized.costUsd()).isEqualTo(new Summary.Stat(0.5, 0.5, 0.5));
+    assertThat(summarized.checks().get(0).flaky()).isTrue();
+    assertThat(summarized.trialResults().get(1).directory()).isEqualTo("adopt-greenfield/trial-2");
+  }
+
+  @Test
+  void keepsTheWorkDirectoriesOfFailuresOnlyAndDeletesThePassingOnes() throws Exception {
+    FakeAdapter adapter = new FakeAdapter((context, trial) -> {}, 0.5, 5);
+    List<Check> good = List.of(Check.pass("builds"));
+    List<Check> bad = List.of(Check.fail("builds", "red"));
+
+    run(adapter, graders(List.of(good, bad)), "--trials", "2");
+    remember(adapter);
+
+    assertThat(adapter.contexts().get(0).work()).doesNotExist();
+    assertThat(adapter.contexts().get(1).work()).exists();
+    assertThat(out.toString(StandardCharsets.UTF_8))
+        .contains("work directory kept: " + adapter.contexts().get(1).work());
+    // The results never hold the project; its history is the bundle.
+    assertThat(card().resolve("adopt-greenfield/trial-1/project")).doesNotExist();
+  }
+
+  @Test
+  void keepKeepsEveryWorkDirectory() throws Exception {
+    FakeAdapter adapter = new FakeAdapter((context, trial) -> {}, 0.5, 5);
+
+    int code =
+        run(
+            adapter,
+            graders(List.of(List.of(Check.pass("builds")), List.of(Check.pass("builds")))),
+            "--trials",
+            "2",
+            "--keep");
+    remember(adapter);
+
+    assertThat(code).isEqualTo(Runner.PASS);
+    assertThat(adapter.contexts())
+        .extracting(RunContext::work)
+        .allSatisfy(w -> assertThat(w).exists());
+  }
+
+  @Test
+  void aBrokenReportKeepsTheWorkDirectoryAndIsCopiedToTheResults() throws Exception {
+    FakeAdapter adapter =
+        new FakeAdapter(
+            (context, trial) ->
+                Files.writeString(context.work().resolve("broken.txt"), "the hook is missing\n"),
+            0.5,
+            5);
+
+    int code = run(adapter, graders(List.of(List.of(Check.pass("builds")))));
+    remember(adapter);
+
+    assertThat(code).isEqualTo(Runner.PASS);
+    assertThat(adapter.contexts().get(0).work()).exists();
+    assertThat(card().resolve("adopt-greenfield/trial-1/broken.txt"))
+        .content()
+        .contains("the hook is missing");
+  }
+
+  @Test
+  void theBundleHoldsTheAgentsCommitAndTheStartingHistory() throws Exception {
+    FakeAdapter adapter = new FakeAdapter((context, trial) -> {}, 0.5, 5);
+
+    run(adapter, graders(List.of(List.of(Check.pass("builds")))));
+    remember(adapter);
+
+    Path bundle = card().resolve("adopt-greenfield/trial-1/repo.bundle");
+    assertThat(Files.readString(bundle, StandardCharsets.ISO_8859_1))
+        .startsWith("# v2 git bundle")
+        .contains("refs/heads/main");
+    Path clone = temp.resolve("clone");
+    try (Git git =
+        Git.cloneRepository()
+            .setURI(bundle.toString())
+            .setDirectory(clone.toFile())
+            .setBranch("refs/heads/main")
+            .call()) {
+      assertThat(git.log().call())
+          .extracting(commit -> commit.getShortMessage())
+          .containsExactly("feat: change 1", "chore: initial project");
+    }
+  }
+
+  @Test
+  void aBlockedTrialIsListedApartAndExitsThree() throws Exception {
+    FakeAdapter adapter = new FakeAdapter((context, trial) -> {}, 0.5, 5);
+
+    int code =
+        run(
+            adapter,
+            graders(List.of(List.of(Check.pass("builds"), Check.blocked("hook", "refused")))));
+    remember(adapter);
+
+    assertThat(code).isEqualTo(Runner.ENVIRONMENT_BLOCKED);
+    String markdown = Files.readString(card().resolve("summary.md"));
+    assertThat(markdown)
+        .contains("## Environment blocked")
+        .contains("adopt-greenfield, trial 1: hook");
+    Summary.Run run = Summary.read(card().resolve("summary.json")).runs().get(0);
+    assertThat(run.passAtK()).isFalse();
+    assertThat(run.passAllK()).isFalse();
+    assertThat(run.environmentBlocked()).isEqualTo(1);
+  }
+
+  @Test
+  void anAgentThatCannotRunFailsTheTrialAndTheScorecardIsStillWritten() throws Exception {
+    FakeAdapter adapter =
+        new FakeAdapter(
+            (context, trial) -> {
+              throw new IOException("claude vanished");
+            },
+            0.5,
+            5);
+
+    int code = run(adapter, graders(List.of()));
+    remember(adapter);
+
+    assertThat(code).isEqualTo(Runner.FAIL);
+    assertThat(err.toString(StandardCharsets.UTF_8)).contains("claude vanished");
+    Summary.Run run = Summary.read(card().resolve("summary.json")).runs().get(0);
+    assertThat(run.failed()).isEqualTo(1);
+    assertThat(run.checks().get(0).name()).isEqualTo("the agent ran to the end");
+  }
+
+  @Test
+  void theProfileAndFixtureNameTheRunsDirectory() throws Exception {
+    TestRepos.write(repo.fixtures().resolve("unsupported/gradle-8/build.gradle.kts"), "x\n");
+    FakeAdapter adapter = new FakeAdapter((context, trial) -> {}, 0.5, 5);
+    GraderRegistry registry =
+        new GraderRegistry()
+            .register(
+                "fix-findings",
+                new Grader() {
+                  @Override
+                  public String name() {
+                    return "canned";
+                  }
+
+                  @Override
+                  public GradeReport grade(GradeContext context) {
+                    return GradeReport.of(List.of(Check.pass("builds")));
+                  }
+                });
+    Runner runner =
+        new Runner(
+            new PrintStream(out, true, StandardCharsets.UTF_8),
+            new PrintStream(err, true, StandardCharsets.UTF_8),
+            repo.root(),
+            registry,
+            probe,
+            runOptions -> adapter,
+            CLOCK);
+
+    runner.execute(
+        Cli.parse(
+            List.of(
+                "run",
+                "claude",
+                "fix-findings",
+                "unsupported/gradle-8",
+                "--profile",
+                "strict",
+                "--published",
+                "--repo",
+                repo.root().toString(),
+                "--out",
+                results.toString())));
+    remember(adapter);
+
+    assertThat(card().resolve("fix-findings-unsupported-gradle-8-strict/trial-1/meta.json"))
+        .isRegularFile();
+  }
+
+  @Test
+  void withoutOutTheScorecardGoesUnderTheRepositorysBuildDirectory() throws Exception {
+    FakeAdapter adapter = new FakeAdapter((context, trial) -> {}, 0.5, 5);
+    Runner runner =
+        new Runner(
+            new PrintStream(out, true, StandardCharsets.UTF_8),
+            new PrintStream(err, true, StandardCharsets.UTF_8),
+            repo.root(),
+            graders(List.of(List.of(Check.pass("builds")))),
+            probe,
+            runOptions -> adapter,
+            CLOCK);
+
+    runner.execute(
+        Cli.parse(
+            List.of(
+                "run",
+                "claude",
+                "adopt",
+                "greenfield",
+                "--published",
+                "--repo",
+                repo.root().toString())));
+    remember(adapter);
+
+    assertThat(repo.root().resolve("build/eval-results/20261216-101112-" + sha + "/summary.json"))
+        .isRegularFile();
+  }
+
+  @Test
+  void prepareOnlyCannotRunTrials() throws Exception {
+    int code =
+        run(
+            new FakeAdapter((context, trial) -> {}, 0.5, 5),
+            graders(List.of()),
+            "--prepare-only",
+            "--trials",
+            "2");
+
+    assertThat(code).isEqualTo(Runner.USAGE);
+    assertThat(err.toString(StandardCharsets.UTF_8)).contains("--prepare-only");
+  }
+}

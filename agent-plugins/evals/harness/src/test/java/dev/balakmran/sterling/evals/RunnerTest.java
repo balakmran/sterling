@@ -193,29 +193,6 @@ class RunnerTest {
   }
 
   @Test
-  void compareAndTrialsAreNotBuiltYet() throws Exception {
-    Files.createDirectories(repo.fixtures().resolve("greenfield"));
-    assertThat(execute(registry(), new Command.Compare(Path.of("a"), Path.of("b"))))
-        .isEqualTo(Runner.USAGE);
-    assertThat(err.toString(StandardCharsets.UTF_8)).contains("compare is not implemented yet");
-
-    int code =
-        execute(
-            registry(),
-            Cli.parse(
-                List.of(
-                    "run",
-                    "claude",
-                    "adopt",
-                    "greenfield",
-                    "--trials",
-                    "2",
-                    "--repo",
-                    repo.root().toString())));
-    assertThat(code).isEqualTo(Runner.USAGE);
-  }
-
-  @Test
   void anUnknownFixtureIsAUsageError() throws Exception {
     int code =
         execute(
