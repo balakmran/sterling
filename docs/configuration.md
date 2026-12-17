@@ -573,7 +573,7 @@ to standard output. This example is formatted for reading:
 ```json
 {
   "schemaVersion": 1,
-  "sterling": "0.11.0",
+  "sterling": "0.12.0",
   "consoleFormat": 1,
   "project": ":",
   "profile": "STANDARD",
