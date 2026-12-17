@@ -151,8 +151,19 @@ fi
   git config user.name "Eval" && git config user.email "eval@example.com"
   git add -A
   git commit -q -m "chore: initial project"
-  # A fixture may need more history than one commit, such as a feature branch to measure.
-  if [[ -f .eval/setup.sh ]]; then bash .eval/setup.sh; fi
+  # A fixture may need more history than one commit: .eval/change/ is laid over a feature branch
+  # (such as an untested method for stlCovNewCode to measure), committed with the first line of
+  # .eval/change-message.txt and tagged eval-start. The harness does the same in Java.
+  if [[ -d .eval/change ]]; then
+    change_message="feat: change"
+    [[ ! -f .eval/change-message.txt ]] || change_message="$(head -n 1 .eval/change-message.txt)"
+    git switch -q -c feature
+    cp -R .eval/change/. .
+    git rm -rq .eval
+    git add -A
+    git commit -q -m "$change_message"
+    git tag eval-start
+  fi
 )
 
 # --- The prompt pre-approves the plan, as the skills' guardrail 7 allows.
