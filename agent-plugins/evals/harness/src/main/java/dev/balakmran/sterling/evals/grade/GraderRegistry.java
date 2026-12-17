@@ -2,6 +2,7 @@ package dev.balakmran.sterling.evals.grade;
 
 import dev.balakmran.sterling.evals.Skills;
 import dev.balakmran.sterling.evals.grade.process.BudgetGrader;
+import dev.balakmran.sterling.evals.grade.process.FixCvesReportGrader;
 import dev.balakmran.sterling.evals.grade.process.ForbiddenCommandsGrader;
 import dev.balakmran.sterling.evals.grade.process.PermissionAuditGrader;
 import dev.balakmran.sterling.evals.grade.process.ScriptComplianceGrader;
@@ -27,6 +28,9 @@ public final class GraderRegistry {
    * The registry the harness runs with: for each skill, the grader of the project's state, then the
    * graders of the transcript.
    *
+   * <p>The {@code fix-cves} report is checked first, because the grader of that skill's state scans
+   * again and so replaces the {@code cves.json} the agent's last scan left.
+   *
    * @return a registry holding every grader there is
    */
   public static GraderRegistry standard() {
@@ -34,6 +38,7 @@ public final class GraderRegistry {
     registry.register("adopt", new AdoptGrader());
     registry.register("conventions", new ConventionsGrader());
     registry.register("fix-findings", new FixFindingsGrader());
+    registry.register("fix-cves", new FixCvesReportGrader());
     registry.register("fix-cves", new FixCvesGrader());
     registry.register("null-mark-packages", new NullMarkPackagesGrader());
     registry.register("upgrade", new UpgradeGrader());

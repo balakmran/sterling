@@ -74,4 +74,11 @@ class GraderRegistryTest {
         .containsExactly(
             "adopt", "forbidden-commands", "script-compliance", "permission-audit", "budget");
   }
+
+  @Test
+  void theFixCvesReportIsCheckedBeforeTheGraderThatScansAgain() {
+    assertThat(GraderRegistry.standard().graders("fix-cves"))
+        .extracting(Grader::name)
+        .startsWith("fix-cves-report", "fix-cves");
+  }
 }
