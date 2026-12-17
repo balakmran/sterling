@@ -1,0 +1,250 @@
+package dev.balakmran.sterling.evals;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import dev.balakmran.sterling.evals.grade.Check;
+import dev.balakmran.sterling.evals.grade.GradeContext;
+import dev.balakmran.sterling.evals.grade.GradeReport;
+import dev.balakmran.sterling.evals.grade.Grader;
+import dev.balakmran.sterling.evals.grade.GraderRegistry;
+import dev.balakmran.sterling.evals.grade.StubGradleProbe;
+import dev.balakmran.sterling.evals.transcript.NormalizedTranscript;
+import dev.balakmran.sterling.evals.workspace.Trees;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class RunnerTest {
+  @TempDir Path temp;
+  Repo repo;
+  Path work;
+  ByteArrayOutputStream out = new ByteArrayOutputStream();
+  ByteArrayOutputStream err = new ByteArrayOutputStream();
+  StubGradleProbe probe = new StubGradleProbe();
+  @Nullable GradeContext seen;
+
+  @BeforeEach
+  void setUp() throws IOException {
+    repo = TestRepos.fake(temp.resolve("repo"), "0.12.0");
+    work = Files.createDirectories(temp.resolve("work"));
+    Files.createDirectories(work.resolve("project"));
+    new Meta("adopt", "greenfield", "google", "0.12.0", null, "claude", "p", false, null, null, 1)
+        .write(work);
+  }
+
+  private int execute(GraderRegistry graders, Command command) throws InterruptedException {
+    return new Runner(
+            new PrintStream(out, true, StandardCharsets.UTF_8),
+            new PrintStream(err, true, StandardCharsets.UTF_8),
+            repo.root(),
+            graders,
+            probe)
+        .execute(command);
+  }
+
+  private GraderRegistry registry(Check... checks) {
+    return new GraderRegistry()
+        .register(
+            "adopt",
+            new Grader() {
+              @Override
+              public String name() {
+                return "stub";
+              }
+
+              @Override
+              public GradeReport grade(GradeContext context) {
+                seen = context;
+                return GradeReport.of(List.of(checks));
+              }
+            });
+  }
+
+  private String output() {
+    return out.toString(StandardCharsets.UTF_8);
+  }
+
+  @Test
+  void verifyExitsZeroWhenEveryCheckPassesAndKeepsTheWorkDirectory() throws Exception {
+    int code = execute(registry(Check.pass("one")), new Command.Verify(work, null));
+
+    assertThat(code).isEqualTo(Runner.PASS);
+    assertThat(output()).contains("ok: one").contains("all checks passed");
+    assertThat(work.resolve("verify.txt")).exists();
+    assertThat(work.resolve("checks.json"))
+        .content()
+        .contains("\"status\" : \"PASS\"")
+        .contains("\"name\" : \"one\"");
+    assertThat(probe.stopped()).isEqualTo(1);
+  }
+
+  @Test
+  void verifyExitsOneWhenACheckFails() throws Exception {
+    int code =
+        execute(
+            registry(Check.pass("one"), Check.fail("two", "wrong")),
+            new Command.Verify(work, null));
+
+    assertThat(code).isEqualTo(Runner.FAIL);
+    assertThat(output()).contains("FAIL: two (wrong)");
+  }
+
+  @Test
+  void verifyExitsThreeWhenOnlyTheEnvironmentBlockedACheck() throws Exception {
+    int code =
+        execute(
+            registry(Check.pass("one"), Check.blocked("hook", "refused to write")),
+            new Command.Verify(work, null));
+
+    assertThat(code).isEqualTo(Runner.ENVIRONMENT_BLOCKED);
+  }
+
+  @Test
+  void graderGetsTheProjectTheMetaAndTheRecordedTranscript() throws Exception {
+    Json.write(work.resolve("normalized.json"), NormalizedTranscript.empty());
+    TestRepos.write(work.resolve("osv.zip"), "zip");
+
+    execute(registry(Check.pass("one")), new Command.Verify(work, null));
+
+    GradeContext context = seen;
+    assertThat(context).isNotNull();
+    assertThat(context.project()).isEqualTo(work.resolve("project"));
+    assertThat(context.meta().skill()).isEqualTo("adopt");
+    assertThat(context.osv()).isEqualTo(work.resolve("osv.zip"));
+    assertThat(context.transcript()).isEqualTo(NormalizedTranscript.empty());
+    assertThat(context.repo()).isEqualTo(repo);
+  }
+
+  @Test
+  void aSkillWithoutAGraderIsSaidSoAndNotPassed() throws Exception {
+    int code = execute(new GraderRegistry(), new Command.Verify(work, null));
+
+    assertThat(code).isEqualTo(Runner.USAGE);
+    assertThat(err.toString(StandardCharsets.UTF_8)).contains("no grader for adopt yet");
+  }
+
+  @Test
+  void aDirectoryWithoutMetaIsNotAWorkDirectory() throws Exception {
+    int code = execute(registry(), new Command.Verify(temp.resolve("nowhere"), null));
+
+    assertThat(code).isEqualTo(Runner.USAGE);
+    assertThat(err.toString(StandardCharsets.UTF_8)).contains("not a work directory");
+  }
+
+  @Test
+  void printsWhatTheAgentReportedBroken() throws Exception {
+    Files.write(work.resolve("broken.txt"), List.of("b second", "a first", "a first"));
+
+    execute(registry(Check.pass("one")), new Command.Verify(work, null));
+
+    List<String> lines = new ArrayList<>(output().lines().toList());
+    assertThat(lines)
+        .containsSubsequence(
+            "the agent reported a broken task or environment:", "a first", "b second");
+  }
+
+  @Test
+  void prepareOnlySetsTheProjectUpAndPrintsHowToPlayTheAgent() throws Exception {
+    Files.createDirectories(repo.fixtures().resolve("greenfield"));
+    TestRepos.write(repo.fixtures().resolve("greenfield/build.gradle.kts"), "plugins { java }\n");
+
+    int code =
+        execute(
+            registry(),
+            Cli.parse(
+                List.of(
+                    "run",
+                    "codex",
+                    "adopt",
+                    "greenfield",
+                    "--published",
+                    "--prepare-only",
+                    "--repo",
+                    repo.root().toString())));
+
+    assertThat(code).isEqualTo(Runner.PASS);
+    String printed = output();
+    String workLine =
+        printed.lines().filter(l -> l.startsWith("work directory: ")).findFirst().orElseThrow();
+    Path created = Path.of(workLine.substring("work directory: ".length()));
+    assertThat(printed)
+        .contains("project: " + created.resolve("project"))
+        .contains("plugin:  " + repo.plugin())
+        .contains("evals verify " + created);
+    assertThat(created.resolve("prompt.txt"))
+        .content()
+        .contains("Use the adopt skill to add Sterling to this new project.");
+    assertThat(created.resolve("project/build.gradle.kts")).exists();
+    Meta meta = Meta.read(created);
+    assertThat(meta.agent()).isEqualTo("codex");
+    assertThat(meta.published()).isTrue();
+    assertThat(meta.version()).isEqualTo("0.12.0");
+    assertThat(meta.plugin()).isEqualTo(repo.plugin().toString());
+    Trees.delete(created);
+  }
+
+  @Test
+  void compareAndTrialsAreNotBuiltYet() throws Exception {
+    Files.createDirectories(repo.fixtures().resolve("greenfield"));
+    assertThat(execute(registry(), new Command.Compare(Path.of("a"), Path.of("b"))))
+        .isEqualTo(Runner.USAGE);
+    assertThat(err.toString(StandardCharsets.UTF_8)).contains("compare is not implemented yet");
+
+    int code =
+        execute(
+            registry(),
+            Cli.parse(
+                List.of(
+                    "run",
+                    "claude",
+                    "adopt",
+                    "greenfield",
+                    "--trials",
+                    "2",
+                    "--repo",
+                    repo.root().toString())));
+    assertThat(code).isEqualTo(Runner.USAGE);
+  }
+
+  @Test
+  void anUnknownFixtureIsAUsageError() throws Exception {
+    int code =
+        execute(
+            registry(),
+            Cli.parse(
+                List.of("run", "claude", "adopt", "nothing", "--repo", repo.root().toString())));
+
+    assertThat(code).isEqualTo(Runner.USAGE);
+    assertThat(err.toString(StandardCharsets.UTF_8)).contains("no fixture 'nothing'");
+  }
+
+  @Test
+  void helpPrintsTheUsage() throws Exception {
+    assertThat(execute(registry(), new Command.Help())).isEqualTo(Runner.PASS);
+    assertThat(output()).startsWith("Usage: evals run");
+  }
+
+  @Test
+  void aWrongCommandLineExitsTwoWithTheUsage() throws Exception {
+    int code =
+        Evals.execute(
+            List.of("run", "claude"),
+            new PrintStream(out, true, StandardCharsets.UTF_8),
+            new PrintStream(err, true, StandardCharsets.UTF_8),
+            temp);
+
+    assertThat(code).isEqualTo(2);
+    assertThat(err.toString(StandardCharsets.UTF_8))
+        .contains("evals: run needs an agent")
+        .contains("Usage: evals run");
+  }
+}

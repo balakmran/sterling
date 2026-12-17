@@ -1,0 +1,198 @@
+package dev.balakmran.sterling.evals;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.nio.file.Path;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class CliTest {
+  private static RunOptions run(String... args) {
+    return ((Command.Run) Cli.parse(List.of(args))).options();
+  }
+
+  private static void rejects(String message, String... args) {
+    assertThatThrownBy(() -> Cli.parse(List.of(args)))
+        .isInstanceOf(UsageException.class)
+        .hasMessageContaining(message);
+  }
+
+  @Test
+  void runTakesAnAgentASkillAndAFixtureAndDefaultsTheRest() {
+    RunOptions options = run("run", "claude", "adopt", "brownfield-service");
+
+    assertThat(options)
+        .isEqualTo(
+            new RunOptions(
+                "claude",
+                "adopt",
+                "brownfield-service",
+                "google",
+                null,
+                false,
+                null,
+                null,
+                false,
+                false,
+                1,
+                null,
+                false,
+                null));
+  }
+
+  @Test
+  void runReadsEveryOption() {
+    RunOptions options =
+        run(
+            "run",
+            "claude",
+            "fix-cves",
+            "vulnerable-service",
+            "--style",
+            "AOSP",
+            "--profile",
+            "Strict",
+            "--published",
+            "--sterling-version",
+            "1.2.3",
+            "--model",
+            "opus",
+            "--keep",
+            "--trials",
+            "3",
+            "--out",
+            "scorecards",
+            "--audit-permissions",
+            "--repo",
+            "/sterling");
+
+    assertThat(options.style()).isEqualTo("aosp");
+    assertThat(options.profile()).isEqualTo("strict");
+    assertThat(options.published()).isTrue();
+    assertThat(options.version()).isEqualTo("1.2.3");
+    assertThat(options.model()).isEqualTo("opus");
+    assertThat(options.keep()).isTrue();
+    assertThat(options.prepareOnly()).isFalse();
+    assertThat(options.trials()).isEqualTo(3);
+    assertThat(options.out()).isEqualTo(Path.of("scorecards"));
+    assertThat(options.auditPermissions()).isTrue();
+    assertThat(options.repo()).isEqualTo(Path.of("/sterling"));
+  }
+
+  @Test
+  void prepareOnlyKeepsTheWorkDirectoryAndAllowsAnyAgent() {
+    RunOptions options = run("run", "codex", "adopt", "greenfield", "--prepare-only");
+
+    assertThat(options.prepareOnly()).isTrue();
+    assertThat(options.keep()).isTrue();
+  }
+
+  @Test
+  void onlyClaudeHasAHeadlessRunner() {
+    rejects("no headless runner for 'copilot' yet", "run", "copilot", "adopt", "greenfield");
+    rejects("Unknown agent 'gemini'", "run", "gemini", "adopt", "greenfield");
+  }
+
+  @Test
+  void aProfileIsOnlyForTheSkillsThatTakeOne() {
+    rejects(
+        "--profile is for fix-findings",
+        "run",
+        "claude",
+        "adopt",
+        "greenfield",
+        "--profile",
+        "strict");
+    rejects(
+        "--profile is for fix-findings",
+        "run",
+        "claude",
+        "upgrade",
+        "previous-sterling",
+        "--profile",
+        "standard");
+    assertThat(
+            run("run", "claude", "null-mark-packages", "unmarked-service", "--profile", "lenient")
+                .profile())
+        .isEqualTo("lenient");
+  }
+
+  @Test
+  void aProfileMustBeOneOfThree() {
+    rejects(
+        "--profile is lenient, standard or strict",
+        "run",
+        "claude",
+        "fix-findings",
+        "findings",
+        "--profile",
+        "max");
+  }
+
+  @Test
+  void leniencyLeavesNothingToFixInTheNewCodeFixture() {
+    rejects(
+        "findings-new-code has nothing to fix",
+        "run",
+        "claude",
+        "fix-findings",
+        "findings-new-code",
+        "--profile",
+        "lenient");
+    assertThat(
+            run("run", "claude", "fix-findings", "findings-new-code", "--profile", "strict")
+                .profile())
+        .isEqualTo("strict");
+  }
+
+  @Test
+  void rejectsWhatIsWrong() {
+    rejects("Unknown skill 'cook'", "run", "claude", "cook", "greenfield");
+    rejects("--style is google or aosp", "run", "claude", "adopt", "greenfield", "--style", "k&r");
+    rejects("Unknown option '--fast'", "run", "claude", "adopt", "greenfield", "--fast");
+    rejects("--model needs a value", "run", "claude", "adopt", "greenfield", "--model");
+    rejects(
+        "--trials is a whole number of at least 1",
+        "run",
+        "claude",
+        "adopt",
+        "greenfield",
+        "--trials",
+        "0");
+    rejects(
+        "--trials is a whole number of at least 1",
+        "run",
+        "claude",
+        "adopt",
+        "greenfield",
+        "--trials",
+        "many");
+    rejects("run needs an agent, a skill and a fixture", "run", "claude", "adopt");
+    rejects("Unknown command 'build'", "build");
+  }
+
+  @Test
+  void verifyTakesAWorkDirectory() {
+    assertThat(Cli.parse(List.of("verify", "/tmp/work")))
+        .isEqualTo(new Command.Verify(Path.of("/tmp/work"), null));
+    assertThat(Cli.parse(List.of("verify", "--repo", "/sterling", "/tmp/work")))
+        .isEqualTo(new Command.Verify(Path.of("/tmp/work"), Path.of("/sterling")));
+    rejects("verify needs a work directory", "verify");
+    rejects("Unexpected '/tmp/other'", "verify", "/tmp/work", "/tmp/other");
+  }
+
+  @Test
+  void compareTakesTwoSummaries() {
+    assertThat(Cli.parse(List.of("compare", "a.json", "b.json")))
+        .isEqualTo(new Command.Compare(Path.of("a.json"), Path.of("b.json")));
+    rejects("compare needs a baseline and a current", "compare", "a.json");
+  }
+
+  @Test
+  void noArgumentsAskForHelp() {
+    assertThat(Cli.parse(List.of())).isEqualTo(new Command.Help());
+    assertThat(Cli.parse(List.of("--help"))).isEqualTo(new Command.Help());
+    assertThat(Cli.USAGE).contains("evals run").contains("Exit codes");
+  }
+}

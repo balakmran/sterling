@@ -1,0 +1,194 @@
+package dev.balakmran.sterling.evals;
+
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
+import java.util.Locale;
+import org.jspecify.annotations.Nullable;
+
+/** Parses the command line and rejects what {@code run.sh} rejected. */
+public final class Cli {
+  /** The usage text. */
+  public static final String USAGE =
+      """
+      Usage: evals run <agent> <skill> <fixture> [--style google|aosp]
+                       [--profile lenient|standard|strict] [--published] [--sterling-version V]
+                       [--model M] [--keep] [--prepare-only] [--trials N] [--out DIR]
+                       [--audit-permissions] [--repo DIR]
+             evals verify <work directory> [--repo DIR]
+             evals compare <baseline summary.json> <current summary.json>
+        agent      claude (copilot and codex have no headless runner here yet)
+        skill      adopt | fix-findings | fix-cves | upgrade | conventions | null-mark-packages
+        fixture    a directory name under fixtures/, such as brownfield-service or
+                   unsupported/gradle-8, or the path of any project directory
+
+      --profile sets sterling.profile in the project, for fix-findings, fix-cves and
+      null-mark-packages; without it the fixture's own profile applies.
+      By default the run simulates the release: Sterling is published to a throwaway repository at
+      --sterling-version (default: version.txt's). --published uses the plugin as it is.
+      --prepare-only sets the project up and prints how to run it, so another harness can play the
+      agent; `evals verify` then grades it.
+      --trials runs N times in turn; --out says where the scorecards go.
+      --audit-permissions leaves blanket shell permission off, so a skill's own pre-approval of its
+      scripts is what lets them run.
+      Exit codes: 0 pass, 1 fail, 2 usage, 3 environment blocked (and nothing else failed).
+      """;
+
+  private Cli() {}
+
+  /**
+   * Parses a command line.
+   *
+   * @param args the arguments after the program's name
+   * @return the command
+   * @throws UsageException if the command line is wrong
+   */
+  public static Command parse(List<String> args) {
+    if (args.isEmpty() || args.get(0).equals("--help") || args.get(0).equals("-h")) {
+      return new Command.Help();
+    }
+    Deque<String> rest = new ArrayDeque<>(args.subList(1, args.size()));
+    return switch (args.get(0)) {
+      case "run" -> parseRun(rest);
+      case "verify" -> parseVerify(rest);
+      case "compare" -> parseCompare(rest);
+      default -> throw new UsageException("Unknown command '" + args.get(0) + "'.");
+    };
+  }
+
+  private static Command parseVerify(Deque<String> rest) {
+    @Nullable Path repo = null;
+    @Nullable String work = null;
+    while (!rest.isEmpty()) {
+      String arg = rest.removeFirst();
+      if (arg.equals("--repo")) {
+        repo = Path.of(value(arg, rest));
+      } else if (arg.startsWith("--") || work != null) {
+        throw new UsageException("Unexpected '" + arg + "'.");
+      } else {
+        work = arg;
+      }
+    }
+    if (work == null) {
+      throw new UsageException("verify needs a work directory.");
+    }
+    return new Command.Verify(Path.of(work), repo);
+  }
+
+  private static Command parseCompare(Deque<String> rest) {
+    if (rest.size() != 2 || rest.stream().anyMatch(arg -> arg.startsWith("--"))) {
+      throw new UsageException("compare needs a baseline and a current summary.json.");
+    }
+    return new Command.Compare(Path.of(rest.removeFirst()), Path.of(rest.removeFirst()));
+  }
+
+  private static Command parseRun(Deque<String> rest) {
+    if (rest.size() < 3) {
+      throw new UsageException("run needs an agent, a skill and a fixture.");
+    }
+    String agent = rest.removeFirst();
+    String skill = rest.removeFirst();
+    String fixture = rest.removeFirst();
+    String style = "google";
+    @Nullable String profile = null;
+    boolean published = false;
+    @Nullable String version = null;
+    @Nullable String model = null;
+    boolean keep = false;
+    boolean prepareOnly = false;
+    int trials = 1;
+    @Nullable Path out = null;
+    boolean audit = false;
+    @Nullable Path repo = null;
+    while (!rest.isEmpty()) {
+      String option = rest.removeFirst();
+      switch (option) {
+        case "--style" -> style = value(option, rest).toLowerCase(Locale.ROOT);
+        case "--profile" -> profile = value(option, rest).toLowerCase(Locale.ROOT);
+        case "--published" -> published = true;
+        case "--sterling-version" -> version = value(option, rest);
+        case "--model" -> model = value(option, rest);
+        case "--keep" -> keep = true;
+        case "--prepare-only" -> {
+          prepareOnly = true;
+          keep = true;
+        }
+        case "--trials" -> trials = positive(option, value(option, rest));
+        case "--out" -> out = Path.of(value(option, rest));
+        case "--audit-permissions" -> audit = true;
+        case "--repo" -> repo = Path.of(value(option, rest));
+        default -> throw new UsageException("Unknown option '" + option + "'.");
+      }
+    }
+    validate(agent, skill, fixture, style, profile, prepareOnly);
+    return new Command.Run(
+        new RunOptions(
+            agent,
+            skill,
+            fixture,
+            style,
+            profile,
+            published,
+            version,
+            model,
+            keep,
+            prepareOnly,
+            trials,
+            out,
+            audit,
+            repo));
+  }
+
+  private static void validate(
+      String agent,
+      String skill,
+      String fixture,
+      String style,
+      @Nullable String profile,
+      boolean prepareOnly) {
+    if (!List.of("claude", "copilot", "codex").contains(agent)) {
+      throw new UsageException("Unknown agent '" + agent + "'.");
+    }
+    if (!Skills.ALL.contains(skill)) {
+      throw new UsageException("Unknown skill '" + skill + "'.");
+    }
+    if (!List.of("google", "aosp").contains(style)) {
+      throw new UsageException("--style is google or aosp.");
+    }
+    if (profile != null) {
+      if (!List.of("lenient", "standard", "strict").contains(profile)) {
+        throw new UsageException("--profile is lenient, standard or strict.");
+      }
+      if (!Skills.PROFILED.contains(skill)) {
+        throw new UsageException("--profile is for fix-findings, fix-cves and null-mark-packages.");
+      }
+      if (profile.equals("lenient") && fixture.equals("findings-new-code")) {
+        throw new UsageException(
+            "coverage is off at LENIENT, so findings-new-code has nothing to fix.");
+      }
+    }
+    if (!agent.equals("claude") && !prepareOnly) {
+      throw new UsageException("no headless runner for '" + agent + "' yet; only claude.");
+    }
+  }
+
+  private static String value(String option, Deque<String> rest) {
+    if (rest.isEmpty()) {
+      throw new UsageException(option + " needs a value.");
+    }
+    return rest.removeFirst();
+  }
+
+  private static int positive(String option, String text) {
+    try {
+      int number = Integer.parseInt(text);
+      if (number >= 1) {
+        return number;
+      }
+    } catch (NumberFormatException e) {
+      // Falls through to the message.
+    }
+    throw new UsageException(option + " is a whole number of at least 1.");
+  }
+}

@@ -1,10 +1,7 @@
 package dev.balakmran.sterling.evals.agent;
 
 import dev.balakmran.sterling.evals.transcript.NormalizedTranscript;
-import java.io.IOException;
 import java.io.PrintStream;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -54,12 +51,10 @@ public final class ManualAdapter implements AgentAdapter {
   }
 
   @Override
-  public AgentResult run(RunContext context) throws IOException {
+  public AgentResult run(RunContext context) {
     instructions(context).forEach(out::println);
     Path stdout = context.work().resolve("transcript.jsonl");
     Path stderr = context.work().resolve("raw-agent.log");
-    Files.writeString(stdout, "", StandardCharsets.UTF_8);
-    Files.writeString(stderr, "", StandardCharsets.UTF_8);
     return new AgentResult(0, 0, stdout, stderr);
   }
 
