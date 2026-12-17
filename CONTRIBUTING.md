@@ -6,8 +6,9 @@ You need JDK 21 to build it. The functional tests also need JDK 17, to check the
 Gradle finds installed JDKs, including SDKMAN's, but doesn't download any.
 
 ```bash
-./gradlew build                 # compile, unit tests, Javadoc, plugin validation,
-                                # and stlCheck: the last Sterling release gating this code
+./gradlew build                 # compile, unit tests and their coverage of the pure core,
+                                # Javadoc, plugin validation, and stlCheck: the last
+                                # Sterling release gating this code
 ./gradlew functionalTestLocal   # tests that run real builds with TestKit
 ./gradlew spotlessApply         # format Sterling's own code
 ```
@@ -29,6 +30,21 @@ plugin's scripts. A change to docs, unit tests, or CI workflows needs only
 TestKit builds use a separate Gradle home, `~/.gradle/testkit`, which CI caches.
 It holds a dependency cache for each Gradle version, so delete it if you need
 the space.
+
+## Mutation testing
+
+PITest mutates the pure core (the logic the unit tests call, not the task glue)
+and reports which mutants the unit tests don't kill. It takes about a minute, so
+it isn't part of `build`; the `Mutation testing` workflow runs it nightly and
+on demand (`gh workflow run mutation.yml --ref <branch>`), with the report as an
+artifact. Run it locally with:
+
+```bash
+./gradlew :sterling-gradle-plugin:pitest   # report: sterling-gradle-plugin/build/reports/pitest
+```
+
+The build fails below the threshold in `sterling-gradle-plugin/build.gradle.kts`.
+Raise it when a change kills more mutants.
 
 ## Docs site
 

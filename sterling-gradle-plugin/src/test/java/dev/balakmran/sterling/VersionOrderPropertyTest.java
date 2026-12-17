@@ -7,6 +7,8 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.BiPredicate;
+import java.util.regex.Pattern;
 import net.jqwik.api.Arbitraries;
 import net.jqwik.api.Arbitrary;
 import net.jqwik.api.Combinators;
@@ -17,10 +19,13 @@ import net.jqwik.api.Property;
 import net.jqwik.api.Provide;
 import net.jqwik.api.Tuple;
 import net.jqwik.api.constraints.Size;
+import org.apache.maven.artifact.versioning.ComparableVersion;
 
 /**
  * fix-cves' version order is a total order, as sorting releases and matching the advisories' ranges
- * need, and puts pre-releases before their release.
+ * need, and puts pre-releases before their release. It agrees with Maven's own, outside the few
+ * spellings where the two differ: three where Maven's order isn't transitive, and two where it is
+ * and Scan reads the same tokens differently.
  */
 class VersionOrderPropertyTest {
   @Property(tries = 2000)
@@ -92,6 +97,154 @@ class VersionOrderPropertyTest {
             })
         .doesNotThrowAnyException();
     assertThat(ORDER.compare(a, a)).isZero();
+  }
+
+  // The pairs are generated without the divergences, not discarded after: a property that rejects
+  // too many of its tries fails with a seed that happens to produce them.
+  @Property(tries = 2000)
+  void theOrderMatchesMavensOutsideItsKnownDivergences(
+      @ForAll("pairsWithoutDivergence") Tuple.Tuple2<String, String> pair) {
+    String a = pair.get1();
+    String b = pair.get2();
+
+    assertThat(Integer.signum(ORDER.compare(a, b)))
+        .describedAs("%s against %s", a, b)
+        .isEqualTo(Integer.signum(maven(a).compareTo(maven(b))));
+  }
+
+  // Where the divergence is Maven's, its own order runs in a circle: each of a, b and c is less
+  // than
+  // the next. No total order, Scan's included, could agree with it.
+  @Example
+  void mavensOrderIsNotTransitiveWhereWeSayItIsNot() {
+    for (List<String> circle :
+        List.of(
+            List.of("1.foo.5", "1-alpha", "1"),
+            List.of("1-0-alpha", "1", "1-foo"),
+            List.of("2-.rc", "2", "2-foo"))) {
+      for (int i = 0; i < circle.size(); i++) {
+        String from = circle.get(i);
+        String to = circle.get((i + 1) % circle.size());
+        assertThat(maven(from)).describedAs("%s then %s", from, to).isLessThan(maven(to));
+      }
+    }
+  }
+
+  // A divergence Maven fixes, or a rule that excludes more than it must, shows up here.
+  @Example
+  void eachDivergenceIsRealAndItsExampleIsExcluded() {
+    for (Divergence divergence : DIVERGENCES) {
+      String a = divergence.a();
+      String b = divergence.b();
+      assertThat(divergence.applies().test(a, b)).describedAs(divergence.name()).isTrue();
+      assertThat(Integer.signum(ORDER.compare(a, b)))
+          .describedAs("%s: %s against %s, as %s", divergence.name(), a, b, divergence.reason())
+          .isNotEqualTo(Integer.signum(maven(a).compareTo(maven(b))));
+    }
+  }
+
+  private static final Pattern DOTTED_QUALIFIER = pattern("\\.[a-z]+[.\\-_]");
+  private static final Pattern RELEASE_WORD =
+      pattern("(?<![a-z])(?:ga|final|release)(?=[.\\-_0-9])");
+  private static final Pattern ZERO_THEN_QUALIFIER =
+      pattern("(?:[\\-_]|[a-z])(?:0+[.\\-_])*0+[.\\-_]?[a-z]");
+  private static final Pattern EMPTY = pattern("^[.\\-_]|[.\\-_][.\\-_]|[.\\-_]$");
+  private static final Pattern NULL_VERSION = pattern("(?:(?:0+|ga|final|release)[.\\-_]?)*");
+
+  private static Pattern pattern(String regex) {
+    return Pattern.compile(regex, Pattern.CASE_INSENSITIVE);
+  }
+
+  private static boolean found(Pattern pattern, String a, String b) {
+    return pattern.matcher(a).find() || pattern.matcher(b).find();
+  }
+
+  private static boolean startsWithNumber(String version) {
+    return !version.isEmpty() && version.charAt(0) >= '0' && version.charAt(0) <= '9';
+  }
+
+  // Zeros and release words only: Maven reads such a version as nothing at all.
+  private static boolean isNull(String version) {
+    return NULL_VERSION.matcher(version).matches();
+  }
+
+  // Maven reads "_" as part of a word; the scan reads it as "-", as esapi's 2.0_rc9 needs.
+  private static ComparableVersion maven(String version) {
+    return new ComparableVersion(version.replace('_', '-'));
+  }
+
+  /**
+   * Where Scan's order and Maven's {@code ComparableVersion} differ on the generated versions.
+   *
+   * <p>In three of them Maven's order isn't transitive: 1.foo.5, 1-0-alpha and 2-.rc each sit in a
+   * circle of three versions (see {@code mavensOrderIsNotTransitiveWhereWeSayItIsNot}), which no
+   * total order can follow. In the other two, a leading qualifier against a null version and a
+   * release word with more after it, Maven's order is consistent: they are choices Scan makes in
+   * reading the version as flat tokens where Maven reads nested lists. Scan keeps its own order for
+   * all five: none looks like a mistake in it, each was found by comparing millions of generated
+   * pairs, no pair outside them was found to disagree, and real versions rarely spell any of them.
+   *
+   * @param name what the versions have in common
+   * @param reason how the two orders differ
+   * @param applies whether a pair of versions has it
+   * @param a the first of a pair that shows it
+   * @param b the second
+   */
+  private record Divergence(
+      String name, String reason, BiPredicate<String, String> applies, String a, String b) {}
+
+  private static final List<Divergence> DIVERGENCES =
+      List.of(
+          new Divergence(
+              "a leading qualifier against a null version",
+              "Maven reads a null version (0, 0.0, ga) as nothing, so a leading qualifier that it"
+                  + " doesn't know, such as v in v1, comes after it; Scan puts every version that"
+                  + " starts with a qualifier before every number.",
+              (a, b) -> (!startsWithNumber(a) || !startsWithNumber(b)) && (isNull(a) || isNull(b)),
+              "v1",
+              "0"),
+          new Divergence(
+              "a dotted qualifier with more after it",
+              "Maven isn't transitive here: a qualifier after a dot and followed by more, as in"
+                  + " 1.foo.5, comes before 1-alpha, which comes before 1, which comes before"
+                  + " 1.foo.5. Scan ranks 1.foo.5 as it does 1-foo, after 1.",
+              (a, b) -> found(DOTTED_QUALIFIER, a, b),
+              "1.foo.5",
+              "1-alpha"),
+          new Divergence(
+              "a release word with more after it",
+              "Maven puts a release word (ga, final, release) followed by more, as in 1-final-1,"
+                  + " after 1-foo and 1-sp; Scan ranks the word as the release it is, before both.",
+              (a, b) -> found(RELEASE_WORD, a, b),
+              "1-final-1",
+              "1-foo"),
+          new Divergence(
+              "a zero before a qualifier",
+              "Maven isn't transitive here: 1-0-alpha comes before 1, which comes before 1-foo,"
+                  + " which comes before 1-0-alpha. Scan keeps the zero as a level of its own, so"
+                  + " 1 = 1-0 and both come before 1-0-alpha.",
+              (a, b) -> found(ZERO_THEN_QUALIFIER, a, b),
+              "1-0-alpha",
+              "1"),
+          new Divergence(
+              "an empty level",
+              "Maven isn't transitive here: 2-.rc comes before 2, which comes before 2-foo, which"
+                  + " comes before 2-.rc. Scan counts a level with nothing in it, as in 2-.rc or a"
+                  + " trailing dot, as 0, so 2-.rc follows 2.",
+              (a, b) -> found(EMPTY, a, b),
+              "2",
+              "2-.rc"));
+
+  private static boolean noDivergence(String a, String b) {
+    return DIVERGENCES.stream().noneMatch(divergence -> divergence.applies().test(a, b));
+  }
+
+  // Filtering the arbitrary retries inside it; a property's own Assume would count each miss.
+  @Provide
+  Arbitrary<Tuple.Tuple2<String, String>> pairsWithoutDivergence() {
+    return Combinators.combine(versions(), versions())
+        .as(Tuple::of)
+        .filter(pair -> noDivergence(pair.get1(), pair.get2()));
   }
 
   @Example

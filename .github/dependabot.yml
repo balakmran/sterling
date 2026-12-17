@@ -43,6 +43,9 @@ updates:
           - "com.gradle.plugin-publish*"
           - "com.gradle.publish:*"
           - "com.facebook:ktfmt"
+          - "info.solidsoft.pitest*"
+          - "org.pitest:*"
+          - "org.apache.maven:maven-artifact"
 
   - package-ecosystem: github-actions
     directory: /

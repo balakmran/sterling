@@ -1,8 +1,14 @@
 import dev.balakmran.sterling.Profile
+import info.solidsoft.gradle.pitest.PitestPluginExtension
 import org.gradle.plugin.compatibility.compatibility
+import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
+import org.gradle.testing.jacoco.tasks.JacocoCoverageVerification
+import org.gradle.testing.jacoco.tasks.JacocoReport
 
 plugins {
     `java-gradle-plugin`
+    // Applied at the end, for a run of pitest only: see there.
+    alias(libs.plugins.pitest.gradle) apply false
     alias(libs.plugins.plugin.publish)
     // The last released Sterling gates this build, so a broken change can't block its own fix.
     alias(libs.plugins.sterling)
@@ -116,6 +122,8 @@ testing {
                 implementation(libs.jqwik)
                 implementation(libs.json.schema.validator)
                 implementation(libs.junit.jupiter.api)
+                // The oracle for the version order of fix-cves' Scan.java.
+                implementation(libs.maven.artifact)
             }
             // The pin, docs and tagline tests compare the code with these files.
             targets.configureEach {
@@ -416,4 +424,153 @@ gradlePlugin {
 tasks.validatePlugins {
     enableStricterValidation = true
     failOnWarning = true
+}
+
+// The pure core: logic that unit tests call, as opposed to the task glue and wiring that only
+// TestKit builds run. Unit coverage and mutation testing both measure it. Glob patterns on class
+// names under dev.balakmran.sterling, as PIT writes them.
+val pureCore =
+    listOf(
+        "internal.*",
+        "CoverageExclusion*",
+        "CoverageScope*",
+        "Flags*",
+        "Profile*",
+        "SpringAot*",
+        "ToolVersions*",
+        "Validation*",
+        "VersionOverrides*",
+    )
+val taskGlue =
+    listOf(
+        "internal.CoverageDataTask*",
+        "internal.CoverageNewCodeTask*",
+        "internal.CoverageTestsTask*",
+        "internal.ErrorProneLoaderTask*",
+        "internal.FindingsTask*",
+        "internal.NoWarn*",
+        "internal.OpenProcessing*",
+        "internal.PatchChecks*",
+        "internal.ProblemReports*",
+        "internal.ProblemsReporter*",
+        "internal.ToolchainCheckTask*",
+    )
+
+// PIT's class globs as Ant patterns for JaCoCo; a trailing ".*" takes subpackages, as PIT's does.
+fun jacocoPattern(glob: String): String {
+    val path = "dev/balakmran/sterling/" + glob.replace('.', '/')
+    return if (path.endsWith("/*")) path + "*" else path
+}
+
+// Unit-test coverage of the pure core. Sterling's own gate leaves coverage off, since TestKit runs
+// the plugin in other processes the agent can't see.
+val unitCoveredClasses =
+    sourceSets.main.get().output.classesDirs.asFileTree.matching {
+        include(pureCore.map { jacocoPattern(it) })
+        exclude(taskGlue.map { jacocoPattern(it) })
+    }
+val unitCoverageData =
+    tasks.test.map { it.extensions.getByType<JacocoTaskExtension>().destinationFile!! }
+
+tasks.register<JacocoReport>("unitCoverageReport") {
+    group = "verification"
+    description = "Reports the unit tests' coverage of the plugin's pure core."
+    dependsOn(tasks.test)
+    executionData.setFrom(unitCoverageData)
+    classDirectories.setFrom(unitCoveredClasses)
+    sourceDirectories.setFrom(sourceSets.main.get().allJava.srcDirs)
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+tasks.register<JacocoCoverageVerification>("unitCoverageVerification") {
+    group = "verification"
+    description = "Fails when the unit tests cover less of the plugin's pure core than they do now."
+    dependsOn(tasks.test)
+    executionData.setFrom(unitCoverageData)
+    classDirectories.setFrom(unitCoveredClasses)
+    violationRules {
+        rule {
+            limit {
+                counter = "INSTRUCTION"
+                value = "COVEREDRATIO"
+                minimum = "0.86".toBigDecimal()
+            }
+            limit {
+                counter = "BRANCH"
+                value = "COVEREDRATIO"
+                minimum = "0.82".toBigDecimal()
+            }
+        }
+    }
+    // The report is what shows which class fell short.
+    finalizedBy("unitCoverageReport")
+}
+
+// A few seconds on top of the tests: the agent costs under a second, and the report the rest.
+tasks.check { dependsOn("unitCoverageVerification") }
+
+// Sterling's listener, registered first, switches the agent off while coverage is off. This one
+// runs after it, so every run of `test` is measured and the task keeps one cache key.
+val unitTestPath = "${project.path}:test"
+
+gradle.taskGraph.whenReady {
+    if (hasTask(unitTestPath)) {
+        tasks.test { extensions.getByType<JacocoTaskExtension>().isEnabled = true }
+    }
+}
+
+// Mutation testing of the pure core is slow, so a run that names the task applies the plugin, and
+// no other does: it calls Configuration.setVisible, which Gradle deprecates, and CI fails on that.
+// Run `./gradlew :sterling-gradle-plugin:pitest`.
+if (gradle.startParameter.taskNames.any { it == "pitest" || it.endsWith(":pitest") }) {
+    apply(plugin = libs.plugins.pitest.gradle.get().pluginId)
+    configure<PitestPluginExtension> {
+        pitestVersion = libs.versions.pitest.asProvider()
+        junit5PluginVersion = libs.versions.pitest.junit5
+        targetClasses = pureCore.map { "dev.balakmran.sterling.$it" }.toSet()
+        excludedClasses = taskGlue.map { "dev.balakmran.sterling.$it" }.toSet()
+        targetTests = setOf("dev.balakmran.sterling.*")
+        // Property tests crash or time out in PIT's minions; the others read the repository or run
+        // other programs, which a minion doesn't have the properties for.
+        excludedTestClasses =
+            setOf(
+                "*PropertyTest",
+                "*.AgentPluginTest",
+                "*.AuthoringRulesTest",
+                "*.DocsTest",
+                "*.ProblemMatcherTest",
+                "*.SchemasTest",
+                "*.TaglineTest",
+                "*.ToolVersionsTest",
+                "*.VersionCatalogTest",
+            )
+        jvmPath =
+            javaToolchains
+                .launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+                .map { it.executablePath }
+        // What Gradle gives its test workers, which ProjectBuilder needs, and the guide's schemas.
+        jvmArgs =
+            listOf(
+                "--add-opens=java.base/java.lang=ALL-UNNAMED",
+                "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+                "--add-opens=java.base/java.util=ALL-UNNAMED",
+                "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+                "--add-opens=java.base/java.nio.charset=ALL-UNNAMED",
+                "--add-opens=java.base/java.net=ALL-UNNAMED",
+                "--add-opens=java.base/java.util.concurrent=ALL-UNNAMED",
+                "--add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED",
+                "--add-opens=java.xml/javax.xml.namespace=ALL-UNNAMED",
+                "--add-opens=java.base/java.time=ALL-UNNAMED",
+                "-Dsterling.guide=${layout.settingsDirectory.dir("docs").asFile.absolutePath}",
+            )
+        // Two minions at most: each is a JVM beside the Gradle daemon.
+        threads = 2
+        // The score measured when this was added, rounded down; the aim is 85.
+        mutationThreshold = 74
+        outputFormats = setOf("HTML", "XML")
+        timestampedReports = false
+    }
 }

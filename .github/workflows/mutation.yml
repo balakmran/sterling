@@ -1,0 +1,47 @@
+name: Mutation testing
+
+# Slow, so not on PRs: it runs nightly and by hand, to see which behaviour the unit tests of the
+# pure core don't pin down. The Gradle build fails it below the threshold in build.gradle.kts.
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation
+  cancel-in-progress: true
+
+jobs:
+  pitest:
+    name: PITest
+    if: github.repository == 'balakmran/sterling'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # Also validates the wrapper jar's checksum.
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      # Not --warning-mode=fail, which ci.yml keeps: the PITest plugin's setVisible is deprecated.
+      - name: Mutation tests
+        run: ./gradlew :sterling-gradle-plugin:pitest
+
+      # Also after a failed threshold, which is when the surviving mutants are wanted.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: pitest-report
+          path: sterling-gradle-plugin/build/reports/pitest
+          retention-days: 14
