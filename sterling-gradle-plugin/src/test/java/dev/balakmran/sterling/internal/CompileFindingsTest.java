@@ -16,6 +16,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.function.IntConsumer;
 import java.util.stream.IntStream;
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledOnOs;
 import org.junit.jupiter.api.condition.OS;
@@ -124,6 +125,103 @@ class CompileFindingsTest {
                 3,
                 "gone",
                 ":compileJava"));
+  }
+
+  @Test
+  void aListenerKeepsEachSeverityAsJavacPrintedItWhenWarningsAreNotErrors() throws IOException {
+    Path source = Files.writeString(dir.resolve("A.java"), "class A {}").toAbsolutePath();
+    Path out = Files.createFile(dir.resolve("diagnostics.tsv"));
+    var listener =
+        new CompileFindings.Listener(Set.of(source), null, dir, out, false, ":compileJava");
+
+    listener.onOutput(
+        "not a diagnostic\n"
+            + source
+            + ":1: warning: [removal] old\n"
+            + source
+            + ":2: error: [NullAway] deref\n");
+
+    assertThat(FileFinding.read(out))
+        .extracting(FileFinding::line, FileFinding::severity)
+        .containsExactly(Tuple.tuple(1, "warning"), Tuple.tuple(2, "error"));
+  }
+
+  @Test
+  void aListenerWritesNothingForLinesThatAreNoDiagnosticsOfItsSources() throws IOException {
+    Path source = Files.writeString(dir.resolve("A.java"), "class A {}").toAbsolutePath();
+    Path out = Files.createFile(dir.resolve("diagnostics.tsv"));
+    var listener =
+        new CompileFindings.Listener(Set.of(source), null, dir, out, false, ":compileJava");
+
+    listener.onOutput("    Old.gone();\n" + dir.resolve("Other.java") + ":1: warning: [x] y\n");
+
+    assertThat(out).isEmptyFile();
+  }
+
+  @Test
+  void generatedCodesWarningsAreLeftOutAndItsErrorsKept() throws IOException {
+    Path generated = Files.createDirectories(dir.resolve("build/generated/sources"));
+    Path source = Files.writeString(generated.resolve("G.java"), "class G {}").toAbsolutePath();
+    Path out = Files.createFile(dir.resolve("diagnostics.tsv"));
+    var listener =
+        new CompileFindings.Listener(Set.of(source), null, dir, out, false, ":compileJava");
+
+    listener.onOutput(source + ":1: warning: [removal] old\n" + source + ":2: error: [x] bad\n");
+
+    assertThat(FileFinding.read(out))
+        .extracting(FileFinding::file, FileFinding::line, FileFinding::severity)
+        .containsExactly(Tuple.tuple("build/generated/sources/G.java", 2, "error"));
+  }
+
+  @Test
+  void processorOutputPrintedUnderItsDirectoryAsGivenIsFoundWithoutResolvingLinks()
+      throws IOException {
+    Path generated = dir.resolve("build/generated/app").toAbsolutePath();
+    Path out = Files.createFile(dir.resolve("diagnostics.tsv"));
+    var listener =
+        new CompileFindings.Listener(Set.of(), generated, dir, out, false, ":compileJava");
+
+    // Neither file exists: a path printed under the directory needs no lookup.
+    listener.onOutput(
+        generated.resolve("Gen.java")
+            + ":4: warning: [removal] old\n"
+            + generated.resolve("Gen.java")
+            + ":5: error: [x] bad\n");
+
+    assertThat(FileFinding.read(out))
+        .extracting(FileFinding::file, FileFinding::line, FileFinding::severity)
+        .containsExactly(Tuple.tuple("build/generated/app/Gen.java", 5, "error"));
+  }
+
+  @Test
+  void anOutputDirectoryThatDoesntExistYetFindsNoProcessorSource() throws IOException {
+    Path out = Files.createFile(dir.resolve("diagnostics.tsv"));
+    var listener =
+        new CompileFindings.Listener(
+            Set.of(), dir.resolve("never/made"), dir, out, true, ":compileJava");
+
+    listener.onOutput(dir.resolve("elsewhere/B.java") + ":1: error: [x] bad\n");
+
+    assertThat(out).isEmptyFile();
+  }
+
+  @Test
+  @DisabledOnOs(value = OS.WINDOWS, disabledReason = "A symbolic link needs a privilege there")
+  void aSourcePrintedThroughALinkIsFoundByItsRealPath() throws IOException {
+    Path module = Files.createDirectories(dir.resolve("module"));
+    Path linked = Files.createSymbolicLink(dir.resolve("linked"), module);
+    Files.writeString(module.resolve("A.java"), "class A {}");
+    Path out = Files.createFile(dir.resolve("diagnostics.tsv"));
+    var listener =
+        new CompileFindings.Listener(
+            Set.of(linked.resolve("A.java")), null, linked, out, false, ":compileJava");
+
+    listener.onOutput(module.resolve("A.java") + ":6: warning: [removal] old\n");
+    listener.onOutput(module.resolve("A.java") + ":7: warning: [removal] again\n");
+
+    assertThat(FileFinding.read(out))
+        .extracting(FileFinding::file, FileFinding::line)
+        .containsExactly(Tuple.tuple("A.java", 6), Tuple.tuple("A.java", 7));
   }
 
   private static final FileFinding KEPT =
