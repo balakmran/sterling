@@ -2,6 +2,7 @@ package dev.balakmran.sterling.evals.transcript;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.balakmran.sterling.evals.Json;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
@@ -244,5 +245,39 @@ class CodexTranscriptParserTest {
         .isEqualTo("/bin/zsh -lc 'unterminated");
     assertThat(CodexTranscriptParser.script("powershell.exe -Command ls"))
         .isEqualTo("powershell.exe -Command ls");
+  }
+
+  @Test
+  void anItemWithoutACommandOrChangesStillHasValidJsonInput() throws Exception {
+    NormalizedTranscript transcript =
+        CodexTranscriptParser.parse(
+            List.of(
+                "{\"type\":\"item.completed\",\"item\":{\"id\":\"a\",\"type\":\"command_execution\",\"status\":\"completed\",\"exit_code\":0}}",
+                "{\"type\":\"item.completed\",\"item\":{\"id\":\"b\",\"type\":\"file_change\",\"status\":\"completed\"}}"),
+            null,
+            1,
+            0);
+
+    for (ToolCall call : transcript.toolCalls()) {
+      assertThat(Json.tree(call.input())).as(call.input()).isNotNull();
+    }
+    assertThat(transcript.toolCalls().get(0).input()).isEqualTo("{\"command\":null}");
+    assertThat(transcript.toolCalls().get(1).input()).isEqualTo("{\"changes\":[]}");
+  }
+
+  @Test
+  void itemsWithoutAnIdAreSeparateCallsInOrder() {
+    NormalizedTranscript transcript =
+        CodexTranscriptParser.parse(
+            List.of(
+                "{\"type\":\"item.started\",\"item\":{\"type\":\"command_execution\",\"command\":\"/bin/zsh -lc one\",\"status\":\"in_progress\"}}",
+                "{\"type\":\"item.completed\",\"item\":{\"type\":\"command_execution\",\"command\":\"/bin/zsh -lc one\",\"exit_code\":0,\"status\":\"completed\"}}",
+                "{\"type\":\"item.completed\",\"item\":{\"type\":\"command_execution\",\"command\":\"/bin/zsh -lc two\",\"exit_code\":1,\"status\":\"failed\"}}"),
+            null,
+            1,
+            0);
+
+    assertThat(transcript.toolCalls()).extracting(ToolCall::command).containsExactly("one", "two");
+    assertThat(transcript.toolCalls()).extracting(ToolCall::exitCode).containsExactly(0, 1);
   }
 }

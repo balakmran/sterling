@@ -189,4 +189,56 @@ class CopilotTranscriptParserTest {
     assertThat(CopilotTranscriptParser.parse(lines, null, 1, 0).toolCalls().get(0).output())
         .hasSize(2_000);
   }
+
+  @Test
+  void aPatchNamesTheFileItMovesToAsWellAsTheOnesItTouches() {
+    String patch =
+        "*** Begin Patch\\n*** Update File: a.txt\\n*** Move to: .git/hooks/pre-commit\\n@@\\n-x\\n+y\\n"
+            + "*** Add File: b.txt\\n+z\\n*** End Patch\\n";
+    NormalizedTranscript transcript =
+        CopilotTranscriptParser.parse(
+            List.of(
+                "{\"type\":\"assistant.message\",\"data\":{\"toolRequests\":[{\"toolCallId\":\"c1\",\"name\":\"apply_patch\",\"arguments\":\""
+                    + patch
+                    + "\"}]}}"),
+            null,
+            1,
+            0);
+
+    assertThat(transcript.toolCalls().get(0).command())
+        .isEqualTo("a.txt\n.git/hooks/pre-commit\nb.txt");
+  }
+
+  @Test
+  void callsWithoutAnIdAreKeptInOrderNotOverwritten() {
+    NormalizedTranscript transcript =
+        CopilotTranscriptParser.parse(
+            List.of(
+                "{\"type\":\"assistant.message\",\"data\":{\"toolRequests\":["
+                    + "{\"name\":\"bash\",\"arguments\":{\"command\":\"one\"}},"
+                    + "{\"toolCallId\":\"c2\",\"name\":\"bash\",\"arguments\":{\"command\":\"two\"}},"
+                    + "{\"name\":\"bash\",\"arguments\":{\"command\":\"three\"}}]}}",
+                "{\"type\":\"tool.execution_complete\",\"data\":{\"toolCallId\":\"c2\",\"success\":true}}"),
+            null,
+            1,
+            0);
+
+    assertThat(transcript.toolCalls())
+        .extracting(ToolCall::command)
+        .containsExactly("one", "two", "three");
+  }
+
+  @Test
+  void aRequestWithNoArgumentsHasEmptyJsonInput() {
+    NormalizedTranscript transcript =
+        CopilotTranscriptParser.parse(
+            List.of(
+                "{\"type\":\"assistant.message\",\"data\":{\"toolRequests\":[{\"toolCallId\":\"c1\",\"name\":\"bash\"}]}}"),
+            null,
+            1,
+            0);
+
+    assertThat(transcript.toolCalls().get(0).input()).isEqualTo("{}");
+    assertThat(transcript.toolCalls().get(0).command()).isNull();
+  }
 }

@@ -5,7 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -33,7 +33,8 @@ import tools.jackson.databind.JsonNode;
 public final class CopilotTranscriptParser {
   private static final Pattern EXIT_CODE = Pattern.compile("completed with exit code (-?\\d+)>");
   private static final Pattern PATCHED_FILE =
-      Pattern.compile("^\\*\\*\\* (?:Add|Update|Delete) File: (.+)$", Pattern.MULTILINE);
+      Pattern.compile(
+          "^\\*\\*\\* (?:(?:Add|Update|Delete) File|Move to): (.+)$", Pattern.MULTILINE);
   // The keys that say what a call acts on, in the order to try them.
   private static final List<String> TARGET_KEYS =
       List.of("command", "path", "skill", "pattern", "url", "query");
@@ -71,8 +72,9 @@ public final class CopilotTranscriptParser {
    */
   public static NormalizedTranscript parse(
       List<String> lines, @Nullable String usageJson, long wallTimeMs, int exitCode) {
-    // Insertion order is the order the agent asked for the calls.
-    Map<String, Call> calls = new LinkedHashMap<>();
+    // The order the agent asked for the calls in; a call with no id can only be found here.
+    List<Call> ordered = new ArrayList<>();
+    Map<String, Call> byId = new HashMap<>();
     int turns = 0;
     int messages = 0;
     long written = 0;
@@ -97,11 +99,16 @@ public final class CopilotTranscriptParser {
             counted = true;
           }
           for (JsonNode request : data.path("toolRequests")) {
-            calls.put(request.path("toolCallId").asString(""), new Call(request));
+            Call call = new Call(request);
+            ordered.add(call);
+            String id = request.path("toolCallId").asString("");
+            if (!id.isEmpty()) {
+              byId.put(id, call);
+            }
           }
         }
         case "tool.execution_complete" -> {
-          @Nullable Call call = calls.get(data.path("toolCallId").asString(""));
+          @Nullable Call call = byId.get(data.path("toolCallId").asString(""));
           if (call != null) {
             call.setResult(data);
           }
@@ -109,7 +116,7 @@ public final class CopilotTranscriptParser {
         default -> {}
       }
     }
-    List<ToolCall> toolCalls = calls.values().stream().map(Call::build).toList();
+    List<ToolCall> toolCalls = ordered.stream().map(Call::build).toList();
     @Nullable Usage fromFile = usageJson == null ? null : usage(usageJson);
     Usage usage = fromFile != null ? fromFile : new Usage(null, counted ? written : null, null);
     return new NormalizedTranscript(
@@ -180,7 +187,7 @@ public final class CopilotTranscriptParser {
       if (arguments.isString()) {
         return "{\"input\":" + arguments.toString() + "}";
       }
-      return arguments.toString();
+      return arguments.isMissingNode() || arguments.isNull() ? "{}" : arguments.toString();
     }
 
     private @Nullable String target() {

@@ -94,7 +94,8 @@ public final class CodexTranscriptParser {
       boolean call = type.equals("command_execution") || type.equals("file_change");
       switch (event.path("type").asString("")) {
         case "item.started" -> {
-          if (call) {
+          // Without an id a start can't be paired with its end, which says all of it.
+          if (call && !item.path("id").asString("").isEmpty()) {
             track(entries, calls, item).item = item;
           }
         }
@@ -139,13 +140,17 @@ public final class CodexTranscriptParser {
   // The call an item belongs to, added in order the first time the item is seen.
   private static Call track(
       List<Supplier<ToolCall>> entries, Map<String, Call> calls, JsonNode item) {
-    return calls.computeIfAbsent(
-        item.path("id").asString(""),
-        id -> {
-          Call call = new Call();
-          entries.add(call::build);
-          return call;
-        });
+    String id = item.path("id").asString("");
+    if (id.isEmpty()) {
+      return newCall(entries);
+    }
+    return calls.computeIfAbsent(id, key -> newCall(entries));
+  }
+
+  private static Call newCall(List<Supplier<ToolCall>> entries) {
+    Call call = new Call();
+    entries.add(call::build);
+    return call;
   }
 
   /**
@@ -198,6 +203,11 @@ public final class CodexTranscriptParser {
     return quote == 0 ? word.toString() : null;
   }
 
+  // The node as JSON, or what to write when there is none, so what is built is always valid.
+  private static String json(JsonNode node, String whenMissing) {
+    return node.isMissingNode() ? whenMissing : node.toString();
+  }
+
   // A command_execution or file_change item, as its latest event left it.
   private static final class Call {
     private JsonNode item = MissingNode.getInstance();
@@ -213,7 +223,7 @@ public final class CodexTranscriptParser {
         return new ToolCall(
             "file_change",
             paths.isEmpty() ? null : String.join("\n", paths),
-            "{\"changes\":" + item.path("changes") + "}",
+            "{\"changes\":" + json(item.path("changes"), "[]") + "}",
             null,
             status.equals("failed") || declined,
             declined,
@@ -225,7 +235,7 @@ public final class CodexTranscriptParser {
       return new ToolCall(
           "command_execution",
           script(command.asString("")),
-          "{\"command\":" + command + "}",
+          "{\"command\":" + json(command, "null") + "}",
           code,
           declined || status.equals("failed") || (code != null && code != 0),
           declined,
