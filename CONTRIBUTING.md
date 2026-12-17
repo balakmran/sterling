@@ -6,8 +6,9 @@ You need JDK 21 to build it. The functional tests also need JDK 17, to check the
 Gradle finds installed JDKs, including SDKMAN's, but doesn't download any.
 
 ```bash
-./gradlew build                 # compile, unit tests, Javadoc, plugin validation,
-                                # and stlCheck: the last Sterling release gating this code
+./gradlew build                 # compile, unit tests and their coverage of the pure core,
+                                # Javadoc, plugin validation, and stlCheck: the last
+                                # Sterling release gating this code
 ./gradlew functionalTestLocal   # tests that run real builds with TestKit
 ./gradlew spotlessApply         # format Sterling's own code
 ```

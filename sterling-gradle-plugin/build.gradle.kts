@@ -1,5 +1,8 @@
 import dev.balakmran.sterling.Profile
 import org.gradle.plugin.compatibility.compatibility
+import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
+import org.gradle.testing.jacoco.tasks.JacocoCoverageVerification
+import org.gradle.testing.jacoco.tasks.JacocoReport
 
 plugins {
     `java-gradle-plugin`
@@ -418,4 +421,87 @@ gradlePlugin {
 tasks.validatePlugins {
     enableStricterValidation = true
     failOnWarning = true
+}
+
+// Unit-test coverage of the plugin's pure core. Sterling's own gate leaves coverage off, since
+// TestKit runs the plugin in other processes the agent can't see, so only the logic that unit
+// tests call is measured: the task glue and wiring that only TestKit builds run are left out.
+val unitCoveredClasses =
+    sourceSets.main.get().output.classesDirs.asFileTree.matching {
+        include(
+            "dev/balakmran/sterling/internal/**",
+            "dev/balakmran/sterling/CoverageExclusion*",
+            "dev/balakmran/sterling/CoverageScope*",
+            "dev/balakmran/sterling/Flags*",
+            "dev/balakmran/sterling/Profile*",
+            "dev/balakmran/sterling/SpringAot*",
+            "dev/balakmran/sterling/ToolVersions*",
+            "dev/balakmran/sterling/Validation*",
+            "dev/balakmran/sterling/VersionOverrides*",
+        )
+        exclude(
+            "dev/balakmran/sterling/internal/CoverageDataTask*",
+            "dev/balakmran/sterling/internal/CoverageNewCodeTask*",
+            "dev/balakmran/sterling/internal/CoverageTestsTask*",
+            "dev/balakmran/sterling/internal/ErrorProneLoaderTask*",
+            "dev/balakmran/sterling/internal/FindingsTask*",
+            "dev/balakmran/sterling/internal/NoWarn*",
+            "dev/balakmran/sterling/internal/OpenProcessing*",
+            "dev/balakmran/sterling/internal/PatchChecks*",
+            "dev/balakmran/sterling/internal/ProblemReports*",
+            "dev/balakmran/sterling/internal/ProblemsReporter*",
+            "dev/balakmran/sterling/internal/ToolchainCheckTask*",
+        )
+    }
+val unitCoverageData =
+    tasks.test.map { it.extensions.getByType<JacocoTaskExtension>().destinationFile!! }
+
+tasks.register<JacocoReport>("unitCoverageReport") {
+    group = "verification"
+    description = "Reports the unit tests' coverage of the plugin's pure core."
+    dependsOn(tasks.test)
+    executionData.setFrom(unitCoverageData)
+    classDirectories.setFrom(unitCoveredClasses)
+    sourceDirectories.setFrom(sourceSets.main.get().allJava.srcDirs)
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+tasks.register<JacocoCoverageVerification>("unitCoverageVerification") {
+    group = "verification"
+    description = "Fails when the unit tests cover less of the plugin's pure core than they do now."
+    dependsOn(tasks.test)
+    executionData.setFrom(unitCoverageData)
+    classDirectories.setFrom(unitCoveredClasses)
+    violationRules {
+        rule {
+            limit {
+                counter = "INSTRUCTION"
+                value = "COVEREDRATIO"
+                minimum = "0.86".toBigDecimal()
+            }
+            limit {
+                counter = "BRANCH"
+                value = "COVEREDRATIO"
+                minimum = "0.82".toBigDecimal()
+            }
+        }
+    }
+    // The report is what shows which class fell short.
+    finalizedBy("unitCoverageReport")
+}
+
+// A few seconds on top of the tests: the agent costs under a second, and the report the rest.
+tasks.check { dependsOn("unitCoverageVerification") }
+
+// Sterling's listener, registered first, switches the agent off while coverage is off. This one
+// runs after it, so every run of `test` is measured and the task keeps one cache key.
+val unitTestPath = "${project.path}:test"
+
+gradle.taskGraph.whenReady {
+    if (hasTask(unitTestPath)) {
+        tasks.test { extensions.getByType<JacocoTaskExtension>().isEnabled = true }
+    }
 }
