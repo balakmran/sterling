@@ -248,6 +248,23 @@ class ProcessGradersTest {
   }
 
   @Test
+  void aDeniedReadOfAScriptIsNotADeniedRun() throws Exception {
+    GradeReport report =
+        audit(
+            transcript()
+                .denied("cat skills/fix-cves/scripts/Scan.java")
+                .denied("grep -n main skills/adopt/scripts/Detect.java"));
+
+    assertThat(report.status()).isEqualTo(Status.PASS);
+    assertThat(report.notes()).hasSize(2);
+
+    GradeReport chained =
+        audit(transcript().denied("cd /p && java.exe skills/fix-cves/scripts/Scan.java 2>&1"));
+
+    assertThat(failed(chained)).containsExactly("no call of a skill script was refused permission");
+  }
+
+  @Test
   void aDenialOfSomethingElseIsOnlyANote() throws Exception {
     NormalizedTranscript recorded = session();
 

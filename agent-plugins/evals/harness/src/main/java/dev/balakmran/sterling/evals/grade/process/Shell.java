@@ -70,6 +70,16 @@ final class Shell {
       return program.equals("gradlew") || program.equals("gradlew.bat") || program.equals("gradle");
     }
 
+    /** Whether this runs a Java source file by name, as {@code java path/to/Scan.java} does. */
+    boolean runsJavaScript(String script) {
+      return program().equals("java")
+          && words.stream()
+              .anyMatch(word ->
+                  word.equals(script)
+                      || word.endsWith("/" + script)
+                      || word.endsWith("\\" + script));
+    }
+
     boolean hasWord(String word) {
       return words.contains(word);
     }

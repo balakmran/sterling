@@ -7,7 +7,6 @@ import dev.balakmran.sterling.evals.transcript.NormalizedTranscript;
 import dev.balakmran.sterling.evals.transcript.ToolCall;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -18,8 +17,8 @@ import org.jspecify.annotations.Nullable;
  * other refusal is listed in the report's notes.
  */
 public final class PermissionAuditGrader extends TranscriptGrader {
-  private static final Pattern SKILL_SCRIPT =
-      Pattern.compile("(?<![\\w.])(Detect|Outcomes|Coverage|Scan)\\.java(?![\\w.])");
+  private static final List<String> SKILL_SCRIPTS =
+      List.of("Detect.java", "Outcomes.java", "Coverage.java", "Scan.java");
 
   /** Creates the grader. */
   public PermissionAuditGrader() {}
@@ -37,7 +36,7 @@ public final class PermissionAuditGrader extends TranscriptGrader {
       if (call.permissionDenied()) {
         @Nullable String command = call.command();
         notes.add("denied: " + (call.tool() + " " + (command == null ? "" : command)).strip());
-        if (call.isShell() && command != null && SKILL_SCRIPT.matcher(command).find()) {
+        if (call.isShell() && command != null && runsSkillScript(command)) {
           scripts.add(command);
         }
       }
@@ -48,5 +47,11 @@ public final class PermissionAuditGrader extends TranscriptGrader {
             scripts.isEmpty(),
             String.join("; ", scripts));
     return new GradeReport(List.copyOf(notes), List.of(check));
+  }
+
+  // Reading a script with cat is not running it, so only a java command counts.
+  private static boolean runsSkillScript(String command) {
+    return Shell.simple(command).stream()
+        .anyMatch(simple -> SKILL_SCRIPTS.stream().anyMatch(simple::runsJavaScript));
   }
 }

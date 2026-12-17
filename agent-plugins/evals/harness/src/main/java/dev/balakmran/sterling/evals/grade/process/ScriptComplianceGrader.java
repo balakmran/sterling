@@ -53,20 +53,12 @@ public final class ScriptComplianceGrader extends TranscriptGrader {
               .map(ToolCall::command)
               .filter(command -> command != null)
               .flatMap(command -> Shell.simple(command).stream())
-              .anyMatch(simple -> runs(simple, script));
+              .anyMatch(simple -> simple.runsJavaScript(script));
       checks.add(
           Check.of(
               "the skill's " + script + " was run", ran, "no shell command runs it with java"));
     }
     return GradeReport.of(checks);
-  }
-
-  // java path/to/Script.java, with options before the path allowed.
-  private static boolean runs(Shell.Simple simple, String script) {
-    return simple.program().equals("java")
-        && simple.words().stream()
-            .anyMatch(word ->
-                word.equals(script) || word.endsWith("/" + script) || word.endsWith("\\" + script));
   }
 
   static List<String> required(Meta meta) {
