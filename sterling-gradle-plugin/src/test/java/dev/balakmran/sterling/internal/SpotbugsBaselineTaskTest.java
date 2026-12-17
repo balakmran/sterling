@@ -109,4 +109,27 @@ class SpotbugsBaselineTaskTest {
         .isInstanceOf(GradleException.class)
         .hasMessageContaining("spotbugs { baselineFile = file(\"config/spotbugs/baseline.xml\") }");
   }
+
+  @Test
+  void findingsOfOneTypeAreOrderedByTheirPrimaryClassNotByAnotherClassNamedFirst()
+      throws IOException {
+    String later =
+        """
+        <BugInstance type="T" priority="1" instanceHash="a" rank="5">
+          <Class classname="app.A"/>
+          <Class classname="app.Z" primary="true"/>
+        </BugInstance>
+        """;
+    String earlier =
+        """
+        <BugInstance type="T" priority="1" instanceHash="z" rank="5">
+          <Class classname="app.Y"/>
+          <Class classname="app.M" primary="true"/>
+        </BugInstance>
+        """;
+
+    String rendered = SpotbugsBaselineTask.render(bugs(later + earlier));
+
+    assertThat(rendered.indexOf("app.M\"")).isLessThan(rendered.indexOf("app.Z\""));
+  }
 }
