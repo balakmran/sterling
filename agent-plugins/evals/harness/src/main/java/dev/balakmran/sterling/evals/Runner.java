@@ -1,0 +1,458 @@
+package dev.balakmran.sterling.evals;
+
+import dev.balakmran.sterling.evals.agent.AgentAdapter;
+import dev.balakmran.sterling.evals.agent.AgentResult;
+import dev.balakmran.sterling.evals.agent.ClaudeAdapter;
+import dev.balakmran.sterling.evals.agent.ManualAdapter;
+import dev.balakmran.sterling.evals.agent.RunContext;
+import dev.balakmran.sterling.evals.grade.Check;
+import dev.balakmran.sterling.evals.grade.GradeContext;
+import dev.balakmran.sterling.evals.grade.GradeReport;
+import dev.balakmran.sterling.evals.grade.GraderRegistry;
+import dev.balakmran.sterling.evals.grade.GradleProbe;
+import dev.balakmran.sterling.evals.grade.Status;
+import dev.balakmran.sterling.evals.score.Comparison;
+import dev.balakmran.sterling.evals.score.Scorecard;
+import dev.balakmran.sterling.evals.score.Summarizer;
+import dev.balakmran.sterling.evals.score.Summary;
+import dev.balakmran.sterling.evals.score.SummaryMarkdown;
+import dev.balakmran.sterling.evals.score.TrialResult;
+import dev.balakmran.sterling.evals.transcript.NormalizedTranscript;
+import dev.balakmran.sterling.evals.workspace.SimulatedRelease;
+import dev.balakmran.sterling.evals.workspace.Trees;
+import dev.balakmran.sterling.evals.workspace.Workspace;
+import java.io.IOException;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Carries out the commands: sets a run up, plays the agent, grades the result and reports it.
+ *
+ * <p>Exit codes: 0 when every check passed, 1 when one failed, 2 for a usage error, 3 when nothing
+ * failed but the environment blocked a check.
+ */
+public final class Runner {
+  /** The exit code of a run in which every check passed. */
+  public static final int PASS = 0;
+
+  /** The exit code of a run in which a check failed. */
+  public static final int FAIL = 1;
+
+  /** The exit code of a usage error. */
+  public static final int USAGE = 2;
+
+  /** The exit code of a run no check failed in, but the environment blocked one. */
+  public static final int ENVIRONMENT_BLOCKED = 3;
+
+  private final PrintStream out;
+  private final PrintStream err;
+  private final Path workingDirectory;
+  private final GraderRegistry graders;
+  private final GradleProbe probe;
+  private final AdapterFactory adapters;
+  private final Clock clock;
+
+  /** Chooses the agent adapter of a run. */
+  @FunctionalInterface
+  public interface AdapterFactory {
+    /**
+     * Creates the adapter for a run.
+     *
+     * @param options what the user asked for
+     * @return the adapter
+     * @throws UsageException if the agent can't be run here
+     */
+    AgentAdapter create(RunOptions options);
+  }
+
+  /**
+   * Creates a runner that plays the real agents.
+   *
+   * @param out where progress and results go
+   * @param err where errors go
+   * @param workingDirectory where to start looking for the Sterling checkout
+   * @param graders the graders of each skill
+   * @param probe how graders run Gradle
+   */
+  public Runner(
+      PrintStream out,
+      PrintStream err,
+      Path workingDirectory,
+      GraderRegistry graders,
+      GradleProbe probe) {
+    this(out, err, workingDirectory, graders, probe, null, Clock.system(ZoneId.systemDefault()));
+  }
+
+  /**
+   * Creates a runner with its own choice of adapter and clock, for tests.
+   *
+   * @param out where progress and results go
+   * @param err where errors go
+   * @param workingDirectory where to start looking for the Sterling checkout
+   * @param graders the graders of each skill
+   * @param probe how graders run Gradle
+   * @param adapters how to make the adapter of a run, or null for the real ones
+   * @param clock the clock that names and dates scorecards
+   */
+  public Runner(
+      PrintStream out,
+      PrintStream err,
+      Path workingDirectory,
+      GraderRegistry graders,
+      GradleProbe probe,
+      @Nullable AdapterFactory adapters,
+      Clock clock) {
+    this.out = out;
+    this.err = err;
+    this.workingDirectory = workingDirectory;
+    this.graders = graders;
+    this.probe = probe;
+    this.adapters = adapters != null ? adapters : this::realAdapter;
+    this.clock = clock;
+  }
+
+  /**
+   * Carries out a command.
+   *
+   * @param command the parsed command line
+   * @return the exit code
+   * @throws InterruptedException if this thread is interrupted while a child process runs
+   */
+  public int execute(Command command) throws InterruptedException {
+    try {
+      return switch (command) {
+        case Command.Help help -> {
+          out.print(Cli.USAGE);
+          yield PASS;
+        }
+        case Command.Run run -> run(run.options());
+        case Command.Verify verify -> verify(verify.work(), verify.repo());
+        case Command.Compare compare -> compare(compare.baseline(), compare.current());
+      };
+    } catch (UsageException | IllegalArgumentException e) {
+      err.println("evals: " + e.getMessage());
+      return USAGE;
+    } catch (IOException e) {
+      err.println("evals: " + e.getMessage());
+      return FAIL;
+    }
+  }
+
+  private int run(RunOptions options) throws IOException, InterruptedException {
+    Repo repo = Repo.locate(options.repo(), workingDirectory);
+    Path fixture =
+        repo.fixture(options.fixture())
+            .orElseThrow(() -> new UsageException("no fixture '" + options.fixture() + "'."));
+    if (options.prepareOnly() && options.trials() > 1) {
+      throw new UsageException("--prepare-only sets one project up; it can't run trials.");
+    }
+    AgentAdapter adapter = adapters.create(options);
+    String version = options.version() != null ? options.version() : repo.version();
+
+    // The release is published once and every trial's project resolves Sterling from it.
+    @Nullable Path releaseWork = null;
+    @Nullable SimulatedRelease release = null;
+    if (!options.published()) {
+      releaseWork = Files.createTempDirectory("sterling-eval-release");
+      release = SimulatedRelease.create(repo, releaseWork, version);
+      out.println("publishing Sterling " + version + " to a throwaway repository...");
+      release.publish(releaseWork);
+    }
+    if (!adapter.headless()) {
+      Path work = Files.createTempDirectory("sterling-eval");
+      out.println("work directory: " + work);
+      Setup setup = setUp(options, repo, fixture, version, release, work, 1);
+      out.println("prepared " + options.fixture() + " for " + options.skill());
+      adapter.run(setup.context());
+      if (releaseWork != null) {
+        out.println("release directory kept: " + releaseWork);
+      }
+      return PASS;
+    }
+    String runName = Scorecard.runName(options.skill(), options.fixture(), options.profile());
+    Path results = resultsDirectory(options, repo);
+    List<TrialResult> trials = new ArrayList<>();
+    boolean kept = false;
+    for (int trial = 1; trial <= options.trials(); trial++) {
+      if (options.trials() > 1) {
+        out.println("trial " + trial + " of " + options.trials());
+      }
+      Path work = Files.createTempDirectory("sterling-eval");
+      out.println("work directory: " + work);
+      Setup setup = setUp(options, repo, fixture, version, release, work, trial);
+      out.println(
+          "running " + adapter.name() + " on " + options.fixture() + " with " + options.skill());
+      Outcome outcome = play(adapter, setup, repo);
+      Path trialDirectory = Scorecard.trialDirectory(results, runName, trial);
+      Scorecard.collect(work, trialDirectory);
+      boolean keep = options.keep() || outcome.status() != Status.PASS || hasBrokenReports(work);
+      if (keep) {
+        out.println("work directory kept: " + work);
+        kept = true;
+      } else {
+        Trees.delete(work);
+        out.println("PASS");
+      }
+      trials.add(
+          new TrialResult(
+              trial,
+              outcome.status(),
+              outcome.report().checks(),
+              outcome.transcript().turns(),
+              outcome.transcript().wallTimeMs(),
+              outcome.transcript().usage().costUsd(),
+              results.relativize(trialDirectory).toString().replace('\\', '/')));
+    }
+    if (releaseWork != null && !kept) {
+      Trees.delete(releaseWork);
+    } else if (releaseWork != null) {
+      out.println("release directory kept: " + releaseWork);
+    }
+    return report(options, repo, version, results, runName, trials);
+  }
+
+  private Path resultsDirectory(RunOptions options, Repo repo) {
+    @Nullable Path explicit = options.out();
+    Path base =
+        explicit != null
+            ? explicit.toAbsolutePath().normalize()
+            : repo.root().resolve("build").resolve("eval-results");
+    return Scorecard.directory(base, LocalDateTime.now(clock), Scorecard.shortSha(repo));
+  }
+
+  private int report(
+      RunOptions options,
+      Repo repo,
+      String version,
+      Path results,
+      String runName,
+      List<TrialResult> trials)
+      throws IOException {
+    Summary summary =
+        new Summary(
+            Summary.SCHEMA_VERSION,
+            clock.instant().toString(),
+            version,
+            Scorecard.shortSha(repo),
+            options.agent(),
+            options.model(),
+            List.of(
+                Summarizer.summarize(
+                    runName, options.skill(), options.fixture(), options.profile(), trials)));
+    Scorecard.write(results, summary);
+    out.println();
+    SummaryMarkdown.render(summary).forEach(out::println);
+    out.println();
+    out.println("results: " + results);
+    if (trials.stream().anyMatch(trial -> trial.status() == Status.FAIL)) {
+      return FAIL;
+    }
+    return trials.stream().anyMatch(trial -> trial.status() == Status.ENVIRONMENT_BLOCKED)
+        ? ENVIRONMENT_BLOCKED
+        : PASS;
+  }
+
+  private int compare(Path baseline, Path current) throws IOException {
+    for (Path file : List.of(baseline, current)) {
+      if (!Files.isRegularFile(file)) {
+        throw new UsageException(file + " is not a summary.json.");
+      }
+    }
+    Comparison comparison = Comparison.of(Summary.read(baseline), Summary.read(current));
+    comparison.lines().forEach(out::println);
+    return comparison.regressed() ? FAIL : PASS;
+  }
+
+  /** A trial's project, prompt and what the agent needs. */
+  private record Setup(Path work, Meta meta, RunContext context) {}
+
+  private Setup setUp(
+      RunOptions options,
+      Repo repo,
+      Path fixture,
+      String version,
+      @Nullable SimulatedRelease release,
+      Path work,
+      int trial)
+      throws IOException {
+    Workspace.Prepared prepared =
+        Workspace.prepare(
+            new Workspace.Request(
+                repo,
+                fixture,
+                options.skill(),
+                version,
+                options.profile(),
+                release == null ? null : release.mavenRepository(),
+                work));
+    Path plugin = release == null ? repo.plugin() : release.plugin();
+    Path osv = prepared.osv();
+    String prompt =
+        Prompts.build(
+            options.skill(),
+            options.fixture(),
+            options.style(),
+            release == null ? null : release.root(),
+            work);
+    Files.writeString(work.resolve("prompt.txt"), prompt + "\n", StandardCharsets.UTF_8);
+    Meta meta =
+        new Meta(
+            options.skill(),
+            options.fixture(),
+            options.style(),
+            version,
+            options.profile(),
+            options.agent(),
+            plugin.toString(),
+            options.published(),
+            osv == null ? null : osv.toString(),
+            options.model(),
+            trial);
+    meta.write(work);
+    RunContext context =
+        new RunContext(
+            options.skill(),
+            prepared.project(),
+            plugin,
+            prompt,
+            work,
+            osv,
+            options.model(),
+            options.auditPermissions());
+    return new Setup(work, meta, context);
+  }
+
+  /** What one trial came to. */
+  private record Outcome(GradeReport report, NormalizedTranscript transcript) {
+    Status status() {
+      return report.status();
+    }
+  }
+
+  private Outcome play(AgentAdapter adapter, Setup setup, Repo repo)
+      throws IOException, InterruptedException {
+    Path work = setup.work();
+    @Nullable AgentResult result = null;
+    try {
+      result = adapter.run(setup.context());
+    } catch (IOException e) {
+      err.println("evals: the agent could not run: " + e.getMessage());
+    }
+    if (result == null) {
+      probe.stopDaemons(setup.context().project());
+      GradeReport report =
+          GradeReport.of(
+              List.of(
+                  Check.fail(
+                      "the agent ran to the end", "it could not be run or ended in a failure")));
+      writeReport(work, report);
+      return new Outcome(report, NormalizedTranscript.empty());
+    }
+    NormalizedTranscript transcript = adapter.parse(result);
+    Json.write(work.resolve("normalized.json"), transcript);
+    out.println(
+        "agent exit code: %d (transcript: %s); %d turns, %.0f s, cost %s"
+            .formatted(
+                result.exitCode(),
+                result.stdout(),
+                transcript.turns(),
+                result.wallTimeMs() / 1000.0,
+                transcript.usage().costUsd() == null
+                    ? "unknown"
+                    : "$" + transcript.usage().costUsd()));
+    return new Outcome(grade(work, setup.meta(), repo, transcript), transcript);
+  }
+
+  private AgentAdapter realAdapter(RunOptions options) {
+    if (options.prepareOnly()) {
+      return new ManualAdapter(out);
+    }
+    if (!options.agent().equals("claude")) {
+      throw new UsageException("no headless runner for '" + options.agent() + "' yet.");
+    }
+    try {
+      return new ClaudeAdapter();
+    } catch (IllegalStateException e) {
+      throw new UsageException(Objects.requireNonNullElse(e.getMessage(), "claude is missing."));
+    }
+  }
+
+  private int verify(Path work, @Nullable Path explicitRepo)
+      throws IOException, InterruptedException {
+    if (!Files.isRegularFile(work.resolve(Meta.FILE))) {
+      throw new UsageException(work + " has no " + Meta.FILE + ": not a work directory of a run.");
+    }
+    Meta meta = Meta.read(work);
+    Repo repo = Repo.locate(explicitRepo, workingDirectory);
+    Path recorded = work.resolve("normalized.json");
+    @Nullable NormalizedTranscript transcript =
+        Files.isRegularFile(recorded) ? Json.read(recorded, NormalizedTranscript.class) : null;
+    GradeReport report = grade(work, meta, repo, transcript);
+    out.println("work directory kept: " + work);
+    return exitCode(report.status());
+  }
+
+  private static int exitCode(Status status) {
+    return switch (status) {
+      case PASS -> PASS;
+      case FAIL -> FAIL;
+      case ENVIRONMENT_BLOCKED -> ENVIRONMENT_BLOCKED;
+    };
+  }
+
+  private GradeReport grade(
+      Path work, Meta meta, Repo repo, @Nullable NormalizedTranscript transcript)
+      throws IOException, InterruptedException {
+    Path project = work.resolve("project");
+    if (graders.graders(meta.skill()).isEmpty()) {
+      throw new UsageException("no grader for " + meta.skill() + " yet; work directory: " + work);
+    }
+    Path osvFile = work.resolve("osv.zip");
+    GradeContext context =
+        new GradeContext(
+            repo, meta, project, Files.isRegularFile(osvFile) ? osvFile : null, probe, transcript);
+    GradeReport report = graders.grade(context);
+    writeReport(work, report);
+    printBroken(work);
+    // Gradle's caches live elsewhere; the daemons are what a trial leaves running.
+    probe.stopDaemons(project);
+    return report;
+  }
+
+  private void writeReport(Path work, GradeReport report) throws IOException {
+    report.lines().forEach(out::println);
+    Files.write(work.resolve("verify.txt"), report.lines(), StandardCharsets.UTF_8);
+    Map<String, Object> checks = new LinkedHashMap<>();
+    checks.put("status", report.status());
+    checks.put("notes", report.notes());
+    checks.put("checks", report.checks());
+    Json.write(work.resolve("checks.json"), checks);
+  }
+
+  private void printBroken(Path work) throws IOException {
+    Path broken = work.resolve("broken.txt");
+    if (hasBrokenReports(work)) {
+      out.println("the agent reported a broken task or environment:");
+      Files.readAllLines(broken, StandardCharsets.UTF_8).stream()
+          .distinct()
+          .sorted()
+          .forEach(out::println);
+    }
+  }
+
+  private static boolean hasBrokenReports(Path work) throws IOException {
+    Path broken = work.resolve("broken.txt");
+    return Files.isRegularFile(broken) && Files.size(broken) > 0;
+  }
+}
