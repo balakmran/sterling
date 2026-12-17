@@ -229,7 +229,9 @@ database to set as `STERLING_OSV_DATABASE`. Load the plugin in any agent, give i
 `<work>/prompt.txt` in `<work>/project`, then `evals verify <work>`. `verify`
 grades the project's state (a manual run has no transcript, so the transcript
 graders have nothing to read), prints the checks and exits like `run`. It
-needs the `meta.json` a `run` of this harness wrote.
+needs the `meta.json` a `run` of this harness wrote. Fixtures that configure a mock
+Maven server under `.eval/` cannot use `--prepare-only` or `verify`, because the
+server stops when `run` exits.
 
 ```bash
 evals run codex adopt brownfield-service --prepare-only
@@ -246,6 +248,33 @@ A fixture's `.eval/` directory is for the harness; the agent's project never has
   `feature` branch after the initial commit, committed with the first line of the
   message and tagged `eval-start`, so a fixture can start from a branch with a change to
   measure.
+- `.eval/maven-repo/`: a Maven repository directory served over HTTP on `127.0.0.1`
+  on an ephemeral port for the length of both the agent's run and verification.
+  Any `// @sterling-eval-maven-repo` marker in a fixture's `build.gradle.kts`
+  or `build.gradle` is rewritten to point at it with insecure HTTP allowed.
+- `.eval/server.json`: optional per-artifact HTTP status overrides for the mock
+  Maven server:
+
+  ```json
+  {
+    "rules": [
+      {
+        "group": "com.example",
+        "artifact": "lib",
+        "version": "1.0.1",
+        "file": "lib-1.0.1.jar",
+        "head": 200,
+        "get": 403
+      }
+    ]
+  }
+  ```
+
+  Each rule names `group`, `artifact`, `version` and `file` (an exact filename in
+  that version directory, or `*` for any direct file there), plus either or both
+  of `head` and `get` HTTP status codes (`200`–`599`). An omitted method falls
+  through to `.eval/maven-repo/`, and the first matching rule wins. `run` reads the
+  file before it publishes or starts anything, and an invalid one is a usage error.
 - `.eval/budget.json`: `{"turns": 80, "repeatedGradleCalls": 20}`, to override
   the skill's default budget for turns and for the same Gradle command run again and again.
   Going over is a plain failure.

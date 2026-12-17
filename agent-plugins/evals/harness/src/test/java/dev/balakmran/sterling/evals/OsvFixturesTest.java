@@ -67,7 +67,7 @@ class OsvFixturesTest {
 
       Workspace.Prepared prepared =
           Workspace.prepare(
-              new Workspace.Request(repo, fixture, "fix-cves", "9.9.9", null, null, work));
+              new Workspace.Request(repo, fixture, "fix-cves", "9.9.9", null, null, null, work));
 
       Path zip = prepared.osv();
       assertThat(zip).as(name).isNotNull();

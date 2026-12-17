@@ -55,7 +55,7 @@ final class Goldens {
     Workspace.Prepared prepared =
         Workspace.prepare(
             new Workspace.Request(
-                repo, repo.fixtures().resolve(fixture), skill, VERSION, profile, null, work));
+                repo, repo.fixtures().resolve(fixture), skill, VERSION, profile, null, null, work));
     Meta meta =
         new Meta(
             skill,

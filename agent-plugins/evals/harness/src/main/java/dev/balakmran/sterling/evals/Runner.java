@@ -20,6 +20,7 @@ import dev.balakmran.sterling.evals.score.Summary;
 import dev.balakmran.sterling.evals.score.SummaryMarkdown;
 import dev.balakmran.sterling.evals.score.TrialResult;
 import dev.balakmran.sterling.evals.transcript.NormalizedTranscript;
+import dev.balakmran.sterling.evals.workspace.MockMavenServer;
 import dev.balakmran.sterling.evals.workspace.SimulatedRelease;
 import dev.balakmran.sterling.evals.workspace.Trees;
 import dev.balakmran.sterling.evals.workspace.Workspace;
@@ -159,6 +160,13 @@ public final class Runner {
     if (asked.prepareOnly() && asked.trials() > 1) {
       throw new UsageException("--prepare-only sets one project up; it can't run trials.");
     }
+    MockMavenServer.@Nullable Config mock = mockConfig(fixture);
+    if (asked.prepareOnly() && mock != null) {
+      throw new UsageException(
+          "--prepare-only can't keep "
+              + asked.fixture()
+              + "'s mock Maven server running after this process exits.");
+    }
     AgentAdapter adapter = adapters.create(asked);
     // The model a run used is recorded, so one the agent picks for itself is named too.
     @Nullable String fallback = adapter.defaultModel();
@@ -178,7 +186,7 @@ public final class Runner {
     if (!adapter.headless()) {
       Path work = Files.createTempDirectory("sterling-eval");
       out.println("work directory: " + work);
-      Setup setup = setUp(options, repo, fixture, version, release, work, 1);
+      Setup setup = setUp(options, repo, fixture, version, release, null, work, 1);
       out.println("prepared " + options.fixture() + " for " + options.skill());
       adapter.run(setup.context());
       if (releaseWork != null) {
@@ -196,10 +204,19 @@ public final class Runner {
       }
       Path work = Files.createTempDirectory("sterling-eval");
       out.println("work directory: " + work);
-      Setup setup = setUp(options, repo, fixture, version, release, work, trial);
-      out.println(
-          "running " + adapter.name() + " on " + options.fixture() + " with " + options.skill());
-      Outcome outcome = play(adapter, setup, repo);
+      @Nullable MockMavenServer server =
+          mock == null ? null : MockMavenServer.startFor(fixture, mock);
+      Outcome outcome;
+      try {
+        Setup setup = setUp(options, repo, fixture, version, release, server, work, trial);
+        out.println(
+            "running " + adapter.name() + " on " + options.fixture() + " with " + options.skill());
+        outcome = play(adapter, setup, repo);
+      } finally {
+        if (server != null) {
+          server.close();
+        }
+      }
       Path trialDirectory = Scorecard.trialDirectory(results, runName, trial);
       Scorecard.collect(work, trialDirectory);
       boolean keep = options.keep() || outcome.status() != Status.PASS || hasBrokenReports(work);
@@ -226,6 +243,16 @@ public final class Runner {
       out.println("release directory kept: " + releaseWork);
     }
     return report(options, repo, version, results, runName, trials);
+  }
+
+  // Read before anything is published or run, so a broken server.json is the command's error.
+  private static MockMavenServer.@Nullable Config mockConfig(Path fixture) {
+    try {
+      return MockMavenServer.configOf(fixture);
+    } catch (IOException e) {
+      throw new UsageException(
+          Objects.requireNonNullElse(e.getMessage(), fixture + " has an invalid server.json."));
+    }
   }
 
   private Path resultsDirectory(RunOptions options, Repo repo) {
@@ -289,6 +316,7 @@ public final class Runner {
       Path fixture,
       String version,
       @Nullable SimulatedRelease release,
+      @Nullable MockMavenServer server,
       Path work,
       int trial)
       throws IOException {
@@ -301,6 +329,7 @@ public final class Runner {
                 version,
                 options.profile(),
                 release == null ? null : release.mavenRepository(),
+                server == null ? null : server.uri(),
                 work));
     Path plugin = release == null ? repo.plugin() : release.plugin();
     Path osv = prepared.osv();
@@ -404,6 +433,13 @@ public final class Runner {
     }
     Meta meta = Meta.read(work);
     Repo repo = Repo.locate(explicitRepo, workingDirectory);
+    // The project names the port of a server that stopped with the run.
+    if (repo.fixture(meta.fixture()).filter(MockMavenServer::isConfigured).isPresent()) {
+      throw new UsageException(
+          "verify can't grade "
+              + meta.fixture()
+              + ": its mock Maven server stopped when run did. Grade it with run instead.");
+    }
     Path recorded = work.resolve("normalized.json");
     @Nullable NormalizedTranscript transcript =
         Files.isRegularFile(recorded) ? Json.read(recorded, NormalizedTranscript.class) : null;

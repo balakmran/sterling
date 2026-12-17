@@ -3,11 +3,13 @@ package dev.balakmran.sterling.evals.workspace;
 import dev.balakmran.sterling.evals.Repo;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -28,8 +30,10 @@ import org.jspecify.annotations.Nullable;
  *
  * <ul>
  *   <li>{@code .eval/osv/*.json}: advisories, packed into a database outside the project.
+ *   <li>{@code .eval/maven-repo/} and {@code .eval/server.json}: mock Maven repository and server
+ *       rules served outside the project; never copied to the project.
  *   <li>{@code .eval/budget.json}: how much the graders allow the run; read from the fixture, so
- *       removed from the project.
+ *       never copied to the project.
  *   <li>{@code .eval/change/}: files to lay over the project on a {@code feature} branch after the
  *       initial commit, committed with the first line of {@code .eval/change-message.txt} and
  *       tagged {@code eval-start}.
@@ -39,12 +43,16 @@ public final class Workspace {
   /** The marker a fixture's settings files carry where the throwaway repository goes. */
   public static final String REPOSITORY_MARKER = "// @sterling-eval-repo";
 
+  /** The marker a fixture's build files carry where the mock Maven server URL goes. */
+  public static final String MAVEN_REPOSITORY_MARKER = "// @sterling-eval-maven-repo";
+
   /** The author of every commit the harness makes. */
   public static final PersonIdent AUTHOR = new PersonIdent("Eval", "eval@example.com");
 
   private static final Pattern DEPENDENCY_MANAGEMENT =
       Pattern.compile("(id\\(\"io\\.spring\\.dependency-management\"\\) version \"1\\.1\\.7\")");
   private static final List<String> SETTINGS = List.of("settings.gradle.kts", "settings.gradle");
+  private static final List<String> BUILDS = List.of("build.gradle.kts", "build.gradle");
   private static final String DEFAULT_CHANGE_MESSAGE = "feat: change";
 
   private Workspace() {}
@@ -59,6 +67,8 @@ public final class Workspace {
    * @param profile {@code sterling.profile} to set, or null to keep the fixture's own
    * @param mavenRepository the throwaway repository holding the simulated release, or null when the
    *     released plugin is used
+   * @param mavenServer the embedded mock Maven repository URL, or null when the fixture doesn't use
+   *     one
    * @param work the run's work directory, which gets {@code project/} and {@code osv.zip}
    */
   public record Request(
@@ -68,6 +78,7 @@ public final class Workspace {
       String version,
       @Nullable String profile,
       @Nullable Path mavenRepository,
+      @Nullable URI mavenServer,
       Path work) {}
 
   /**
@@ -90,11 +101,15 @@ public final class Workspace {
   public static Prepared prepare(Request request) throws IOException {
     Path project = request.work().resolve("project");
     Files.createDirectories(project);
-    Trees.copy(request.fixture(), project, relative -> false);
+    Trees.copy(request.fixture(), project, Workspace::isHarnessOnly);
     copyWrapper(request.repo().root(), project);
     @Nullable Path mavenRepository = request.mavenRepository();
     if (mavenRepository != null) {
       rewriteRepositoryMarker(project, mavenRepository);
+    }
+    @Nullable URI mavenServer = request.mavenServer();
+    if (mavenServer != null) {
+      rewriteMavenRepositoryMarker(project, mavenServer);
     }
     if (request.skill().equals("conventions")) {
       applySterling(project, request.version());
@@ -103,12 +118,16 @@ public final class Workspace {
     if (profile != null) {
       appendProperty(project, "sterling.profile=" + profile);
     }
-    // The harness reads the budget from the fixture itself; the agent never sees it.
-    Files.deleteIfExists(project.resolve(".eval").resolve("budget.json"));
     deleteIfEmpty(project.resolve(".eval"));
     @Nullable Path osv = packAdvisories(project, request.work().resolve("osv.zip"));
     commitProject(project);
     return new Prepared(project, osv);
+  }
+
+  private static boolean isHarnessOnly(Path relative) {
+    return relative.equals(Path.of(".eval", "budget.json"))
+        || relative.equals(Path.of(".eval", MockMavenServer.CONFIG_FILE))
+        || relative.equals(Path.of(".eval", MockMavenServer.REPO_DIR));
   }
 
   // Both scripts, and the wrapper's jar; the fixture's own properties pin a Gradle when it has
@@ -142,22 +161,56 @@ public final class Workspace {
    */
   public static void rewriteRepositoryMarker(Path project, Path repository) throws IOException {
     String uri = repository.toUri().toString();
-    try (Stream<Path> files = Files.walk(project)) {
-      for (Path file : files.filter(Workspace::isSettings).toList()) {
-        String text = Files.readString(file, StandardCharsets.UTF_8);
-        if (!text.contains(REPOSITORY_MARKER)) {
-          continue;
-        }
-        String quote = Trees.name(file).endsWith(".kts") ? "\"" : "'";
-        String declaration = "maven { url = uri(" + quote + uri + quote + ") }";
-        Files.writeString(
-            file, text.replace(REPOSITORY_MARKER, declaration), StandardCharsets.UTF_8);
-      }
-    }
+    rewriteMarker(
+        project,
+        SETTINGS,
+        REPOSITORY_MARKER,
+        kts -> {
+          String quote = kts ? "\"" : "'";
+          return "maven { url = uri(" + quote + uri + quote + ") }";
+        });
   }
 
-  private static boolean isSettings(Path file) {
-    return Files.isRegularFile(file) && SETTINGS.contains(Trees.name(file));
+  /**
+   * Points every build file's {@value #MAVEN_REPOSITORY_MARKER} at an HTTP mock Maven server. A
+   * Kotlin DSL file gets {@code maven { url = uri("..."); isAllowInsecureProtocol = true }} and a
+   * Groovy one {@code maven { url = uri('...'); allowInsecureProtocol = true }}.
+   *
+   * @param project the project directory
+   * @param repository the mock Maven server's root URI
+   * @throws IOException if a file can't be rewritten
+   */
+  public static void rewriteMavenRepositoryMarker(Path project, URI repository) throws IOException {
+    String uri = repository.toString();
+    rewriteMarker(
+        project,
+        BUILDS,
+        MAVEN_REPOSITORY_MARKER,
+        kts ->
+            kts
+                ? "maven { url = uri(\"" + uri + "\"); isAllowInsecureProtocol = true }"
+                : "maven { url = uri('" + uri + "'); allowInsecureProtocol = true }");
+  }
+
+  private static void rewriteMarker(
+      Path project,
+      List<String> filenames,
+      String marker,
+      Function<Boolean, String> declarationForKts)
+      throws IOException {
+    try (Stream<Path> files = Files.walk(project)) {
+      for (Path file :
+          files
+              .filter(file -> Files.isRegularFile(file) && filenames.contains(Trees.name(file)))
+              .toList()) {
+        String text = Files.readString(file, StandardCharsets.UTF_8);
+        if (!text.contains(marker)) {
+          continue;
+        }
+        String declaration = declarationForKts.apply(Trees.name(file).endsWith(".kts"));
+        Files.writeString(file, text.replace(marker, declaration), StandardCharsets.UTF_8);
+      }
+    }
   }
 
   // The skill applies to a project that already has Sterling, here at STRICT.
