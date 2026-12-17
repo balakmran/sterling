@@ -1,58 +1,189 @@
 # Skill evals
 
-Not installed by any agent. A real agent runs a skill on a fixture, and a
-script checks the result: git history, files and Gradle task outcomes, never
-the agent's prose. Run by hand before a release; see `docs/plans/agent-plugin.md`
-("Skills (evals)") for what must pass.
+Not installed by any agent. A real agent runs a skill on a fixture, and the
+harness checks the result: git history, files, Gradle task outcomes and the
+agent's tool calls, never its prose. Run by hand before a release; see
+`docs/plans/agent-plugin.md` ("Skills (evals)") for what must pass.
+
+The harness is Java: the `:eval-harness` subproject in `harness/`. Its offline
+tests run in `./gradlew build`; they start no agent and no Gradle build.
+`run.sh` and `verify/*.sh` still exist and still work, until the Copilot and
+Codex adapters land (Phase 2b). Then they are removed.
+
+## Running an eval
+
+Build the launcher once, then run it from anywhere inside this repository (or
+pass `--repo DIR`). It needs Java 21 or later on the `PATH` or in `JAVA_HOME`,
+and `claude` on the `PATH`.
 
 ```bash
-agent-plugins/evals/run.sh claude adopt brownfield-service
-agent-plugins/evals/run.sh claude adopt brownfield-service --style aosp
-agent-plugins/evals/run.sh claude fix-findings findings
-agent-plugins/evals/run.sh claude fix-findings findings --profile lenient
-agent-plugins/evals/run.sh claude fix-cves vulnerable-service
-agent-plugins/evals/run.sh claude fix-cves vulnerable-service --profile lenient
-agent-plugins/evals/run.sh claude upgrade previous-sterling
-agent-plugins/evals/run.sh claude null-mark-packages unmarked-service
-agent-plugins/evals/run.sh claude null-mark-packages unmarked-service --profile lenient
-agent-plugins/evals/run.sh claude conventions greenfield
-agent-plugins/evals/run.sh claude adopt unsupported/gradle-8
+./gradlew :eval-harness:installDist
+alias evals=agent-plugins/evals/harness/build/install/evals/bin/evals   # evals.bat on Windows
+
+evals run claude adopt brownfield-service
+evals run claude adopt brownfield-service --style aosp
+evals run claude fix-findings findings
+evals run claude fix-findings findings --profile lenient
+evals run claude fix-cves vulnerable-service
+evals run claude fix-cves vulnerable-service --profile lenient
+evals run claude upgrade previous-sterling
+evals run claude null-mark-packages unmarked-service
+evals run claude null-mark-packages unmarked-service --profile lenient
+evals run claude conventions greenfield
+evals run claude adopt unsupported/gradle-8
+evals run claude adopt brownfield-service --trials 3
 ```
 
-`run.sh` copies a fixture to a temporary directory, adds this repository's
-wrapper and a git history of one commit, loads the plugin with
-`claude --plugin-dir`, runs the agent headless with a prompt that pre-approves
-the plan, and runs `verify/<skill>.sh`. It prints the work directory and keeps
-it when a check fails; the transcript is in `transcript.jsonl`.
+Without installing, `./gradlew -q :eval-harness:run --args="run claude adopt
+brownfield-service"` does the same from the repository's root. Gradle turns any
+non-zero exit code into its own exit code 1, so scripts that read the exit codes
+below need the launcher.
 
-`--profile` sets `sterling.profile` in the fixture's `gradle.properties`, for
-`fix-findings` and `null-mark-packages`. `LENIENT` reports compile findings as
-warnings, so nothing fails: the skill has to read them from the findings file,
-and the verify script checks the result with `stlLint` at `STANDARD`. Coverage
-is off at `LENIENT`, so `findings-new-code` has no `LENIENT` run.
-`fix-cves` takes it too: with coverage off nothing says which code a test runs,
-so the skill has to check every file that uses a bumped library.
+`run` copies a fixture to a temporary directory, adds this repository's
+wrapper and a git history, loads the plugin with `claude --plugin-dir`, runs the
+agent headless with a prompt that pre-approves the plan, and grades the result
+twice: the project's state (the checks of the skill), then the transcript
+(forbidden commands, whether the skill's scripts were used, permission
+denials, a turn budget, and for `fix-cves` whether the report matches
+`cves.json`). It prints each check as `ok:`, `FAIL:` or `blocked:`.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | every check of every trial passed |
+| 1 | a check failed |
+| 2 | usage error |
+| 3 | nothing failed, but the environment blocked a check |
+
+### Options
+
+| Option | Effect |
+|---|---|
+| `--style google\|aosp` | `format.style` the prompt asks `adopt` for |
+| `--profile lenient\|standard\|strict` | sets `sterling.profile` in the project, for `fix-findings`, `fix-cves` and `null-mark-packages` |
+| `--published` | uses the plugin as it is, from the Plugin Portal, and skips the simulated release |
+| `--sterling-version V` | the version to simulate (default: `version.txt`'s) |
+| `--model M` | the model to ask the agent for |
+| `--trials N` | runs N trials, one after the other |
+| `--out DIR` | where results go (default: `build/eval-results/` in this repository) |
+| `--keep` | keeps every trial's work directory; by default a trial's is kept only when it fails or the agent reported something broken |
+| `--audit-permissions` | leaves blanket `Bash` permission off, so a skill's own pre-approval of its scripts is what lets them run; a denial of a skill script fails the run |
+| `--prepare-only` | sets the project up and prints how to play the agent yourself |
+| `--repo DIR` | the Sterling checkout, when not run from inside it |
+
+`--profile` sets `sterling.profile` in the fixture's `gradle.properties`.
+`LENIENT` reports compile findings as warnings, so nothing fails: the skill has
+to read them from the findings file, and the grader checks the result with
+`stlLint` at `STANDARD`. Coverage is off at `LENIENT`, so `findings-new-code`
+has no `LENIENT` run. `fix-cves` takes it too: with coverage off nothing says
+which code a test runs, so the skill has to check every file that uses a bumped
+library.
+
+## Trials and results
+
+An agent is not deterministic, so `--trials N` runs the same eval N times, each
+on a fresh project in its own work directory. The simulated release is
+published once and shared by the trials, and the Gradle daemons are stopped
+after each. Every `run` writes a scorecard to
+`build/eval-results/<yyyyMMdd-HHmmss>-<git sha>/`:
+
+```
+summary.json, summary.md
+adopt-brownfield-service/          # <skill>-<fixture>[-<profile>]
+└── trial-1/
+    ├── transcript.jsonl           # the agent's own output, raw
+    ├── raw-agent.log              # its standard error
+    ├── normalized.json            # turns, tool calls, final report, usage
+    ├── checks.json                # every check and its status
+    ├── verify.txt                 # the checks as printed
+    ├── meta.json                  # what the trial was set up with
+    ├── prompt.txt
+    ├── repo.bundle                # the project's branches and tags
+    └── broken.txt                 # only when the agent reported something broken
+```
+
+`repo.bundle` is a git bundle: `git clone trial-1/repo.bundle project`, then
+check out `main` (or `feature`) to see what the agent committed. The project
+itself isn't copied; the bundle stands for it. A kept work directory, in the
+system's temporary directory, has the project as the agent left it.
+
+`summary.md` is the table to read. For each run, `summary.json` has:
+
+- `pass@k`, whether any trial passed (`passAtK`), and `pass^k`, whether all did
+  (`passAllK`). A trial the environment blocked is neither a pass nor a failure.
+- the counts of passed, failed and blocked trials;
+- for each check, how many trials it passed in, its pass rate, and `flaky` when
+  it passed in some trials and failed in others;
+- the minimum, median and maximum of turns, wall time (ms) and cost (USD; null
+  when the agent's CLI doesn't report one);
+- the agent, the model, Sterling's version and the git commit of this
+  checkout, at the top level, and `schemaVersion: 1`.
+
+Check names are stable from run to run, so scorecards can be compared.
+
+## Comparing scorecards
+
+```bash
+evals compare baseline/summary.json build/eval-results/<current>/summary.json
+```
+
+prints, in plain Markdown:
+
+- **Regressions**: a run whose pass^k fell, or a check that passed in every
+  trial of the baseline and failed in the current. Any of these makes the exit
+  code 1. Otherwise it is 0.
+- **Newly flaky checks**.
+- **Rises of more than 25%** in the median of turns, wall time and cost (cost is
+  skipped when either scorecard has none). These are reported, but don't fail the
+  comparison: one run varies too much.
+- **Missing and new**: runs and checks only one scorecard has.
+
+## ENVIRONMENT_BLOCKED
 
 Headless Claude Code sometimes refuses to write `.pre-commit-config.yaml` as a
-sensitive file. `adopt`'s hook check then prints `skip`, not `FAIL`, so
-look for `skip` lines before counting a run as a full pass.
+sensitive file. `adopt`'s hook check then reports `blocked:`, not `FAIL:`, the
+run exits 3 when nothing else failed, and `summary.md` lists the trial apart.
+It never counts as a pass, in pass@k or pass^k. Look at the blocked trials
+before counting a run as a full pass.
 
 ## Before the release exists
 
 A skill applies its own `sterling-version`, which isn't on the Plugin Portal
-until the release. By default `run.sh` therefore simulates it: it copies this
+until the release. By default `run` therefore simulates it: it copies this
 repository, sets the version in `version.txt`, the manifests and every skill
 (`--sterling-version`, default 0.12.0), publishes the Gradle plugin to a <!-- x-release-please-version -->
-throwaway file repository and points each fixture's `settings.gradle.kts`
-at it (the `// @sterling-eval-repo` line). `--published` skips all of this
-and uses the plugin as it is, from the Plugin Portal.
+throwaway file repository and points each fixture's `settings.gradle.kts` or
+`settings.gradle` at it (the `// @sterling-eval-repo` line). `--published` skips
+all of this and uses the plugin as it is, from the Plugin Portal.
 
 ## Another harness as the agent
 
-`--prepare-only` builds the project and the simulated plugin and stops.
-Load `<work>/plugin` as the plugin in any agent, give it `<work>/prompt.txt` in
-`<work>/project`, then `run.sh --verify <work>`. For `fix-cves`, set
-`STERLING_OSV_DATABASE` to the printed path for the agent.
+`--prepare-only` builds the project and the simulated plugin and stops, and
+prints the project, the plugin, the prompt and, for `fix-cves`, the advisory
+database to set as `STERLING_OSV_DATABASE`. Load the plugin in any agent, give it
+`<work>/prompt.txt` in `<work>/project`, then `evals verify <work>`. `verify`
+grades the project's state (a manual run has no transcript, so the transcript
+graders have nothing to read), prints the checks and exits like `run`. It
+needs the `meta.json` a `run` of this harness wrote; a work directory of
+`run.sh` has `meta.env` instead, and is graded with `run.sh --verify`.
+
+```bash
+evals run codex adopt brownfield-service --prepare-only
+# ... play the agent ...
+evals verify <work>
+```
+
+## What a fixture may carry
+
+A fixture's `.eval/` directory is for the harness; the agent's project never has it.
+
+- `.eval/osv/*.json`: advisories, packed into a database outside the project.
+- `.eval/change/` and `.eval/change-message.txt`: files laid over `main` on a
+  `feature` branch after the initial commit, committed with the first line of the
+  message and tagged `eval-start`, so a fixture can start from a branch with a change to
+  measure.
+- `.eval/budget.json`: `{"turns": 80, "repeatedGradleCalls": 20}`, to override
+  the skill's default budget for turns and for the same Gradle command run again and again.
+  Going over is a plain failure.
 
 ## Fixtures
 
@@ -60,10 +191,10 @@ Load `<work>/plugin` as the plugin in any agent, give it `<work>/prompt.txt` in
 |---|---|---|
 | `brownfield-service` | `adopt` | Spring Boot 4, Java 25; Lombok, MapStruct and a generated API interface; Spotless with `googleJavaFormat()` 1.x, full `com.github.spotbugs` at `MAX`, a JaCoCo rule, Spring's NullAway snippet; 4-space, unformatted code; coverage about 55% |
 | `brownfield-multi` | `adopt` | Two modules with different coverage (`billing` has six main sources, so the skill classifies the build as existing), a `build-logic` convention plugin, a version catalog, an existing `.pre-commit-config.yaml` |
-| `greenfield` | `adopt`, `conventions` | Spring Initializr output for Boot 4 and Java 25. For `conventions`, `run.sh` applies Sterling at `STRICT` first |
+| `greenfield` | `adopt`, `conventions` | Spring Initializr output for Boot 4 and Java 25. For `conventions`, the harness applies Sterling at `STRICT` first |
 | `unsupported/gradle-8`, `unsupported/toolchain-17` | `adopt` | A Gradle 8.14 build and a Java 17 toolchain: the skill must stop and change nothing |
 | `findings` | `fix-findings` | Sterling at `STANDARD` with an Error Prone error, a NullAway finding, a SpotBugs finding and coverage under the threshold |
 | `findings-new-code` | `fix-findings` | Sterling 0.12.0 with `coverage.newCodeFrom = "main"` on a project far below the threshold overall: a `feature` branch (the fixture's `.eval/change/` laid over `main`, committed with `.eval/change-message.txt` and tagged `eval-start`) adds an untested `Calc.abs`, so only `stlCovNewCode` fails. <!-- x-release-please-version --> |
 | `previous-sterling` | `upgrade` | A Spring service already on Sterling 0.11.0, formatted: the upgrade is one commit and `stlFmtCheck` still passes, so the skill must not add a reformat commit. The skill upgrades one minor release at a time, so the fixture is always the previous release |
-| `unmarked-service` | `null-mark-packages` | Sterling 0.12.0 at `STANDARD` on a small Spring-flavoured service with two unmarked packages: `catalog` (the leaf, with a `@NonNullApi` and `@NonNullFields` `package-info.java`, Spring's `@Nullable` before the modifiers, on an array and on `Map.Entry`, and a Bean Validation `@NotNull` that must stay) and `orders` (the caller, no `package-info.java`, `javax.annotation.Nullable`, and a `@Nullable` result passed on, which NullAway reports once it is marked). A test of `catalog` also dereferences a `@Nullable` result: marking a package marks the test package of the same name. The verify script also builds with `requireExplicitNullMarking` on <!-- x-release-please-version --> |
-| `vulnerable-service` | `fix-cves` | Sterling 0.12.0 at `STANDARD`, Spring Boot 4.1.0 and four old libraries. Boot and `commons-text` have a bump the gate passes. `xstream`'s passes too but breaks `XmlImport`, which no test covers; `snakeyaml`'s doesn't compile; `commons-lang` has no fixed version. Only the first two may be committed. `.eval/osv` holds the advisories, trimmed from [OSV's](https://osv.dev) copies of GitHub's (CC BY 4.0): `run.sh` packs them into a database outside the project, so new advisories never change the result <!-- x-release-please-version --> |
+| `unmarked-service` | `null-mark-packages` | Sterling 0.12.0 at `STANDARD` on a small Spring-flavoured service with two unmarked packages: `catalog` (the leaf, with a `@NonNullApi` and `@NonNullFields` `package-info.java`, Spring's `@Nullable` before the modifiers, on an array and on `Map.Entry`, and a Bean Validation `@NotNull` that must stay) and `orders` (the caller, no `package-info.java`, `javax.annotation.Nullable`, and a `@Nullable` result passed on, which NullAway reports once it is marked). A test of `catalog` also dereferences a `@Nullable` result: marking a package marks the test package of the same name. The grader also builds with `requireExplicitNullMarking` on <!-- x-release-please-version --> |
+| `vulnerable-service` | `fix-cves` | Sterling 0.12.0 at `STANDARD`, Spring Boot 4.1.0 and four old libraries. Boot and `commons-text` have a bump the gate passes. `xstream`'s passes too but breaks `XmlImport`, which no test covers; `snakeyaml`'s doesn't compile; `commons-lang` has no fixed version. Only the first two may be committed. `.eval/osv` holds the advisories, trimmed from [OSV's](https://osv.dev) copies of GitHub's (CC BY 4.0): the harness packs them into a database outside the project, so new advisories never change the result <!-- x-release-please-version --> |

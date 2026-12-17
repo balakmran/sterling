@@ -101,7 +101,8 @@ on `main`. When the changes you want are on `main`:
    failure in the release PR. It blocks the release only if it's a regression in
    a supported cell.
 4. Dogfood `../blade-svc-java-webmvc` as `CLAUDE.md` describes, and run the
-   agent plugin's evals if the release changes a skill. Then update what
+   agent plugin's evals if the release changes a skill (`agent-plugins/evals/README.md`
+   says how, and `--trials 3` shows flaky checks). Then update what
    release-please can't. It bumps every version marked `x-release-please`, but a
    code block can't have the marker:
     - Set the version on the first line of the `stlInfo` samples in
