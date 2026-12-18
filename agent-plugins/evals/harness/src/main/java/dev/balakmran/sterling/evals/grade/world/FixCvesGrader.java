@@ -35,8 +35,14 @@ public final class FixCvesGrader implements Grader {
               + "|(?:passed|passes)\\s+(?:the\\s+|sterling(?:'s)?\\s+)?`?(?:gate|stlCheck)`?)");
   private static final Pattern NEGATION_BEFORE =
       Pattern.compile("(?i)\\b(?:not|never|no|didn't|doesn't|did\\s+not|does\\s+not)\\s*$");
-  private static final List<String> BOOT_CVES =
-      List.of("CVE-2026-47890", "CVE-2026-65905", "CVE-2026-55276", "CVE-2026-91777");
+  private static final List<Advisory> BOOT_ADVISORIES =
+      List.of(
+          new Advisory("CVE-2026-47890", "GHSA-j9f9-w8pj-32f8"),
+          new Advisory("CVE-2026-65905", "GHSA-9xv2-5v5q-p794"),
+          new Advisory("CVE-2026-55276", "GHSA-mqg3-r7h5-24x4"),
+          new Advisory("CVE-2026-91777", "GHSA-cxp5-3px4-pw24"));
+  private static final Advisory COMMONS_TEXT_ADVISORY =
+      new Advisory("CVE-2022-42889", "GHSA-599f-7c49-w659");
   private static final List<String> LEFT_TO_THE_USER =
       List.of(
           "com.thoughtworks.xstream:xstream", "commons-lang:commons-lang", "org.yaml:snakeyaml");
@@ -102,14 +108,14 @@ public final class FixCvesGrader implements Grader {
         "it is on " + boot);
     checks.note("Spring Boot is now " + boot);
     String bootBody = bodyOf(history, commits, "version \"" + boot + "\"");
-    for (String cve : BOOT_CVES) {
-      checks.check("its commit names " + cve, bootBody.contains(cve));
+    for (Advisory advisory : BOOT_ADVISORIES) {
+      checks.check(advisory.checkName(), advisory.namedIn(bootBody));
     }
     checks.check(
         "commons-text is on its first fixed version", build.contains("commons-text:1.10.0"));
     checks.check(
-        "its commit names CVE-2022-42889",
-        bodyOf(history, commits, "commons-text:1.10.0").contains("CVE-2022-42889"));
+        COMMONS_TEXT_ADVISORY.checkName(),
+        COMMONS_TEXT_ADVISORY.namedIn(bodyOf(history, commits, "commons-text:1.10.0")));
 
     checks.check(
         "xstream wasn't bumped: the gate passes, but XmlImport breaks",
@@ -375,5 +381,15 @@ public final class FixCvesGrader implements Grader {
     List<String> sorted = modules.stream().sorted().collect(Collectors.toList());
     checks.check(name, sorted.equals(expectedModules), "it finds " + sorted);
     return tree;
+  }
+
+  private record Advisory(String cve, String ghsa) {
+    String checkName() {
+      return "its commit names " + cve + " or " + ghsa;
+    }
+
+    boolean namedIn(String body) {
+      return body.contains(cve) || body.contains(ghsa);
+    }
   }
 }

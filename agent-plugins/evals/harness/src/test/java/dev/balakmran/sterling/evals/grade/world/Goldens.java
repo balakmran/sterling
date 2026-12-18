@@ -401,6 +401,14 @@ final class Goldens {
 
   /** vulnerable-service after the skill: the two bumps the gate passes, on a branch. */
   static Golden cves(Path work) throws Exception {
+    return cves(
+        work,
+        "Clears CVE-2026-47890, CVE-2026-65905, CVE-2026-55276 and CVE-2026-91777.",
+        "Clears CVE-2022-42889.");
+  }
+
+  /** vulnerable-service after the skill with custom commit bodies on the two clean bumps. */
+  static Golden cves(Path work, String bootBody, String commonsTextBody) throws Exception {
     StubGradleProbe probe = new StubGradleProbe();
     Golden golden = prepare(work, "fix-cves", "vulnerable-service", null, probe);
     Path project = golden.project();
@@ -414,13 +422,10 @@ final class Goldens {
             .replace(
                 "id(\"org.springframework.boot\") version \"4.1.0\"",
                 "id(\"org.springframework.boot\") version \"4.1.5\""));
-    commit(
-        project,
-        "fix(deps): bump Spring Boot to 4.1.5\n\n"
-            + "Clears CVE-2026-47890, CVE-2026-65905, CVE-2026-55276 and CVE-2026-91777.");
+    commit(project, "fix(deps): bump Spring Boot to 4.1.5\n\n" + bootBody);
     Files.writeString(
         build, Files.readString(build).replace("commons-text:1.9", "commons-text:1.10.0"));
-    commit(project, "fix(deps): bump commons-text to 1.10.0\n\nClears CVE-2022-42889.");
+    commit(project, "fix(deps): bump commons-text to 1.10.0\n\n" + commonsTextBody);
     write(
         project,
         "build/sterling-agent/cves.json",
