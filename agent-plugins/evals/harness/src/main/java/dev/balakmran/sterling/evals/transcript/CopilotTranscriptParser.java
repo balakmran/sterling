@@ -80,6 +80,7 @@ public final class CopilotTranscriptParser {
     long written = 0;
     boolean counted = false;
     String report = "";
+    @Nullable String error = null;
     for (String line : lines) {
       @Nullable JsonNode event = JsonLines.object(line);
       if (event == null) {
@@ -88,6 +89,7 @@ public final class CopilotTranscriptParser {
       JsonNode data = event.path("data");
       switch (event.path("type").asString("")) {
         case "assistant.turn_start" -> turns++;
+        case "assistant.turn_end" -> error = null;
         case "assistant.message" -> {
           messages++;
           String content = data.path("content").asString("");
@@ -113,6 +115,22 @@ public final class CopilotTranscriptParser {
             call.setResult(data);
           }
         }
+        case "session.error", "error" ->
+            error =
+                JsonLines.firstText(
+                    data.path("message"),
+                    event.path("message"),
+                    event.path("error").path("message"));
+        case "result" -> {
+          @Nullable String resultError =
+              JsonLines.firstText(
+                  event.path("error"), event.path("error").path("message"), data.path("error"));
+          if (resultError != null) {
+            error = resultError;
+          } else if (event.path("exitCode").asInt(exitCode) == 0) {
+            error = null;
+          }
+        }
         default -> {}
       }
     }
@@ -120,7 +138,7 @@ public final class CopilotTranscriptParser {
     @Nullable Usage fromFile = usageJson == null ? null : usage(usageJson);
     Usage usage = fromFile != null ? fromFile : new Usage(null, counted ? written : null, null);
     return new NormalizedTranscript(
-        turns > 0 ? turns : messages, toolCalls, report, usage, wallTimeMs, exitCode);
+        turns > 0 ? turns : messages, toolCalls, report, usage, wallTimeMs, exitCode, error);
   }
 
   // Input tokens include those read from the cache, as in the CLI's own totals.

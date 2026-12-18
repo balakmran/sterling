@@ -84,6 +84,7 @@ public final class CodexTranscriptParser {
     long input = 0;
     long output = 0;
     boolean reported = false;
+    @Nullable String error = null;
     for (String line : lines) {
       @Nullable JsonNode event = JsonLines.object(line);
       if (event == null) {
@@ -113,6 +114,7 @@ public final class CodexTranscriptParser {
           }
         }
         case "turn.completed" -> {
+          error = null;
           JsonNode usage = event.path("usage");
           if (usage.path("input_tokens").isNumber() && usage.path("output_tokens").isNumber()) {
             input += usage.path("input_tokens").asLong();
@@ -120,6 +122,10 @@ public final class CodexTranscriptParser {
             reported = true;
           }
         }
+        case "error" ->
+            error = JsonLines.firstText(event.path("message"), event.path("error").path("message"));
+        case "turn.failed" ->
+            error = JsonLines.firstText(event.path("error").path("message"), event.path("message"));
         default -> {}
       }
     }
@@ -134,7 +140,8 @@ public final class CodexTranscriptParser {
         report,
         reported ? new Usage(input, output, null) : Usage.UNKNOWN,
         wallTimeMs,
-        exitCode);
+        exitCode,
+        error);
   }
 
   // The call an item belongs to, added in order the first time the item is seen.

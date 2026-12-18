@@ -280,4 +280,31 @@ class CodexTranscriptParserTest {
     assertThat(transcript.toolCalls()).extracting(ToolCall::command).containsExactly("one", "two");
     assertThat(transcript.toolCalls()).extracting(ToolCall::exitCode).containsExactly(0, 1);
   }
+
+  @Test
+  void capturesFatalErrorAndClearsTransientErrorOnCompletedTurn() {
+    NormalizedTranscript failed =
+        CodexTranscriptParser.parse(
+            List.of(
+                "{\"type\":\"turn.started\"}",
+                "{\"type\":\"error\",\"message\":\"You\\u2019ve hit your usage limit.\"}",
+                "{\"type\":\"turn.failed\",\"error\":{\"message\":\"You\\u2019ve hit your usage limit.\"}}"),
+            null,
+            2100,
+            1);
+
+    assertThat(failed.exitCode()).isEqualTo(1);
+    assertThat(failed.error()).isEqualTo("You\u2019ve hit your usage limit.");
+
+    NormalizedTranscript recovered =
+        CodexTranscriptParser.parse(
+            List.of(
+                "{\"type\":\"error\",\"message\":\"Reconnecting... 1/5\"}",
+                "{\"type\":\"turn.completed\",\"usage\":{\"input_tokens\":10,\"output_tokens\":2}}"),
+            "done",
+            2100,
+            0);
+
+    assertThat(recovered.error()).isNull();
+  }
 }
