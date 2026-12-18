@@ -25,7 +25,8 @@ These tasks are all in the `sterling` group:
 >
 > `stlSec` and `stlSecBaseline` are the names `stlBugs` and `stlBugsBaseline`
 > had before 0.9.0. They aren't in a group either. They run the new tasks and
-> print a warning, and they will be removed in 1.0.
+> print a warning, and they will be removed in a later minor release, which
+> the upgrade notes will name.
 
 When a tool is off, its task does nothing, but `stlCheck` still runs the tests
 when coverage is off. The tools' original tasks (`spotlessApply`,

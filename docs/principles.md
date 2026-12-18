@@ -113,7 +113,7 @@ file](tools.md#the-findings-file) for coding agents and scripts.
 
 Every tool Sterling adds is another version to bump and test each month, so the
 priority is making the current five easy to adopt. Checkstyle and a curated set
-of extra rules won't come until after 1.0.
+of extra rules wait until adopters ask for them, and start off by default.
 
 Sterling is for Java 21+ Gradle builds. Maven, Android, and modules with Kotlin
 or Groovy sources aren't targets. It runs before the pull request, and it's

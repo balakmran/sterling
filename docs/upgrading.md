@@ -115,7 +115,8 @@ provider now also lists the Error Prone and NullAway findings.
 
 The tasks work as before. "Sec" was short for security, but they run SpotBugs'
 general bug patterns, not a security scan. The old names still run the new tasks
-and print a warning once they pass. They will be removed in 1.0.
+and print a warning once they pass. They will be removed in a later minor
+release, which the upgrade notes will name.
 
 > [!IMPORTANT]
 > `stlCheck` depends on `stlBugs`, not `stlSec`. If a build script adds to the

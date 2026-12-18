@@ -264,10 +264,11 @@ class BugsBaselineTest {
     for (BuildResult result : List.of(first, second)) {
       assertThat(result.getOutput())
           .contains(
-              ":stlSecBaseline is deprecated and will be removed in Sterling 1.0. Run"
-                  + " stlBugsBaseline instead.")
+              ":stlSecBaseline is deprecated and will be removed in a later Sterling release."
+                  + " Run stlBugsBaseline instead.")
           .contains(
-              ":stlSec is deprecated and will be removed in Sterling 1.0. Run stlBugs instead.");
+              ":stlSec is deprecated and will be removed in a later Sterling release. Run"
+                  + " stlBugs instead.");
     }
   }
 

@@ -3,9 +3,10 @@
 One code-quality gate for Java 21+ Gradle builds: google-java-format, Error Prone, NullAway with JSpecify, SpotBugs and JaCoCo, at versions tested together, run by stlCheck and tuned by one profile.
 Published as a Gradle plugin under `dev.balakmran.sterling`.
 
-`ROADMAP.md` lists the milestones before v1.0.0: which are released, which
-is next, and the plan each follows. Read it before starting work, and do not
-build anything it puts after 1.0. Each milestone's plan in `docs/plans/`
+`ROADMAP.md` lists the milestones: which are released, how the next 0.x
+minors are picked, what 1.0 waits for, and the plan each follows. Read it
+before starting work, and do not build anything on its "Later" list until the
+user picks it for a minor. Each milestone's plan in `docs/plans/`
 records what that release decided; the agent plugin has its own,
 `docs/plans/agent-plugin.md`.
 
@@ -79,8 +80,8 @@ The plugin's description in `sterling-gradle-plugin/build.gradle.kts`
 documented in `docs/`, which `DocsTest` checks against the code. `docs/` is
 published at <https://balakmran.github.io/sterling/> on each release.
 
-`sterling-rules` (Checkstyle config) arrives with Checkstyle, planned for
-after v1.0.0 in `ROADMAP.md`. Do not create it yet.
+`sterling-rules` (Checkstyle config) arrives with Checkstyle, on the "Later"
+list in `ROADMAP.md`. Do not create it until Checkstyle is picked for a minor.
 
 ## Commands
 

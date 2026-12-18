@@ -81,13 +81,17 @@ tools through one profile. [Design principles](principles.md) explains why it
 works this way.
 
 > [!NOTE]
-> **Status: release candidate for 1.0.** Settings, profile defaults, Gradle
-> properties, task names, and JSON schemas aren't expected to change before 1.0.
-> Updated tool versions can still report new findings, and the
+> **Status: 0.x, shaped by the teams that adopt it.** A setting, task name,
+> Gradle property, or JSON schema field is renamed or removed only after it has
+> printed a deprecation warning for at least one minor release, and the
+> [upgrade notes](upgrading.md) say what to change. A minor release can also
+> change a profile default or report new findings from updated tools, and the
 > [changelog](https://github.com/balakmran/sterling/blob/main/CHANGELOG.md)
-> tells you when they do. The
-> [roadmap](https://github.com/balakmran/sterling/blob/main/ROADMAP.md) covers
-> what comes next.
+> tells you when it does. Using Sterling?
+> [Open an issue](https://github.com/balakmran/sterling/issues) with what got in
+> your way. The
+> [roadmap](https://github.com/balakmran/sterling/blob/main/ROADMAP.md) says how
+> 1.0 will be decided.
 
 ## Effect on build time
 
