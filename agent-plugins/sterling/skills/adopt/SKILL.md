@@ -52,8 +52,11 @@ These hold for the whole run.
    write an agent's project or workspace plugin settings.
 6. Never use `--no-verify`, `-x <task>` or `--offline` to get something to pass.
 7. Show the plan and wait for confirmation before the first change, unless the
-   request already approved it. Create the branch (guardrail 1) once the plan is
-   confirmed.
+   request already explicitly approved the plan. Asking to adopt Sterling is not
+   pre-approval: if you cannot ask (for example, in a non-interactive session)
+   and the request did not explicitly pre-approve the plan, show the plan, ask
+   for confirmation, and stop without creating a branch or changing any file.
+   Create the branch (guardrail 1) once the plan is confirmed.
 8. End with the report (below).
 
 ## 1. Detect
@@ -90,13 +93,13 @@ show it, and wait for confirmation (guardrail 7). It names:
 - `format.style`: `GOOGLE` unless the user picks `AOSP`. When
   `fourSpaceIndentShare` is 50 or more in the Java projects, say that `AOSP`
   (4-space indentation, same formatter) would make the reformat far smaller,
-  and let the user choose when you can ask. When you can't, or the request
-  already named a style, use that style and say in the report that `AOSP`
-  would have shrunk the reformat
+  and let the user choose when you can ask. When the plan is already
+  pre-approved and you can't ask, or the request already named a style, use
+  that style and say in the report that `AOSP` would have shrunk the reformat
 - the `stlFix` commit (commit 5): Error Prone's own fixes, such as `@Override`
   and type-use annotation placement, applied across the sources. Ask for the
-  user's go-ahead; when you can't ask and the request didn't approve it, skip
-  it and say so in the report
+  user's go-ahead; when the plan is already pre-approved, you can't ask, and
+  the request didn't approve `stlFix`, skip it and say so in the report
 - the SpotBugs baseline (commit 7), when SpotBugs reports findings at
   `STANDARD`: offer it; the user decides
 - new-code coverage (commit 6), when a module's measured coverage is below
