@@ -144,4 +144,27 @@ class ClaudeTranscriptParserTest {
       Files.delete(empty);
     }
   }
+
+  @Test
+  void capturesErrorFromErrorResultAndLeavesNormalResultClear() {
+    NormalizedTranscript failed =
+        ClaudeTranscriptParser.parse(
+            List.of(
+                "{\"type\":\"result\",\"is_error\":true,\"num_turns\":1,"
+                    + "\"result\":\"You've hit your limit · resets 3pm\"}"),
+            500,
+            1);
+
+    assertThat(failed.error()).isEqualTo("You've hit your limit · resets 3pm");
+
+    NormalizedTranscript ok =
+        ClaudeTranscriptParser.parse(
+            List.of(
+                "{\"type\":\"error\",\"error\":{\"message\":\"Rate limit transient\"}}",
+                "{\"type\":\"result\",\"is_error\":false,\"num_turns\":1,\"result\":\"ok\"}"),
+            500,
+            0);
+
+    assertThat(ok.error()).isNull();
+  }
 }

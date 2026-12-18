@@ -20,6 +20,7 @@ import dev.balakmran.sterling.evals.score.Summary;
 import dev.balakmran.sterling.evals.score.SummaryMarkdown;
 import dev.balakmran.sterling.evals.score.TrialResult;
 import dev.balakmran.sterling.evals.transcript.NormalizedTranscript;
+import dev.balakmran.sterling.evals.transcript.QuotaLimits;
 import dev.balakmran.sterling.evals.workspace.MockMavenServer;
 import dev.balakmran.sterling.evals.workspace.SimulatedRelease;
 import dev.balakmran.sterling.evals.workspace.Trees;
@@ -713,6 +714,12 @@ public final class Runner {
       return new Outcome(report, NormalizedTranscript.empty());
     }
     NormalizedTranscript transcript = adapter.parse(result);
+    if (transcript.error() == null && result.exitCode() != 0) {
+      @Nullable String stderrQuota = QuotaLimits.fromFile(result.stderr());
+      if (stderrQuota != null) {
+        transcript = transcript.withError(stderrQuota);
+      }
+    }
     Json.write(work.resolve("normalized.json"), transcript);
     out.println(
         "agent exit code: %d (transcript: %s); %d turns, %.0f s, cost %s"
@@ -784,6 +791,16 @@ public final class Runner {
               + (meta.probe() != null ? meta.probe() : meta.skill())
               + " yet; work directory: "
               + work);
+    }
+    @Nullable String quotaError = QuotaLimits.detect(transcript);
+    if (quotaError != null) {
+      GradeReport report =
+          GradeReport.of(
+              List.of(Check.blocked("the agent completed within its usage limit", quotaError)));
+      writeReport(work, report);
+      printBroken(work);
+      probe.stopDaemons(project);
+      return report;
     }
     Path osvFile = work.resolve("osv.zip");
     GradeContext context =

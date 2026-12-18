@@ -60,6 +60,7 @@ public final class ClaudeTranscriptParser {
     int assistantMessages = 0;
     String lastText = "";
     @Nullable JsonNode result = null;
+    @Nullable String streamError = null;
     for (String line : lines) {
       @Nullable JsonNode event = JsonLines.object(line);
       if (event == null) {
@@ -94,6 +95,9 @@ public final class ClaudeTranscriptParser {
             }
           }
         }
+        case "error" ->
+            streamError =
+                JsonLines.firstText(event.path("error").path("message"), event.path("message"));
         case "result" -> result = event;
         default -> {}
       }
@@ -113,7 +117,7 @@ public final class ClaudeTranscriptParser {
     }
     if (result == null) {
       return new NormalizedTranscript(
-          assistantMessages, toolCalls, lastText, Usage.UNKNOWN, wallTimeMs, exitCode);
+          assistantMessages, toolCalls, lastText, Usage.UNKNOWN, wallTimeMs, exitCode, streamError);
     }
     return new NormalizedTranscript(
         result.path("num_turns").asInt(assistantMessages),
@@ -121,7 +125,25 @@ public final class ClaudeTranscriptParser {
         result.path("result").asString(lastText),
         usage(result),
         wallTimeMs,
-        exitCode);
+        exitCode,
+        resultError(result, streamError));
+  }
+
+  private static @Nullable String resultError(JsonNode result, @Nullable String streamError) {
+    if (!result.path("is_error").asBoolean(false)) {
+      return null;
+    }
+    @Nullable String direct = JsonLines.firstText(result.path("result"));
+    if (direct != null) {
+      return direct;
+    }
+    for (JsonNode entry : result.path("errors")) {
+      @Nullable String message = JsonLines.firstText(entry, entry.path("message"));
+      if (message != null) {
+        return message;
+      }
+    }
+    return streamError;
   }
 
   private static Usage usage(JsonNode result) {

@@ -42,4 +42,22 @@ final class JsonLines {
   static String limit(String text) {
     return text.length() > OUTPUT_LIMIT ? text.substring(0, OUTPUT_LIMIT) : text;
   }
+
+  /**
+   * Returns the first non-blank JSON string among {@code candidates}, or null when none holds one.
+   *
+   * @param candidates the JSON nodes to check in order
+   * @return the first non-blank string value, or null
+   */
+  static @Nullable String firstText(JsonNode... candidates) {
+    for (JsonNode candidate : candidates) {
+      if (candidate.isString()) {
+        String text = candidate.asString("");
+        if (!text.isBlank()) {
+          return text;
+        }
+      }
+    }
+    return null;
+  }
 }

@@ -241,4 +241,31 @@ class CopilotTranscriptParserTest {
     assertThat(transcript.toolCalls().get(0).input()).isEqualTo("{}");
     assertThat(transcript.toolCalls().get(0).command()).isNull();
   }
+
+  @Test
+  void capturesSessionErrorAndClearsTransientErrorOnCompletedTurn() {
+    NormalizedTranscript failed =
+        CopilotTranscriptParser.parse(
+            List.of(
+                "{\"type\":\"assistant.turn_start\"}",
+                "{\"type\":\"session.error\",\"data\":{\"message\":\"You have exceeded your premium requests quota.\"}}",
+                "{\"type\":\"result\",\"exitCode\":1}"),
+            null,
+            500,
+            1);
+
+    assertThat(failed.error()).isEqualTo("You have exceeded your premium requests quota.");
+
+    NormalizedTranscript recovered =
+        CopilotTranscriptParser.parse(
+            List.of(
+                "{\"type\":\"session.error\",\"data\":{\"message\":\"transient error\"}}",
+                "{\"type\":\"assistant.turn_end\"}",
+                "{\"type\":\"result\",\"exitCode\":0}"),
+            null,
+            500,
+            0);
+
+    assertThat(recovered.error()).isNull();
+  }
 }

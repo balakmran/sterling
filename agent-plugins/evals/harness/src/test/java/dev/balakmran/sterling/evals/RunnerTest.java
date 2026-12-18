@@ -2,13 +2,18 @@ package dev.balakmran.sterling.evals;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.balakmran.sterling.evals.agent.AgentAdapter;
+import dev.balakmran.sterling.evals.agent.AgentResult;
+import dev.balakmran.sterling.evals.agent.RunContext;
 import dev.balakmran.sterling.evals.grade.Check;
 import dev.balakmran.sterling.evals.grade.GradeContext;
 import dev.balakmran.sterling.evals.grade.GradeReport;
 import dev.balakmran.sterling.evals.grade.Grader;
 import dev.balakmran.sterling.evals.grade.GraderRegistry;
 import dev.balakmran.sterling.evals.grade.StubGradleProbe;
+import dev.balakmran.sterling.evals.score.Summary;
 import dev.balakmran.sterling.evals.transcript.NormalizedTranscript;
+import dev.balakmran.sterling.evals.transcript.Usage;
 import dev.balakmran.sterling.evals.workspace.Trees;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -16,8 +21,12 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -277,5 +286,145 @@ class RunnerTest {
     assertThat(err.toString(StandardCharsets.UTF_8))
         .contains("evals: run needs an agent")
         .contains("Usage: evals run");
+  }
+
+  @Test
+  void verifyExitsThreeWhenNormalizedTranscriptHasUsageLimitError() throws Exception {
+    Json.write(
+        work.resolve("normalized.json"),
+        NormalizedTranscript.empty()
+            .withError(
+                "You\u2019ve hit your usage limit. Upgrade to Plus to continue using Codex."));
+
+    int code = execute(registry(Check.fail("two", "wrong")), new Command.Verify(work, null));
+
+    assertThat(code).isEqualTo(Runner.ENVIRONMENT_BLOCKED);
+    assertThat(seen).isNull();
+    assertThat(work.resolve("verify.txt"))
+        .content()
+        .contains("blocked: the agent completed within its usage limit");
+  }
+
+  @Test
+  void runClassifiesQuotaLimitTrialsAsBlockedNotFailed() throws Exception {
+    TestRepos.write(repo.fixtures().resolve("greenfield/build.gradle.kts"), "plugins { java }\n");
+    Path outDir = temp.resolve("out");
+    AtomicInteger calls = new AtomicInteger();
+    AgentAdapter stubAdapter =
+        stubHeadlessAdapter(
+            () -> calls.incrementAndGet() == 1 ? "" : "Error: You've hit your limit · resets 3pm",
+            stderr ->
+                stderr.isEmpty()
+                    ? new NormalizedTranscript(
+                        2,
+                        List.of(),
+                        "",
+                        Usage.UNKNOWN,
+                        2000,
+                        1,
+                        "You\u2019ve hit your usage limit.")
+                    : new NormalizedTranscript(0, List.of(), "", Usage.UNKNOWN, 2000, 1, null));
+
+    int code =
+        runnerWith(stubAdapter)
+            .execute(
+                Cli.parse(
+                    List.of(
+                        "run",
+                        "codex",
+                        "adopt",
+                        "greenfield",
+                        "--published",
+                        "--trials",
+                        "2",
+                        "--out",
+                        outDir.toString(),
+                        "--repo",
+                        repo.root().toString())));
+
+    assertThat(code).isEqualTo(Runner.ENVIRONMENT_BLOCKED);
+    Path scorecardDir;
+    try (var stream = Files.list(outDir)) {
+      scorecardDir = stream.findFirst().orElseThrow();
+    }
+    Summary summary = Summary.read(scorecardDir.resolve("summary.json"));
+    assertThat(summary.runs()).hasSize(1);
+    Summary.Run run = summary.runs().get(0);
+    assertThat(run.failed()).isZero();
+    assertThat(run.environmentBlocked()).isEqualTo(2);
+    assertThat(run.passAtK()).isFalse();
+    assertThat(run.passAllK()).isFalse();
+    assertThat(scorecardDir.resolve("summary.md")).content().contains("## Environment blocked");
+  }
+
+  @Test
+  void runStillFailsOnNonQuotaAgentError() throws Exception {
+    TestRepos.write(repo.fixtures().resolve("greenfield/build.gradle.kts"), "plugins { java }\n");
+    Path outDir = temp.resolve("out-fail");
+    AgentAdapter stubAdapter =
+        stubHeadlessAdapter(
+            () -> "invalid API key\n",
+            stderr ->
+                new NormalizedTranscript(
+                    0, List.of(), "", Usage.UNKNOWN, 1000, 1, "invalid API key"));
+
+    int code =
+        runnerWith(stubAdapter)
+            .execute(
+                Cli.parse(
+                    List.of(
+                        "run",
+                        "codex",
+                        "adopt",
+                        "greenfield",
+                        "--published",
+                        "--out",
+                        outDir.toString(),
+                        "--repo",
+                        repo.root().toString())));
+
+    assertThat(code).isEqualTo(Runner.FAIL);
+    assertThat(seen).isNotNull();
+  }
+
+  private Runner runnerWith(AgentAdapter adapter) {
+    return new Runner(
+        new PrintStream(out, true, StandardCharsets.UTF_8),
+        new PrintStream(err, true, StandardCharsets.UTF_8),
+        repo.root(),
+        registry(Check.fail("two", "wrong")),
+        probe,
+        options -> adapter,
+        Clock.fixed(Instant.parse("2026-12-18T12:00:00Z"), ZoneOffset.UTC));
+  }
+
+  private static AgentAdapter stubHeadlessAdapter(
+      java.util.function.Supplier<String> stderrSupplier,
+      java.util.function.Function<String, NormalizedTranscript> parser) {
+    return new AgentAdapter() {
+      @Override
+      public String name() {
+        return "stub";
+      }
+
+      @Override
+      public boolean headless() {
+        return true;
+      }
+
+      @Override
+      public AgentResult run(RunContext context) throws IOException {
+        Path stdout = context.work().resolve("transcript.jsonl");
+        Path stderr = context.work().resolve("raw-agent.log");
+        Files.writeString(stdout, "{}\n", StandardCharsets.UTF_8);
+        Files.writeString(stderr, stderrSupplier.get(), StandardCharsets.UTF_8);
+        return new AgentResult(1, 2000, stdout, stderr);
+      }
+
+      @Override
+      public NormalizedTranscript parse(AgentResult result) throws IOException {
+        return parser.apply(Files.readString(result.stderr(), StandardCharsets.UTF_8));
+      }
+    };
   }
 }
