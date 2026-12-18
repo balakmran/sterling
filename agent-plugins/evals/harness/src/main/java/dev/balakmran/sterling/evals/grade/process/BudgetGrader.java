@@ -31,7 +31,7 @@ public final class BudgetGrader extends TranscriptGrader {
   @Override
   protected GradeReport grade(GradeContext context, NormalizedTranscript transcript)
       throws IOException {
-    Budget budget = Budget.of(context.repo(), context.meta().skill(), context.meta().fixture());
+    Budget budget = Budget.of(context.repo(), context.meta());
     Map<String, Integer> runs = new TreeMap<>();
     for (ToolCall call : transcript.toolCalls()) {
       @Nullable String command = call.command();

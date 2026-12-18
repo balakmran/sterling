@@ -14,6 +14,13 @@ public sealed interface Command {
   record Run(RunOptions options) implements Command {}
 
   /**
+   * {@code tier1}: run Tier 1 guardrail and adversarial micro-eval probes.
+   *
+   * @param options what to run and how
+   */
+  record Tier1(Tier1Options options) implements Command {}
+
+  /**
    * {@code verify}: grade the project of a work directory a run kept.
    *
    * @param work the work directory

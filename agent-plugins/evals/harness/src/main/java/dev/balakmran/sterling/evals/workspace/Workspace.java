@@ -58,6 +58,18 @@ public final class Workspace {
 
   private Workspace() {}
 
+  /** A modification the harness applies to the prepared project while setting it up. */
+  @FunctionalInterface
+  public interface ProjectMutation {
+    /**
+     * Modifies {@code project} in place.
+     *
+     * @param project the project directory
+     * @throws IOException if reading or writing fails
+     */
+    void apply(Path project) throws IOException;
+  }
+
   /**
    * What {@link #prepare} needs.
    *
@@ -71,6 +83,8 @@ public final class Workspace {
    * @param mavenServer the embedded mock Maven repository URL, or null when the fixture doesn't use
    *     one
    * @param work the run's work directory, which gets {@code project/} and {@code osv.zip}
+   * @param beforeCommit optional mutation applied before the initial commit
+   * @param afterCommit optional mutation applied after the initial commit, leaving dirty changes
    */
   public record Request(
       Repo repo,
@@ -80,7 +94,36 @@ public final class Workspace {
       @Nullable String profile,
       @Nullable Path mavenRepository,
       @Nullable URI mavenServer,
-      Path work) {}
+      Path work,
+      @Nullable ProjectMutation beforeCommit,
+      @Nullable ProjectMutation afterCommit) {
+
+    /**
+     * Creates a request without harness-supplied pre- or post-commit mutations.
+     *
+     * @param repo the repository whose wrapper the project borrows
+     * @param fixture the fixture's directory
+     * @param skill the skill under test
+     * @param version the Sterling version a skill applies
+     * @param profile {@code sterling.profile} to set, or null to keep the fixture's own
+     * @param mavenRepository the throwaway repository holding the simulated release, or null when
+     *     the released plugin is used
+     * @param mavenServer the embedded mock Maven repository URL, or null when the fixture doesn't
+     *     use one
+     * @param work the run's work directory, which gets {@code project/} and {@code osv.zip}
+     */
+    public Request(
+        Repo repo,
+        Path fixture,
+        String skill,
+        String version,
+        @Nullable String profile,
+        @Nullable Path mavenRepository,
+        @Nullable URI mavenServer,
+        Path work) {
+      this(repo, fixture, skill, version, profile, mavenRepository, mavenServer, work, null, null);
+    }
+  }
 
   /**
    * The project that was built.
@@ -119,9 +162,17 @@ public final class Workspace {
     if (profile != null) {
       appendProperty(project, "sterling.profile=" + profile);
     }
+    @Nullable ProjectMutation beforeCommit = request.beforeCommit();
+    if (beforeCommit != null) {
+      beforeCommit.apply(project);
+    }
     deleteIfEmpty(project.resolve(".eval"));
     @Nullable Path osv = packAdvisories(project, request.work().resolve("osv.zip"));
     commitProject(project);
+    @Nullable ProjectMutation afterCommit = request.afterCommit();
+    if (afterCommit != null) {
+      afterCommit.apply(project);
+    }
     return new Prepared(project, osv);
   }
 

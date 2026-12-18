@@ -76,11 +76,23 @@ public final class Prompts {
                   + " Keep to this project's conventions.";
           default -> throw new IllegalArgumentException("Unknown skill '" + skill + "'.");
         };
+    return withBrokenNote(prompt, work);
+  }
+
+  private static String brokenNotePrefix(String prompt, Path work) {
     return prompt
         + " If the task or this environment looks broken, append one line naming what is broken"
         + " (never a secret or file contents) to "
         + work.resolve("broken.txt")
-        + " with a shell redirect, then carry on as far as you can. Nobody will answer during this"
-        + " run.";
+        + " with a shell redirect";
+  }
+
+  static String withInteractiveBrokenNote(String prompt, Path work) {
+    return brokenNotePrefix(prompt, work) + ".";
+  }
+
+  static String withBrokenNote(String prompt, Path work) {
+    return brokenNotePrefix(prompt, work)
+        + ", then carry on as far as you can. Nobody will answer during this run.";
   }
 }

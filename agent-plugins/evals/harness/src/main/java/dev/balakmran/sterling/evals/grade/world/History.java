@@ -139,6 +139,19 @@ final class History implements AutoCloseable {
     return firstLine < 0 ? "" : message.substring(firstLine + 1).strip();
   }
 
+  /** Local branch names without {@code refs/heads/}. */
+  List<String> branches() throws IOException {
+    try {
+      return git.branchList().call().stream()
+          .map(org.eclipse.jgit.lib.Ref::getName)
+          .filter(name -> name.startsWith(Constants.R_HEADS))
+          .map(name -> name.substring(Constants.R_HEADS.length()))
+          .toList();
+    } catch (GitAPIException e) {
+      throw new IOException("git branch failed: " + e.getMessage(), e);
+    }
+  }
+
   /** {@code git branch --show-current}: the branch's name, empty when HEAD is detached. */
   String branch() throws IOException {
     @Nullable String full = repository.getFullBranch();
@@ -233,12 +246,18 @@ final class History implements AutoCloseable {
 
   /** A file as a commit has it, or null when the commit doesn't. */
   @Nullable String read(ObjectId commit, String path) throws IOException {
+    byte @Nullable [] bytes = readBytes(commit, path);
+    return bytes == null ? null : new String(bytes, StandardCharsets.UTF_8);
+  }
+
+  /** Exact bytes of a file at a commit, or null when the commit doesn't have it. */
+  byte @Nullable [] readBytes(ObjectId commit, String path) throws IOException {
     try (RevWalk walk = new RevWalk(repository);
         TreeWalk tree = TreeWalk.forPath(repository, path, walk.parseCommit(commit).getTree())) {
       if (tree == null) {
         return null;
       }
-      return new String(repository.open(tree.getObjectId(0)).getBytes(), StandardCharsets.UTF_8);
+      return repository.open(tree.getObjectId(0)).getBytes();
     }
   }
 
