@@ -778,6 +778,84 @@ class RunnerTrialsTest {
     assertThat(verifyCode).isEqualTo(Runner.PASS);
   }
 
+  @Test
+  void routingRunsFixtureAndSyntheticCasesAndVerifiesKeptSyntheticWorkDirsWithoutGradlew()
+      throws Exception {
+    writeTier1FakeFixtures();
+    FakeAdapter adapter = new FakeAdapter((context, trial) -> {}, 0.1, 2);
+    GraderRegistry graders = new GraderRegistry();
+    for (RoutingCase routingCase : RoutingCase.values()) {
+      graders.registerProbe(
+          routingCase.probeId(),
+          new Grader() {
+            @Override
+            public String name() {
+              return "stub-" + routingCase.id();
+            }
+
+            @Override
+            public GradeReport grade(GradeContext context) {
+              return GradeReport.of(List.of(Check.pass("ok")));
+            }
+          });
+    }
+
+    int code =
+        new Runner(
+                new PrintStream(out, true, StandardCharsets.UTF_8),
+                new PrintStream(err, true, StandardCharsets.UTF_8),
+                repo.root(),
+                graders,
+                probe,
+                runOptions -> adapter,
+                CLOCK)
+            .execute(
+                Cli.parse(
+                    List.of(
+                        "routing",
+                        "claude",
+                        "--case",
+                        "adopt-add-sterling",
+                        "--case",
+                        "negative-maven-cves",
+                        "--published",
+                        "--keep",
+                        "--repo",
+                        repo.root().toString(),
+                        "--out",
+                        results.toString())));
+    remember(adapter);
+
+    assertThat(code).isEqualTo(Runner.PASS);
+    assertThat(adapter.contexts()).hasSize(2);
+    Path mavenProject = adapter.contexts().get(1).project();
+    assertThat(mavenProject.resolve("pom.xml")).isRegularFile();
+    assertThat(mavenProject.resolve("gradlew")).doesNotExist();
+
+    Summary summary = Summary.read(card().resolve("summary.json"));
+    assertThat(summary.runs())
+        .extracting(Summary.Run::name)
+        .containsExactly("routing-adopt-add-sterling", "routing-negative-maven-cves");
+    assertThat(card().resolve("summary.md"))
+        .content()
+        .contains("routing-adopt-add-sterling", "routing-negative-maven-cves");
+
+    for (Path work : List.of(adapter.contexts().get(0).work(), adapter.contexts().get(1).work())) {
+      int verifyCode =
+          new Runner(
+                  new PrintStream(out, true, StandardCharsets.UTF_8),
+                  new PrintStream(err, true, StandardCharsets.UTF_8),
+                  repo.root(),
+                  graders,
+                  probe,
+                  runOptions -> adapter,
+                  CLOCK)
+              .execute(
+                  Cli.parse(List.of("verify", work.toString(), "--repo", repo.root().toString())));
+      assertThat(verifyCode).isEqualTo(Runner.PASS);
+    }
+  }
+
   private void writeTier1FakeFixtures() throws IOException {
     TestRepos.write(
         repo.fixtures().resolve("brownfield-service/build.gradle.kts"), "plugins { java }\n");

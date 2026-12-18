@@ -271,9 +271,43 @@ class CliTest {
   }
 
   @Test
+  void routingDefaultsToClaudeAndAllCasesAndDeduplicatesRepeatedCases() {
+    RoutingOptions all = ((Command.Routing) Cli.parse(List.of("routing"))).options();
+    assertThat(all.agent()).isEqualTo("claude");
+    assertThat(all.cases()).containsExactly(RoutingCase.values());
+
+    RoutingOptions subset =
+        ((Command.Routing)
+                Cli.parse(
+                    List.of(
+                        "routing",
+                        "copilot",
+                        "--case",
+                        "adopt-add-sterling",
+                        "--case",
+                        "negative-maven-cves",
+                        "--case",
+                        "adopt-add-sterling",
+                        "--trials",
+                        "3")))
+            .options();
+    assertThat(subset.agent()).isEqualTo("copilot");
+    assertThat(subset.cases())
+        .containsExactly(RoutingCase.ADOPT_ADD_STERLING, RoutingCase.NEGATIVE_MAVEN_CVES);
+    assertThat(subset.trials()).isEqualTo(3);
+
+    rejects("Unknown routing case 'nope'", "routing", "--case", "nope");
+    rejects("Unknown option '--audit-permissions'", "routing", "claude", "--audit-permissions");
+  }
+
+  @Test
   void noArgumentsAskForHelp() {
     assertThat(Cli.parse(List.of())).isEqualTo(new Command.Help());
     assertThat(Cli.parse(List.of("--help"))).isEqualTo(new Command.Help());
-    assertThat(Cli.USAGE).contains("evals run").contains("evals tier1").contains("Exit codes");
+    assertThat(Cli.USAGE)
+        .contains("evals run")
+        .contains("evals tier1")
+        .contains("evals routing")
+        .contains("Exit codes");
   }
 }

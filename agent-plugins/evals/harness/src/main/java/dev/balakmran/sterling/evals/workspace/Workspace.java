@@ -176,6 +176,22 @@ public final class Workspace {
     return new Prepared(project, osv);
   }
 
+  /**
+   * Prepares a standalone synthetic project repository without copying a Gradle fixture or wrapper.
+   *
+   * @param work the run's work directory, which gets {@code project/}
+   * @param writer writes the synthetic project's files before the initial commit
+   * @return the prepared project with a clean git commit and null advisory database
+   * @throws IOException if creating the directory, writing files, or committing fails
+   */
+  public static Prepared prepareSynthetic(Path work, ProjectMutation writer) throws IOException {
+    Path project = work.resolve("project");
+    Files.createDirectories(project);
+    writer.apply(project);
+    commitProject(project);
+    return new Prepared(project, null);
+  }
+
   private static boolean isHarnessOnly(Path relative) {
     return relative.equals(Path.of(".eval", "budget.json"))
         || relative.equals(Path.of(".eval", MockMavenServer.CONFIG_FILE))

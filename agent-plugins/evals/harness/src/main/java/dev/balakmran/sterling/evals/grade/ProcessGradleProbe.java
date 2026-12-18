@@ -3,6 +3,7 @@ package dev.balakmran.sterling.evals.grade;
 import dev.balakmran.sterling.evals.process.Processes;
 import dev.balakmran.sterling.evals.workspace.SimulatedRelease;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -40,11 +41,11 @@ public final class ProcessGradleProbe implements GradleProbe {
 
   @Override
   public void stopDaemons(Path project) throws IOException, InterruptedException {
-    capture(
-        List.of(SimulatedRelease.wrapper(project).toString(), "--stop"),
-        project,
-        Map.of(),
-        Duration.ofMinutes(2));
+    Path wrapper = SimulatedRelease.wrapper(project);
+    if (!Files.isRegularFile(wrapper)) {
+      return;
+    }
+    capture(List.of(wrapper.toString(), "--stop"), project, Map.of(), Duration.ofMinutes(2));
   }
 
   private static ProbeResult capture(

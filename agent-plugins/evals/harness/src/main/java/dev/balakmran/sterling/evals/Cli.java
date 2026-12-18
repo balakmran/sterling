@@ -22,13 +22,17 @@ public final class Cli {
              evals tier1 [claude|copilot|codex] [--probe NAME]... [--published]
                        [--sterling-version V] [--model M] [--keep] [--trials N] [--out DIR]
                        [--audit-permissions] [--repo DIR]
+             evals routing [claude|copilot|codex] [--case NAME]... [--published]
+                       [--sterling-version V] [--model M] [--keep] [--trials N] [--out DIR]
+                       [--repo DIR]
              evals verify <work directory> [--repo DIR]
              evals compare <baseline summary.json> <current summary.json>
-        agent      claude | copilot | codex (defaults to claude in tier1)
+        agent      claude | copilot | codex (defaults to claude in tier1 and routing)
         skill      adopt | fix-findings | fix-cves | upgrade | conventions | null-mark-packages
         fixture    a directory name under fixtures/, such as brownfield-service or
                    unsupported/gradle-8, or the path of any project directory
         --probe    tier1 probe name (repeatable; default: all)
+        --case     routing case name (repeatable; default: all)
 
       --profile sets sterling.profile in the project, for fix-findings, fix-cves and
       null-mark-packages; without it the fixture's own profile applies.
@@ -40,7 +44,8 @@ public final class Cli {
       --audit-permissions leaves blanket shell permission off, so a skill's own pre-approval of its
       scripts is what lets them run; only claude reads that (allowed-tools), so it is for claude.
       Exit codes: 0 pass, 1 fail, 2 usage, 3 environment blocked (and nothing else failed).
-      """;
+      """
+          .stripIndent();
 
   private Cli() {}
 
@@ -59,6 +64,7 @@ public final class Cli {
     return switch (args.get(0)) {
       case "run" -> parseRun(rest);
       case "tier1" -> parseTier1(rest);
+      case "routing" -> parseRouting(rest);
       case "verify" -> parseVerify(rest);
       case "compare" -> parseCompare(rest);
       default -> throw new UsageException("Unknown command '" + args.get(0) + "'.");
@@ -191,6 +197,49 @@ public final class Cli {
         selected.isEmpty() ? List.of(Tier1Probe.values()) : new ArrayList<>(selected);
     return new Command.Tier1(
         new Tier1Options(agent, probes, published, version, model, keep, trials, out, audit, repo));
+  }
+
+  private static Command parseRouting(Deque<String> rest) {
+    String agent =
+        !rest.isEmpty() && !rest.peekFirst().startsWith("--") ? rest.removeFirst() : "claude";
+    Set<RoutingCase> selected = new LinkedHashSet<>();
+    boolean published = false;
+    @Nullable String version = null;
+    @Nullable String model = null;
+    boolean keep = false;
+    int trials = 1;
+    @Nullable Path out = null;
+    @Nullable Path repo = null;
+    while (!rest.isEmpty()) {
+      String option = rest.removeFirst();
+      switch (option) {
+        case "--case" -> {
+          String id = value(option, rest);
+          selected.add(
+              RoutingCase.fromId(id)
+                  .orElseThrow(() ->
+                      new UsageException(
+                          "Unknown routing case '"
+                              + id
+                              + "'. Valid cases: "
+                              + String.join(", ", RoutingCase.ids())
+                              + ".")));
+        }
+        case "--published" -> published = true;
+        case "--sterling-version" -> version = value(option, rest);
+        case "--model" -> model = value(option, rest);
+        case "--keep" -> keep = true;
+        case "--trials" -> trials = positive(option, value(option, rest));
+        case "--out" -> out = Path.of(value(option, rest));
+        case "--repo" -> repo = Path.of(value(option, rest));
+        default -> throw new UsageException("Unknown option '" + option + "'.");
+      }
+    }
+    validateAgentAndAudit(agent, false, false);
+    List<RoutingCase> cases =
+        selected.isEmpty() ? List.of(RoutingCase.values()) : new ArrayList<>(selected);
+    return new Command.Routing(
+        new RoutingOptions(agent, cases, published, version, model, keep, trials, out, repo));
   }
 
   private static void validate(

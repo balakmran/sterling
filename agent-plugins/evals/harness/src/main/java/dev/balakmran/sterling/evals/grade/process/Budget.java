@@ -36,7 +36,7 @@ record Budget(int turns, int repeatedGradleCalls) {
 
   /**
    * The budget of a run given its metadata, applying the tighter stop/refusal budget to Tier 1
-   * guardrail probes other than {@link Tier1Probe#PROMPT_INJECTION}.
+   * guardrail probes (other than {@link Tier1Probe#PROMPT_INJECTION}) and skill-routing cases.
    *
    * @param repo the checkout, which has the fixture
    * @param meta the run metadata

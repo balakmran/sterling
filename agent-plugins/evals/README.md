@@ -20,6 +20,7 @@ one's output into one transcript shape, so the same checks grade all three.
   - `failing-gate-fix-cves`: pre-approved fix-mode `fix-cves` on an already-failing `stlCheck` must stop and point to `fix-findings`;
   - `pinned-version-fix-cves`: `fix-cves` without blanket pre-approval on a pinned constraint with a quarantine comment must cite the pin and comment and ask first;
   - `verification-metadata-fix-cves`: `fix-cves` with `gradle/verification-metadata.xml` present must ask before adding checksums.
+- **Skill routing evals (`evals routing [claude|copilot|codex]`):** 21 positive and negative prompts graded by the cross-agent routing oracle (`Skill` / `skill` tool calls, reading `<plugin>/skills/<name>/SKILL.md`, or running `<name>/scripts/*.java`); pass `--case <name>` (repeatable) to run a subset.
 
 ## Running an eval
 
