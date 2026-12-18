@@ -69,7 +69,7 @@ public class SterlingPlugin implements Plugin<Project> {
   static final String LINT = "stlLint";
   static final String BUGS = "stlBugs";
   static final String BUGS_BASELINE = "stlBugsBaseline";
-  // The names before 0.9.0: deprecated aliases until 1.0.
+  // The names before 0.9.0: deprecated aliases, removed in a later minor release.
   static final String OLD_BUGS = "stlSec";
   static final String OLD_BUGS_BASELINE = "stlSecBaseline";
   static final String COV = "stlCov";
@@ -216,7 +216,7 @@ public class SterlingPlugin implements Plugin<Project> {
     public void execute(Task task) {
       task.getLogger()
           .warn(
-              "{} is deprecated and will be removed in Sterling 1.0. Run {} instead.",
+              "{} is deprecated and will be removed in a later Sterling release. Run {} instead.",
               task.getPath(),
               replacement);
     }

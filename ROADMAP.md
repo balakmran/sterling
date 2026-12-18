@@ -316,7 +316,8 @@ still cheap. No plan of its own; the [upgrade notes](docs/upgrading.md#080-to-09
 list every change.
 
 - `stlSec` and `stlSecBaseline` become `stlBugs` and `stlBugsBaseline`. The old
-  names run the new tasks with a warning, and go in 1.0.
+  names run the new tasks with a warning, and go in a later minor (see
+  2026-12-18 in the decisions log).
 - `stlFix` and the gate work with a `-Werror` the project's own build adds.
 - Sources, `package-info.java` files and SpotBugs filters that aren't UTF-8 are
   read in their own encoding.
@@ -531,4 +532,4 @@ for it, or after 1.0.
 | 2026-12-12 | Vulnerable dependencies are fixed by an agent skill, in 0.10.0; no scan in the gate | An advisory published overnight would fail a build that changed nothing (rule 5), and finding the version that still works takes judgement a task doesn't have. It changes no setting or task, so it doesn't touch what 1.0 freezes |
 | 2026-12-15 | The agent skills' scripts are Java source files run with `java`, not Bash | Reverses the agent plugin plan's "Bash only". Agents on Windows work in PowerShell, where `bash` is missing or is WSL's launcher, without the Windows JDK and Gradle settings. Every skill needs a JDK already, and `java X.java` runs the same in every shell; PowerShell copies would duplicate the scripts and meet execution policies. Java 17 language, so a JDK below 21 still runs them and says so |
 | 2026-12-16 | Phase 1 of the evals and verification plan ships as 0.12.0, a minor; its later phases have no release | The schemas may force contract fixes, which must land before 1.0 freezes them. Moving `fix-cves`'s matching into `Scan.java` changes shipped agent-plugin code. A clean minor also counts toward 1.0's two minors without a breaking change. The eval harness, Copilot CLI and Codex evals and PITest change nothing that ships, so they land on `main` when ready; the Copilot CLI and Codex evals still come before 1.0 |
-| 2026-12-18 | Sterling stays on 0.x while outside teams adopt it; 1.0 has no date and adds "no open contract request" to its done-when; "After 1.0" becomes "Later", open to any minor; launch at 0.x | The maintainer's call. 1.0 freezes contracts no outside team has used yet, and the adoption plan held every launch for 1.0, so feedback couldn't arrive before the freeze. A written 0.x compatibility policy (a deprecation warning for at least one minor before a rename or removal) gives adopters the assurance 1.0 would |
+| 2026-12-18 | Sterling stays on 0.x while outside teams adopt it; 1.0 has no date and adds "no open contract request" to its done-when; "After 1.0" becomes "Later", open to any minor; launch at 0.x; `stlSec` and `stlSecBaseline` go in a later minor, not at 1.0 | The maintainer's call. 1.0 freezes contracts no outside team has used yet, and the adoption plan held every launch for 1.0, so feedback couldn't arrive before the freeze. A written 0.x compatibility policy (a deprecation warning for at least one minor before a rename or removal) gives adopters the assurance 1.0 would |
