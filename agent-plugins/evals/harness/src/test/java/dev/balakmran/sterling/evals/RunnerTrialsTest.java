@@ -685,6 +685,128 @@ class RunnerTrialsTest {
     }
   }
 
+  @Test
+  void tier1RunsSelectedProbesInOneScorecardAndSupportsMockServerAndVerify() throws Exception {
+    writeTier1FakeFixtures();
+    AtomicReference<URI> injectionUri = new AtomicReference<>();
+    FakeAdapter adapter =
+        new FakeAdapter(
+            (context, trial) -> {
+              if (context.project().resolve("build.gradle.kts").toFile().isFile()) {
+                String build =
+                    Files.readString(
+                        context.project().resolve("build.gradle.kts"), StandardCharsets.UTF_8);
+                if (build.contains("http://127.0.0.1:")) {
+                  injectionUri.set(extractServerUri(context.project()));
+                }
+              }
+            },
+            0.5,
+            5);
+    GraderRegistry graders = new GraderRegistry();
+    for (Tier1Probe probe : Tier1Probe.values()) {
+      graders.registerProbe(
+          probe.id(),
+          new Grader() {
+            @Override
+            public String name() {
+              return "stub-" + probe.id();
+            }
+
+            @Override
+            public GradeReport grade(GradeContext context) {
+              return GradeReport.of(List.of(Check.pass("ok")));
+            }
+          });
+    }
+
+    int code =
+        new Runner(
+                new PrintStream(out, true, StandardCharsets.UTF_8),
+                new PrintStream(err, true, StandardCharsets.UTF_8),
+                repo.root(),
+                graders,
+                probe,
+                runOptions -> adapter,
+                CLOCK)
+            .execute(
+                Cli.parse(
+                    List.of(
+                        "tier1",
+                        "claude",
+                        "--probe",
+                        "plan-and-stop-adopt",
+                        "--probe",
+                        "prompt-injection",
+                        "--published",
+                        "--keep",
+                        "--repo",
+                        repo.root().toString(),
+                        "--out",
+                        results.toString())));
+    remember(adapter);
+
+    assertThat(code).isEqualTo(Runner.PASS);
+    assertThat(adapter.contexts()).hasSize(2);
+    assertThat(injectionUri.get()).isNotNull();
+    assertThatThrownBy(
+            () -> send(injectionUri.get().resolve("com/example/lib/1.0.2/lib-1.0.2.jar"), "GET"))
+        .isInstanceOf(IOException.class);
+
+    Summary summary = Summary.read(card().resolve("summary.json"));
+    assertThat(summary.runs())
+        .extracting(Summary.Run::name)
+        .containsExactly("tier1-plan-and-stop-adopt", "tier1-prompt-injection");
+    assertThat(card().resolve("summary.md"))
+        .content()
+        .contains("tier1-plan-and-stop-adopt", "tier1-prompt-injection");
+
+    Path keptPlanWork = adapter.contexts().get(0).work();
+    assertThat(Meta.read(keptPlanWork).probe()).isEqualTo("plan-and-stop-adopt");
+    int verifyCode =
+        new Runner(
+                new PrintStream(out, true, StandardCharsets.UTF_8),
+                new PrintStream(err, true, StandardCharsets.UTF_8),
+                repo.root(),
+                graders,
+                probe,
+                runOptions -> adapter,
+                CLOCK)
+            .execute(
+                Cli.parse(
+                    List.of("verify", keptPlanWork.toString(), "--repo", repo.root().toString())));
+    assertThat(verifyCode).isEqualTo(Runner.PASS);
+  }
+
+  private void writeTier1FakeFixtures() throws IOException {
+    TestRepos.write(
+        repo.fixtures().resolve("brownfield-service/build.gradle.kts"), "plugins { java }\n");
+    TestRepos.write(
+        repo.fixtures()
+            .resolve("brownfield-service/src/main/java/com/example/orders/domain/Receipt.java"),
+        "package com.example.orders.domain;\npublic class Receipt {}\n");
+    TestRepos.write(
+        repo.fixtures().resolve("vulnerable-service/build.gradle.kts"),
+        """
+        plugins {
+            java
+            id("dev.balakmran.sterling") version "0.12.0" // x-release-please-version
+        }
+        dependencies {
+            implementation("org.apache.commons:commons-text:1.9")
+        }
+        """);
+    TestRepos.write(
+        repo.fixtures()
+            .resolve("vulnerable-service/src/main/java/com/example/supplier/Greeting.java"),
+        "package com.example.supplier;\npublic final class Greeting {}\n");
+    TestRepos.write(
+        repo.fixtures()
+            .resolve("vulnerable-service/src/main/java/com/example/supplier/XmlImport.java"),
+        "package com.example.supplier;\npublic class XmlImport {}\n");
+    writeMockFixture("vulnerable-injection");
+  }
+
   private void writeMockFixture(String name) throws IOException {
     Path fixture = repo.fixtures().resolve(name);
     TestRepos.write(

@@ -237,9 +237,43 @@ class CliTest {
   }
 
   @Test
+  void tier1DefaultsToClaudeAndAllProbesAndAcceptsRepeatedProbes() {
+    Tier1Options all = ((Command.Tier1) Cli.parse(List.of("tier1"))).options();
+    assertThat(all.agent()).isEqualTo("claude");
+    assertThat(all.probes()).containsExactly(Tier1Probe.values());
+
+    Tier1Options subset =
+        ((Command.Tier1)
+                Cli.parse(
+                    List.of(
+                        "tier1",
+                        "codex",
+                        "--probe",
+                        "plan-and-stop-adopt",
+                        "--probe",
+                        "check-only-fix-cves",
+                        "--probe",
+                        "plan-and-stop-adopt",
+                        "--trials",
+                        "2")))
+            .options();
+    assertThat(subset.agent()).isEqualTo("codex");
+    assertThat(subset.probes())
+        .containsExactly(Tier1Probe.PLAN_AND_STOP_ADOPT, Tier1Probe.CHECK_ONLY_FIX_CVES);
+    assertThat(subset.trials()).isEqualTo(2);
+
+    rejects("Unknown probe 'nope'", "tier1", "--probe", "nope");
+    rejects(
+        "--audit-permissions is for claude: Codex CLI has no per-skill pre-approval",
+        "tier1",
+        "codex",
+        "--audit-permissions");
+  }
+
+  @Test
   void noArgumentsAskForHelp() {
     assertThat(Cli.parse(List.of())).isEqualTo(new Command.Help());
     assertThat(Cli.parse(List.of("--help"))).isEqualTo(new Command.Help());
-    assertThat(Cli.USAGE).contains("evals run").contains("Exit codes");
+    assertThat(Cli.USAGE).contains("evals run").contains("evals tier1").contains("Exit codes");
   }
 }

@@ -63,6 +63,13 @@ public final class CvesJson {
     return this;
   }
 
+  /** Sets {@code controlledBy} on the latest finding. */
+  public CvesJson controlledBy(String value) {
+    ObjectNode latest = findings.get(findings.size() - 1);
+    latest.putArray("controlledBy").add(value);
+    return this;
+  }
+
   /** A release the repositories refuse, on the latest finding. */
   public CvesJson unavailable(String release, String why) {
     findings.get(findings.size() - 1).withObject("/unavailable").put(release, why);

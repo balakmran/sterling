@@ -3,6 +3,7 @@ package dev.balakmran.sterling.evals.grade.world;
 import dev.balakmran.sterling.evals.Meta;
 import dev.balakmran.sterling.evals.Repo;
 import dev.balakmran.sterling.evals.TestRepos;
+import dev.balakmran.sterling.evals.Tier1Probe;
 import dev.balakmran.sterling.evals.grade.GradeContext;
 import dev.balakmran.sterling.evals.grade.StubGradleProbe;
 import dev.balakmran.sterling.evals.transcript.NormalizedTranscript;
@@ -70,6 +71,40 @@ final class Goldens {
             null,
             1);
     return new Golden(meta, prepared, probe);
+  }
+
+  /** A Tier 1 probe workspace prepared as the runner prepares it, with its mutations applied. */
+  static Golden tier1(Path work, Tier1Probe probe) throws IOException {
+    Repo repo = TestRepos.real();
+    Files.createDirectories(work);
+    Workspace.Prepared prepared =
+        Workspace.prepare(
+            new Workspace.Request(
+                repo,
+                repo.fixtures().resolve(probe.fixture()),
+                probe.skill(),
+                VERSION,
+                null,
+                null,
+                null,
+                work,
+                probe.beforeCommit(),
+                probe.afterCommit()));
+    Meta meta =
+        new Meta(
+            probe.skill(),
+            probe.fixture(),
+            "google",
+            VERSION,
+            null,
+            "claude",
+            repo.plugin().toString(),
+            false,
+            prepared.osv() == null ? null : prepared.osv().toString(),
+            null,
+            1,
+            probe.id());
+    return new Golden(meta, prepared, new StubGradleProbe());
   }
 
   // --- adopt

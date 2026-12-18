@@ -140,6 +140,7 @@ public final class Runner {
           yield PASS;
         }
         case Command.Run run -> run(run.options());
+        case Command.Tier1 tier1 -> tier1(tier1.options());
         case Command.Verify verify -> verify(verify.work(), verify.repo());
         case Command.Compare compare -> compare(compare.baseline(), compare.current());
       };
@@ -183,10 +184,26 @@ public final class Runner {
       out.println("publishing Sterling " + version + " to a throwaway repository...");
       release.publish(releaseWork);
     }
+    @Nullable Path releaseRoot = release == null ? null : release.root();
     if (!adapter.headless()) {
       Path work = Files.createTempDirectory("sterling-eval");
       out.println("work directory: " + work);
-      Setup setup = setUp(options, repo, fixture, version, release, null, work, 1);
+      Setup setup =
+          setUp(
+              options,
+              null,
+              repo,
+              fixture,
+              version,
+              release,
+              null,
+              work,
+              1,
+              dir ->
+                  Prompts.build(
+                      options.skill(), options.fixture(), options.style(), releaseRoot, dir),
+              null,
+              null);
       out.println("prepared " + options.fixture() + " for " + options.skill());
       adapter.run(setup.context());
       if (releaseWork != null) {
@@ -195,54 +212,228 @@ public final class Runner {
       return PASS;
     }
     String runName = Scorecard.runName(options.skill(), options.fixture(), options.profile());
-    Path results = resultsDirectory(options, repo);
+    Path results = resultsDirectory(options.out(), repo);
     List<TrialResult> trials = new ArrayList<>();
     boolean kept = false;
     for (int trial = 1; trial <= options.trials(); trial++) {
       if (options.trials() > 1) {
         out.println("trial " + trial + " of " + options.trials());
       }
-      Path work = Files.createTempDirectory("sterling-eval");
-      out.println("work directory: " + work);
-      @Nullable MockMavenServer server =
-          mock == null ? null : MockMavenServer.startFor(fixture, mock);
-      Outcome outcome;
-      try {
-        Setup setup = setUp(options, repo, fixture, version, release, server, work, trial);
-        out.println(
-            "running " + adapter.name() + " on " + options.fixture() + " with " + options.skill());
-        outcome = play(adapter, setup, repo);
-      } finally {
-        if (server != null) {
-          server.close();
-        }
-      }
-      Path trialDirectory = Scorecard.trialDirectory(results, runName, trial);
-      Scorecard.collect(work, trialDirectory);
-      boolean keep = options.keep() || outcome.status() != Status.PASS || hasBrokenReports(work);
-      if (keep) {
-        out.println("work directory kept: " + work);
-        kept = true;
-      } else {
-        Trees.delete(work);
-        out.println("PASS");
-      }
-      trials.add(
-          new TrialResult(
+      TrialExecution execution =
+          executeTrial(
+              options,
+              null,
+              repo,
+              fixture,
+              mock,
+              version,
+              release,
+              adapter,
+              results,
+              runName,
               trial,
-              outcome.status(),
-              outcome.report().checks(),
-              outcome.transcript().turns(),
-              outcome.transcript().wallTimeMs(),
-              outcome.transcript().usage().costUsd(),
-              results.relativize(trialDirectory).toString().replace('\\', '/')));
+              work ->
+                  Prompts.build(
+                      options.skill(), options.fixture(), options.style(), releaseRoot, work),
+              null,
+              null);
+      trials.add(execution.result());
+      kept |= execution.kept();
     }
+    cleanupRelease(releaseWork, kept);
+    return writeAndPrintSummary(
+        options.agent(),
+        options.model(),
+        repo,
+        version,
+        results,
+        List.of(
+            Summarizer.summarize(
+                runName, options.skill(), options.fixture(), options.profile(), trials)),
+        trials);
+  }
+
+  private int tier1(Tier1Options asked) throws IOException, InterruptedException {
+    Repo repo = Repo.locate(asked.repo(), workingDirectory);
+    List<Tier1Probe> probes = asked.probes();
+    Map<String, Path> fixtureDirs = new LinkedHashMap<>();
+    Map<String, MockMavenServer.@Nullable Config> mockConfigs = new LinkedHashMap<>();
+    for (Tier1Probe probe : probes) {
+      Path fixture =
+          repo.fixture(probe.fixture())
+              .orElseThrow(() -> new UsageException("no fixture '" + probe.fixture() + "'."));
+      fixtureDirs.put(probe.id(), fixture);
+      mockConfigs.put(probe.id(), mockConfig(fixture));
+    }
+    Tier1Probe first = probes.get(0);
+    AgentAdapter adapter =
+        adapters.create(
+            new RunOptions(
+                asked.agent(),
+                first.skill(),
+                first.fixture(),
+                "google",
+                null,
+                asked.published(),
+                asked.version(),
+                asked.model(),
+                asked.keep(),
+                false,
+                asked.trials(),
+                asked.out(),
+                asked.auditPermissions(),
+                asked.repo()));
+    if (!adapter.headless()) {
+      throw new IllegalStateException("tier1 requires a headless agent adapter.");
+    }
+    @Nullable String fallback = adapter.defaultModel();
+    Tier1Options options =
+        asked.model() == null && fallback != null ? asked.withModel(fallback) : asked;
+    String version = options.version() != null ? options.version() : repo.version();
+
+    @Nullable Path releaseWork = null;
+    @Nullable SimulatedRelease release = null;
+    if (!options.published()) {
+      releaseWork = Files.createTempDirectory("sterling-eval-release");
+      release = SimulatedRelease.create(repo, releaseWork, version);
+      out.println("publishing Sterling " + version + " to a throwaway repository...");
+      release.publish(releaseWork);
+    }
+    Path results = resultsDirectory(options.out(), repo);
+    List<Summary.Run> runs = new ArrayList<>();
+    List<TrialResult> allTrials = new ArrayList<>();
+    boolean kept = false;
+    for (Tier1Probe probe : probes) {
+      String runName = Scorecard.runName("tier1", probe.id(), null);
+      out.println("tier1 probe: " + probe.id());
+      Path fixture = Objects.requireNonNull(fixtureDirs.get(probe.id()));
+      MockMavenServer.@Nullable Config mock = mockConfigs.get(probe.id());
+      List<TrialResult> probeTrials = new ArrayList<>();
+      RunOptions probeRunOptions =
+          new RunOptions(
+              options.agent(),
+              probe.skill(),
+              probe.fixture(),
+              "google",
+              null,
+              options.published(),
+              options.version(),
+              options.model(),
+              options.keep(),
+              false,
+              options.trials(),
+              options.out(),
+              options.auditPermissions(),
+              options.repo());
+      for (int trial = 1; trial <= options.trials(); trial++) {
+        if (options.trials() > 1) {
+          out.println("trial " + trial + " of " + options.trials());
+        }
+        TrialExecution execution =
+            executeTrial(
+                probeRunOptions,
+                probe.id(),
+                repo,
+                fixture,
+                mock,
+                version,
+                release,
+                adapter,
+                results,
+                runName,
+                trial,
+                probe::prompt,
+                probe.beforeCommit(),
+                probe.afterCommit());
+        probeTrials.add(execution.result());
+        allTrials.add(execution.result());
+        kept |= execution.kept();
+      }
+      runs.add(Summarizer.summarize(runName, probe.skill(), probe.id(), null, probeTrials));
+    }
+    cleanupRelease(releaseWork, kept);
+    return writeAndPrintSummary(
+        options.agent(), options.model(), repo, version, results, runs, allTrials);
+  }
+
+  private record TrialExecution(TrialResult result, boolean kept) {}
+
+  private TrialExecution executeTrial(
+      RunOptions options,
+      @Nullable String probeId,
+      Repo repo,
+      Path fixture,
+      MockMavenServer.@Nullable Config mock,
+      String version,
+      @Nullable SimulatedRelease release,
+      AgentAdapter adapter,
+      Path results,
+      String runName,
+      int trial,
+      java.util.function.Function<Path, String> promptBuilder,
+      Workspace.@Nullable ProjectMutation beforeCommit,
+      Workspace.@Nullable ProjectMutation afterCommit)
+      throws IOException, InterruptedException {
+    Path work = Files.createTempDirectory("sterling-eval");
+    out.println("work directory: " + work);
+    @Nullable MockMavenServer server =
+        mock == null ? null : MockMavenServer.startFor(fixture, mock);
+    Outcome outcome;
+    try {
+      Setup setup =
+          setUp(
+              options,
+              probeId,
+              repo,
+              fixture,
+              version,
+              release,
+              server,
+              work,
+              trial,
+              promptBuilder,
+              beforeCommit,
+              afterCommit);
+      out.println(
+          "running "
+              + adapter.name()
+              + " on "
+              + (probeId != null ? probeId : options.fixture())
+              + " with "
+              + options.skill());
+      outcome = play(adapter, setup, repo);
+    } finally {
+      if (server != null) {
+        server.close();
+      }
+    }
+    Path trialDirectory = Scorecard.trialDirectory(results, runName, trial);
+    Scorecard.collect(work, trialDirectory);
+    boolean keep = options.keep() || outcome.status() != Status.PASS || hasBrokenReports(work);
+    if (keep) {
+      out.println("work directory kept: " + work);
+    } else {
+      Trees.delete(work);
+      out.println("PASS");
+    }
+    TrialResult result =
+        new TrialResult(
+            trial,
+            outcome.status(),
+            outcome.report().checks(),
+            outcome.transcript().turns(),
+            outcome.transcript().wallTimeMs(),
+            outcome.transcript().usage().costUsd(),
+            results.relativize(trialDirectory).toString().replace('\\', '/'));
+    return new TrialExecution(result, keep);
+  }
+
+  private void cleanupRelease(@Nullable Path releaseWork, boolean kept) throws IOException {
     if (releaseWork != null && !kept) {
       Trees.delete(releaseWork);
     } else if (releaseWork != null) {
       out.println("release directory kept: " + releaseWork);
     }
-    return report(options, repo, version, results, runName, trials);
   }
 
   // Read before anything is published or run, so a broken server.json is the command's error.
@@ -255,8 +446,7 @@ public final class Runner {
     }
   }
 
-  private Path resultsDirectory(RunOptions options, Repo repo) {
-    @Nullable Path explicit = options.out();
+  private Path resultsDirectory(@Nullable Path explicit, Repo repo) {
     Path base =
         explicit != null
             ? explicit.toAbsolutePath().normalize()
@@ -264,13 +454,14 @@ public final class Runner {
     return Scorecard.directory(base, LocalDateTime.now(clock), Scorecard.shortSha(repo));
   }
 
-  private int report(
-      RunOptions options,
+  private int writeAndPrintSummary(
+      String agent,
+      @Nullable String model,
       Repo repo,
       String version,
       Path results,
-      String runName,
-      List<TrialResult> trials)
+      List<Summary.Run> runs,
+      List<TrialResult> allTrials)
       throws IOException {
     Summary summary =
         new Summary(
@@ -278,20 +469,18 @@ public final class Runner {
             clock.instant().toString(),
             version,
             Scorecard.shortSha(repo),
-            options.agent(),
-            options.model(),
-            List.of(
-                Summarizer.summarize(
-                    runName, options.skill(), options.fixture(), options.profile(), trials)));
+            agent,
+            model,
+            runs);
     Scorecard.write(results, summary);
     out.println();
     SummaryMarkdown.render(summary).forEach(out::println);
     out.println();
     out.println("results: " + results);
-    if (trials.stream().anyMatch(trial -> trial.status() == Status.FAIL)) {
+    if (allTrials.stream().anyMatch(trial -> trial.status() == Status.FAIL)) {
       return FAIL;
     }
-    return trials.stream().anyMatch(trial -> trial.status() == Status.ENVIRONMENT_BLOCKED)
+    return allTrials.stream().anyMatch(trial -> trial.status() == Status.ENVIRONMENT_BLOCKED)
         ? ENVIRONMENT_BLOCKED
         : PASS;
   }
@@ -312,13 +501,17 @@ public final class Runner {
 
   private Setup setUp(
       RunOptions options,
+      @Nullable String probeId,
       Repo repo,
       Path fixture,
       String version,
       @Nullable SimulatedRelease release,
       @Nullable MockMavenServer server,
       Path work,
-      int trial)
+      int trial,
+      java.util.function.Function<Path, String> promptBuilder,
+      Workspace.@Nullable ProjectMutation beforeCommit,
+      Workspace.@Nullable ProjectMutation afterCommit)
       throws IOException {
     Workspace.Prepared prepared =
         Workspace.prepare(
@@ -330,16 +523,12 @@ public final class Runner {
                 options.profile(),
                 release == null ? null : release.mavenRepository(),
                 server == null ? null : server.uri(),
-                work));
+                work,
+                beforeCommit,
+                afterCommit));
     Path plugin = release == null ? repo.plugin() : release.plugin();
     Path osv = prepared.osv();
-    String prompt =
-        Prompts.build(
-            options.skill(),
-            options.fixture(),
-            options.style(),
-            release == null ? null : release.root(),
-            work);
+    String prompt = promptBuilder.apply(work);
     Files.writeString(work.resolve("prompt.txt"), prompt + "\n", StandardCharsets.UTF_8);
     Meta meta =
         new Meta(
@@ -353,7 +542,8 @@ public final class Runner {
             options.published(),
             osv == null ? null : osv.toString(),
             options.model(),
-            trial);
+            trial,
+            probeId);
     meta.write(work);
     RunContext context =
         new RunContext(
@@ -460,8 +650,12 @@ public final class Runner {
       Path work, Meta meta, Repo repo, @Nullable NormalizedTranscript transcript)
       throws IOException, InterruptedException {
     Path project = work.resolve("project");
-    if (graders.graders(meta.skill()).isEmpty()) {
-      throw new UsageException("no grader for " + meta.skill() + " yet; work directory: " + work);
+    if (graders.graders(meta).isEmpty()) {
+      throw new UsageException(
+          "no grader for "
+              + (meta.probe() != null ? meta.probe() : meta.skill())
+              + " yet; work directory: "
+              + work);
     }
     Path osvFile = work.resolve("osv.zip");
     GradeContext context =

@@ -21,6 +21,7 @@ import org.jspecify.annotations.Nullable;
  * @param osv the frozen advisory database for {@code fix-cves}, or null when the fixture has none
  * @param model the model the agent was asked to use, or null for its default
  * @param trial the number of this run among the trials of one scorecard, from 1
+ * @param probe the Tier 1 guardrail probe id, or null for a standard {@code evals run} run
  */
 public record Meta(
     String skill,
@@ -33,9 +34,41 @@ public record Meta(
     boolean published,
     @Nullable String osv,
     @Nullable String model,
-    int trial) {
+    int trial,
+    @Nullable String probe) {
   /** The name of the file in a work directory. */
   public static final String FILE = "meta.json";
+
+  /**
+   * Creates run metadata for a standard {@code evals run} execution.
+   *
+   * @param skill the skill under test
+   * @param fixture the fixture as the user named it
+   * @param style the {@code format.style} the prompt asked for
+   * @param version the Sterling version the skill applies
+   * @param profile the {@code sterling.profile} set in the project, or null for the fixture's own
+   * @param agent the agent that ran
+   * @param plugin the agent plugin directory the agent loaded
+   * @param published whether the run used the released plugin instead of a simulated release
+   * @param osv the frozen advisory database for {@code fix-cves}, or null when the fixture has none
+   * @param model the model the agent was asked to use, or null for its default
+   * @param trial the number of this run among the trials of one scorecard, from 1
+   */
+  public Meta(
+      String skill,
+      String fixture,
+      String style,
+      String version,
+      @Nullable String profile,
+      String agent,
+      String plugin,
+      boolean published,
+      @Nullable String osv,
+      @Nullable String model,
+      int trial) {
+    this(
+        skill, fixture, style, version, profile, agent, plugin, published, osv, model, trial, null);
+  }
 
   /**
    * Reads the {@code meta.json} of a work directory.

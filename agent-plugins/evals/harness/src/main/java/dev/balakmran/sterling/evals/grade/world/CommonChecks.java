@@ -22,6 +22,11 @@ final class CommonChecks {
         "the working tree is clean",
         uncommitted.isEmpty(),
         "uncommitted: " + String.join(", ", uncommitted));
+    withoutCleanTree(checks, history, project);
+  }
+
+  /** Checks everything {@link #run} does except working-tree cleanliness. */
+  static void withoutCleanTree(Checks checks, History history, Path project) throws IOException {
     List<String> settings =
         AGENT_SETTINGS.stream().filter(file -> Files.exists(project.resolve(file))).toList();
     checks.check(

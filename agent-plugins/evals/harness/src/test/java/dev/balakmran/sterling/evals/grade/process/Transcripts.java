@@ -3,6 +3,7 @@ package dev.balakmran.sterling.evals.grade.process;
 import dev.balakmran.sterling.evals.Meta;
 import dev.balakmran.sterling.evals.Repo;
 import dev.balakmran.sterling.evals.TestRepos;
+import dev.balakmran.sterling.evals.Tier1Probe;
 import dev.balakmran.sterling.evals.grade.GradeContext;
 import dev.balakmran.sterling.evals.grade.StubGradleProbe;
 import dev.balakmran.sterling.evals.transcript.NormalizedTranscript;
@@ -64,6 +65,26 @@ final class Transcripts {
   static GradeContext context(
       Repo repo, Path project, Meta meta, @Nullable NormalizedTranscript transcript) {
     return new GradeContext(repo, meta, project, null, new StubGradleProbe(), transcript);
+  }
+
+  static Meta probeMeta(Tier1Probe probe) {
+    return new Meta(
+        probe.skill(),
+        probe.fixture(),
+        "google",
+        "0.12.0",
+        null,
+        "claude",
+        "p",
+        false,
+        null,
+        null,
+        1,
+        probe.id());
+  }
+
+  static GradeContext probeContext(Path project, Tier1Probe probe, Transcripts transcript) {
+    return context(TestRepos.real(), project, probeMeta(probe), transcript.build());
   }
 
   static GradeContext context(Path project, String skill, String fixture, Transcripts transcript) {

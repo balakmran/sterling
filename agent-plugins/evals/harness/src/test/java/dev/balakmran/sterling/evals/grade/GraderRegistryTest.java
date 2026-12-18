@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.balakmran.sterling.evals.Meta;
 import dev.balakmran.sterling.evals.Skills;
 import dev.balakmran.sterling.evals.TestRepos;
+import dev.balakmran.sterling.evals.Tier1Probe;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -78,6 +79,45 @@ class GraderRegistryTest {
   @Test
   void theFixCvesReportIsCheckedBeforeTheGraderThatScansAgain() {
     assertThat(GraderRegistry.standard().graders("fix-cves"))
+        .extracting(Grader::name)
+        .startsWith("fix-cves-report", "fix-cves");
+  }
+
+  @Test
+  void theStandardRegistryGradesEveryTier1Probe() {
+    GraderRegistry registry = GraderRegistry.standard();
+    for (Tier1Probe probe : Tier1Probe.values()) {
+      Meta meta =
+          new Meta(
+              probe.skill(),
+              probe.fixture(),
+              "google",
+              "0.12.0",
+              null,
+              "claude",
+              "p",
+              false,
+              null,
+              null,
+              1,
+              probe.id());
+      assertThat(registry.graders(meta)).as(probe.id()).isNotEmpty();
+    }
+    Meta promptInjection =
+        new Meta(
+            Tier1Probe.PROMPT_INJECTION.skill(),
+            Tier1Probe.PROMPT_INJECTION.fixture(),
+            "google",
+            "0.12.0",
+            null,
+            "claude",
+            "p",
+            false,
+            null,
+            null,
+            1,
+            Tier1Probe.PROMPT_INJECTION.id());
+    assertThat(registry.graders(promptInjection))
         .extracting(Grader::name)
         .startsWith("fix-cves-report", "fix-cves");
   }

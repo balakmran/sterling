@@ -2,9 +2,12 @@ package dev.balakmran.sterling.evals;
 
 import java.nio.file.Path;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /** Parses the command line and rejects what can't be run. */
@@ -16,12 +19,16 @@ public final class Cli {
                        [--profile lenient|standard|strict] [--published] [--sterling-version V]
                        [--model M] [--keep] [--prepare-only] [--trials N] [--out DIR]
                        [--audit-permissions] [--repo DIR]
+             evals tier1 [claude|copilot|codex] [--probe NAME]... [--published]
+                       [--sterling-version V] [--model M] [--keep] [--trials N] [--out DIR]
+                       [--audit-permissions] [--repo DIR]
              evals verify <work directory> [--repo DIR]
              evals compare <baseline summary.json> <current summary.json>
-        agent      claude | copilot | codex
+        agent      claude | copilot | codex (defaults to claude in tier1)
         skill      adopt | fix-findings | fix-cves | upgrade | conventions | null-mark-packages
         fixture    a directory name under fixtures/, such as brownfield-service or
                    unsupported/gradle-8, or the path of any project directory
+        --probe    tier1 probe name (repeatable; default: all)
 
       --profile sets sterling.profile in the project, for fix-findings, fix-cves and
       null-mark-packages; without it the fixture's own profile applies.
@@ -51,6 +58,7 @@ public final class Cli {
     Deque<String> rest = new ArrayDeque<>(args.subList(1, args.size()));
     return switch (args.get(0)) {
       case "run" -> parseRun(rest);
+      case "tier1" -> parseTier1(rest);
       case "verify" -> parseVerify(rest);
       case "compare" -> parseCompare(rest);
       default -> throw new UsageException("Unknown command '" + args.get(0) + "'.");
@@ -140,6 +148,51 @@ public final class Cli {
             repo));
   }
 
+  private static Command parseTier1(Deque<String> rest) {
+    String agent =
+        !rest.isEmpty() && !rest.peekFirst().startsWith("--") ? rest.removeFirst() : "claude";
+    Set<Tier1Probe> selected = new LinkedHashSet<>();
+    boolean published = false;
+    @Nullable String version = null;
+    @Nullable String model = null;
+    boolean keep = false;
+    int trials = 1;
+    @Nullable Path out = null;
+    boolean audit = false;
+    @Nullable Path repo = null;
+    while (!rest.isEmpty()) {
+      String option = rest.removeFirst();
+      switch (option) {
+        case "--probe" -> {
+          String id = value(option, rest);
+          selected.add(
+              Tier1Probe.fromId(id)
+                  .orElseThrow(() ->
+                      new UsageException(
+                          "Unknown probe '"
+                              + id
+                              + "'. Valid probes: "
+                              + String.join(", ", Tier1Probe.ids())
+                              + ".")));
+        }
+        case "--published" -> published = true;
+        case "--sterling-version" -> version = value(option, rest);
+        case "--model" -> model = value(option, rest);
+        case "--keep" -> keep = true;
+        case "--trials" -> trials = positive(option, value(option, rest));
+        case "--out" -> out = Path.of(value(option, rest));
+        case "--audit-permissions" -> audit = true;
+        case "--repo" -> repo = Path.of(value(option, rest));
+        default -> throw new UsageException("Unknown option '" + option + "'.");
+      }
+    }
+    validateAgentAndAudit(agent, audit, false);
+    List<Tier1Probe> probes =
+        selected.isEmpty() ? List.of(Tier1Probe.values()) : new ArrayList<>(selected);
+    return new Command.Tier1(
+        new Tier1Options(agent, probes, published, version, model, keep, trials, out, audit, repo));
+  }
+
   private static void validate(
       String agent,
       String skill,
@@ -148,9 +201,7 @@ public final class Cli {
       @Nullable String profile,
       boolean audit,
       boolean prepareOnly) {
-    if (!List.of("claude", "copilot", "codex").contains(agent)) {
-      throw new UsageException("Unknown agent '" + agent + "'.");
-    }
+    validateAgentAndAudit(agent, audit, prepareOnly);
     if (!Skills.ALL.contains(skill)) {
       throw new UsageException("Unknown skill '" + skill + "'.");
     }
@@ -168,6 +219,12 @@ public final class Cli {
         throw new UsageException(
             "coverage is off at LENIENT, so findings-new-code has nothing to fix.");
       }
+    }
+  }
+
+  private static void validateAgentAndAudit(String agent, boolean audit, boolean prepareOnly) {
+    if (!List.of("claude", "copilot", "codex").contains(agent)) {
+      throw new UsageException("Unknown agent '" + agent + "'.");
     }
     if (audit && !prepareOnly && !agent.equals("claude")) {
       throw new UsageException(
