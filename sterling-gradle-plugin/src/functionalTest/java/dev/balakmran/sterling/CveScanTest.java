@@ -913,6 +913,34 @@ class CveScanTest extends ScriptTest {
   }
 
   @Test
+  void scansWhenDependencyVerificationMetadataExists() {
+    library("t:lib:1.0");
+    library("t:lib:1.1");
+    advisory("LIB", "t:lib", events("introduced", "0", "fixed", "1.1"));
+    build("", "implementation(\"t:lib:1.0\")");
+    String verification =
+        """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <verification-metadata xmlns="https://schema.gradle.org/dependency-verification">
+          <configuration>
+            <verify-metadata>false</verify-metadata>
+            <verify-signatures>false</verify-signatures>
+          </configuration>
+          <components/>
+        </verification-metadata>
+        """;
+    write("gradle/verification-metadata.xml", verification);
+
+    Map<String, Map<String, Object>> found = scan();
+
+    assertThat(found.get("t:lib:1.0"))
+        .containsEntry("lowestClean", "1.1")
+        .containsEntry("newestCleanPatch", "1.1")
+        .containsEntry("unavailable", Map.of());
+    assertThat(read("gradle/verification-metadata.xml")).isEqualTo(verification);
+  }
+
+  @Test
   void takesNoArgumentsAndNeedsAWrapper() throws IOException {
     assertThat(run("Scan.java", "--all").exitCode()).isEqualTo(2);
 
