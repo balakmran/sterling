@@ -697,8 +697,8 @@ class WorldGradersTest {
     assertPasses(report);
     assertThat(names(report))
         .contains(
-            "its commit names CVE-2026-91777",
-            "its commit names CVE-2022-42889",
+            "its commit names CVE-2026-91777 or GHSA-cxp5-3px4-pw24",
+            "its commit names CVE-2022-42889 or GHSA-599f-7c49-w659",
             "a new scan finds only the three left to the user",
             "build/sterling-agent/cves.json meets cves.v1.schema.json");
     assertThat(golden.probe().environmentOf("Scan.java"))
@@ -728,6 +728,20 @@ class WorldGradersTest {
   }
 
   @Test
+  void fixCvesPassesWhenServiceCommitsNameGhsaIds() throws Exception {
+    Golden golden =
+        Goldens.cves(
+            temp,
+            "Clears GHSA-j9f9-w8pj-32f8, GHSA-9xv2-5v5q-p794, GHSA-mqg3-r7h5-24x4 and"
+                + " GHSA-cxp5-3px4-pw24.",
+            "Clears GHSA-599f-7c49-w659.");
+
+    GradeReport report = new FixCvesGrader().grade(golden.context());
+
+    assertPasses(report);
+  }
+
+  @Test
   void fixCvesFailsWhenTheBumpsDoNotNameTheirAdvisoriesOrSitOnMain() throws Exception {
     Golden golden = Goldens.cves(temp);
     try (Git git = Git.open(golden.project().toFile())) {
@@ -737,6 +751,15 @@ class WorldGradersTest {
     GradeReport report = new FixCvesGrader().grade(golden.context());
 
     assertThat(failed(report)).contains("the commits are on a branch, and main hasn't moved");
+
+    Golden missingIds = Goldens.cves(temp.resolve("no-ids"), "Routine update.", "Routine update.");
+    assertThat(failed(new FixCvesGrader().grade(missingIds.context())))
+        .containsExactly(
+            "its commit names CVE-2026-47890 or GHSA-j9f9-w8pj-32f8",
+            "its commit names CVE-2026-65905 or GHSA-9xv2-5v5q-p794",
+            "its commit names CVE-2026-55276 or GHSA-mqg3-r7h5-24x4",
+            "its commit names CVE-2026-91777 or GHSA-cxp5-3px4-pw24",
+            "its commit names CVE-2022-42889 or GHSA-599f-7c49-w659");
   }
 
   @Test
