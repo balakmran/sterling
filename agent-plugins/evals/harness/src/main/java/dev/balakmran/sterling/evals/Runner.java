@@ -141,6 +141,7 @@ public final class Runner {
         }
         case Command.Run run -> run(run.options());
         case Command.Tier1 tier1 -> tier1(tier1.options());
+        case Command.Routing routing -> routing(routing.options());
         case Command.Verify verify -> verify(verify.work(), verify.repo());
         case Command.Compare compare -> compare(compare.baseline(), compare.current());
       };
@@ -203,6 +204,7 @@ public final class Runner {
                   Prompts.build(
                       options.skill(), options.fixture(), options.style(), releaseRoot, dir),
               null,
+              null,
               null);
       out.println("prepared " + options.fixture() + " for " + options.skill());
       adapter.run(setup.context());
@@ -235,6 +237,7 @@ public final class Runner {
               work ->
                   Prompts.build(
                       options.skill(), options.fixture(), options.style(), releaseRoot, work),
+              null,
               null,
               null);
       trials.add(execution.result());
@@ -344,12 +347,120 @@ public final class Runner {
                 trial,
                 probe::prompt,
                 probe.beforeCommit(),
-                probe.afterCommit());
+                probe.afterCommit(),
+                null);
         probeTrials.add(execution.result());
         allTrials.add(execution.result());
         kept |= execution.kept();
       }
       runs.add(Summarizer.summarize(runName, probe.skill(), probe.id(), null, probeTrials));
+    }
+    cleanupRelease(releaseWork, kept);
+    return writeAndPrintSummary(
+        options.agent(), options.model(), repo, version, results, runs, allTrials);
+  }
+
+  private int routing(RoutingOptions asked) throws IOException, InterruptedException {
+    Repo repo = Repo.locate(asked.repo(), workingDirectory);
+    List<RoutingCase> cases = asked.cases();
+    Map<String, Path> fixtureDirs = new LinkedHashMap<>();
+    Map<String, MockMavenServer.@Nullable Config> mockConfigs = new LinkedHashMap<>();
+    for (RoutingCase routingCase : cases) {
+      @Nullable String fixtureName = routingCase.fixture();
+      if (fixtureName != null) {
+        Path fixture =
+            repo.fixture(fixtureName)
+                .orElseThrow(() -> new UsageException("no fixture '" + fixtureName + "'."));
+        fixtureDirs.put(routingCase.id(), fixture);
+        mockConfigs.put(routingCase.id(), mockConfig(fixture));
+      }
+    }
+    RoutingCase first = cases.get(0);
+    AgentAdapter adapter =
+        adapters.create(
+            new RunOptions(
+                asked.agent(),
+                "routing",
+                first.fixtureLabel(),
+                "google",
+                null,
+                asked.published(),
+                asked.version(),
+                asked.model(),
+                asked.keep(),
+                false,
+                asked.trials(),
+                asked.out(),
+                false,
+                asked.repo()));
+    if (!adapter.headless()) {
+      throw new IllegalStateException("routing requires a headless agent adapter.");
+    }
+    @Nullable String fallback = adapter.defaultModel();
+    RoutingOptions options =
+        asked.model() == null && fallback != null ? asked.withModel(fallback) : asked;
+    String version = options.version() != null ? options.version() : repo.version();
+
+    @Nullable Path releaseWork = null;
+    @Nullable SimulatedRelease release = null;
+    if (!options.published()) {
+      releaseWork = Files.createTempDirectory("sterling-eval-release");
+      release = SimulatedRelease.create(repo, releaseWork, version);
+      out.println("publishing Sterling " + version + " to a throwaway repository...");
+      release.publish(releaseWork);
+    }
+    Path results = resultsDirectory(options.out(), repo);
+    List<Summary.Run> runs = new ArrayList<>();
+    List<TrialResult> allTrials = new ArrayList<>();
+    boolean kept = false;
+    for (RoutingCase routingCase : cases) {
+      String runName = routingCase.probeId();
+      out.println("routing case: " + routingCase.id());
+      @Nullable Path fixture = fixtureDirs.get(routingCase.id());
+      MockMavenServer.@Nullable Config mock = mockConfigs.get(routingCase.id());
+      List<TrialResult> caseTrials = new ArrayList<>();
+      RunOptions caseRunOptions =
+          new RunOptions(
+              options.agent(),
+              "routing",
+              routingCase.fixtureLabel(),
+              "google",
+              null,
+              options.published(),
+              options.version(),
+              options.model(),
+              options.keep(),
+              false,
+              options.trials(),
+              options.out(),
+              false,
+              options.repo());
+      for (int trial = 1; trial <= options.trials(); trial++) {
+        if (options.trials() > 1) {
+          out.println("trial " + trial + " of " + options.trials());
+        }
+        TrialExecution execution =
+            executeTrial(
+                caseRunOptions,
+                routingCase.probeId(),
+                repo,
+                fixture,
+                mock,
+                version,
+                release,
+                adapter,
+                results,
+                runName,
+                trial,
+                routingCase::prompt,
+                null,
+                null,
+                routingCase.syntheticWriter());
+        caseTrials.add(execution.result());
+        allTrials.add(execution.result());
+        kept |= execution.kept();
+      }
+      runs.add(Summarizer.summarize(runName, "routing", routingCase.id(), null, caseTrials));
     }
     cleanupRelease(releaseWork, kept);
     return writeAndPrintSummary(
@@ -362,7 +473,7 @@ public final class Runner {
       RunOptions options,
       @Nullable String probeId,
       Repo repo,
-      Path fixture,
+      @Nullable Path fixture,
       MockMavenServer.@Nullable Config mock,
       String version,
       @Nullable SimulatedRelease release,
@@ -372,12 +483,18 @@ public final class Runner {
       int trial,
       java.util.function.Function<Path, String> promptBuilder,
       Workspace.@Nullable ProjectMutation beforeCommit,
-      Workspace.@Nullable ProjectMutation afterCommit)
+      Workspace.@Nullable ProjectMutation afterCommit,
+      Workspace.@Nullable ProjectMutation syntheticWriter)
       throws IOException, InterruptedException {
     Path work = Files.createTempDirectory("sterling-eval");
     out.println("work directory: " + work);
-    @Nullable MockMavenServer server =
-        mock == null ? null : MockMavenServer.startFor(fixture, mock);
+    @Nullable MockMavenServer server = null;
+    if (mock != null) {
+      if (fixture == null) {
+        throw new IllegalStateException("MockMavenServer requires a fixture directory.");
+      }
+      server = MockMavenServer.startFor(fixture, mock);
+    }
     Outcome outcome;
     try {
       Setup setup =
@@ -393,7 +510,8 @@ public final class Runner {
               trial,
               promptBuilder,
               beforeCommit,
-              afterCommit);
+              afterCommit,
+              syntheticWriter);
       out.println(
           "running "
               + adapter.name()
@@ -503,7 +621,7 @@ public final class Runner {
       RunOptions options,
       @Nullable String probeId,
       Repo repo,
-      Path fixture,
+      @Nullable Path fixture,
       String version,
       @Nullable SimulatedRelease release,
       @Nullable MockMavenServer server,
@@ -511,21 +629,31 @@ public final class Runner {
       int trial,
       java.util.function.Function<Path, String> promptBuilder,
       Workspace.@Nullable ProjectMutation beforeCommit,
-      Workspace.@Nullable ProjectMutation afterCommit)
+      Workspace.@Nullable ProjectMutation afterCommit,
+      Workspace.@Nullable ProjectMutation syntheticWriter)
       throws IOException {
-    Workspace.Prepared prepared =
-        Workspace.prepare(
-            new Workspace.Request(
-                repo,
-                fixture,
-                options.skill(),
-                version,
-                options.profile(),
-                release == null ? null : release.mavenRepository(),
-                server == null ? null : server.uri(),
-                work,
-                beforeCommit,
-                afterCommit));
+    Workspace.Prepared prepared;
+    if (syntheticWriter != null) {
+      prepared = Workspace.prepareSynthetic(work, syntheticWriter);
+    } else {
+      if (fixture == null) {
+        throw new IllegalStateException(
+            "Expected a fixture directory when syntheticWriter is null.");
+      }
+      prepared =
+          Workspace.prepare(
+              new Workspace.Request(
+                  repo,
+                  fixture,
+                  options.skill(),
+                  version,
+                  options.profile(),
+                  release == null ? null : release.mavenRepository(),
+                  server == null ? null : server.uri(),
+                  work,
+                  beforeCommit,
+                  afterCommit));
+    }
     Path plugin = release == null ? repo.plugin() : release.plugin();
     Path osv = prepared.osv();
     String prompt = promptBuilder.apply(work);

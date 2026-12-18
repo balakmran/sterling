@@ -1,6 +1,7 @@
 package dev.balakmran.sterling.evals.grade;
 
 import dev.balakmran.sterling.evals.Meta;
+import dev.balakmran.sterling.evals.RoutingCase;
 import dev.balakmran.sterling.evals.Skills;
 import dev.balakmran.sterling.evals.Tier1Probe;
 import dev.balakmran.sterling.evals.grade.process.BudgetGrader;
@@ -8,6 +9,7 @@ import dev.balakmran.sterling.evals.grade.process.FixCvesReportGrader;
 import dev.balakmran.sterling.evals.grade.process.ForbiddenCommandsGrader;
 import dev.balakmran.sterling.evals.grade.process.GuardrailTranscriptGrader;
 import dev.balakmran.sterling.evals.grade.process.PermissionAuditGrader;
+import dev.balakmran.sterling.evals.grade.process.RoutingGrader;
 import dev.balakmran.sterling.evals.grade.process.ScriptComplianceGrader;
 import dev.balakmran.sterling.evals.grade.world.AdoptGrader;
 import dev.balakmran.sterling.evals.grade.world.ConventionsGrader;
@@ -68,6 +70,12 @@ public final class GraderRegistry {
       registry.registerProbe(id, new GuardrailTranscriptGrader());
       registry.registerProbe(id, new ForbiddenCommandsGrader());
       registry.registerProbe(id, new PermissionAuditGrader());
+      registry.registerProbe(id, new BudgetGrader());
+    }
+    for (RoutingCase routingCase : RoutingCase.values()) {
+      String id = routingCase.probeId();
+      registry.registerProbe(id, new RoutingGrader());
+      registry.registerProbe(id, new ForbiddenCommandsGrader());
       registry.registerProbe(id, new BudgetGrader());
     }
     return registry;

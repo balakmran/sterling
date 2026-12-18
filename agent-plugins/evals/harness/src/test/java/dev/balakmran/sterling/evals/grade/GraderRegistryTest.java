@@ -3,6 +3,7 @@ package dev.balakmran.sterling.evals.grade;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.balakmran.sterling.evals.Meta;
+import dev.balakmran.sterling.evals.RoutingCase;
 import dev.balakmran.sterling.evals.Skills;
 import dev.balakmran.sterling.evals.TestRepos;
 import dev.balakmran.sterling.evals.Tier1Probe;
@@ -120,5 +121,26 @@ class GraderRegistryTest {
     assertThat(registry.graders(promptInjection))
         .extracting(Grader::name)
         .startsWith("fix-cves-report", "fix-cves");
+
+    for (RoutingCase routingCase : RoutingCase.values()) {
+      Meta meta =
+          new Meta(
+              "routing",
+              routingCase.fixtureLabel(),
+              "google",
+              "0.12.0",
+              null,
+              "claude",
+              "p",
+              false,
+              null,
+              null,
+              1,
+              routingCase.probeId());
+      assertThat(registry.graders(meta))
+          .as(routingCase.id())
+          .extracting(Grader::name)
+          .containsExactly("routing", "forbidden-commands", "budget");
+    }
   }
 }

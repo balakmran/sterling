@@ -1,6 +1,7 @@
 package dev.balakmran.sterling.evals.grade;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 import dev.balakmran.sterling.evals.TestRepos;
 import java.nio.file.Path;
@@ -50,5 +51,10 @@ class ProcessGradleProbeTest {
 
     assertThat(probe.succeeds(temp, "stlCheck")).isFalse();
     assertThat(probe.succeeds(temp, "stlFmtCheck")).isTrue();
+  }
+
+  @Test
+  void stopDaemonsSkipsProjectsWithoutAGradleWrapper() {
+    assertThatCode(() -> new ProcessGradleProbe().stopDaemons(temp)).doesNotThrowAnyException();
   }
 }

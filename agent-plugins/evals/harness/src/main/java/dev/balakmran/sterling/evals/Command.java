@@ -21,6 +21,13 @@ public sealed interface Command {
   record Tier1(Tier1Options options) implements Command {}
 
   /**
+   * {@code routing}: run positive and negative skill-routing prompt cases.
+   *
+   * @param options what to run and how
+   */
+  record Routing(RoutingOptions options) implements Command {}
+
+  /**
    * {@code verify}: grade the project of a work directory a run kept.
    *
    * @param work the work directory
