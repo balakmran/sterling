@@ -226,8 +226,10 @@ If a version in the plan doesn't exist, use the latest available and update the 
   push to `main` is compared with the last commit that passed there. Windows
   runs on `main` only, never on PRs. Pushes to `main` also warm the shared
   Gradle and TestKit caches. A new file that a job reads goes in `ci.yml`'s
-  "Classify changed files" step. `scorecard.yml` also runs on pushes to `main`
-  and weekly. release-please opens its PRs with a GitHub App
+  "Classify changed files" step. A change under `.github/` is scanned by zizmor
+  (`uvx zizmor .github`), and any finding fails the job. CodeQL runs through
+  GitHub's default setup, so it has no workflow file. `scorecard.yml` also runs
+  on pushes to `main` and weekly. release-please opens its PRs with a GitHub App
   token, so their CI runs like any other.
 - Dependency bumps: Dependabot commits Gradle bumps as `fix(deps):` and
   auto-merges them once CI passes; the wrapper and `build-tools` merge as
