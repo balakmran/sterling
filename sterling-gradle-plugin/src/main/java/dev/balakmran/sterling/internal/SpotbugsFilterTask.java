@@ -158,8 +158,9 @@ public abstract class SpotbugsFilterTask extends DefaultTask {
     for (String name : generatedClasses) {
       Element match = merged.createElement(MATCH);
       Element type = merged.createElement("Class");
-      // A regex: the class itself, or any class nested in it.
-      type.setAttribute("name", "~" + name.replace(".", "\\.") + "(\\$.*)?");
+      // A regex: the class itself, or any class nested in it. AutoValue names some $AutoValue_Foo.
+      String quoted = name.replace(".", "\\.").replace("$", "\\$");
+      type.setAttribute("name", "~" + quoted + "(\\$.*)?");
       match.appendChild(type);
       root.appendChild(match);
     }
