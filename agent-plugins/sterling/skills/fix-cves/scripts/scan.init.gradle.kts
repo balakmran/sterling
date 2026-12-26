@@ -247,6 +247,8 @@ fun isPlatform(component: ResolvedComponentResult) =
 fun detached(project: Project, vararg dependencies: Any): Configuration =
     project.configurations.detachedConfiguration(*dependencies.map { project.dependencies.create(it) }.toTypedArray())
         .also {
+            // A candidate release isn't in the project's verification metadata yet, and none of its code runs.
+            it.resolutionStrategy.disableDependencyVerification()
             it.attributes.attribute(Usage.USAGE_ATTRIBUTE, project.objects.named(Usage::class.java, Usage.JAVA_RUNTIME))
         }
 
