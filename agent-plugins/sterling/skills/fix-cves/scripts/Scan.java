@@ -79,8 +79,7 @@ public final class Scan {
 
     Files.deleteIfExists(directory.resolve("cves.json"));
     // Every project must be configured, to be scanned. Isolated Projects, whose property has had
-    // two names, needs the configuration cache, so both go. Candidate release probes resolve
-    // versions not yet in gradle/verification-metadata.xml, and the scan runs no dependency code.
+    // two names, needs the configuration cache, so both go.
     Process gradle =
         new ProcessBuilder(
                 List.of(
@@ -88,7 +87,6 @@ public final class Scan {
                     "-q",
                     "--no-configure-on-demand",
                     "--no-configuration-cache",
-                    "--dependency-verification=off",
                     "-Dorg.gradle.unsafe.isolated-projects=false",
                     "-Dorg.gradle.isolated-projects=false",
                     "-Psterling.scanClasses=" + classes,

@@ -12,7 +12,10 @@ import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -912,23 +915,14 @@ class CveScanTest extends ScriptTest {
     assertFailedWithoutResult(runScan(), ": runtimeClasspath: t:lib:1.");
   }
 
+  // t:lib:1.1, the release the scan suggests, isn't in the metadata yet.
   @Test
-  void scansWhenDependencyVerificationMetadataExists() {
+  void suggestsAReleaseThatDependencyVerificationDoesNotListYet() {
     library("t:lib:1.0");
     library("t:lib:1.1");
     advisory("LIB", "t:lib", events("introduced", "0", "fixed", "1.1"));
     build("", "implementation(\"t:lib:1.0\")");
-    String verification =
-        """
-        <?xml version="1.0" encoding="UTF-8"?>
-        <verification-metadata xmlns="https://schema.gradle.org/dependency-verification">
-          <configuration>
-            <verify-metadata>false</verify-metadata>
-            <verify-signatures>false</verify-signatures>
-          </configuration>
-          <components/>
-        </verification-metadata>
-        """;
+    String verification = verificationMetadata(Map.of("t:lib:1.0", sha256("t:lib:1.0")));
     write("gradle/verification-metadata.xml", verification);
 
     Map<String, Map<String, Object>> found = scan();
@@ -938,6 +932,37 @@ class CveScanTest extends ScriptTest {
         .containsEntry("newestCleanPatch", "1.1")
         .containsEntry("unavailable", Map.of());
     assertThat(read("gradle/verification-metadata.xml")).isEqualTo(verification);
+  }
+
+  // Configuring the build runs its plugins, so the scan must not load one Gradle would refuse.
+  @Test
+  void failsWithoutAResultWhenABuildPluginFailsDependencyVerification() {
+    library("t:lib:1.0");
+    library("t:plugin:1.0");
+    // Gradle reads the classes on a build's own classpath, and Thing.class is empty.
+    writeZip(repositoryFile("t:plugin:1.0", "jar"), Map.of("plugin.txt", "a plugin"));
+    advisory("LIB", "t:lib", events("introduced", "0"));
+    build("", "implementation(\"t:lib:1.0\")");
+    write(
+        "build.gradle.kts",
+        """
+        buildscript {
+            repositories { maven(rootDir.resolve("repo")) }
+            dependencies { classpath("t:plugin:1.0") }
+        }
+
+        """
+            + read("build.gradle.kts"));
+    String lib = sha256("t:lib:1.0");
+    write(
+        "gradle/verification-metadata.xml",
+        verificationMetadata(Map.of("t:lib:1.0", lib, "t:plugin:1.0", sha256("t:plugin:1.0"))));
+    assertThat(scan()).containsOnlyKeys("t:lib:1.0");
+
+    write(
+        "gradle/verification-metadata.xml",
+        verificationMetadata(Map.of("t:lib:1.0", lib, "t:plugin:1.0", "0".repeat(64))));
+    assertFailedWithoutResult(runScan(), "plugin-1.0.jar (t:plugin:1.0)");
   }
 
   @Test
@@ -1086,6 +1111,45 @@ class CveScanTest extends ScriptTest {
         .resolve(parts[1])
         .resolve(parts[2])
         .resolve(parts[1] + "-" + parts[2] + "." + extension);
+  }
+
+  // Checksums by coordinates, for the jars only: verify-metadata is off, so POMs aren't checked.
+  private static String verificationMetadata(Map<String, String> checksums) {
+    String components =
+        checksums.entrySet().stream()
+            .map(entry -> {
+              String[] parts = entry.getKey().split(":", -1);
+              return """
+                  <component group="%s" name="%s" version="%s">
+                    <artifact name="%s-%s.jar"><sha256 value="%s"/></artifact>
+                  </component>
+              """
+                  .formatted(parts[0], parts[1], parts[2], parts[1], parts[2], entry.getValue());
+            })
+            .collect(Collectors.joining());
+    return """
+    <?xml version="1.0" encoding="UTF-8"?>
+    <verification-metadata xmlns="https://schema.gradle.org/dependency-verification">
+      <configuration>
+        <verify-metadata>false</verify-metadata>
+        <verify-signatures>false</verify-signatures>
+      </configuration>
+      <components>
+    %s  </components>
+    </verification-metadata>
+    """
+        .formatted(components);
+  }
+
+  private String sha256(String coordinates) {
+    try {
+      byte[] jar = Files.readAllBytes(repositoryFile(coordinates, "jar"));
+      return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(jar));
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    } catch (NoSuchAlgorithmException e) {
+      throw new IllegalStateException(e);
+    }
   }
 
   private static String dependency(String name) {
