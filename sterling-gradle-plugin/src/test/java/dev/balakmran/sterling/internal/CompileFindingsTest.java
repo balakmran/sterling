@@ -125,7 +125,13 @@ class CompileFindingsTest {
     Path out = Files.createFile(run.resolve("diagnostics.tsv"));
     var listener =
         new CompileFindings.Listener(
-            Set.of(), linked.resolve("build/generated"), linked, out, true, ":compileJava");
+            Set.of(),
+            linked.resolve("build/generated"),
+            linked,
+            out,
+            true,
+            ":compileJava",
+            GeneratedPaths.DEFAULT);
 
     // Another task's line, before the processor made its directory.
     listener.onOutput(module.resolve("other/B.java") + ":1: warning: [removal] b\n");
@@ -150,7 +156,8 @@ class CompileFindingsTest {
     Path source = Files.writeString(dir.resolve("A.java"), "class A {}").toAbsolutePath();
     Path out = Files.createFile(dir.resolve("diagnostics.tsv"));
     var listener =
-        new CompileFindings.Listener(Set.of(source), null, dir, out, false, ":compileJava");
+        new CompileFindings.Listener(
+            Set.of(source), null, dir, out, false, ":compileJava", GeneratedPaths.DEFAULT);
 
     listener.onOutput(
         "not a diagnostic\n"
@@ -169,7 +176,8 @@ class CompileFindingsTest {
     Path source = Files.writeString(dir.resolve("A.java"), "class A {}").toAbsolutePath();
     Path out = Files.createFile(dir.resolve("diagnostics.tsv"));
     var listener =
-        new CompileFindings.Listener(Set.of(source), null, dir, out, false, ":compileJava");
+        new CompileFindings.Listener(
+            Set.of(source), null, dir, out, false, ":compileJava", GeneratedPaths.DEFAULT);
 
     listener.onOutput("    Old.gone();\n" + dir.resolve("Other.java") + ":1: warning: [x] y\n");
 
@@ -182,7 +190,8 @@ class CompileFindingsTest {
     Path source = Files.writeString(generated.resolve("G.java"), "class G {}").toAbsolutePath();
     Path out = Files.createFile(dir.resolve("diagnostics.tsv"));
     var listener =
-        new CompileFindings.Listener(Set.of(source), null, dir, out, false, ":compileJava");
+        new CompileFindings.Listener(
+            Set.of(source), null, dir, out, false, ":compileJava", GeneratedPaths.DEFAULT);
 
     listener.onOutput(source + ":1: warning: [removal] old\n" + source + ":2: error: [x] bad\n");
 
@@ -197,7 +206,8 @@ class CompileFindingsTest {
     Path generated = dir.resolve("build/generated/app").toAbsolutePath();
     Path out = Files.createFile(dir.resolve("diagnostics.tsv"));
     var listener =
-        new CompileFindings.Listener(Set.of(), generated, dir, out, false, ":compileJava");
+        new CompileFindings.Listener(
+            Set.of(), generated, dir, out, false, ":compileJava", GeneratedPaths.DEFAULT);
 
     // Neither file exists: a path printed under the directory needs no lookup.
     listener.onOutput(
@@ -216,7 +226,13 @@ class CompileFindingsTest {
     Path out = Files.createFile(dir.resolve("diagnostics.tsv"));
     var listener =
         new CompileFindings.Listener(
-            Set.of(), dir.resolve("never/made"), dir, out, true, ":compileJava");
+            Set.of(),
+            dir.resolve("never/made"),
+            dir,
+            out,
+            true,
+            ":compileJava",
+            GeneratedPaths.DEFAULT);
 
     listener.onOutput(dir.resolve("elsewhere/B.java") + ":1: error: [x] bad\n");
 
@@ -232,7 +248,13 @@ class CompileFindingsTest {
     Path out = Files.createFile(dir.resolve("diagnostics.tsv"));
     var listener =
         new CompileFindings.Listener(
-            Set.of(linked.resolve("A.java")), null, linked, out, false, ":compileJava");
+            Set.of(linked.resolve("A.java")),
+            null,
+            linked,
+            out,
+            false,
+            ":compileJava",
+            GeneratedPaths.DEFAULT);
 
     listener.onOutput(module.resolve("A.java") + ":6: warning: [removal] old\n");
     listener.onOutput(module.resolve("A.java") + ":7: warning: [removal] again\n");
@@ -317,7 +339,8 @@ class CompileFindingsTest {
     Path run = Files.createDirectories(dir.resolve("run"));
     Path out = Files.createFile(run.resolve("diagnostics.tsv"));
     var listener =
-        new CompileFindings.Listener(Set.of(source), null, dir, out, false, ":compileJava");
+        new CompileFindings.Listener(
+            Set.of(source), null, dir, out, false, ":compileJava", GeneratedPaths.DEFAULT);
     int threads = 8;
     int lines = 200;
 

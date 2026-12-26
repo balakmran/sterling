@@ -12,6 +12,8 @@ import org.gradle.testfixtures.ProjectBuilder;
 import org.junit.jupiter.api.Test;
 
 class SpringAotTest {
+  private static final String GENERATED = ".*[/\\\\]generate[^/\\\\]*[/\\\\].*";
+
   private static Project projectWithAotSourceSets() {
     Project project = ProjectBuilder.builder().build();
     project.getPluginManager().apply("java");
@@ -50,7 +52,7 @@ class SpringAotTest {
   void formattedSourcesLeaveOutTheAotSourceSetsWhenSkipped() {
     var sourceSets = projectWithAotSourceSets().getExtensions().getByType(SourceSetContainer.class);
 
-    assertThat(SpringAot.javaSourceDirectories(sourceSets, true))
+    assertThat(SpringAot.javaSourceDirectories(sourceSets, true, GENERATED))
         .containsExactlyInAnyOrder(
             srcDir(sourceSets, "main"),
             srcDir(sourceSets, "test"),
@@ -61,7 +63,7 @@ class SpringAotTest {
   void formattedSourcesAreEverySourceSetsDirectoriesWhenAotIsNotSkipped() {
     var sourceSets = projectWithAotSourceSets().getExtensions().getByType(SourceSetContainer.class);
 
-    assertThat(SpringAot.javaSourceDirectories(sourceSets, false))
+    assertThat(SpringAot.javaSourceDirectories(sourceSets, false, GENERATED))
         .contains(srcDir(sourceSets, "aot"), srcDir(sourceSets, "aotTest"))
         .hasSize(5);
   }
@@ -74,7 +76,7 @@ class SpringAotTest {
         project.getLayout().getBuildDirectory().dir("generate-proto").get().getAsFile();
     sourceSets.getByName("main").getJava().srcDir(generated);
 
-    assertThat(SpringAot.javaSourceDirectories(sourceSets, true))
+    assertThat(SpringAot.javaSourceDirectories(sourceSets, true, GENERATED))
         .doesNotContain(generated)
         .contains(srcDir(sourceSets, "main"));
   }

@@ -8,6 +8,7 @@ import com.diffplug.gradle.spotless.SpotlessExtension;
 import com.diffplug.gradle.spotless.SpotlessTask;
 import com.diffplug.spotless.FormatterStep;
 import com.diffplug.spotless.LineEnding;
+import dev.balakmran.sterling.internal.GeneratedPaths;
 import dev.balakmran.sterling.internal.Troubleshooting;
 import java.nio.charset.Charset;
 import java.nio.charset.IllegalCharsetNameException;
@@ -17,10 +18,12 @@ import java.util.Map;
 import java.util.concurrent.Callable;
 import org.gradle.api.GradleException;
 import org.gradle.api.Project;
+import org.gradle.api.file.FileTreeElement;
 import org.gradle.api.logging.Logger;
 import org.gradle.api.plugins.JavaPlugin;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
+import org.gradle.api.specs.Spec;
 import org.gradle.api.tasks.SourceSetContainer;
 import org.gradle.api.tasks.compile.JavaCompile;
 
@@ -105,6 +108,7 @@ final class Formatting {
         throw e;
       }
       useCompileEncoding(project, java);
+      Provider<String> generated = GeneratedPaths.pattern(project);
       // Plain directories: Spotless's default target runs every generator that writes a source set.
       var sourceSets = project.getExtensions().getByType(SourceSetContainer.class);
       var plugins = project.getPluginManager();
@@ -112,9 +116,12 @@ final class Formatting {
           project
               .files(
                   (Callable<?>)
-                      () -> SpringAot.javaSourceDirectories(sourceSets, SpringAot.applied(plugins)))
+                      () ->
+                          SpringAot.javaSourceDirectories(
+                              sourceSets, SpringAot.applied(plugins), generated.get()))
               .getAsFileTree()
-              .matching(files -> files.include("**/*.java")));
+              .matching(files -> files.include("**/*.java").exclude(new Generated(generated))));
+      // Again by name, for a target the project sets itself.
       java.targetExclude(GENERATED_SOURCES);
       // On this format only, so the project's other Spotless formats keep their own ratchet.
       if (ratchetFrom.isPresent()) {
@@ -148,6 +155,21 @@ final class Formatting {
             task.dependsOn(
                 whenOn(
                     project.getProviders(), enabled, project.getTasks().named("spotlessCheck"))));
+  }
+
+  // Generated files in a directory that isn't all generated, such as the build directory itself.
+  // Not a lambda or a record: Gradle 9.0 can't load a record from the configuration cache.
+  private static final class Generated implements Spec<FileTreeElement> {
+    private final Provider<String> pattern;
+
+    Generated(Provider<String> pattern) {
+      this.pattern = pattern;
+    }
+
+    @Override
+    public boolean isSatisfiedBy(FileTreeElement element) {
+      return element.getFile().getPath().matches(pattern.get());
+    }
   }
 
   /**

@@ -2,6 +2,7 @@ package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.internal.ToolchainCheckTask.MIN_JAVA;
 
+import dev.balakmran.sterling.internal.GeneratedPaths;
 import dev.balakmran.sterling.internal.SpotbugsBaselineTask;
 import dev.balakmran.sterling.internal.SterlingInfoTask;
 import dev.balakmran.sterling.internal.ToolchainCheckTask;
@@ -306,11 +307,17 @@ public class SterlingPlugin implements Plugin<Project> {
             });
   }
 
-  // A class rather than a lambda, so the configuration cache can store it.
+  // Not a lambda or a record, so the configuration cache can store and load it.
   private static final class NotGenerated implements Spec<File> {
+    private final Provider<String> pattern;
+
+    NotGenerated(Provider<String> pattern) {
+      this.pattern = pattern;
+    }
+
     @Override
     public boolean isSatisfiedBy(File directory) {
-      return !GeneratedClasses.isGenerated(directory);
+      return !GeneratedPaths.isGenerated(directory, pattern.get());
     }
   }
 
@@ -394,7 +401,7 @@ public class SterlingPlugin implements Plugin<Project> {
                       .getByName("main")
                       .getJava()
                       .getSourceDirectories()
-                      .filter(new NotGenerated()));
+                      .filter(new NotGenerated(GeneratedPaths.pattern(project))));
           task.getCoverageTestTasks()
               .set(
                   project.provider(

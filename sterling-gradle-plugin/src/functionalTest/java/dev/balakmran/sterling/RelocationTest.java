@@ -319,6 +319,35 @@ class RelocationTest {
     assertThat(sterlingFiles("moved/second/core")).isEqualTo(sterlingFiles("first/core"));
   }
 
+  // Each module's build directory is in the root's: Error Prone's arguments name it.
+  @Test
+  void aModulesGateIsRestoredWhenItsBuildDirectoryIsInTheRootProjects() {
+    movedBuildDirectories("first").build(":core:stlCheck", "--build-cache");
+
+    BuildResult restored =
+        movedBuildDirectories("moved/second").build(":core:stlCheck", "--build-cache");
+
+    assertThat(restoredFromCache(restored))
+        .contains(
+            ":core:compileJava",
+            ":core:jacocoTestCoverageVerification",
+            ":core:spotbugsMain",
+            ":it:compileTestJava",
+            ":it:test");
+  }
+
+  private Fixture movedBuildDirectories(String checkout) {
+    Fixture fixture = modules(checkout);
+    for (String module : List.of("core", "it")) {
+      String script = module + "/build.gradle.kts";
+      fixture.file(
+          script,
+          fixture.read(script)
+              + "\nlayout.buildDirectory = rootDir.resolve(\"build/${project.name}\")\n");
+    }
+    return fixture;
+  }
+
   private static List<String> executed(BuildResult result) {
     return result.tasks(TaskOutcome.SUCCESS).stream().map(BuildTask::getPath).toList();
   }

@@ -328,7 +328,8 @@ class CompileFindingsStateTest {
               dir.toFile(),
               stateDirectory(project),
               project.provider(() -> warningsAsErrors),
-              project.provider(() -> "settings " + warningsAsErrors))
+              project.provider(() -> "settings " + warningsAsErrors),
+              project.provider(() -> GeneratedPaths.DEFAULT))
           .execute(compile);
 
       assertThat(Files.readString(run.resolve(CompileFindings.ARGUMENTS)))
@@ -353,7 +354,8 @@ class CompileFindingsStateTest {
             dir.toFile(),
             stateDirectory(project),
             project.provider(() -> false),
-            project.provider(() -> "settings"))
+            project.provider(() -> "settings"),
+            project.provider(() -> GeneratedPaths.DEFAULT))
         .execute(compile);
 
     assertThat(compile.getOptions().getCompilerArgs()).containsExactly("-parameters");
@@ -378,7 +380,8 @@ class CompileFindingsStateTest {
             dir.toFile(),
             stateDirectory(project),
             project.provider(() -> false),
-            project.provider(() -> "settings"))
+            project.provider(() -> "settings"),
+            project.provider(() -> GeneratedPaths.DEFAULT))
         .execute(compile);
 
     assertThat(run.resolve(CompileFindings.DIAGNOSTICS)).isRegularFile();
@@ -396,7 +399,8 @@ class CompileFindingsStateTest {
             dir.toFile(),
             stateDirectory(project),
             project.provider(() -> true),
-            project.provider(() -> "settings"));
+            project.provider(() -> "settings"),
+            project.provider(() -> GeneratedPaths.DEFAULT));
     var finish =
         new CompileFindings.Finish(
             dir.toFile(),
@@ -510,7 +514,8 @@ class CompileFindingsStateTest {
             dir.toFile(),
             stateDirectory(project),
             project.provider(() -> warningsAsErrors),
-            project.provider(() -> "settings"))
+            project.provider(() -> "settings"),
+            project.provider(() -> GeneratedPaths.DEFAULT))
         .execute(compile);
   }
 

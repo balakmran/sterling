@@ -75,9 +75,6 @@ public final class CompileFindings {
   /** In {@code run/}, marks a compile that ran without the {@code -Werror} its project gave it. */
   static final String OWN_WERROR = "own-werror";
 
-  // Sources under build/generate*, which Error Prone skips too; either separator.
-  private static final String GENERATED = ".*[/\\\\]build[/\\\\]generate[^/\\\\]*[/\\\\].*";
-
   private CompileFindings() {}
 
   /** Starts listening before the compilation runs; a {@code doFirst} action. */
@@ -87,6 +84,7 @@ public final class CompileFindings {
     private final Provider<Directory> stateDir;
     private final Provider<Boolean> warningsAsErrors;
     private final Provider<String> settings;
+    private final Provider<String> generated;
 
     /**
      * Creates the action.
@@ -96,18 +94,21 @@ public final class CompileFindings {
      * @param stateDir the compile task's directory under {@code build/sterling/compile/}
      * @param warningsAsErrors the {@code errorProne.warningsAsErrors} setting
      * @param settings the severity settings, as {@link #settings(boolean, boolean)} writes them
+     * @param generated the project's rule for generated sources, from {@link GeneratedPaths}
      */
     public Start(
         File projectDir,
         File rootDir,
         Provider<Directory> stateDir,
         Provider<Boolean> warningsAsErrors,
-        Provider<String> settings) {
+        Provider<String> settings,
+        Provider<String> generated) {
       this.projectDir = projectDir;
       this.rootDir = rootDir;
       this.stateDir = stateDir;
       this.warningsAsErrors = warningsAsErrors;
       this.settings = settings;
+      this.generated = generated;
     }
 
     @Override
@@ -143,7 +144,8 @@ public final class CompileFindings {
                   projectDir.toPath(),
                   run.resolve(DIAGNOSTICS),
                   errors,
-                  task.getPath()));
+                  task.getPath(),
+                  generated.get()));
     }
   }
 
@@ -514,6 +516,7 @@ public final class CompileFindings {
     private final Path out;
     private final boolean warningsAsErrors;
     private final String taskPath;
+    private final String generated;
     private @Nullable Map<Path, Path> realSources;
     private @Nullable Path realProcessorOutput;
 
@@ -523,13 +526,15 @@ public final class CompileFindings {
         Path base,
         Path out,
         boolean warningsAsErrors,
-        String taskPath) {
+        String taskPath,
+        String generated) {
       this.sources = sources;
       this.processorOutput = processorOutput;
       this.base = base;
       this.out = out;
       this.warningsAsErrors = warningsAsErrors;
       this.taskPath = taskPath;
+      this.generated = generated;
     }
 
     // Synchronized for the lazily filled fields; RUN_FILES is only ever taken inside it.
@@ -573,7 +578,7 @@ public final class CompileFindings {
       boolean error = diagnostic.error() || warningsAsErrors;
       // Generated code's warnings are the generator's; an error still fails the compile.
       if (source == null
-          || (!error && (processed != null || source.toString().matches(GENERATED)))) {
+          || (!error && (processed != null || source.toString().matches(generated)))) {
         return Optional.empty();
       }
       return Optional.of(
