@@ -1,5 +1,6 @@
 package dev.balakmran.sterling;
 
+import dev.balakmran.sterling.internal.GeneratedPaths;
 import java.io.File;
 import java.util.List;
 import java.util.Set;
@@ -83,13 +84,15 @@ final class SpringAot {
    *
    * @param sourceSets the project's source sets
    * @param skipAot whether to leave out the AOT source sets
+   * @param generated the project's rule for generated sources, from {@link GeneratedPaths}
    * @return each source set's Java source directories, without generated ones
    */
-  static List<File> javaSourceDirectories(SourceSetContainer sourceSets, boolean skipAot) {
+  static List<File> javaSourceDirectories(
+      SourceSetContainer sourceSets, boolean skipAot, String generated) {
     return sourceSets.stream()
         .filter(set -> !(skipAot && SOURCE_SETS.contains(set.getName())))
         .flatMap(set -> set.getAllJava().getSrcDirs().stream())
-        .filter(directory -> !GeneratedClasses.isGenerated(directory))
+        .filter(directory -> !GeneratedPaths.isGenerated(directory, generated))
         .toList();
   }
 }

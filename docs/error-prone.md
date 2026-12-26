@@ -64,6 +64,10 @@ whose name starts with `generate`, such as:
 - `build/generated-src` (jOOQ and ANTLR)
 - `build/generated-main-avro-java` (Avro)
 
+If the project moves its build directory, for example with
+`layout.buildDirectory = rootDir.resolve("out/core")`, the same directories
+under the new location, such as `out/core/generated`, count too.
+
 Error Prone, NullAway, formatting, SpotBugs, and coverage all skip these
 sources. Code generated anywhere else is checked like code you wrote, so point
 the generator at a directory under `build/generated`.

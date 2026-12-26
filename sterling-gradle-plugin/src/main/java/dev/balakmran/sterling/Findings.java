@@ -6,6 +6,7 @@ import dev.balakmran.sterling.internal.CoverageNewCodeTask;
 import dev.balakmran.sterling.internal.CoverageSummaryTask;
 import dev.balakmran.sterling.internal.DiagnosticCaps;
 import dev.balakmran.sterling.internal.FindingsTask;
+import dev.balakmran.sterling.internal.GeneratedPaths;
 import dev.balakmran.sterling.internal.SterlingInfoTask;
 import java.io.File;
 import java.util.List;
@@ -150,6 +151,7 @@ final class Findings {
         .configureEach(compile ->
             compile.getOptions().getCompilerArgumentProviders().add(new DiagnosticCaps()));
 
+    Provider<String> generated = GeneratedPaths.pattern(project);
     var warningsAsErrors = sterling.getErrorProne().getWarningsAsErrors();
     sourceSets.configureEach(sourceSet -> {
       String name = sourceSet.getCompileJavaTaskName();
@@ -160,7 +162,7 @@ final class Findings {
             compile.getOutputs().dir(state).withPropertyName("sterlingFindings");
             compile.doFirst(
                 new CompileFindings.Start(
-                    projectDir, rootDir, state, warningsAsErrors, severities));
+                    projectDir, rootDir, state, warningsAsErrors, severities, generated));
             compile.doLast(
                 new CompileFindings.Finish(
                     projectDir,

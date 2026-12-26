@@ -2,6 +2,7 @@ package dev.balakmran.sterling;
 
 import dev.balakmran.sterling.ErrorProneSettings.Severity;
 import dev.balakmran.sterling.internal.ErrorsAsWarnings;
+import dev.balakmran.sterling.internal.GeneratedPaths;
 import dev.balakmran.sterling.internal.WarningsAsErrors;
 import java.util.Collections;
 import java.util.List;
@@ -32,12 +33,6 @@ import org.gradle.api.tasks.compile.JavaCompile;
  * injection are off ({@link #GRADLE_INJECTION}).
  */
 final class ErrorProne {
-  /**
-   * Paths Error Prone skips: anything under a {@code build/generate*} directory. Either separator,
-   * so it also works on Windows.
-   */
-  static final String GENERATED_PATHS = ".*[/\\\\]build[/\\\\]generate[^/\\\\]*[/\\\\].*";
-
   /**
    * A check that only suggests text blocks, and throws on the string literals in the null checks
    * Lombok generates for {@code @NonNull}, failing the compilation (google/error-prone#4918).
@@ -114,6 +109,7 @@ final class ErrorProne {
     project.getPluginManager().withPlugin(GRADLE_PLUGIN, plugin -> gradlePlugin.set(true));
     Provider<Map<String, CheckSeverity>> gradleInjection =
         gradlePlugin.map(on -> on ? GRADLE_INJECTION : Map.of());
+    Provider<String> generated = GeneratedPaths.pattern(project);
     var sourceSets = project.getExtensions().getByType(SourceSetContainer.class);
     // Only main: a test or fixtures package rarely has a package-info.java.
     String mainCompile =
@@ -126,7 +122,7 @@ final class ErrorProne {
           // Conventions, so a project's own options.errorprone settings win.
           options.getEnabled().convention(enabled);
           options.getDisableWarningsInGeneratedCode().convention(true);
-          options.getExcludedPaths().convention(GENERATED_PATHS);
+          options.getExcludedPaths().convention(generated);
           options.getAllErrorsAsWarnings().convention(settings.getErrorsAsWarnings());
           // First, so a project's own severity for these checks still wins.
           options.getChecks().put(LOMBOK_CRASH, CheckSeverity.OFF);

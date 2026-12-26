@@ -9,6 +9,8 @@ import org.gradle.testkit.runner.BuildResult;
 import org.gradle.testkit.runner.TaskOutcome;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Classes compiled from generated sources: an OpenAPI-style source directory under {@code
@@ -263,5 +265,92 @@ class GeneratedClassesTest {
     assertThat(fixture.read("build/reports/jacoco/test/jacocoTestReport.xml"))
         .contains("app/Order\"")
         .doesNotContain("AutoValue_Bad");
+  }
+
+  // A layout that keeps modules' directories clean, a plain rename, a path with a space, and one
+  // outside the root project.
+  @ParameterizedTest
+  @ValueSource(strings = {"build/core", "core/out", "all output/core", "../elsewhere/core"})
+  void theGatePassesWithBadGeneratedCodeInAMovedBuildDirectory(String build) {
+    String bad =
+        """
+        package gen;
+
+        public class Bad {
+            public int length() {
+                new IllegalStateException("never thrown");
+                Integer removed = new Integer(1);
+                String text = null;
+                return text.length() + removed;
+            }
+        }
+        """;
+    Fixture fixture =
+        new Fixture(dir.resolve("project"))
+            .file("settings.gradle.kts", "rootProject.name = \"consumer\"\ninclude(\"core\")\n")
+            // The directory moves after Sterling is applied and configured.
+            .file(
+                "core/build.gradle.kts",
+                """
+                plugins {
+                    java
+                    id("dev.balakmran.sterling")
+                }
+
+                repositories { mavenCentral() }
+
+                testing { suites { named<JvmTestSuite>("test") { useJUnitJupiter() } } }
+
+                sourceSets { main { java.srcDir(layout.buildDirectory.dir("generated/openapi")) } }
+
+                layout.buildDirectory = rootDir.resolve("%s")
+                """
+                    .formatted(build))
+            .file(
+                "core/src/main/java/app/package-info.java",
+                "@org.jspecify.annotations.NullMarked\npackage app;\n")
+            .file(
+                "core/src/main/java/app/Order.java",
+                "package app;\n\npublic record Order(String id) {}\n")
+            .file(
+                "core/src/test/java/app/OrderTest.java",
+                """
+                package app;
+
+                import static org.junit.jupiter.api.Assertions.assertEquals;
+
+                import org.junit.jupiter.api.Test;
+
+                class OrderTest {
+                  @Test
+                  void id() {
+                    assertEquals("1", new Order("1").id());
+                  }
+                }
+                """)
+            .file(build + "/generated/openapi/gen/Bad.java", bad);
+
+    BuildResult result = fixture.build("stlCheck", "jacocoTestReport", "stlInfo");
+
+    for (String task :
+        List.of(
+            ":core:spotlessJavaCheck",
+            ":core:compileJava",
+            ":core:spotbugsMain",
+            ":core:jacocoTestCoverageVerification",
+            ":core:stlCheck")) {
+      assertThat(outcome(result, task)).describedAs(task).isEqualTo(TaskOutcome.SUCCESS);
+    }
+    assertThat(fixture.read(build + "/sterling/generated-classes.txt")).isEqualTo("gen.Bad\n");
+    assertThat(fixture.read(build + "/sterling/findings.json")).doesNotContain("Bad.java");
+    assertThat(fixture.read(build + "/reports/jacoco/test/jacocoTestReport.xml"))
+        .contains("app/Order\"")
+        .doesNotContain("Bad");
+    assertThat(result.getOutput()).contains("1 of 1 main packages @NullMarked");
+
+    fixture.build("stlFmt");
+    assertThat(fixture.read(build + "/generated/openapi/gen/Bad.java")).isEqualTo(bad);
+    assertThat(fixture.build("stlCheck", "jacocoTestReport", "stlInfo").getOutput())
+        .contains("Reusing configuration cache.");
   }
 }
