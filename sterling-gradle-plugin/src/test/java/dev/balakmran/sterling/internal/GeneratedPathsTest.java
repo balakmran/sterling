@@ -74,13 +74,32 @@ class GeneratedPathsTest {
   }
 
   @Test
-  void aBuildDirectoryOutsideTheRootProjectIsMatchedByItsWholePath() {
-    Path outside = dir.resolve("elsewhere/core");
-    String pattern = GeneratedPaths.pattern(dir.resolve("project"), outside);
+  void aBuildDirectoryOutsideTheRootProjectGivesTheSamePatternInEveryCheckout() {
+    String pattern = GeneratedPaths.pattern(dir.resolve("a/project"), dir.resolve("a/out/core"));
 
-    assertThat(under(outside, "generated/gen/Api.java")).matches(pattern);
-    assertThat(under(dir.resolve("project"), "elsewhere/core/generated/gen/Api.java"))
-        .doesNotMatch(pattern);
+    assertThat(under(dir, "a/out/core/generated/gen/Api.java")).matches(pattern);
+    assertThat(under(dir, "a/out/other/generated/gen/Api.java")).doesNotMatch(pattern);
+    assertThat(pattern)
+        .isEqualTo(GeneratedPaths.pattern(dir.resolve("b/project"), dir.resolve("b/out/core")));
+  }
+
+  // Error Prone matches the path of a source's URI, which starts with a slash before the drive.
+  @Test
+  void aBuildDirectoryOutsideTheRootProjectIsMatchedInWindowsPaths() {
+    String pattern = GeneratedPaths.pattern(dir.resolve("project"), dir.resolve("out/core"));
+
+    assertThat("/C:/work/out/core/generated/gen/Api.java").matches(pattern);
+    assertThat("C:\\work\\out\\core\\generated\\gen\\Api.java").matches(pattern);
+  }
+
+  @Test
+  void aBuildDirectoryThatHoldsTheRootProjectIsMatchedByItsWholePath() {
+    for (Path build : List.of(dir, dir.resolve("project"))) {
+      String pattern = GeneratedPaths.pattern(dir.resolve("project"), build);
+
+      assertThat(under(build, "generated/gen/Api.java")).matches(pattern);
+      assertThat(under(dir, "project/src/main/java/app/generated/App.java")).doesNotMatch(pattern);
+    }
   }
 
   @Test

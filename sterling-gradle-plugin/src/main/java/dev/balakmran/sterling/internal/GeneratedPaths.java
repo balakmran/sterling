@@ -2,6 +2,7 @@ package dev.balakmran.sterling.internal;
 
 import java.io.File;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
@@ -40,9 +41,10 @@ public final class GeneratedPaths {
   /**
    * The rule for one build directory.
    *
-   * <p>Error Prone takes it as a compiler argument, which is part of the build cache key. So a
-   * build directory inside the root project is matched by its path from there, and only one outside
-   * it by its absolute path. Error Prone's options can't hold white space, so neither does the
+   * <p>Error Prone takes it as a compiler argument, which is part of the build cache key. So the
+   * build directory is matched by its path from the root project, without the {@code ..} steps of
+   * one outside it: that's the same in every checkout, and has no Windows drive, which Error Prone
+   * writes as {@code /C:/}. Error Prone's options can't hold white space, so neither does the
    * result.
    *
    * @param root the root project's directory
@@ -55,12 +57,33 @@ public final class GeneratedPaths {
     if (build.endsWith("build")) {
       return DEFAULT;
     }
-    if (build.startsWith(base) && !build.equals(base)) {
-      return DEFAULT + "|.*[/\\\\]" + quoted(base.relativize(build)) + "[/\\\\]" + generate();
+    List<String> names = names(base, build);
+    return names.isEmpty()
+        ? DEFAULT
+        : DEFAULT
+            + "|.*[/\\\\]"
+            + names.stream().map(GeneratedPaths::quote).collect(Collectors.joining("[/\\\\]"))
+            + "[/\\\\]"
+            + generate();
+  }
+
+  // The names that lead to the build directory: from the root project, or all of them when it's on
+  // another drive or holds the root project itself.
+  private static List<String> names(Path base, Path build) {
+    if (Objects.equals(base.getRoot(), build.getRoot())) {
+      List<String> fromBase = names(base.relativize(build));
+      if (!fromBase.isEmpty()) {
+        return fromBase;
+      }
     }
-    // An absolute path always has a root.
-    String anchor = Objects.requireNonNull(build.getRoot()).toString().replaceAll("[/\\\\]+$", "");
-    return DEFAULT + "|" + quote(anchor) + "[/\\\\]+" + quoted(build) + "[/\\\\]" + generate();
+    return names(build);
+  }
+
+  private static List<String> names(Path path) {
+    return StreamSupport.stream(path.spliterator(), false)
+        .map(Path::toString)
+        .filter(name -> !name.isEmpty() && !name.equals(".."))
+        .toList();
   }
 
   /**
@@ -76,12 +99,6 @@ public final class GeneratedPaths {
 
   private static String generate() {
     return "generate[^/\\\\]*[/\\\\].*";
-  }
-
-  private static String quoted(Path path) {
-    return StreamSupport.stream(path.spliterator(), false)
-        .map(name -> quote(name.toString()))
-        .collect(Collectors.joining("[/\\\\]"));
   }
 
   // Not Pattern.quote, which keeps white space as it is.

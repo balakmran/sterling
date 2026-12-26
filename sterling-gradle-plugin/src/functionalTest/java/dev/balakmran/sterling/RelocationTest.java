@@ -16,6 +16,8 @@ import org.gradle.testkit.runner.BuildTask;
 import org.gradle.testkit.runner.TaskOutcome;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * The build cache filled in one directory and read in another, as CI fills it for every developer's
@@ -319,13 +321,15 @@ class RelocationTest {
     assertThat(sterlingFiles("moved/second/core")).isEqualTo(sterlingFiles("first/core"));
   }
 
-  // Each module's build directory is in the root's: Error Prone's arguments name it.
-  @Test
-  void aModulesGateIsRestoredWhenItsBuildDirectoryIsInTheRootProjects() {
-    movedBuildDirectories("first").build(":core:stlCheck", "--build-cache");
+  // Error Prone's arguments name a moved build directory: in the root's, or outside the root.
+  @ParameterizedTest
+  @ValueSource(strings = {"build", "../elsewhere"})
+  void aModulesGateIsRestoredWhenItsBuildDirectoryMoved(String parent) {
+    movedBuildDirectories("first/project", parent).build(":core:stlCheck", "--build-cache");
 
     BuildResult restored =
-        movedBuildDirectories("moved/second").build(":core:stlCheck", "--build-cache");
+        movedBuildDirectories("moved/second/project", parent)
+            .build(":core:stlCheck", "--build-cache");
 
     assertThat(restoredFromCache(restored))
         .contains(
@@ -336,14 +340,16 @@ class RelocationTest {
             ":it:test");
   }
 
-  private Fixture movedBuildDirectories(String checkout) {
+  private Fixture movedBuildDirectories(String checkout, String parent) {
     Fixture fixture = modules(checkout);
     for (String module : List.of("core", "it")) {
       String script = module + "/build.gradle.kts";
       fixture.file(
           script,
           fixture.read(script)
-              + "\nlayout.buildDirectory = rootDir.resolve(\"build/${project.name}\")\n");
+              + "\nlayout.buildDirectory = rootDir.resolve(\""
+              + parent
+              + "/${project.name}\")\n");
     }
     return fixture;
   }
