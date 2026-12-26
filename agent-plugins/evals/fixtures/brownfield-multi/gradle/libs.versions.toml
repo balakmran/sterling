@@ -1,6 +1,6 @@
 [versions]
 junit = "6.0.1"
-assertj = "3.27.6"
+assertj = "3.27.7"
 
 [libraries]
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
