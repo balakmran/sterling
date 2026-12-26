@@ -81,6 +81,11 @@ no functional tests. Windows runs only on `main`, after the merge, when the
 plugin or its build changed. To run everything on a branch first, including
 Windows, use `gh workflow run ci.yml --ref <branch>`.
 
+A change under `.github/` is also scanned by [zizmor](https://docs.zizmor.sh),
+which looks for security mistakes in the workflows. Any finding fails the job. To
+run it locally, use `uvx zizmor .github`. CodeQL scans the Java code and the
+workflows through GitHub's default setup, so it has no workflow file here.
+
 Most Dependabot bumps merge automatically once CI passes. Build-only ones, which
 are the Gradle wrapper and the `build-tools` group, merge as `build(deps):`, so
 they don't cause a release. A wrapper bump also runs the functional tests on the
