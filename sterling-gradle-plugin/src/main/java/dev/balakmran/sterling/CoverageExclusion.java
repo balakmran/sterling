@@ -61,14 +61,19 @@ final class CoverageExclusion implements Spec<FileTreeElement> {
     if (!path.endsWith(".class")) {
       return false;
     }
-    return excluded().contains(outerClass(path.substring(0, path.length() - ".class".length())));
+    return isIn(excluded(), path.substring(0, path.length() - ".class".length()));
   }
 
-  // com/example/Foo$Bar$1 -> com/example/Foo: nested classes go with the class they're in.
-  private static String outerClass(String path) {
+  // Tries com/example/Foo$Bar, then com/example/Foo: a $ can be part of a name, as in
+  // $AutoValue_Foo, or separate a nested class from the one it's in.
+  private static boolean isIn(Set<String> names, String path) {
     int simpleName = path.lastIndexOf('/') + 1;
-    int nested = path.indexOf('$', simpleName);
-    return nested < 0 ? path : path.substring(0, nested);
+    for (int end = path.length(); end > simpleName; end = path.lastIndexOf('$', end - 1)) {
+      if (names.contains(path.substring(0, end))) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private synchronized Set<String> excluded() {

@@ -72,6 +72,32 @@ class CoverageExclusionTest {
   }
 
   @Test
+  void leavesOutGeneratedClassesNamedWithADollarSign() throws IOException {
+    Path classes = Files.createDirectories(dir.resolve("classes/app"));
+    for (String name :
+        List.of(
+            "$AutoValue_Foo",
+            "$AutoValue_Foo$Builder",
+            "$AutoValue_Foo$Builder$1",
+            "$AutoValue_FooBar",
+            "$Mine",
+            "Foo",
+            "Foo$Bar")) {
+      Files.writeString(classes.resolve(name + ".class"), "");
+    }
+    File list = dir.resolve("generated-classes.txt").toFile();
+    Files.writeString(list.toPath(), "app.$AutoValue_Foo\n");
+
+    assertThat(remaining(new CoverageExclusion(list, null)))
+        .contains(
+            "app/$AutoValue_FooBar.class", "app/$Mine.class", "app/Foo.class", "app/Foo$Bar.class")
+        .doesNotContain(
+            "app/$AutoValue_Foo.class",
+            "app/$AutoValue_Foo$Builder.class",
+            "app/$AutoValue_Foo$Builder$1.class");
+  }
+
+  @Test
   void leavesOutTheMainClassAndItsNestedClasses() throws IOException {
     File main = dir.resolve("resolvedMainClassName").toFile();
     Files.writeString(main.toPath(), "app.Application");

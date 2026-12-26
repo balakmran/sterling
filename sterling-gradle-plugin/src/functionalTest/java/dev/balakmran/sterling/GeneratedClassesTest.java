@@ -226,4 +226,42 @@ class GeneratedClassesTest {
         .contains("app/Order\"")
         .doesNotContain("Bad");
   }
+
+  // AutoValue names a class $AutoValue_Foo when an extension adds one on top of it.
+  @Test
+  void theGatePassesWithBadGeneratedClassesNamedWithADollarSign() {
+    Fixture fixture =
+        fixture("")
+            .file("src/test/java/app/OrderTest.java", TESTS)
+            .file(
+                "build/generated/sources/openapi/java/main/gen/api/$AutoValue_Bad.java",
+                """
+                package gen.api;
+
+                public class $AutoValue_Bad {
+                  public int length() {
+                    String text = null;
+                    return text.length();
+                  }
+
+                  public static class Nested {
+                    public int length() {
+                      String text = null;
+                      return text.length();
+                    }
+                  }
+                }
+                """);
+
+    BuildResult result = fixture.build("stlCheck", "jacocoTestReport");
+
+    for (String task : List.of(":spotbugsMain", ":jacocoTestCoverageVerification", ":stlCheck")) {
+      assertThat(outcome(result, task)).describedAs(task).isEqualTo(TaskOutcome.SUCCESS);
+    }
+    assertThat(fixture.read("build/sterling/generated-classes.txt"))
+        .contains("gen.api.$AutoValue_Bad\n");
+    assertThat(fixture.read("build/reports/jacoco/test/jacocoTestReport.xml"))
+        .contains("app/Order\"")
+        .doesNotContain("AutoValue_Bad");
+  }
 }

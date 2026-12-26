@@ -131,6 +131,17 @@ class SpotbugsFilterTaskTest {
   }
 
   @Test
+  void excludesAGeneratedClassNamedWithADollarSign() {
+    String merged = SpotbugsFilterTask.merge(STERLING, null, List.of("app.$AutoValue_Foo"));
+
+    String regex = "app\\.\\$AutoValue_Foo(\\$.*)?";
+    assertThat(merged).contains("<Class name=\"~" + regex + "\"/>");
+    assertThat("app.$AutoValue_Foo").matches(regex);
+    assertThat("app.$AutoValue_Foo$Builder").matches(regex);
+    assertThat("app.$AutoValue_FooBar").doesNotMatch(regex);
+  }
+
+  @Test
   void readsAProjectFilterInTheEncodingItDeclares() throws IOException {
     // \u00fc is one byte in ISO-8859-1, and not a UTF-8 sequence.
     Path latin1 =
