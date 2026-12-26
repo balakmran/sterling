@@ -115,7 +115,7 @@ Gate wired to check:  yes
 Daemon JVM:           25
 Java toolchain:       25
 Formatting:           on   (google-java-format 2.0.0 via Spotless 8.12.0)
-Error Prone:          on   (2.53.0; warnings are not errors)
+Error Prone:          on   (2.54.0; warnings are not errors)
 NullAway:             on   (0.14.4; JSpecify 1.0.1; @NullMarked code only; 1 of 2 main packages @NullMarked)
 SpotBugs:             on   (4.10.5; effort default; medium confidence and up)
 Coverage:             on   (JaCoCo 0.8.16; instruction >= 80%, branch >= 70%; test)
@@ -405,7 +405,7 @@ is. You can try one for a single run without editing the build:
 ```console
 $ ./gradlew -q stlInfo -Psterling.profile=strict
 Profile:              STRICT
-Error Prone:          on   (2.53.0; warnings are errors)
+Error Prone:          on   (2.54.0; warnings are errors)
 NullAway:             on   (0.14.4; JSpecify 1.0.1; @NullMarked code only; JSpecify mode; 1 of 2 main packages @NullMarked)
 SpotBugs:             on   (4.10.5; effort max; medium confidence and up)
 Coverage:             on   (JaCoCo 0.8.16; instruction >= 95%, branch >= 85%; test)
