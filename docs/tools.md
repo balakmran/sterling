@@ -59,13 +59,13 @@ Sterling's version number tells you whether an upgrade can fail a build with no
 code changes:
 
 - **Minor release** (0.1.x to 0.2.0): can raise Error Prone, NullAway, SpotBugs,
-  or google-java-format. New versions can add checks, find more bugs, or format
-  code differently, and the changelog lists what may newly fail. Before 1.0, a
-  minor release can also change a profile default, or rename or remove a
-  setting or task that has printed a deprecation warning for at least one
-  minor release.
+  google-java-format, or JaCoCo. New versions can add checks, find more bugs,
+  format code differently, or count coverage differently, and the changelog
+  lists what may newly fail. Before 1.0, a minor release can also change a
+  profile default, or rename or remove a setting or task that has printed a
+  deprecation warning for at least one minor release.
 - **Patch release** (0.1.0 to 0.1.1): contains fixes, and version bumps that
-  can't change findings, such as JSpecify or JaCoCo.
+  can't change findings, such as JSpecify.
 
 Pin Sterling's version and upgrade to each minor release in a separate pull
 request. Run `stlFmt` there, and fix or disable any new findings. [Upgrading

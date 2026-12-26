@@ -81,10 +81,20 @@ no functional tests. Windows runs only on `main`, after the merge, when the
 plugin or its build changed. To run everything on a branch first, including
 Windows, use `gh workflow run ci.yml --ref <branch>`.
 
-Dependabot bumps that can't change findings merge automatically once CI passes.
-A bump of Error Prone, NullAway, SpotBugs, or google-java-format can fail builds
-with no code changes, so it's labeled `changes-findings` instead. Reword its
-commit to `feat(deps):` and describe what may newly fail.
+Most Dependabot bumps merge automatically once CI passes. Build-only ones, which
+are the Gradle wrapper and the `build-tools` group, merge as `build(deps):`, so
+they don't cause a release. A wrapper bump also runs the functional tests on the
+new Gradle. These bumps wait for a person:
+
+- **Error Prone, NullAway, SpotBugs, google-java-format, and JaCoCo:** they can
+  fail builds with no code changes, so they're labeled `changes-findings`.
+  Reword the commit to `feat(deps):` and describe what may newly fail.
+- **Spotless:** set `jgit` in `gradle/libs.versions.toml` to the version the new
+  `spotless-lib` depends on, in the same pull request.
+- **Major versions** of anything, including GitHub Actions. Squash-merge a
+  build-only one with a `build(deps):` title.
+- **The docs site's Python packages,** because the docs job isn't a required
+  check.
 
 Release PRs never merge automatically. CI runs only one test cell, so a release
 PR waits for the [release checklist](#releasing).
