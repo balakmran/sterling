@@ -186,10 +186,10 @@ These are non-negotiable. Most Gradle plugin bugs come from breaking one of them
 - Functional tests run against Gradle 9.0.0 and the latest stable Gradle, with
   consumer toolchains 21 and 25. CI runs one cell, 9.0.0 × 25, to keep PRs
   fast (`ci.yml` says how to restore all four), plus `IsolatedProjectsTest` on
-  the latest Gradle, which the 9.0.0 cell skips; `functionalTestLocal` runs the
-  other three locally, and must pass before a change it covers is done (see
-  Commands). For a single
-  cell, `functionalTest` takes `-Psterling.test.gradle=9.0.0` and
+  the latest Gradle, which the 9.0.0 cell skips, and the latest × 25 cell when
+  the wrapper changes; `functionalTestLocal` runs the other three locally, and
+  must pass before a change it covers is done (see Commands). For a single cell,
+  `functionalTest` takes `-Psterling.test.gradle=9.0.0` and
   `-Psterling.test.java=25` (default: latest × 21).
 
 When pinning a version (Gradle, Spotless, google-java-format, Error Prone,
@@ -230,8 +230,10 @@ If a version in the plan doesn't exist, use the latest available and update the 
   and weekly. release-please opens its PRs with a GitHub App
   token, so their CI runs like any other.
 - Dependency bumps: Dependabot commits Gradle bumps as `fix(deps):` and
-  auto-merges them once CI passes, except Error Prone, NullAway, SpotBugs and
-  google-java-format, which it labels `changes-findings`. Reword those to
+  auto-merges them once CI passes; the wrapper and `build-tools` merge as
+  `build(deps):`. Major versions, Spotless (JGit moves with it, by hand) and uv
+  bumps wait for a person. So do Error Prone, NullAway, SpotBugs,
+  google-java-format and JaCoCo, labelled `changes-findings`: reword those to
   `feat(deps):` with a note on what may newly fail (`ROADMAP.md` rule 7). No
   release PR merges itself: run the release checklist in `CONTRIBUTING.md`,
   then merge by hand.
