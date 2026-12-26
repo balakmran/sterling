@@ -34,6 +34,7 @@ jobs:
       agent_scripts: ${{ steps.filter.outputs.agent_scripts }}
       eval_harness: ${{ steps.filter.outputs.eval_harness }}
       docs_site: ${{ steps.filter.outputs.docs_site }}
+      gradle_versions: ${{ steps.filter.outputs.gradle_versions }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -77,6 +78,8 @@ jobs:
           agent_scripts=false
           eval_harness=false
           docs_site=false
+          # Blank is the wrapper's, the latest.
+          gradle_versions='["9.0.0"]'
 
           if [ -z "$BASE" ]; then
             build=true plugin=true agent_plugin=true agent_scripts=true eval_harness=true docs_site=true
@@ -132,6 +135,12 @@ jobs:
                 ;;
             esac
             case "$file" in
+              # The other cells never run a new wrapper's Gradle in a consumer's build.
+              gradle/wrapper/*)
+                gradle_versions='["9.0.0", ""]'
+                ;;
+            esac
+            case "$file" in
               docs/*|zensical.toml|.python-version|pyproject.toml|uv.lock|.github/workflows/ci.yml)
                 docs_site=true
                 ;;
@@ -145,6 +154,7 @@ jobs:
             echo "agent_scripts=$agent_scripts"
             echo "eval_harness=$eval_harness"
             echo "docs_site=$docs_site"
+            echo "gradle_versions=$gradle_versions"
           } | tee -a "$GITHUB_OUTPUT"
 
   build:
@@ -171,7 +181,7 @@ jobs:
         run: ./gradlew build --warning-mode=fail
 
   functional-test-shard:
-    name: Functional tests (Gradle ${{ matrix.gradle-name }}, Java ${{ matrix.java }}, ${{ matrix.shard }}/5)
+    name: Functional tests (Gradle ${{ matrix.gradle || 'latest' }}, Java ${{ matrix.java }}, ${{ matrix.shard }}/5)
     needs: changes
     if: needs.changes.outputs.plugin == 'true'
     runs-on: ubuntu-latest
@@ -180,14 +190,11 @@ jobs:
       fail-fast: false
       matrix:
         # One cell on Linux, to keep PRs fast (Windows runs the same one on main); functionalTestLocal
-        # runs the other three before a PR. To run all four: gradle: ['9.0.0', ''], java: [21, 25], and
-        # an include of gradle: '' with gradle-name: latest (the wrapper's).
-        gradle: ['9.0.0']
+        # runs the other three before a PR. A new wrapper adds its Gradle. To run all four: gradle:
+        # ['9.0.0', ''] and java: [21, 25].
+        gradle: ${{ fromJSON(needs.changes.outputs.gradle_versions) }}
         java: [25]
         shard: [1, 2, 3, 4, 5]
-        include:
-          - gradle: '9.0.0'
-            gradle-name: '9.0.0'
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
