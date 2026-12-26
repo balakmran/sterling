@@ -21,7 +21,7 @@ Sterling pins these versions:
 |---|---|
 | google-java-format | 2.0.0 |
 | Spotless | 8.12.0 |
-| Error Prone | 2.53.0 |
+| Error Prone | 2.54.0 |
 | NullAway | 0.14.4 |
 | JSpecify | 1.0.1 |
 | SpotBugs | 4.10.5 |

@@ -599,7 +599,7 @@ to standard output. This example is formatted for reading:
   },
   "errorProne": {
     "enabled": true,
-    "version": "2.53.0",
+    "version": "2.54.0",
     "versionSource": "sterling",
     "warningsAsErrors": false,
     "errorsAsWarnings": false,

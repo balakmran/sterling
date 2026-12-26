@@ -1,7 +1,7 @@
 # Error Prone
 
 - **Task:** `stlLint`, which compiles every source set with Error Prone
-- **Version:** Error Prone 2.53.0, [or another you
+- **Version:** Error Prone 2.54.0, [or another you
   choose](tools.md#using-a-different-tool-version)
 - **Profiles:** on in all three. Errors fail compilation in `STANDARD`, and
   warnings do too in `STRICT`. Neither fails it in `LENIENT`

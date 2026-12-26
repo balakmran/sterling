@@ -9,6 +9,44 @@ fail a build with no code changes.
 Upgrade one minor release at a time, each in a separate pull request. Bump the
 version, run `./gradlew build`, and fix or disable what newly fails.
 
+## 0.12.0 to 0.13.0
+
+**Can add findings.** Run the build before merging the upgrade.
+
+**Error Prone 2.54.0.** These checks report more than before. The first group
+fails compilation on `STANDARD` and `STRICT`, the second only on `STRICT`.
+
+Errors:
+
+- `BadShiftAmount` flags an out-of-range shift by a constant, such as
+  `x << BITS` with `BITS = 40`. It only saw literals before.
+- `SuppressWarningsDeprecated` flags `"deprecated"` given through a constant.
+- `LoopConditionChecker` flags a loop whose condition is in extra parentheses,
+  such as `while ((i < 3))`, when nothing in the loop changes `i`.
+- `CompareToZero` flags Truth assertions on `compareTo`, such as
+  `assertThat(a.compareTo(b)).isEqualTo(1)`.
+- `UnnecessaryCheckNotNull` flags a null check on a newly constructed string.
+
+Warnings:
+
+- `IfChainToSwitch` flags an `if` chain of three branches; it took four before.
+- `MixedMutabilityReturnType` flags more methods that return an immutable
+  collection on one path and a mutable one on another. It now knows `List.of`,
+  `Set.of`, `Map.of`, `Stream.toList`, `HashSet`, and more collection types.
+
+To keep the old `IfChainToSwitch` limit, pass
+`-XepOpt:IfChainToSwitch:MinChainLength=4` to Error Prone. To turn a check off,
+use [`errorProne.disable`](configuration.md#errorpronedisable).
+
+**Error Prone's severity flags now apply in order.** This affects you only if
+you add flags to `options.errorprone.errorproneArgs` yourself. On `LENIENT`,
+`-XepDisableAllWarnings` there now also turns off the errors that Sterling
+reports as warnings. Set `options.errorprone.disableAllWarnings = true` instead,
+which keeps them.
+
+**`BootclasspathShadowing` can't be disabled.** Error Prone now fails if you
+turn it off, so remove it from `errorProne.disable`.
+
 ## 0.11.0 to 0.12.0
 
 **Can add findings:** no.
