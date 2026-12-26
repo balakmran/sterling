@@ -149,7 +149,7 @@ class VersionOrderPropertyTest {
   private static final Pattern ZERO_THEN_QUALIFIER =
       pattern("(?:[\\-_]|[a-z])(?:0+[.\\-_])*0+[.\\-_]?[a-z]");
   private static final Pattern EMPTY = pattern("^[.\\-_]|[.\\-_][.\\-_]|[.\\-_]$");
-  private static final Pattern NULL_VERSION = pattern("(?:(?:0+|ga|final|release)[.\\-_]?)*");
+  private static final Pattern NULL_VERSION = pattern("(?:(?:0++|ga|final|release)[.\\-_]?)*");
 
   private static Pattern pattern(String regex) {
     return Pattern.compile(regex, Pattern.CASE_INSENSITIVE);
