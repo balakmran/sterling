@@ -10,6 +10,8 @@
 - [Design principles](https://balakmran.github.io/sterling/principles/): Why Sterling works the way it does: one gate, one profile, tool versions tested together, and a gate that never changes your code.
 - [Adopting](https://balakmran.github.io/sterling/adopting/): Add Sterling to an existing Java codebase one pull request at a time: the first reformat, multi-module builds, Spring Boot, and git hooks.
 - [Migrating](https://balakmran.github.io/sterling/migrating/): Move to Sterling from Spring's NullAway snippet or a hand-written build-logic convention plugin, and see which build lines to remove.
+- [Upgrading](https://balakmran.github.io/sterling/upgrading/): What changes between Sterling releases, including settings, defaults, and tool updates that can add findings.
+- [Troubleshooting](https://balakmran.github.io/sterling/troubleshooting/): Sterling's error messages by their exact text, with causes and fixes, plus failures that other plugins cause once you add Sterling.
 
 ## Coding agents
 
@@ -30,8 +32,6 @@
 - [Configuration](https://balakmran.github.io/sterling/configuration/): Every Sterling setting, its default in the LENIENT, STANDARD, and STRICT profiles, and how to change it.
 - [Tasks](https://balakmran.github.io/sterling/tasks/): What each stl* task does, from stlFmt and stlCheck to stlInfo.
 - [Compatibility](https://balakmran.github.io/sterling/compatibility/): The tool, Gradle, and Java versions each Sterling release was tested with, what it adds to build time, and what isn't supported.
-- [Upgrading](https://balakmran.github.io/sterling/upgrading/): What changes between Sterling releases, including settings, defaults, and tool updates that can add findings.
-- [Troubleshooting](https://balakmran.github.io/sterling/troubleshooting/): Sterling's error messages by their exact text, with causes and fixes, plus failures that other plugins cause once you add Sterling.
 - [Plain Gradle](https://balakmran.github.io/sterling/plain-gradle/): The plain Gradle build scripts behind Sterling, which you can copy if you outgrow it or want to override one piece.
 
 ## Repository

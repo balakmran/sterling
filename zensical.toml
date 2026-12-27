@@ -27,31 +27,50 @@ exclude_docs = """
 """
 nav = [
   { "Home" = "index.md" },
+  # Each section is a tab at the top, and its groups are the headings in the sidebar.
   { "Getting started" = [
-    { "Tour" = "tour.md" },
-    { "Design principles" = "principles.md" },
-    { "Adopting" = "adopting.md" },
-    { "Migrating" = "migrating.md" },
+    { "Start here" = [
+      { "Tour" = "tour.md" },
+      { "Design principles" = "principles.md" },
+    ] },
+    { "Add it to your project" = [
+      { "Adopting" = "adopting.md" },
+      { "Migrating" = "migrating.md" },
+    ] },
+    { "Keep it running" = [
+      { "Upgrading" = "upgrading.md" },
+      { "Troubleshooting" = "troubleshooting.md" },
+    ] },
   ] },
   { "Coding agents" = [
-    { "The agent plugin" = "agents.md" },
-    { "Vulnerable dependencies" = "vulnerabilities.md" },
+    { "Work with an agent" = [
+      { "The agent plugin" = "agents.md" },
+      { "Vulnerable dependencies" = "vulnerabilities.md" },
+    ] },
   ] },
   { "Tools" = [
-    { "Versions and reports" = "tools.md" },
-    { "Formatting" = "formatting.md" },
-    { "Error Prone" = "error-prone.md" },
-    { "NullAway" = "nullaway.md" },
-    { "SpotBugs" = "spotbugs.md" },
-    { "Coverage" = "coverage.md" },
+    { "All tools" = [
+      { "Versions and reports" = "tools.md" },
+    ] },
+    { "Source checks" = [
+      { "Formatting" = "formatting.md" },
+      { "Error Prone" = "error-prone.md" },
+      { "NullAway" = "nullaway.md" },
+    ] },
+    { "Bytecode and tests" = [
+      { "SpotBugs" = "spotbugs.md" },
+      { "Coverage" = "coverage.md" },
+    ] },
   ] },
   { "Reference" = [
-    { "Configuration" = "configuration.md" },
-    { "Tasks" = "tasks.md" },
-    { "Compatibility" = "compatibility.md" },
-    { "Upgrading" = "upgrading.md" },
-    { "Troubleshooting" = "troubleshooting.md" },
-    { "Plain Gradle" = "plain-gradle.md" },
+    { "The plugin" = [
+      { "Configuration" = "configuration.md" },
+      { "Tasks" = "tasks.md" },
+    ] },
+    { "Your build" = [
+      { "Compatibility" = "compatibility.md" },
+      { "Plain Gradle" = "plain-gradle.md" },
+    ] },
   ] },
 ]
 

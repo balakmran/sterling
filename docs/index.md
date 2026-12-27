@@ -160,6 +160,6 @@ Codex, and describes each skill.
 - **[Tasks](tasks.md):** see what each `stl*` task runs and what `stlInfo`
   prints.
 
-The reference section also has [Compatibility](compatibility.md),
-[Upgrading](upgrading.md), [Troubleshooting](troubleshooting.md), and
+There are also pages on [upgrading](upgrading.md),
+[troubleshooting](troubleshooting.md), [compatibility](compatibility.md), and
 [Sterling in plain Gradle](plain-gradle.md).

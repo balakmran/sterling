@@ -170,6 +170,17 @@
   font-weight: 600;
 }
 
+/* The sidebar's group headings stand out from the pages under them. */
+@media screen and (min-width: 76.25em) {
+  .md-nav--lifted .md-nav__item--section + .md-nav__item--section {
+    margin-top: 1rem;
+  }
+
+  .md-nav--lifted .md-nav__item--section a.md-nav__link:not(.md-nav__link--active, :hover) {
+    color: var(--md-default-fg-color--light);
+  }
+}
+
 /* Homepage hero; it replaces index.md's title, banner and tagline, which GitHub still shows. */
 .md-typeset:has(> h1#sterling) > :is(h1#sterling, p:has(> img[src$="assets/banner.png"])),
 .md-typeset:has(> h1#sterling) > p:has(> img[src$="assets/banner.png"]) + p {
