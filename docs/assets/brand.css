@@ -337,7 +337,10 @@
 
 /* The line to copy: one click selects all of it. */
 .sterling-hero__plugin {
-  padding: 0.55rem 0.9rem;
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0 0.4rem 0 0.9rem;
   border-radius: 0.35rem;
   font-family: var(--md-code-font-family);
   font-size: 0.65rem;
@@ -345,7 +348,41 @@
   overflow-wrap: anywhere;
   color: #e3ece9;
   background-color: rgba(0, 0, 0, 0.32);
+}
+
+.sterling-hero__plugin code {
+  padding: 0.55rem 0;
+  font: inherit;
   user-select: all;
+}
+
+.sterling-hero__plugin button {
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0.3rem;
+  border-radius: 0.25rem;
+  color: #a9bab5;
+  cursor: pointer;
+}
+
+.sterling-hero__plugin button:hover {
+  color: #fff;
+}
+
+.sterling-hero__plugin button:focus-visible {
+  outline: 2px solid #9fe0cb;
+}
+
+.sterling-hero__plugin svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Copying needs JavaScript. */
+.no-js .sterling-hero__plugin button {
+  display: none;
 }
 
 .sterling-hero__demo {

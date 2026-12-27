@@ -65,7 +65,11 @@
             <a class="sterling-hero__button sterling-hero__button--primary" href="{{ base_url }}/tour/">Take the tour</a>
             <a class="sterling-hero__button" href="{{ base_url }}/installation/">Install</a>
             {# x-release-please-start-version #}
-            <code class="sterling-hero__plugin">id("dev.balakmran.sterling") version "0.12.0"</code>
+            {# The theme copies data-clipboard-text and announces it. #}
+            <span class="sterling-hero__plugin">
+              <code>id("dev.balakmran.sterling") version "0.12.0"</code>
+              <button type="button" title="Copy" aria-label="Copy the plugin line" data-clipboard-text='id("dev.balakmran.sterling") version "0.12.0"'>{% include ".icons/lucide/copy.svg" %}</button>
+            </span>
             {# x-release-please-end #}
           </div>
         </div>
@@ -209,6 +213,8 @@
 {% block extrahead %}
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0f0e">
+  {# Code is near the top of most pages, so fetch its font before brand.css asks for it. #}
+  <link rel="preload" href="{{ 'assets/fonts/JetBrainsMono-Regular.woff2' | url }}" as="font" type="font/woff2" crossorigin>
   {% if page and page.url == "tools/" %}
     {# Each tool's section used to be on this page: send links to one to its new page. #}
     <script>

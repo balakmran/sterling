@@ -20,6 +20,14 @@ plugins {
 
 repositories { mavenCentral() }
 ```
+
+If your build keeps its plugins in a version catalog, declare Sterling there and
+use `alias(libs.plugins.sterling)` in the `plugins` block instead:
+
+```toml title="gradle/libs.versions.toml"
+[plugins]
+sterling = { id = "dev.balakmran.sterling", version = "0.12.0" }
+```
 <!-- x-release-please-end -->
 
 Sterling doesn't apply the `java` plugin for you. You can apply the two in

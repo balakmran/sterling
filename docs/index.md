@@ -109,4 +109,6 @@ Codex, and describes each skill.
 
 There are also pages on [upgrading](upgrading.md),
 [troubleshooting](troubleshooting.md), [compatibility](compatibility.md), and
-[Sterling in plain Gradle](plain-gradle.md).
+[Sterling in plain Gradle](plain-gradle.md). To see the gate on a real service,
+look at [the example Spring Boot 4
+service](https://github.com/balakmran/sterling-example-spring-boot).
