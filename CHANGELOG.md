@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.13.0](https://github.com/balakmran/sterling/compare/v0.12.0...v0.13.0) (2026-12-27)
+
+
+### Features
+
+* add a script that tries Sterling without changing the build ([f096617](https://github.com/balakmran/sterling/commit/f096617100dbfa3bc001b1403eb4013e3891797d))
+* **deps:** bump Error Prone from 2.53.0 to 2.54.0 ([f4a0f70](https://github.com/balakmran/sterling/commit/f4a0f706e15fce728f9b763bb77b15ef319330d8))
+
+
+### Bug Fixes
+
+* leave out generated classes with $ in their name ([0254223](https://github.com/balakmran/sterling/commit/0254223f7d78e06c282e2e640c8a6ca53fb4b613))
+* **skills:** disable dependency verification during read-only CVE scan ([#205](https://github.com/balakmran/sterling/issues/205)) ([4203f97](https://github.com/balakmran/sterling/commit/4203f972ebc867580beeecc195ed7e56a2331e5f))
+* **skills:** keep dependency verification on during the CVE scan ([dde14c5](https://github.com/balakmran/sterling/commit/dde14c5d91595e3e08035454467a68b1cc64acb5))
+* **skills:** require explicit plan confirmation in non-interactive runs ([#206](https://github.com/balakmran/sterling/issues/206)) ([b55343c](https://github.com/balakmran/sterling/commit/b55343c49583bf446988ff732329bdcea34a8765))
+* **skills:** take the reformat's SHA and formatter version from git and stlInfo ([#202](https://github.com/balakmran/sterling/issues/202)) ([60a3634](https://github.com/balakmran/sterling/commit/60a36341ed2aafe5d4f05f6eb095a9938bc96f8a))
+* skip generated code in a moved build directory ([bc33fa7](https://github.com/balakmran/sterling/commit/bc33fa77ca72579f4f0cdefad1465484f0be0656))
+
 ## [0.12.0](https://github.com/balakmran/sterling/compare/v0.11.0...v0.12.0) (2026-12-17)
 
 
