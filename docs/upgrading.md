@@ -47,6 +47,35 @@ which keeps them.
 **`BootclasspathShadowing` can't be disabled.** Error Prone now fails if you
 turn it off, so remove it from `errorProne.disable`.
 
+**Fixes.** Both can move your coverage percentage, because they leave generated
+classes out of it.
+
+- **Generated classes with `$` in their name are left out,** such as AutoValue's
+  `$AutoValue_Order`. SpotBugs reported them, and their code counted towards
+  coverage.
+- **Generated code is recognized in a moved build directory.** With
+  `layout.buildDirectory` set to somewhere not named `build`, or to a directory
+  outside the module such as `<root>/build/<module>`, the tools could report
+  generated sources, and Spotless could fail because they were outside the
+  project.
+
+**Changes in the agent plugin.** Update the plugin to get these:
+
+- **`adopt` and `fix-cves` always wait for you to confirm the plan,** unless the
+  request says the plan is already approved. Asking to adopt Sterling or fix
+  CVEs doesn't count as approval. A non-interactive run now shows the plan and
+  stops without changing anything, so approve the plan in the prompt if you
+  automate either skill.
+- **`adopt` and `upgrade` no longer rely on the agent's memory for the reformat
+  commit.** Git writes the SHA in `.git-blame-ignore-revs`, and the
+  google-java-format version in the commit message comes from `stlInfo`. Agents
+  sometimes got them wrong.
+- **`fix-cves` works in a build with [dependency
+  verification](https://docs.gradle.org/current/userguide/dependency_verification.html).**
+  Its scan failed when it looked up a release that
+  `gradle/verification-metadata.xml` doesn't list yet. Those lookups now skip
+  verification; your own dependencies and build plugins are still verified.
+
 ## 0.11.0 to 0.12.0
 
 **Can add findings:** no.
