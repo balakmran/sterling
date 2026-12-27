@@ -34,4 +34,4 @@ body:
       label: About the project
       description: >-
         Anything you can share: Spring Boot version, number of modules, how large the codebase is,
-        and which of these tools it already used.
+        and which code-quality tools it already used.

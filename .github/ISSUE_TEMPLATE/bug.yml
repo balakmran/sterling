@@ -6,7 +6,8 @@ body:
     attributes:
       value: |
         If Sterling printed an error, [Troubleshooting](https://balakmran.github.io/sterling/troubleshooting/) may already have the fix.
-        Please don't report a security problem here. Use **Report a vulnerability** on the Security tab, which is private.
+
+        Please don't report a security problem here. [Report it privately](https://github.com/balakmran/sterling/security/advisories/new) instead.
   - type: textarea
     id: what
     attributes:
@@ -25,7 +26,7 @@ body:
   - type: textarea
     id: info
     attributes:
-      label: Output of `./gradlew stlInfo`
+      label: Output of ./gradlew stlInfo
       description: >-
         It shows the Sterling version, profile and settings. For a multi-module build, the module
         with the problem is enough. If it doesn't run, give your Sterling version.
@@ -36,8 +37,8 @@ body:
     id: gradle
     attributes:
       label: Gradle version
-      description: From `./gradlew --version`.
-      placeholder: 9.0.0
+      description: From `./gradlew --version`. For a problem in the docs only, enter "n/a".
+      placeholder: "9.0.0"
     validations:
       required: true
   - type: textarea
