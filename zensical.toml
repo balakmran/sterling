@@ -74,7 +74,7 @@ nav = [
 # Hides "Made with Zensical" in the footer.
 generator = false
 # The homepage's title in browser tabs, search results, and link previews.
-home_title = "Sterling: one code-quality gate for Java 21+ Gradle builds"
+home_title = "Sterling: one code-quality gate for Java"
 
 # What each page covers, for search results and link previews. Kept here because front matter
 # would show as a table on GitHub. A page that isn't listed uses site_description.
