@@ -110,6 +110,8 @@ copy [`sterling-problem-matcher.json`](sterling-problem-matcher.json) to
 echo "::add-matcher::.github/sterling-problem-matcher.json"
 ```
 
+[Continuous integration](ci.md) has a whole workflow to copy.
+
 Sterling also reports SpotBugs findings and coverage shortfalls through Gradle's
 Problems API, in a `Sterling` group. They appear in
 `build/reports/problems/problems-report.html` next to the javac diagnostics that

@@ -37,7 +37,7 @@ Each step is one pull request, and `main` stays green throughout:
    [`nullAway.requireExplicitNullMarking = true`](nullaway.md#locking-main-with-requireexplicitnullmarking)
    to keep it that way.
 6. **Move to `STRICT`.** Switch when the codebase is clean, or enforce it only
-   in CI with `-Psterling.profile=strict`.
+   [in CI](ci.md#a-stricter-profile-in-ci) with `-Psterling.profile=strict`.
 
 ## Reformatting and first findings
 
