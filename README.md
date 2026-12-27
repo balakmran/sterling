@@ -134,12 +134,14 @@ Some common setups:
 
 ## Documentation
 
-Getting started:
+Get started:
 
 - [A tour of Sterling](https://balakmran.github.io/sterling/tour/): the gate on
   a small Java service, one tool at a time
 - [Design principles](https://balakmran.github.io/sterling/principles/): why
   Sterling works the way it does
+- [Installation](https://balakmran.github.io/sterling/installation/):
+  requirements, the plugin block, and the first run
 - [Adopting Sterling](https://balakmran.github.io/sterling/adopting/): the first
   reformat, multi-module builds, Spring Boot, git hooks, and unreleased builds
 - [Migrating to Sterling](https://balakmran.github.io/sterling/migrating/):

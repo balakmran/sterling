@@ -8,7 +8,7 @@
       "package-name": "sterling",
       "extra-files": [
         "README.md",
-        "docs/index.md",
+        "docs/installation.md",
         "docs/overrides/main.html",
         "docs/tour.md",
         "agent-plugins/evals/README.md",

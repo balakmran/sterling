@@ -9,38 +9,8 @@ replaces your hand-written `build-logic` with a single gate for formatting, null
 checks, bug detection, and test coverage. Agents, developers, and CI all run the
 same `stlCheck`.
 
-## Installation
-
-<!-- x-release-please-start-version -->
-```kotlin title="build.gradle.kts"
-plugins {
-    java
-    id("dev.balakmran.sterling") version "0.12.0"
-}
-
-repositories { mavenCentral() }
-```
-<!-- x-release-please-end -->
-
-Sterling doesn't apply the `java` plugin for you. You can apply the two in
-either order, and Sterling does nothing in a project without `java`. In a Groovy
-build script, use `id 'dev.balakmran.sterling' version '...'`; the
-`sterling { }` block is the same.
-
-### First run
-
-```bash
-./gradlew stlInfo    # what Sterling will check, and how strictly
-./gradlew stlFmt     # format every source once
-./gradlew build      # compile, test, and run the gate
-```
-
-[A tour of Sterling](tour.md) shows the gate running on a sample service. If you
-have an existing codebase, start with [Adopting Sterling](adopting.md), or with
-[Migrating](migrating.md) if it already uses some of these tools. There's also
-[an example Spring Boot 4
-service](https://github.com/balakmran/sterling-example-spring-boot) that runs
-the gate in CI and has a demo for each tool.
+To add it to a project, see [Installation](installation.md). It needs Java 21 and
+Gradle 9.0, or later versions.
 
 ## What Sterling checks
 
@@ -116,15 +86,6 @@ On a fresh checkout without a build cache, which is how many CI runners work,
 Sterling is 7 seconds faster, because `build-logic` has to compile its Kotlin
 first. [Compatibility](compatibility.md#build-time) has the full results,
 including `STRICT` and a tuned convention plugin, and how they were measured.
-
-## Requirements
-
-| Requirement | Details |
-|---|---|
-| **Java 21 or later** | Needed for both the project toolchain (Error Prone runs inside `javac`) and the Gradle daemon JVM (google-java-format runs inside it). You can pin the daemon JVM with `./gradlew updateDaemonJvm --jvm-version=21` or `25`. Sterling fails fast on older JDKs, but you can still ship Java 17 bytecode with `options.release = 17` |
-| **Gradle 9.0 or later** | Sterling is a Gradle plugin, and there's no Maven version. Tested on Gradle 9.0.0 and the latest stable release with the configuration cache on (see [Compatibility](compatibility.md)) |
-| **Java project** | Android projects and modules with Kotlin sources aren't supported, and Sterling warns when it finds one (see [Compatibility](compatibility.md#not-supported)) |
-| **`mavenCentral()`** | Sterling downloads google-java-format, Error Prone, NullAway, JSpecify, SpotBugs, and JaCoCo from there, and skips the ones you've turned off |
 
 ## With a coding agent
 

@@ -23,12 +23,13 @@ exclude_docs = """
 nav = [
   { "Home" = "index.md" },
   # Each section is a tab at the top, and its groups are the headings in the sidebar.
-  { "Getting started" = [
+  { "Get Started" = [
     { "Introduction" = [
       { "Tour" = "tour.md" },
       { "Design principles" = "principles.md" },
     ] },
     { "Setup" = [
+      { "Installation" = "installation.md" },
       { "Adopting" = "adopting.md" },
       { "Migrating" = "migrating.md" },
     ] },
@@ -86,6 +87,7 @@ coverage = "How Sterling measures test coverage with JaCoCo, including threshold
 error-prone = "How Sterling runs Error Prone on every Java compilation, skips generated code, and applies fixes with stlFix."
 formatting = "How Sterling formats Java with google-java-format through Spotless, and which sources it skips."
 index = "One code-quality gate for Java 21+ Gradle builds: formatting, compile-time bug and null checks, SpotBugs, and test coverage."
+installation = "Add Sterling to a Gradle build: the Java and Gradle versions it needs, the plugin block, and the commands to run first."
 migrating = "Move to Sterling from Spring's NullAway snippet or a hand-written build-logic convention plugin, and see which build lines to remove."
 nullaway = "Adopt NullAway one @NullMarked package at a time with JSpecify, require new packages to be marked, and use it with Spring."
 plain-gradle = "The plain Gradle build scripts behind Sterling, which you can copy if you outgrow it or want to override one piece."

@@ -4,10 +4,11 @@
 
 - [Home](https://balakmran.github.io/sterling/): One code-quality gate for Java 21+ Gradle builds: formatting, compile-time bug and null checks, SpotBugs, and test coverage.
 
-## Getting started
+## Get Started
 
 - [Tour](https://balakmran.github.io/sterling/tour/): See Sterling run on a small Java service: what each tool reports and why, how to tune it, and how an agent fixes the findings.
 - [Design principles](https://balakmran.github.io/sterling/principles/): Why Sterling works the way it does: one gate, one profile, tool versions tested together, and a gate that never changes your code.
+- [Installation](https://balakmran.github.io/sterling/installation/): Add Sterling to a Gradle build: the Java and Gradle versions it needs, the plugin block, and the commands to run first.
 - [Adopting](https://balakmran.github.io/sterling/adopting/): Add Sterling to an existing Java codebase one pull request at a time: the first reformat, multi-module builds, Spring Boot, and git hooks.
 - [Migrating](https://balakmran.github.io/sterling/migrating/): Move to Sterling from Spring's NullAway snippet or a hand-written build-logic convention plugin, and see which build lines to remove.
 - [Upgrading](https://balakmran.github.io/sterling/upgrading/): What changes between Sterling releases, including settings, defaults, and tool updates that can add findings.
