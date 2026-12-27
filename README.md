@@ -147,6 +147,10 @@ Get started:
 - [Migrating to Sterling](https://balakmran.github.io/sterling/migrating/):
   moving from Spring's NullAway snippet or a hand-written `build-logic`
   convention plugin
+- [Upgrading Sterling](https://balakmran.github.io/sterling/upgrading/): what
+  changes in each release
+- [Troubleshooting](https://balakmran.github.io/sterling/troubleshooting/):
+  Sterling's error messages and how to fix them
 
 Coding agents:
 
@@ -176,10 +180,6 @@ Reference:
   does, and what `stlInfo` prints
 - [Compatibility](https://balakmran.github.io/sterling/compatibility/): the
   Gradle, Java, and tool versions each release was tested with
-- [Upgrading Sterling](https://balakmran.github.io/sterling/upgrading/): what
-  changes in each release
-- [Troubleshooting](https://balakmran.github.io/sterling/troubleshooting/):
-  Sterling's error messages and how to fix them
 - [Sterling in plain
   Gradle](https://balakmran.github.io/sterling/plain-gradle/): the same setup as
   build scripts you can copy

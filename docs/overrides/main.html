@@ -29,9 +29,11 @@
   {% set form = '<form class="md-header__option"' %}
   {% set search = '<label class="md-header__button md-icon" for="__search">' %}
   {% set source = '<div class="md-header__source">' %}
-  {% if form in header and search in header and source in header %}
+  {# Only in the order the theme has now: another order would repeat parts of the header. #}
+  {% set tail = header | split(form) | last %}
+  {% if form in header and search in tail and source in (tail | split(search) | last) %}
     {% set before = header | split(form) | first %}
-    {% set switch = header | split(form) | last | split(search) | first %}
+    {% set switch = tail | split(search) | first %}
     {% set after = header | split(search) | last %}
     {% set find = after | split(source) | first %}
     {% set rest = after | split(source) | last %}
@@ -227,6 +229,21 @@
         };
         var page = pages[location.hash.slice(1)];
         if (page) location.replace("../" + page);
+      })();
+    </script>
+  {% endif %}
+  {% if page and page.canonical_url == config.site_url %}
+    {# Sections that used to be on the homepage. #}
+    <script>
+      (function () {
+        var pages = {
+          "installation": "installation/",
+          "first-run": "installation/#first-run",
+          "requirements": "installation/#requirements",
+          "effect-on-build-time": "compatibility/#build-time"
+        };
+        var page = pages[location.hash.slice(1)];
+        if (page) location.replace(page);
       })();
     </script>
   {% endif %}
