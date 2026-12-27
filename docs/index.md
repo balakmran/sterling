@@ -4,6 +4,11 @@
 
 One code-quality gate for Java 21+ Gradle builds: google-java-format, Error Prone, NullAway with JSpecify, SpotBugs and JaCoCo, at versions tested together, run by stlCheck and tuned by one profile.
 
+**Verify the Java your coding agent writes, with one plugin line.** Sterling
+replaces your hand-written `build-logic` with a single gate for formatting, null
+checks, bug detection, and test coverage. Agents, developers, and CI all run the
+same `stlCheck`.
+
 ## Installation
 
 <!-- x-release-please-start-version -->
@@ -75,10 +80,12 @@ Developers, coding agents, and CI all use the same gate. `stlFmt` fixes
 formatting, and `stlCheck` tells you whether a change is ready, locally or in
 CI. [An agent plugin](#with-a-coding-agent) teaches agents to use both.
 
-Spring's `io.spring.nullability` plugin only sets up Error Prone and NullAway.
-Sterling also covers formatting, SpotBugs, and coverage, and configures all five
-tools through one profile. [Design principles](principles.md) explains why it
-works this way.
+Spring's `io.spring.nullability` plugin only sets up NullAway, running inside
+Error Prone with its other checks off. Sterling also runs those checks, covers
+formatting, SpotBugs, and coverage, and configures all five tools through one
+profile. [The two compared](migrating.md#from-springs-nullaway-snippet) says
+when Spring's is enough, and [Design principles](principles.md) explains why
+Sterling works the way it does.
 
 > [!NOTE]
 > **Status: 0.x, shaped by the teams that adopt it.** A setting, task name,
@@ -115,7 +122,7 @@ including `STRICT` and a tuned convention plugin, and how they were measured.
 | Requirement | Details |
 |---|---|
 | **Java 21 or later** | Needed for both the project toolchain (Error Prone runs inside `javac`) and the Gradle daemon JVM (google-java-format runs inside it). You can pin the daemon JVM with `./gradlew updateDaemonJvm --jvm-version=21` or `25`. Sterling fails fast on older JDKs, but you can still ship Java 17 bytecode with `options.release = 17` |
-| **Gradle 9.0 or later** | Tested on Gradle 9.0.0 and the latest stable release with the configuration cache on (see [Compatibility](compatibility.md)) |
+| **Gradle 9.0 or later** | Sterling is a Gradle plugin, and there's no Maven version. Tested on Gradle 9.0.0 and the latest stable release with the configuration cache on (see [Compatibility](compatibility.md)) |
 | **Java project** | Android projects and modules with Kotlin sources aren't supported, and Sterling warns when it finds one (see [Compatibility](compatibility.md#not-supported)) |
 | **`mavenCentral()`** | Sterling downloads google-java-format, Error Prone, NullAway, JSpecify, SpotBugs, and JaCoCo from there, and skips the ones you've turned off |
 
