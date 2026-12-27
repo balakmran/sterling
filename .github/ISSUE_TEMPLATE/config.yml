@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Troubleshooting
+    url: https://balakmran.github.io/sterling/troubleshooting/
+    about: Sterling's error messages by their exact text, with causes and fixes.

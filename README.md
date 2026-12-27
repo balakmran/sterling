@@ -72,8 +72,8 @@ says when Spring's is enough.
 > change. A minor release can also change a profile default or report new
 > findings from updated tools, and the [changelog](CHANGELOG.md) tells you when
 > it does. Using Sterling?
-> [Open an issue](https://github.com/balakmran/sterling/issues) with what got in
-> your way. The [roadmap](ROADMAP.md) says how 1.0 will be decided.
+> [Open an issue](https://github.com/balakmran/sterling/issues/new/choose)
+> with what got in your way. The [roadmap](ROADMAP.md) says how 1.0 will be decided.
 
 ## Requirements
 

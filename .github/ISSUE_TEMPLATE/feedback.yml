@@ -1,0 +1,37 @@
+name: Feedback or idea
+description: Something stopped you from using Sterling, slowed you down, or is missing.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Feedback decides what goes into each release before 1.0. You don't need to have adopted Sterling: why you decided against it helps too.
+  - type: dropdown
+    id: effect
+    attributes:
+      label: How did it affect you?
+      options:
+        - It stopped me from using Sterling
+        - It slowed me down
+        - I'd like something Sterling doesn't do
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What got in your way, or what's missing?
+      description: What you were trying to do matters more than how Sterling should solve it.
+    validations:
+      required: true
+  - type: textarea
+    id: workaround
+    attributes:
+      label: What did you do instead?
+      description: A setting you changed, a tool you turned off, or a build script you kept.
+  - type: textarea
+    id: project
+    attributes:
+      label: About the project
+      description: >-
+        Anything you can share: Spring Boot version, number of modules, how large the codebase is,
+        and which of these tools it already used.
