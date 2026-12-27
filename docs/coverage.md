@@ -174,7 +174,9 @@ sterling {
 
 In CI, you can pass the base branch with
 `-Psterling.coverage.newCodeFrom=origin/main` instead of editing the build
-script. A value in the build script overrides that property.
+script (see [Continuous
+integration](ci.md#checking-only-what-a-pull-request-changes)). A value in the
+build script overrides that property.
 `format.ratchetFrom` is a separate setting, so set both if you also ratchet
 formatting.
 

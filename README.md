@@ -147,6 +147,8 @@ Get started:
 - [Migrating to Sterling](https://balakmran.github.io/sterling/migrating/):
   moving from Spring's NullAway snippet or a hand-written `build-logic`
   convention plugin
+- [Continuous integration](https://balakmran.github.io/sterling/ci/): a GitHub
+  Actions workflow to copy, and checking only new code
 - [Upgrading Sterling](https://balakmran.github.io/sterling/upgrading/): what
   changes in each release
 - [Troubleshooting](https://balakmran.github.io/sterling/troubleshooting/):

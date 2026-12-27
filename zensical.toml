@@ -32,6 +32,7 @@ nav = [
       { "Installation" = "installation.md" },
       { "Adopting" = "adopting.md" },
       { "Migrating" = "migrating.md" },
+      { "Continuous integration" = "ci.md" },
     ] },
     { "Maintenance" = [
       { "Upgrading" = "upgrading.md" },
@@ -81,6 +82,7 @@ home_title = "Sterling: one code-quality gate for Java"
 [project.extra.descriptions]
 adopting = "Add Sterling to an existing Java codebase one pull request at a time: the first reformat, multi-module builds, Spring Boot, and git hooks."
 agents = "Use Sterling with Claude Code, GitHub Copilot, or Codex. The agent plugin adopts Sterling, fixes its findings and vulnerable dependencies, and upgrades it."
+ci = "Run Sterling in CI: a GitHub Actions workflow to copy, pull request annotations, checks on new code only, and a stricter profile."
 compatibility = "The tool, Gradle, and Java versions each Sterling release was tested with, what it adds to build time, and what isn't supported."
 configuration = "Every Sterling setting, its default in the LENIENT, STANDARD, and STRICT profiles, and how to change it."
 coverage = "How Sterling measures test coverage with JaCoCo, including thresholds, exclusions, Lombok, and coverage of new code only."

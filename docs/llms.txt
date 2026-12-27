@@ -11,6 +11,7 @@
 - [Installation](https://balakmran.github.io/sterling/installation/): Add Sterling to a Gradle build: the Java and Gradle versions it needs, the plugin block, and the commands to run first.
 - [Adopting](https://balakmran.github.io/sterling/adopting/): Add Sterling to an existing Java codebase one pull request at a time: the first reformat, multi-module builds, Spring Boot, and git hooks.
 - [Migrating](https://balakmran.github.io/sterling/migrating/): Move to Sterling from Spring's NullAway snippet or a hand-written build-logic convention plugin, and see which build lines to remove.
+- [Continuous integration](https://balakmran.github.io/sterling/ci/): Run Sterling in CI: a GitHub Actions workflow to copy, pull request annotations, checks on new code only, and a stricter profile.
 - [Upgrading](https://balakmran.github.io/sterling/upgrading/): What changes between Sterling releases, including settings, defaults, and tool updates that can add findings.
 - [Troubleshooting](https://balakmran.github.io/sterling/troubleshooting/): Sterling's error messages by their exact text, with causes and fixes, plus failures that other plugins cause once you add Sterling.
 
