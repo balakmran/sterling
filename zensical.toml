@@ -29,45 +29,45 @@ nav = [
   { "Home" = "index.md" },
   # Each section is a tab at the top, and its groups are the headings in the sidebar.
   { "Getting started" = [
-    { "Start here" = [
+    { "Introduction" = [
       { "Tour" = "tour.md" },
       { "Design principles" = "principles.md" },
     ] },
-    { "Add it to your project" = [
+    { "Setup" = [
       { "Adopting" = "adopting.md" },
       { "Migrating" = "migrating.md" },
     ] },
-    { "Keep it running" = [
+    { "Maintenance" = [
       { "Upgrading" = "upgrading.md" },
       { "Troubleshooting" = "troubleshooting.md" },
     ] },
   ] },
   { "Coding agents" = [
-    { "Work with an agent" = [
-      { "The agent plugin" = "agents.md" },
+    { "Agent plugin" = [
+      { "Skills" = "agents.md" },
       { "Vulnerable dependencies" = "vulnerabilities.md" },
     ] },
   ] },
   { "Tools" = [
-    { "All tools" = [
+    { "Overview" = [
       { "Versions and reports" = "tools.md" },
     ] },
-    { "Source checks" = [
+    { "Source" = [
       { "Formatting" = "formatting.md" },
       { "Error Prone" = "error-prone.md" },
       { "NullAway" = "nullaway.md" },
     ] },
-    { "Bytecode and tests" = [
+    { "Bytecode" = [
       { "SpotBugs" = "spotbugs.md" },
       { "Coverage" = "coverage.md" },
     ] },
   ] },
   { "Reference" = [
-    { "The plugin" = [
+    { "Plugin" = [
       { "Configuration" = "configuration.md" },
       { "Tasks" = "tasks.md" },
     ] },
-    { "Your build" = [
+    { "Build" = [
       { "Compatibility" = "compatibility.md" },
       { "Plain Gradle" = "plain-gradle.md" },
     ] },

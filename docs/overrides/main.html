@@ -58,6 +58,7 @@
             <legend class="md-visually-hidden">Example</legend>
             <label><input type="radio" name="sterling-demo" value="bugs" checked><span>Catch bugs</span></label>
             <label><input type="radio" name="sterling-demo" value="tests"><span>Bytecode and coverage</span></label>
+            <label><input type="radio" name="sterling-demo" value="format"><span>Formatting</span></label>
             <label><input type="radio" name="sterling-demo" value="fix"><span>Auto-fix</span></label>
             <label><input type="radio" name="sterling-demo" value="tune"><span>Tune</span></label>
             <label><input type="radio" name="sterling-demo" value="agent"><span>Use an agent</span></label>
@@ -102,6 +103,24 @@
 <span class="sterling-hero__line sterling-hero__out">Coverage is below the thresholds:</span>
 <span class="sterling-hero__line sterling-hero__out">  instruction: <b>17.5%</b> (below minimum 80%)</span>
 <span class="sterling-hero__line sterling-hero__out">  branch: <b>0.0%</b> (below minimum 70%)</span></code></pre>
+              </figure>
+            </div>
+            <div class="sterling-hero__panes" data-demo="format">
+              <figure>
+                <figcaption>build.gradle.kts: optional, to format only what a branch changes</figcaption>
+                <pre><code><span class="sterling-hero__line">sterling {</span>
+<span class="sterling-hero__line">    format {</span>
+<span class="sterling-hero__line">        ratchetFrom = <i>"origin/main"</i>         <small>// only files changed since this ref</small></span>
+<span class="sterling-hero__line">    }</span>
+<span class="sterling-hero__line">}</span></code></pre>
+              </figure>
+              <figure>
+                <figcaption>stlFmtCheck shows what's off, and stlFmt fixes it</figcaption>
+                <pre><code><span class="sterling-hero__line"><span class="sterling-hero__prompt">$</span> ./gradlew stlFmtCheck</span>
+<span class="sterling-hero__line sterling-hero__out">&gt; Task :spotlessJavaCheck FAILED</span>
+<span class="sterling-hero__line sterling-hero__out">      src/test/java/com/example/billing/InvoiceServiceTest.java</span>
+<span class="sterling-hero__line sterling-hero__out sterling-hero__del">-import·java.math.BigDecimal;</span>
+<span class="sterling-hero__line sterling-hero__out"> import·java.time.LocalDate;</span></code></pre>
               </figure>
             </div>
             <div class="sterling-hero__panes" data-demo="fix">
