@@ -119,6 +119,10 @@ jobs:
                 ;;
             esac
             case "$file" in
+              # The trial script, which TrialTest runs.
+              docs/sterling-trial.init.gradle)
+                plugin=true
+                ;;
               # The schemas the functional tests check stlInfo, the findings file and the scripts against.
               docs/schemas/*)
                 plugin=true

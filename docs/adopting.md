@@ -1,5 +1,8 @@
 # Adopting Sterling
 
+To see what Sterling finds before you change anything, [run the
+trial](trial.md).
+
 ## A path for an existing codebase
 
 Each step is one pull request, and `main` stays green throughout:

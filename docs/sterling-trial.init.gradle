@@ -1,0 +1,301 @@
+// Shows what Sterling would find in a Gradle build, without changing any of its files:
+//
+//   ./gradlew -q --init-script sterling-trial.init.gradle stlTrial
+//
+// It adds Sterling to this one run, in a mode where no finding fails the build, and writes only
+// to the build directories. Guide: https://balakmran.github.io/sterling/trial/
+
+import groovy.json.JsonSlurper
+import groovy.xml.XmlSlurper
+
+// x-release-please-start-version
+def sterlingVersion = '0.12.0'
+// x-release-please-end
+
+if (GradleVersion.current().baseVersion < GradleVersion.version('9.0')) {
+    throw new GradleException("The Sterling trial needs Gradle 9.0 or later (found ${GradleVersion.current().version}).")
+}
+
+// Init scripts also run in included builds such as build-logic; try the main build only.
+if (gradle.parent == null) {
+    gradle.beforeProject { project ->
+        if (project == project.rootProject) {
+            // On the root's classpath only: Spotless fails when modules load it separately.
+            project.buildscript.repositories.gradlePluginPortal()
+            project.buildscript.dependencies.add(
+                'classpath', "dev.balakmran.sterling:sterling-gradle-plugin:$sterlingVersion")
+            project.tasks.register('stlTrial', SterlingTrial) {
+                group = 'sterling'
+                description = 'Prints what Sterling finds, without failing on it.'
+                sterling.set(sterlingVersion)
+                buildName.set(project.name)
+            }
+        }
+        // After the module's own script, so Sterling fits around what it sets up.
+        project.afterEvaluate {
+            if (project.plugins.hasPlugin('java')) {
+                tryOut(project)
+            }
+        }
+    }
+    gradle.taskGraph.whenReady { graph ->
+        // Only the tests in this run: a skipped task's old results may still be on disk.
+        def results = graph.allTasks.findAll { it instanceof Test }
+            .collect { it.reports.junitXml.outputLocation.get().asFile }
+        gradle.rootProject.tasks.named('stlTrial') { testResults.set(results) }
+    }
+}
+
+void tryOut(Project project) {
+    def trial = project.rootProject.tasks.named('stlTrial')
+    def note = { String text ->
+        String module = project == project.rootProject ? 'The root project' : project.path
+        trial.configure { notes.add("$module $text") }
+    }
+    if (project.plugins.hasPlugin('dev.balakmran.sterling')) {
+        note('was skipped: it already applies Sterling. Run stlCheck there instead.')
+        return
+    }
+    if (project.plugins.hasPlugin('com.github.spotbugs')) {
+        note('was skipped: it applies com.github.spotbugs, which Sterling replaces.')
+        return
+    }
+    if (project.plugins.hasPlugin('org.jetbrains.kotlin.jvm')) {
+        note('has the Kotlin plugin: only its Java sources were checked.')
+    }
+
+    // Sterling needs a JDK 21+ compiler. The bytecode level stays the module's own.
+    def toolchain = project.java.toolchain.languageVersion
+    if (toolchain.present && toolchain.get().asInt() < 21) {
+        int target = toolchain.get().asInt()
+        int jdk = JavaVersion.current().majorVersion as int
+        toolchain.set(JavaLanguageVersion.of(jdk))
+        project.tasks.withType(JavaCompile).configureEach {
+            if (!options.release.present) {
+                options.release.set(target)
+            }
+        }
+        note("has a Java $target toolchain; the trial compiled it for Java $target with JDK $jdk.")
+    }
+
+    // A module that formats Java through Spotless already has a formatter of its own.
+    boolean ownFormat = 'spotlessJava' in project.tasks.names
+    if (ownFormat) {
+        note("formats Java with its own Spotless setup, so that wasn't checked.")
+    }
+    project.pluginManager.apply('dev.balakmran.sterling')
+
+    def buildDir = project.layout.buildDirectory.get().asFile
+    def roots = project.sourceSets.collectMany { it.java.srcDirs }
+        .findAll { !it.toPath().startsWith(buildDir.toPath()) }
+    def sources = project.files(roots).asFileTree.matching { include '**/*.java' }.files
+    boolean aosp = sources.count { indent(it) == 4 } * 2 > sources.size()
+
+    // By the property's type: reading a format setting's value would make it final.
+    def set = { property, String name ->
+        property.set(property.type.enumConstants.find { it.name() == name })
+    }
+    def sterling = project.extensions.getByName('sterling')
+    set(sterling.profile, 'LENIENT')
+    set(sterling.format.style, aosp ? 'AOSP' : 'GOOGLE')
+    sterling.format.enabled.set(!ownFormat)
+    // LENIENT turns these two off; STANDARD's report level shows what the gate would.
+    sterling.spotbugs.enabled.set(true)
+    set(sterling.spotbugs.reportLevel, 'MEDIUM')
+    sterling.coverage.enabled.set(true)
+
+    // NullAway checks only @NullMarked code, so an unmarked module would show nothing. Naming
+    // its packages shows what marking them all would find.
+    def packages = roots.collectMany { root ->
+        project.fileTree(root).matching { include '**/*.java' }.files.collect {
+            root.toPath().relativize(it.parentFile.toPath()).join('.')
+        }
+    }.findAll().toSet().sort()
+    project.tasks.withType(JavaCompile).configureEach {
+        reportOnly(it)
+        if (packages) {
+            options.errorprone.option('NullAway:OnlyNullMarked', 'false')
+            options.errorprone.option('NullAway:AnnotatedPackages', packages.join(','))
+        }
+    }
+    project.tasks.named('spotbugsMain') { ignoreFailures = true }
+    project.tasks.withType(Test).configureEach { ignoreFailures = true }
+    project.tasks.named('jacocoTestCoverageVerification') { violationRules.failOnViolation = false }
+    project.tasks.named('jacocoTestReport') { reports.xml.required = true }
+
+    def findingsFile = new File(buildDir, 'sterling/findings.json')
+    trial.configure {
+        dependsOn(['stlLint', 'stlBugs', 'stlCov'].collect { project.tasks.named(it) })
+        mustRunAfter(['stlFindings', 'jacocoTestReport'].collect { project.tasks.named(it) })
+        String directory = project.rootDir.toPath().relativize(project.projectDir.toPath()).join('/')
+        modules.put(findingsFile.path, directory ? directory + '/' : '')
+        coverageReports.add(project.provider {
+            project.tasks.named('jacocoTestReport').get().reports.xml.outputLocation.get().asFile
+        })
+        if (!ownFormat) {
+            // It writes a copy of each file that formatting would change, and changes none.
+            dependsOn(project.tasks.named('spotlessJava'))
+            reformatted.add(new File(buildDir, 'spotless-clean/spotlessJava'))
+            sourceCount.set(sourceCount.get() + sources.size())
+            styles.add(aosp ? 'AOSP' : 'Google')
+        }
+    }
+}
+
+// Turns what the module makes an error into a warning, and every Error Prone check back on, as
+// Spring's NullAway snippet turns the others off.
+void reportOnly(JavaCompile compile) {
+    def errorprone = compile.options.errorprone
+    errorprone.disableAllChecks.set(false)
+    // Error Prone's own demotion doesn't reach a severity that a build sets by name.
+    errorprone.checks.set(errorprone.checks.get().collectEntries { check, severity ->
+        [check, severity.name() == 'ERROR' ? severity.declaringClass.valueOf('WARN') : severity]
+    })
+    errorprone.errorproneArgs.set(
+        errorprone.errorproneArgs.get().collect { it.replaceAll(/^(-Xep:\w+):ERROR$/, '$1:WARN') })
+    // When it runs, as an argument provider may read another task's output.
+    compile.doFirst {
+        options.compilerArgs = options.compilerArgs.findAll { it != '-Werror' }
+        options.compilerArgumentProviders.replaceAll { provider ->
+            def without = provider.asArguments().findAll { it != '-Werror' }
+            ({ without } as CommandLineArgumentProvider)
+        }
+    }
+}
+
+// The first indented line's leading spaces: 4 means the code is laid out like AOSP style.
+int indent(File file) {
+    file.withReader('UTF-8') { reader ->
+        def line = reader.lines()
+            .filter { it.startsWith(' ') && !it.isBlank() && !it.stripLeading().startsWith('*') }
+            .findFirst().orElse('')
+        line.length() - line.stripLeading().length()
+    }
+}
+
+// No private methods: Gradle runs a generated subclass, whose closures can't call them.
+abstract class SterlingTrial extends DefaultTask {
+    @Internal abstract Property<String> getSterling()
+    @Internal abstract Property<String> getBuildName()
+    @Internal abstract Property<Integer> getSourceCount()
+    @Internal abstract SetProperty<String> getStyles()
+    @Internal abstract ListProperty<String> getNotes()
+    // Each module's findings file, with the prefix that makes its paths relative to the root.
+    @Internal abstract MapProperty<String, String> getModules()
+    @Internal abstract ListProperty<File> getReformatted()
+    @Internal abstract ListProperty<File> getCoverageReports()
+    @Internal abstract ListProperty<File> getTestResults()
+
+    SterlingTrial() {
+        sourceCount.convention(0)
+    }
+
+    @TaskAction
+    void show() {
+        def lines = ["Sterling ${sterling.get()} trial: ${buildName.get()}", '']
+        if (modules.get().isEmpty()) {
+            lines << '  No module to try: Sterling checks modules that apply the java plugin.'
+        } else {
+            def findings = findings()
+            lines << row('Error Prone', summary(findings.ErrorProne))
+            lines << row('NullAway', count(findings.NullAway) + ', with every package treated as @NullMarked')
+            lines << row('SpotBugs', summary(findings.SpotBugs))
+            if (reformatted.get()) {
+                lines << row('Formatting', formatting())
+            }
+            lines << row('Coverage', coverage())
+            def examples = ['NullAway', 'SpotBugs', 'ErrorProne'].collectMany { examples(findings[it]) }
+            if (examples) {
+                lines += ['', '  Some of them:'] + examples
+            }
+            lines += ['', '  All of them, one file per module:'] + modules.get().keySet().sort().collect { "    $it" }
+        }
+        if (notes.get()) {
+            lines += ['', '  Notes:'] + notes.get().collect { "    - $it" }
+        }
+        lines += ['', 'Your sources and build files are unchanged. To add Sterling:',
+                  'https://balakmran.github.io/sterling/adopting/']
+        println lines.join('\n')
+    }
+
+    static String row(String name, String text) {
+        '  ' + name.padRight(13) + text
+    }
+
+    Map<String, List> findings() {
+        modules.get().findAll { path, prefix -> new File(path).file }.collectMany { path, prefix ->
+            new JsonSlurper().parse(new File(path), 'UTF-8').findings.collect {
+                // A source outside the module already has an absolute path.
+                it + [file: it.file && !new File(it.file).absolute ? prefix + it.file : it.file]
+            }
+        }.groupBy { it.tool }
+    }
+
+    static String count(List found) {
+        int size = found ? found.size() : 0
+        size == 1 ? '1 finding' : "$size findings"
+    }
+
+    static String summary(List found) {
+        def rules = (found ?: []).countBy { it.rule }.sort { a, b -> b.value <=> a.value ?: a.key <=> b.key }
+        def shown = rules.take(4).collect { "$it.key $it.value" }
+        if (rules.size() > 4) {
+            shown << "${rules.size() - 4} more rules"
+        }
+        count(found) + (shown ? ': ' + shown.join(', ') : '')
+    }
+
+    // Main code first: a finding in a test says less about the project.
+    static List<String> examples(List found) {
+        (found ?: []).findAll { it.file && it.line }.sort { it.file.contains('src/main/') ? 0 : 1 }.take(2)
+            .collect {
+                String message = it.message.readLines().find() ?: ''
+                "    $it.file:$it.line [$it.rule] ${message.length() > 120 ? message.take(117) + '...' : message}"
+            }
+    }
+
+    String formatting() {
+        int changed = 0
+        reformatted.get().findAll { it.directory }.each { dir -> dir.eachFileRecurse { if (it.file) changed++ } }
+        "$changed of ${sourceCount.get()} files would be reformatted (${styles.get().sort().join(' and ')} style)"
+    }
+
+    String coverage() {
+        if (testResults.get().isEmpty()) {
+            return 'not measured: no tests ran'
+        }
+        def totals = [:].withDefault { [0L, 0L] }
+        coverageReports.get().findAll { it.file }.each { file ->
+            def parser = new XmlSlurper(false, false, true)
+            parser.setFeature('http://apache.org/xml/features/nonvalidating/load-external-dtd', false)
+            parser.parse(file).counter.each {
+                def total = totals[it.@type.text()]
+                total[0] += it.@covered.toLong()
+                total[1] += it.@missed.toLong()
+            }
+        }
+        def percent = { String type ->
+            def (covered, missed) = totals[type]
+            covered + missed ? String.format(Locale.ROOT, '%.1f%%', 100.0 * covered / (covered + missed)) + ' of' : 'no'
+        }
+        if (!totals) {
+            return 'not measured: no code to cover'
+        }
+        int failed = failedTests()
+        "${percent('INSTRUCTION')} instructions, ${percent('BRANCH')} branches" +
+            (failed ? " ($failed failed ${failed == 1 ? 'test' : 'tests'} may lower it)" : '')
+    }
+
+    int failedTests() {
+        int failed = 0
+        testResults.get().findAll { it.directory }.each { dir ->
+            dir.eachFileRecurse { file ->
+                if (file.name.endsWith('.xml')) {
+                    def suite = file.withReader('UTF-8') { it.lines().filter { it.contains('<testsuite ') }.findFirst().orElse('') }
+                    (suite =~ / (?:failures|errors)="(\d+)"/).each { failed += it[1] as int }
+                }
+            }
+        }
+        failed
+    }
+}

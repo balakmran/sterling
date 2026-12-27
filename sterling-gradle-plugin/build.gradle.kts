@@ -265,6 +265,10 @@ fun Test.functionalTestCell(gradle: String, java: String) {
     val schemas = layout.settingsDirectory.dir("docs/schemas")
     inputs.dir(schemas).withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("sterling.schemas", schemas.asFile.absolutePath)
+    // The init script the docs site serves for trying Sterling on a build.
+    val trialScript = layout.settingsDirectory.file("docs/sterling-trial.init.gradle")
+    inputs.file(trialScript).withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("sterling.trialScript", trialScript.asFile.absolutePath)
     // JDK 17 checks the below-21 failures; 21 and 25 are consumer toolchains, plus the cell's own.
     val jdks = (listOf(17, 21, 25) + java.toInt()).distinct().associateWith { jdkPath(it) }
     // A local, so the lambda doesn't capture the script for the configuration cache.
