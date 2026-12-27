@@ -1,0 +1,57 @@
+name: Bug
+description: Sterling fails, reports something wrong, or doesn't do what the docs say.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        If Sterling printed an error, [Troubleshooting](https://balakmran.github.io/sterling/troubleshooting/) may already have the fix.
+
+        Please don't report a security problem here. [Report it privately](https://github.com/balakmran/sterling/security/advisories/new) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you ran, what you expected, and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Gradle output
+      description: >-
+        From the first error to the end. Issues are public, so remove anything private, such as
+        internal package names or repository URLs.
+      render: text
+  - type: textarea
+    id: info
+    attributes:
+      label: Output of ./gradlew stlInfo
+      description: >-
+        It shows the Sterling version, profile and settings. For a multi-module build, the module
+        with the problem is enough. If it doesn't run, give your Sterling version.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: gradle
+    attributes:
+      label: Gradle version
+      description: From `./gradlew --version`. For a problem in the docs only, enter "n/a".
+      placeholder: "9.0.0"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce it
+      description: >-
+        A build script and class that show the problem, or a link to a public project. Leave it
+        empty if you can't share one.
+  - type: textarea
+    id: other
+    attributes:
+      label: Anything else?
+      description: >-
+        For example, other plugins in the build, your operating system, or the coding agent if a
+        skill was running.

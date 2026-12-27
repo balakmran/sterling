@@ -394,7 +394,8 @@ than the maintainer have used them and had the chance to ask for changes.
   a minor, with an upgrade note. Rule 7 covers new findings. The README and
   `docs/index.md` state this, so a team can adopt 0.x without waiting for 1.0.
 - **Feedback channels:** GitHub issues, linked from the README's status note,
-  plus GitHub Discussions and issue templates once they're turned on.
+  with a form for bugs and one for feedback, plus GitHub Discussions once
+  they're turned on.
 - **Launch at 0.x.** Personal invitations to Spring Boot 4 teams first; a
   public post asking for feedback once two outside teams run Sterling. Channels
   that want a stable release wait for 1.0.

@@ -69,8 +69,8 @@ Sterling works the way it does.
 > change a profile default or report new findings from updated tools, and the
 > [changelog](https://github.com/balakmran/sterling/blob/main/CHANGELOG.md)
 > tells you when it does. Using Sterling?
-> [Open an issue](https://github.com/balakmran/sterling/issues) with what got in
-> your way. The
+> [Open an issue](https://github.com/balakmran/sterling/issues/new/choose)
+> with what got in your way. The
 > [roadmap](https://github.com/balakmran/sterling/blob/main/ROADMAP.md) says how
 > 1.0 will be decided.
 
