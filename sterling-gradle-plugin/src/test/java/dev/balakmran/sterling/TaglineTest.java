@@ -32,8 +32,8 @@ class TaglineTest {
   }
 
   @Test
-  void homeTitleIsSterlingAndTheHeadline() {
-    assertThat(setting("home_title")).isEqualTo("Sterling: " + lowerFirst(headline()));
+  void homeTitleIsSterlingAndTheHerosTitle() {
+    assertThat(setting("home_title")).isEqualTo("Sterling: " + lowerFirst(heroTitle(hero())));
   }
 
   @Test
@@ -43,13 +43,11 @@ class TaglineTest {
 
   @Test
   void heroRepeatsTheDescription() {
-    String hero = read(Path.of(System.getProperty("sterling.guide"), "overrides", "main.html"));
-    Matcher title = Pattern.compile("<h1 id=\"sterling-hero-title\">(.*?)</h1>").matcher(hero);
+    String hero = hero();
     Matcher lead = Pattern.compile("(?s)<p class=\"sterling-hero__lead\">(.*?)</p>").matcher(hero);
 
-    assertThat(title.find()).describedAs("the hero's title").isTrue();
     assertThat(lead.find()).describedAs("the hero's lead").isTrue();
-    assertThat(headline()).startsWith(title.group(1));
+    assertThat(headline()).startsWith(heroTitle(hero));
     assertThat(lead.group(1).replaceAll("<[^>]+>", "").replaceAll("\\s+", " ").trim())
         .isEqualTo(DESCRIPTION.substring(headline().length() + 2));
   }
@@ -93,6 +91,16 @@ class TaglineTest {
 
   private static String lowerFirst(String text) {
     return Character.toLowerCase(text.charAt(0)) + text.substring(1);
+  }
+
+  private static String hero() {
+    return read(Path.of(System.getProperty("sterling.guide"), "overrides", "main.html"));
+  }
+
+  private static String heroTitle(String hero) {
+    Matcher title = Pattern.compile("<h1 id=\"sterling-hero-title\">(.*?)</h1>").matcher(hero);
+    assertThat(title.find()).describedAs("the hero's title").isTrue();
+    return title.group(1);
   }
 
   // A one-line string setting in zensical.toml, such as home_title or a page's description.

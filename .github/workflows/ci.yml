@@ -440,3 +440,18 @@ jobs:
       # Strict, so a broken link or anchor fails the build.
       - name: Build the site
         run: uv run --locked zensical build --clean --strict
+
+      # docs/overrides/main.html edits the theme's markup, and a theme update can undo that silently.
+      - name: Check the header and footer overrides
+        run: |
+          for page in index.html adopting/index.html; do
+            html=$(tr -s '[:space:]' ' ' <"build/site/$page")
+            check() {
+              grep -qE "$2" <<<"$html" || { echo "::error::$page: $1"; exit 1; }
+            }
+            check "the site's name isn't a link" '<a class="md-ellipsis" href='
+            check "the logo has a tooltip" '<a href="[^"]*" class="md-header__button md-logo"'
+            check "the light/dark switch isn't after the search" \
+              'for="__search".*class="md-header__option".*class="md-header__source"'
+            check "the footer has no logo" 'class="sterling-footer__brand"'
+          done

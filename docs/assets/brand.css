@@ -102,12 +102,20 @@
 }
 
 /* A wide page puts the navigation at the window's edges; text, code and tables share one readable column between them. */
-.md-grid {
-  max-width: 76rem;
-}
-
 :root {
   --sterling-column: 34.5rem;
+  --sterling-gutter: 0rem;
+}
+
+/* Space at the window's edges; below 60em the theme's own content margins are enough. */
+@media screen and (min-width: 60em) {
+  :root {
+    --sterling-gutter: clamp(1.2rem, 5vw, 5rem);
+  }
+}
+
+.md-grid {
+  max-width: min(76rem, 100% - 2 * var(--sterling-gutter));
 }
 
 .md-content__inner,
@@ -125,6 +133,91 @@
 /* Header, breadcrumbs, and active navigation link. */
 .md-header {
   border-bottom: 1px solid var(--md-default-fg-color--lightest);
+  background-color: var(--md-default-bg-color);
+}
+
+@media screen and (min-width: 60em) {
+  .md-search__button {
+    width: clamp(9rem, 24vw, 18rem);
+  }
+}
+
+/* The header keeps the site's name; the theme swaps in the page's title on scroll. */
+.md-header__title--active .md-header__topic:first-child {
+  z-index: 0;
+  pointer-events: auto;
+  opacity: 1;
+  transform: none;
+}
+
+.md-header__topic[data-md-component="header-topic"] {
+  display: none;
+}
+
+/* The repository link ends at the page's right edge. */
+@media screen and (min-width: 60em) {
+  /* [dir] outranks the theme's own margin. */
+  [dir] .md-header__source {
+    width: auto;
+    max-width: none;
+    margin-inline-start: 0.6rem;
+  }
+
+  .md-header__source .md-source__repository {
+    max-width: none;
+  }
+}
+
+/* The footer: logo and name at the left, licence and icons at the right, under the page's only rule. */
+.md-footer {
+  border-top: 0;
+}
+
+.md-footer-meta {
+  border-top: 1px solid var(--md-default-fg-color--lightest);
+  background-color: transparent;
+}
+
+.md-footer-meta__inner {
+  align-items: center;
+}
+
+.md-copyright {
+  width: auto;
+  margin-inline: auto 0.7rem;
+}
+
+.md-footer-meta .md-social {
+  padding-block: 0.4rem;
+}
+
+.md-typeset .sterling-footer__brand {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.4rem 0.7rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.sterling-footer__brand img {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+/* The section tabs, pinned with the header; the open section is underlined. */
+.md-tabs__item {
+  padding-inline: 0;
+  margin-inline: 0.6rem;
+}
+
+.md-tabs__item--active {
+  border-bottom: 2px solid var(--md-primary-fg-color);
+}
+
+.md-tabs__item--active .md-tabs__link {
+  font-weight: 600;
 }
 
 .md-path {
@@ -137,28 +230,40 @@
   font-weight: 600;
 }
 
+/* The sidebar's group headings stand out from the pages under them. */
+@media screen and (min-width: 76.25em) {
+  .md-nav--lifted .md-nav__item--section + .md-nav__item--section {
+    margin-top: 1rem;
+  }
+
+  .md-nav--lifted .md-nav__item--section a.md-nav__link:not(.md-nav__link--active, :hover) {
+    color: var(--md-default-fg-color--light);
+  }
+}
+
 /* Homepage hero; it replaces index.md's title, banner and tagline, which GitHub still shows. */
 .md-typeset:has(> h1#sterling) > :is(h1#sterling, p:has(> img[src$="assets/banner.png"])),
 .md-typeset:has(> h1#sterling) > p:has(> img[src$="assets/banner.png"]) + p {
   display: none;
 }
 
+/* The green stops part way down the examples, so they sit across its edge. */
 .sterling-hero {
+  --sterling-hero-overlap: 7rem;
   color: #fff;
-  background: linear-gradient(135deg, #0e4b3d 0%, #146650 60%, #1e8267 100%);
-  border-bottom: 1px solid var(--sterling-banner-border);
+  background: linear-gradient(135deg, #0e4b3d 0%, #146650 60%, #1e8267 100%) no-repeat top / 100%
+    calc(100% - var(--sterling-hero-overlap));
 }
 
 [data-md-color-scheme="slate"] .sterling-hero {
-  background: linear-gradient(135deg, #0b1512 0%, #0f2620 60%, #14352c 100%);
+  background-image: linear-gradient(135deg, #0b1512 0%, #0f2620 60%, #14352c 100%);
 }
 
 .sterling-hero__inner {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.6rem;
-  align-items: center;
-  padding: 1.8rem 1.2rem 2rem;
+  padding: 1.8rem 0.8rem 0;
 }
 
 .sterling-hero__eyebrow {
@@ -234,9 +339,58 @@
   outline-offset: 2px;
 }
 
-.sterling-hero__terminal {
+/* The line to copy: one click selects all of it. */
+.sterling-hero__plugin {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0 0.4rem 0 0.9rem;
+  border-radius: 0.35rem;
+  font-family: var(--md-code-font-family);
+  font-size: 0.65rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  color: #e3ece9;
+  background-color: rgba(0, 0, 0, 0.32);
+}
+
+.sterling-hero__plugin code {
+  padding: 0.55rem 0;
+  font: inherit;
+  user-select: all;
+}
+
+.sterling-hero__plugin button {
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0.3rem;
+  border-radius: 0.25rem;
+  color: #a9bab5;
+  cursor: pointer;
+}
+
+.sterling-hero__plugin button:hover {
+  color: #fff;
+}
+
+.sterling-hero__plugin button:focus-visible {
+  outline: 2px solid #9fe0cb;
+}
+
+.sterling-hero__plugin svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Copying needs JavaScript. */
+.no-js .sterling-hero__plugin button {
+  display: none;
+}
+
+.sterling-hero__demo {
   min-width: 0;
-  margin: 0;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 0.5rem;
@@ -244,50 +398,137 @@
   box-shadow: 0 0.8rem 2rem rgba(0, 0, 0, 0.28);
 }
 
-.sterling-hero__terminal figure {
+.sterling-hero__tabs {
+  display: flex;
+  margin: 0;
+  padding: 0 0.4rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.sterling-hero__tabs label {
+  position: relative;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.sterling-hero__tabs input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.sterling-hero__tabs span {
+  display: block;
+  padding: 0.6rem 0.6rem 0.5rem;
+  border-bottom: 2px solid transparent;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #a9bab5;
+}
+
+.sterling-hero__tabs label:hover span {
+  color: #fff;
+}
+
+.sterling-hero__tabs input:checked + span {
+  border-bottom-color: #6cc5a9;
+  color: #fff;
+}
+
+.sterling-hero__tabs input:focus-visible + span {
+  outline: 2px solid #9fe0cb;
+  outline-offset: -4px;
+}
+
+.sterling-hero__panes {
+  display: none;
+}
+
+.sterling-hero__demo:has([value="bugs"]:checked) [data-demo="bugs"],
+.sterling-hero__demo:has([value="tests"]:checked) [data-demo="tests"],
+.sterling-hero__demo:has([value="format"]:checked) [data-demo="format"],
+.sterling-hero__demo:has([value="fix"]:checked) [data-demo="fix"],
+.sterling-hero__demo:has([value="tune"]:checked) [data-demo="tune"],
+.sterling-hero__demo:has([value="agent"]:checked) [data-demo="agent"] {
+  display: grid;
+  visibility: visible;
+}
+
+.sterling-hero__demo figure {
+  min-width: 0;
+  max-width: none;
   margin: 0;
 }
 
-.sterling-hero__terminal figure + figure {
+.sterling-hero__demo figure + figure {
   border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: #0f1614;
 }
 
-.sterling-hero__terminal figcaption {
-  padding: 0.5rem 0.9rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  font-size: 0.6rem;
+.sterling-hero__demo figcaption {
+  padding: 0.6rem 1rem 0;
+  font-size: 0.62rem;
   color: #8fa59e;
 }
 
 /* Lines are blocks, so the newlines between them in the template are ignored. */
-.sterling-hero__terminal pre {
+.sterling-hero__demo pre {
   margin: 0;
-  padding: 0.8rem 0.9rem 0.9rem;
+  padding: 0.6rem 0 1rem;
   white-space: normal;
 }
 
-.sterling-hero__terminal code {
+.sterling-hero__demo code {
   display: block;
   font-family: var(--md-code-font-family);
-  font-size: 0.6rem;
+  font-size: 0.62rem;
   line-height: 1.75;
   color: #e3ece9;
   background: none;
 }
 
-/* Each finding on one line: the tour has them whole. */
+/* A long line wraps, indented under its start. */
 .sterling-hero__line {
   display: block;
-  overflow: hidden;
+  padding: 0 1rem 0 2.2rem;
+  text-indent: -1.2rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Source code scrolls instead, so it keeps its shape. */
+.sterling-hero__demo figure:first-child pre {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+}
+
+.sterling-hero__demo figure:first-child code {
+  width: max-content;
+  min-width: 100%;
+}
+
+.sterling-hero__demo figure:first-child .sterling-hero__line {
   white-space: pre;
-  text-overflow: ellipsis;
+}
+
+.sterling-hero__mark {
+  background-color: rgba(255, 156, 148, 0.12);
+  box-shadow: inset 2px 0 0 #ff9c94;
 }
 
 .sterling-hero__out {
   color: #a9bab5;
 }
 
-.sterling-hero__out + .sterling-hero__line:not(.sterling-hero__out) {
+.sterling-hero__gap,
+.sterling-hero__out + .sterling-hero__line:not(.sterling-hero__out),
+.sterling-hero__ask + .sterling-hero__ask {
   margin-top: 0.6rem;
 }
 
@@ -296,26 +537,44 @@
   color: #ff9c94;
 }
 
+.sterling-hero__ins {
+  color: #8ce4b8;
+}
+
+.sterling-hero__del {
+  color: #ff9c94;
+}
+
+.sterling-hero__ask::before {
+  content: "> ";
+  color: #6cc5a9;
+}
+
 .sterling-hero__prompt {
   color: #6cc5a9;
   user-select: none;
 }
 
-/* The one line to copy, so it wraps on a phone instead of losing its version. */
-.sterling-hero__plugin {
-  white-space: pre-wrap;
-}
-
 .sterling-hero__line i {
   font-style: normal;
-  color: #6cc5a9;
+  color: #8ce4b8;
 }
 
-/* Under the buttons, beside the panel, so they add no height on a wide screen. */
+.sterling-hero__line em {
+  font-style: normal;
+  color: #a598ff;
+}
+
+.sterling-hero__line small {
+  font-size: inherit;
+  color: #8fa59e;
+}
+
+/* Under the buttons, or beside the copy on a wide screen. */
 .sterling-hero__facts {
   display: grid;
   gap: 0.3rem 1.2rem;
-  margin: 1.2rem 0 0;
+  margin: 0;
   padding: 0.9rem 0 0;
   list-style: none;
   border-top: 1px solid rgba(255, 255, 255, 0.18);
@@ -359,13 +618,43 @@
 
 @media screen and (min-width: 60em) {
   .sterling-hero__inner {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 3rem;
-    padding: 2rem 1.2rem 2.2rem;
+    grid-template-columns: minmax(0, 1fr) 13rem;
+    gap: 2.2rem 3rem;
+    align-items: center;
+    padding: 2.6rem 0.8rem 0;
   }
 
   .sterling-hero h1 {
-    font-size: 2.2rem;
+    font-size: 2.4rem;
+  }
+
+  .sterling-hero__facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.7rem;
+    padding: 0 0 0 1.4rem;
+    border-top: 0;
+    border-left: 1px solid rgba(255, 255, 255, 0.18);
+  }
+
+  .sterling-hero__demo {
+    grid-column: 1 / -1;
+  }
+
+  /* Every example takes the tallest one's height, so switching never moves the page. */
+  .sterling-hero__stage {
+    display: grid;
+  }
+
+  .sterling-hero__panes {
+    display: grid;
+    grid-area: 1 / 1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    visibility: hidden;
+  }
+
+  .sterling-hero__demo figure + figure {
+    border-top: 0;
+    border-left: 1px solid rgba(255, 255, 255, 0.1);
   }
 }
 
@@ -728,11 +1017,24 @@
     border-bottom: 1px solid CanvasText;
   }
 
-  .sterling-hero__terminal,
+  .sterling-hero__demo,
   .sterling-hero__button,
+  .sterling-hero__plugin,
   .md-typeset pre > code {
     border: 1px solid CanvasText;
     box-shadow: none;
+  }
+
+  .sterling-hero__mark {
+    border-left: 3px solid Highlight;
+  }
+
+  .sterling-hero__tabs input:checked + span {
+    border-bottom-color: Highlight;
+  }
+
+  .sterling-hero__tabs input:not(:checked) + span {
+    border-bottom-color: Canvas;
   }
 
   .md-typeset blockquote {

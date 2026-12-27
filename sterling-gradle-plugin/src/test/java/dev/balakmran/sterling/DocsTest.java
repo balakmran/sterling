@@ -619,13 +619,44 @@ class DocsTest {
             .matcher(guide("overrides/main.html"));
     List<String> lines = new ArrayList<>();
     while (line.find()) {
-      lines.add(line.group(1).replaceAll("<[^>]+>", "").strip());
+      lines.add(
+          line.group(1)
+              .replaceAll("<[^>]+>", "")
+              .replace("&lt;", "<")
+              .replace("&gt;", ">")
+              .replace("&amp;", "&")
+              .strip());
     }
 
     assertThat(lines)
-        .describedAs("the hero's terminal lines in overrides/main.html")
-        .hasSize(10)
-        .allSatisfy(shown -> assertThat(tour).describedAs("tour.md").contains(shown));
+        .describedAs("the hero's example lines in overrides/main.html")
+        .hasSizeGreaterThan(40)
+        // The hero adds "$ " to commands, and drops the "> " before a request to an agent.
+        .allSatisfy(shown ->
+            assertThat(tour)
+                .describedAs("tour.md")
+                .anyMatch(told ->
+                    told.startsWith(shown)
+                        || told.equals("> " + shown)
+                        || shown.equals("$ " + told)));
+  }
+
+  @Test
+  void eachHomepageHeroTabShowsItsExample() {
+    String hero = guide("overrides/main.html");
+    List<String> tabs = values(hero, "name=\"sterling-demo\" value=\"([a-z]+)\"");
+
+    assertThat(tabs).isNotEmpty();
+    assertThat(values(hero, "data-demo=\"([a-z]+)\"")).isEqualTo(tabs);
+    assertThat(
+            values(
+                guide("assets/brand.css"),
+                ":has\\(\\[value=\"([a-z]+)\"\\]:checked\\) \\[data-demo=\"\\1\"\\]"))
+        .isEqualTo(tabs);
+  }
+
+  private static List<String> values(String text, String pattern) {
+    return Pattern.compile(pattern).matcher(text).results().map(found -> found.group(1)).toList();
   }
 
   @Test

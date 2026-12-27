@@ -77,6 +77,22 @@ sets:
 | `RequireExplicitNullMarking` | plugin turns it on, as an error on `main` | Off by default in every profile. `nullAway.requireExplicitNullMarking = true` turns it on for `main` only (see [Locking `main`](nullaway.md#locking-main-with-requireexplicitnullmarking)) |
 | JSpecify annotations on the compile classpath | a dependency you add | Added to every source set's compile-only configuration |
 
+This table compares Spring's plugin with the rest of what Sterling does:
+
+| | Spring's plugin | Sterling |
+|---|---|---|
+| NullAway runs on | `main`; you turn it on for tests per task | Every source set |
+| Formatting, SpotBugs, and coverage | no | yes, each with its own `enabled` flag |
+| Tool versions | Defaults for Error Prone and NullAway, which you can change | [Pinned](tools.md#pinned-tool-versions) for all five tools and tested together, and [you can change them](tools.md#using-a-different-tool-version) |
+| Strictness | Settings for null marking and JSpecify | One [profile](configuration.md#profile-defaults) for every tool, plus settings for each |
+| Reports | Compiler output | Compiler output, plus a [findings file](tools.md#the-findings-file) for CI and agents |
+| Coding agents | no | [An agent plugin](agents.md) that adopts Sterling, fixes findings, and upgrades it |
+| Gradle | 8.x and 9.x | 9.0 or later |
+| Leaving | Remove the plugin | Remove the plugin, or copy the scripts from [Sterling in plain Gradle](plain-gradle.md) to keep the tools |
+
+If null checks are all you want, or you're on Gradle 8, Spring's plugin is
+enough. The table describes its version 0.0.18.
+
 Expect findings the snippet never reported, from the other Error Prone checks
 and from the contract and assertion checks above. Start on `LENIENT`
 (`-Psterling.profile=lenient`) and follow [Adopting

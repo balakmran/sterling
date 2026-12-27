@@ -76,6 +76,19 @@
   display: none;
 }
 
+/* High-contrast modes drop backgrounds and shadows. */
+@media (forced-colors: active) {
+  .stl-seg button[aria-pressed="true"] {
+    background-color: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  .md-typeset table[data-stl-matrix] td[data-stl-changed] {
+    border-left: 3px solid Highlight;
+  }
+}
+
 /* A phone can't fit four columns: keep the first, STANDARD and the picked profile. */
 @media screen and (max-width: 44.9375em) {
   .md-typeset table[data-stl-matrix] [data-stl-narrow-hide] {

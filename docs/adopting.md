@@ -246,6 +246,18 @@ main class from coverage, along with classes compiled from generated sources
 too. For NullAway on Spring code, see [NullAway with
 Spring](nullaway.md#nullaway-with-spring).
 
+- **Your service runs on Java 17.** Spring Boot 4 supports Java 17, but Sterling
+  needs a Java 21 or later toolchain. Compile with 21 and set
+  `options.release = 17`, and the service still runs on a Java 17 JVM (see
+  [the toolchain is below Java
+  21](troubleshooting.md#the-toolchain-is-below-java-21)). Gradle then runs your
+  tests on the toolchain's JDK, not on 17.
+- **Your code is indented by 4 spaces.** Set [AOSP style](#aosp-style) before the
+  first `stlFmt`. The reformat is much smaller.
+- **You use Spring's `io.spring.nullability` plugin.** Sterling replaces it (see
+  [From Spring's NullAway
+  snippet](migrating.md#from-springs-nullaway-snippet)).
+
 [sterling-example-spring-boot](https://github.com/balakmran/sterling-example-spring-boot)
 is a Spring Boot 4 service with Lombok, MapStruct, an OpenAPI-generated API, and
 an integration test suite. Its Sterling setup is only the plugin, a coverage

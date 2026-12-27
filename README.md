@@ -9,6 +9,11 @@
 
 One code-quality gate for Java 21+ Gradle builds: google-java-format, Error Prone, NullAway with JSpecify, SpotBugs and JaCoCo, at versions tested together, run by stlCheck and tuned by one profile.
 
+**Verify the Java your coding agent writes, with one plugin line.** Sterling
+replaces your hand-written `build-logic` with a single gate for formatting, null
+checks, bug detection, and test coverage. Agents, developers, and CI all run the
+same `stlCheck`.
+
 Documentation: <https://balakmran.github.io/sterling/>
 
 <!-- x-release-please-start-version -->
@@ -53,9 +58,12 @@ Developers, coding agents, and CI all use the same gate. `stlFmt` fixes
 formatting, and `stlCheck` tells you whether a change is ready, locally or in
 CI.
 
-Spring's `io.spring.nullability` plugin only sets up Error Prone and NullAway.
-Sterling also covers formatting, SpotBugs, and coverage, and configures all five
-tools through one profile.
+Spring's `io.spring.nullability` plugin only sets up NullAway, running inside
+Error Prone with its other checks off. Sterling also runs those checks, covers
+formatting, SpotBugs, and coverage, and configures all five tools through one
+profile. [The two
+compared](https://balakmran.github.io/sterling/migrating/#from-springs-nullaway-snippet)
+says when Spring's is enough.
 
 > **Status: 0.x, shaped by the teams that adopt it.** A setting, task name,
 > Gradle property, or JSON schema field is renamed or removed only after it has
@@ -77,7 +85,8 @@ tools through one profile.
   Sterling fails fast with a clear message if either one is older. Java 17 isn't
   supported, but you can still ship Java 17 bytecode by compiling with a newer
   JDK and `options.release = 17`.
-- **Gradle 9.0 or later.**
+- **Gradle 9.0 or later.** Sterling is a Gradle plugin, and there's no Maven
+  version.
 - **A Java project.** Android projects and modules with Kotlin sources aren't
   supported, and Sterling warns when it finds one (see
   [Compatibility](https://balakmran.github.io/sterling/compatibility/#not-supported)).
@@ -125,17 +134,23 @@ Some common setups:
 
 ## Documentation
 
-Getting started:
+Get started:
 
 - [A tour of Sterling](https://balakmran.github.io/sterling/tour/): the gate on
   a small Java service, one tool at a time
 - [Design principles](https://balakmran.github.io/sterling/principles/): why
   Sterling works the way it does
+- [Installation](https://balakmran.github.io/sterling/installation/):
+  requirements, the plugin block, and the first run
 - [Adopting Sterling](https://balakmran.github.io/sterling/adopting/): the first
   reformat, multi-module builds, Spring Boot, git hooks, and unreleased builds
 - [Migrating to Sterling](https://balakmran.github.io/sterling/migrating/):
   moving from Spring's NullAway snippet or a hand-written `build-logic`
   convention plugin
+- [Upgrading Sterling](https://balakmran.github.io/sterling/upgrading/): what
+  changes in each release
+- [Troubleshooting](https://balakmran.github.io/sterling/troubleshooting/):
+  Sterling's error messages and how to fix them
 
 Coding agents:
 
@@ -165,10 +180,6 @@ Reference:
   does, and what `stlInfo` prints
 - [Compatibility](https://balakmran.github.io/sterling/compatibility/): the
   Gradle, Java, and tool versions each release was tested with
-- [Upgrading Sterling](https://balakmran.github.io/sterling/upgrading/): what
-  changes in each release
-- [Troubleshooting](https://balakmran.github.io/sterling/troubleshooting/):
-  Sterling's error messages and how to fix them
 - [Sterling in plain
   Gradle](https://balakmran.github.io/sterling/plain-gradle/): the same setup as
   build scripts you can copy
