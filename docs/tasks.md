@@ -45,7 +45,7 @@ directly](configuration.md#configuring-the-tools-directly)). The exception is a
 tool version the project chose, which is marked `(project override)`:
 
 ```
-Sterling 0.12.0
+Sterling 0.13.0
 Project:              orders
 Profile:              STANDARD
 Gate wired to check:  yes
