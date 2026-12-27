@@ -113,6 +113,9 @@ same.
 ./gradlew build      # compile, test, and run the gate
 ```
 
+To see what Sterling finds in your code before you add it, [run the
+trial](https://balakmran.github.io/sterling/trial/). It doesn't change your build.
+
 If your project already has a lot of code, start with
 [Adopting Sterling](https://balakmran.github.io/sterling/adopting/). If it
 already configures Spotless, SpotBugs, or NullAway, see
@@ -140,6 +143,8 @@ Get started:
   a small Java service, one tool at a time
 - [Design principles](https://balakmran.github.io/sterling/principles/): why
   Sterling works the way it does
+- [Trying Sterling](https://balakmran.github.io/sterling/trial/): see what it
+  finds in your code without changing the build
 - [Installation](https://balakmran.github.io/sterling/installation/):
   requirements, the plugin block, and the first run
 - [Adopting Sterling](https://balakmran.github.io/sterling/adopting/): the first

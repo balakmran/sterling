@@ -10,7 +10,8 @@ checks, bug detection, and test coverage. Agents, developers, and CI all run the
 same `stlCheck`.
 
 To add it to a project, see [Installation](installation.md). It needs Java 21 and
-Gradle 9.0, or later versions, and there's no Maven version.
+Gradle 9.0, or later versions, and there's no Maven version. To see what it finds
+in your code first, [run the trial](trial.md), which doesn't change your build.
 
 ## What Sterling checks
 

@@ -10,6 +10,7 @@
         "README.md",
         "docs/installation.md",
         "docs/overrides/main.html",
+        "docs/sterling-trial.init.gradle",
         "docs/tour.md",
         "agent-plugins/evals/README.md",
         "agent-plugins/evals/fixtures/findings/build.gradle.kts",

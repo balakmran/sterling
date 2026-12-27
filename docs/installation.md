@@ -1,5 +1,8 @@
 # Installation
 
+To see what Sterling finds in your code first, [run the trial](trial.md). It
+doesn't change your build.
+
 ## Requirements
 
 | Requirement | Details |

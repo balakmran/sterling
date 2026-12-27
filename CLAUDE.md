@@ -59,6 +59,7 @@ sterling/
 ├── zensical.toml                    # docs site config (nav, exclude_docs, validation)
 ├── pyproject.toml, uv.lock          # the docs site's Python tooling; .python-version pins 3.14
 ├── docs/                            # the guide, published as the site; plans/ is not
+│   ├── sterling-trial.init.gradle   # tries Sterling on a build without it; TrialTest runs it
 │   └── plans/
 ├── agent-plugins/
 │   ├── sterling/                    # the agent plugin: manifests per agent, skills/

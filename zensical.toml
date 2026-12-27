@@ -29,6 +29,7 @@ nav = [
       { "Design principles" = "principles.md" },
     ] },
     { "Setup" = [
+      { "Trial" = "trial.md" },
       { "Installation" = "installation.md" },
       { "Adopting" = "adopting.md" },
       { "Migrating" = "migrating.md" },
@@ -97,6 +98,7 @@ principles = "Why Sterling works the way it does: one gate, one profile, tool ve
 spotbugs = "What SpotBugs analyzes under Sterling, how to exclude code, and how to baseline known findings."
 tasks = "What each stl* task does, from stlFmt and stlCheck to stlInfo."
 tools = "The tool versions Sterling pins, where each tool writes its report, how to read the console output, and how to suppress individual findings."
+trial = "See what Sterling finds in an existing Gradle build without changing it: one script, one command, and a summary from every tool."
 troubleshooting = "Sterling's error messages by their exact text, with causes and fixes, plus failures that other plugins cause once you add Sterling."
 tour = "See Sterling run on a small Java service: what each tool reports and why, how to tune it, and how an agent fixes the findings."
 upgrading = "What changes between Sterling releases, including settings, defaults, and tool updates that can add findings."
