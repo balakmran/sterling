@@ -142,6 +142,18 @@
   }
 }
 
+/* The header keeps the site's name; the theme swaps in the page's title on scroll. */
+.md-header__title--active .md-header__topic:first-child {
+  z-index: 0;
+  pointer-events: auto;
+  opacity: 1;
+  transform: none;
+}
+
+.md-header__topic[data-md-component="header-topic"] {
+  display: none;
+}
+
 /* The repository link ends at the page's right edge. */
 @media screen and (min-width: 60em) {
   .md-header__source {
