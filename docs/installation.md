@@ -18,7 +18,7 @@ doesn't change your build.
 ```kotlin title="build.gradle.kts"
 plugins {
     java
-    id("dev.balakmran.sterling") version "0.12.0"
+    id("dev.balakmran.sterling") version "0.13.0"
 }
 
 repositories { mavenCentral() }
@@ -29,7 +29,7 @@ use `alias(libs.plugins.sterling)` in the `plugins` block instead:
 
 ```toml title="gradle/libs.versions.toml"
 [plugins]
-sterling = { id = "dev.balakmran.sterling", version = "0.12.0" }
+sterling = { id = "dev.balakmran.sterling", version = "0.13.0" }
 ```
 <!-- x-release-please-end -->
 

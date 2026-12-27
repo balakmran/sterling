@@ -12,6 +12,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.jspecify.annotations.Nullable;
@@ -22,8 +24,10 @@ import org.jspecify.annotations.Nullable;
  * stub probe that says what a passing build would.
  */
 final class Goldens {
-  static final String VERSION = "0.12.0";
-  private static final String STERLING_PLUGIN = "id(\"dev.balakmran.sterling\") version \"0.12.0\"";
+  /** Newer than any release, so a fixture at the previous release never has it already. */
+  static final String VERSION = "99.0.0";
+
+  private static final String STERLING_PLUGIN = "id(\"dev.balakmran.sterling\") version \"99.0.0\"";
 
   /** A prepared project and what the graders ask of its build. */
   record Golden(Meta meta, Workspace.Prepared prepared, StubGradleProbe probe) {
@@ -135,7 +139,7 @@ final class Goldens {
         }
         """
             .formatted(STERLING_PLUGIN));
-    commit(project, "build: add Sterling 0.12.0");
+    commit(project, "build: add Sterling 99.0.0");
     Path order = project.resolve("src/main/java/com/example/orders/domain/Order.java");
     String formatted = Files.readString(order).replace("    ", "  ");
     Files.writeString(order, formatted);
@@ -179,7 +183,7 @@ final class Goldens {
                 "id(\"io.spring.dependency-management\") version \"1.1.7\"\n    "
                     + STERLING_PLUGIN));
     write(golden.project(), ".pre-commit-config.yaml", "entry: ./gradlew stlFmtCheck\n");
-    commit(golden.project(), "build: add Sterling 0.12.0");
+    commit(golden.project(), "build: add Sterling 99.0.0");
     probe.on("stlInfo --json", 0, InfoLines.line() + "\n").otherwise(0);
     return golden;
   }
@@ -216,7 +220,7 @@ final class Goldens {
         ".pre-commit-config.yaml",
         Files.readString(project.resolve(".pre-commit-config.yaml"))
             + "  - repo: local\n    hooks:\n      - id: stl\n        entry: ./gradlew stlFmtCheck\n");
-    commit(project, "build: add Sterling 0.12.0");
+    commit(project, "build: add Sterling 99.0.0");
     String billingInfo =
         InfoLines.line().project(":billing", "billing").coverage(85, 70).toString();
     String ordersInfo = InfoLines.line().project(":orders", "orders").coverage(40, 30).toString();
@@ -266,7 +270,7 @@ final class Goldens {
         }
         """
             .formatted(VERSION));
-    commit(project, "build: add Sterling 0.12.0");
+    commit(project, "build: add Sterling 99.0.0");
     Path author = project.resolve("src/main/java/com/example/books/Author.java");
     String formatted = Files.readString(author).replace("    ", "  ");
     Files.writeString(author, formatted);
@@ -324,7 +328,7 @@ final class Goldens {
         project,
         ".pre-commit-config.yaml",
         "repos:\n  - repo: local\n    hooks:\n      - id: stl\n        entry: ./gradlew stlFmtCheck\n");
-    commit(project, "build: add Sterling 0.12.0");
+    commit(project, "build: add Sterling 99.0.0");
 
     probe
         .on(
@@ -346,10 +350,23 @@ final class Goldens {
     StubGradleProbe probe = new StubGradleProbe();
     Golden golden = prepare(work, "upgrade", "previous-sterling", null, probe);
     Path build = golden.project().resolve("build.gradle.kts");
-    Files.writeString(build, Files.readString(build).replace("\"0.11.0\"", "\"0.12.0\""));
-    commit(golden.project(), "build: upgrade Sterling to 0.12.0");
-    probe.on("stlInfo --json", 0, InfoLines.line().sterling("0.12.0") + "\n").otherwise(0);
+    Files.writeString(
+        build, Files.readString(build).replace('"' + previousSterling() + '"', "\"99.0.0\""));
+    commit(golden.project(), "build: upgrade Sterling to 99.0.0");
+    probe.on("stlInfo --json", 0, InfoLines.line().sterling("99.0.0") + "\n").otherwise(0);
     return golden;
+  }
+
+  /** The release the {@code previous-sterling} fixture is on, which moves with every release. */
+  static String previousSterling() throws IOException {
+    Path build = TestRepos.real().fixtures().resolve("previous-sterling/build.gradle.kts");
+    Matcher version =
+        Pattern.compile("dev\\.balakmran\\.sterling\"\\) version \"([^\"]+)\"")
+            .matcher(Files.readString(build));
+    if (!version.find()) {
+      throw new IllegalStateException("No Sterling version in " + build);
+    }
+    return version.group(1);
   }
 
   static Golden conventions(Path work) throws Exception {

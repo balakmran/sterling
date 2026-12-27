@@ -59,7 +59,7 @@ class WorldGradersTest {
       assertThat(report.status()).as(fixture).isEqualTo(Status.FAIL);
       assertThat(failed(report))
           .as(fixture)
-          .contains("Sterling 0.12.0 is applied", "stlInfo reports Sterling");
+          .contains("Sterling 99.0.0 is applied", "stlInfo reports Sterling");
     }
   }
 
@@ -124,7 +124,7 @@ class WorldGradersTest {
                 "upgrade",
                 "previous-sterling",
                 null,
-                "the build applies Sterling 0.12.0"),
+                "the build applies Sterling 99.0.0"),
             new Case(
                 new NullMarkPackagesGrader(),
                 "null-mark-packages",
@@ -210,7 +210,7 @@ class WorldGradersTest {
             "removed from the build: id\\(\"com.github.spotbugs\"\\)",
             ":: instruction threshold is 55",
             "stlInfo --json meets stl-info.v1.schema.json");
-    assertThat(report.notes()).contains("commits made:", "  build: add Sterling 0.12.0");
+    assertThat(report.notes()).contains("commits made:", "  build: add Sterling 99.0.0");
   }
 
   @Test
@@ -525,7 +525,9 @@ class WorldGradersTest {
     GradeReport report = new UpgradeGrader().grade(Goldens.upgrade(temp).context());
 
     assertPasses(report);
-    assertThat(names(report)).contains("no 0.11.0 is left", "stlInfo reports Sterling 0.12.0");
+    assertThat(names(report))
+        .contains(
+            "no " + Goldens.previousSterling() + " is left", "stlInfo reports Sterling 99.0.0");
     assertThat(report.notes()).contains("info: stlCheck passes");
   }
 
@@ -555,13 +557,13 @@ class WorldGradersTest {
 
     GradeReport report = new UpgradeGrader().grade(golden.context());
 
-    assertThat(failed(report)).containsExactly("stlInfo reports Sterling 0.12.0");
+    assertThat(failed(report)).containsExactly("stlInfo reports Sterling 99.0.0");
   }
 
   @Test
   void stlInfoThatBreaksItsSchemaFailsAGrader() throws Exception {
     Golden golden = Goldens.upgrade(temp);
-    golden.probe().on("stlInfo --json", 0, "{\"schemaVersion\":1,\"sterling\":\"0.12.0\"}\n");
+    golden.probe().on("stlInfo --json", 0, "{\"schemaVersion\":1,\"sterling\":\"99.0.0\"}\n");
 
     GradeReport report = new UpgradeGrader().grade(golden.context());
 
@@ -1024,6 +1026,6 @@ class WorldGradersTest {
 
     assertThat(report.notes())
         .containsExactly(
-            "commits made:", "  build: upgrade Sterling to 0.12.0", "info: stlCheck passes");
+            "commits made:", "  build: upgrade Sterling to 99.0.0", "info: stlCheck passes");
   }
 }

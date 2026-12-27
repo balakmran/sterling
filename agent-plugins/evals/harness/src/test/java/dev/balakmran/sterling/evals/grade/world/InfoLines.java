@@ -9,7 +9,7 @@ import tools.jackson.databind.node.ObjectNode;
 final class InfoLines {
   private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
-  private String sterling = "0.12.0";
+  private String sterling = "99.0.0";
   private String project = ":";
   private String projectDir = ".";
   private String profile = "STANDARD";
