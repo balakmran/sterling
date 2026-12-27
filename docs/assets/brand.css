@@ -142,15 +142,7 @@
   }
 }
 
-/* The light/dark switch follows the search, and the repository link ends at the page's right edge. */
-.md-header__option {
-  order: 1;
-}
-
-.md-header__source {
-  order: 2;
-}
-
+/* The repository link ends at the page's right edge. */
 @media screen and (min-width: 60em) {
   .md-header__source {
     width: auto;

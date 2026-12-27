@@ -38,7 +38,7 @@ nav = [
       { "Troubleshooting" = "troubleshooting.md" },
     ] },
   ] },
-  { "Coding agents" = [
+  { "Coding Agents" = [
     { "Agent plugin" = [
       { "Skills" = "agents.md" },
       { "Vulnerable dependencies" = "vulnerabilities.md" },

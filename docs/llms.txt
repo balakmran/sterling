@@ -14,9 +14,9 @@
 - [Upgrading](https://balakmran.github.io/sterling/upgrading/): What changes between Sterling releases, including settings, defaults, and tool updates that can add findings.
 - [Troubleshooting](https://balakmran.github.io/sterling/troubleshooting/): Sterling's error messages by their exact text, with causes and fixes, plus failures that other plugins cause once you add Sterling.
 
-## Coding agents
+## Coding Agents
 
-- [The agent plugin](https://balakmran.github.io/sterling/agents/): Use Sterling with Claude Code, GitHub Copilot, or Codex. The agent plugin adopts Sterling, fixes its findings and vulnerable dependencies, and upgrades it.
+- [Skills](https://balakmran.github.io/sterling/agents/): Use Sterling with Claude Code, GitHub Copilot, or Codex. The agent plugin adopts Sterling, fixes its findings and vulnerable dependencies, and upgrades it.
 - [Vulnerable dependencies](https://balakmran.github.io/sterling/vulnerabilities/): How an agent updates dependencies with known CVEs, keeping only the changes that pass the gate, and what a passing gate proves.
 
 ## Tools
