@@ -3,6 +3,10 @@
 ## [0.13.0](https://github.com/balakmran/sterling/compare/v0.12.0...v0.13.0) (2026-12-27)
 
 
+### ⚠ Can change findings
+
+* **Error Prone 2.54.0 can report new findings.** Among others, `BadShiftAmount`, `SuppressWarningsDeprecated` and `LoopConditionChecker` fail compilation in more cases on `STANDARD` and `STRICT`, and `IfChainToSwitch` and `MixedMutabilityReturnType` in more cases on `STRICT`. Coverage can also move, because generated classes with `$` in their name and generated code in a moved build directory are now left out. See [the upgrade notes](https://balakmran.github.io/sterling/upgrading/#0120-to-0130).
+
 ### Features
 
 * add a script that tries Sterling without changing the build ([f096617](https://github.com/balakmran/sterling/commit/f096617100dbfa3bc001b1403eb4013e3891797d))
