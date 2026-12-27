@@ -163,7 +163,7 @@
   }
 }
 
-/* The footer: logo and name at the left, licence at the right. */
+/* The footer: logo and name at the left, licence and icons at the right. */
 .md-footer-meta {
   border-top: 1px solid var(--md-default-fg-color--lightest);
   background-color: transparent;
@@ -175,7 +175,11 @@
 
 .md-copyright {
   width: auto;
-  margin-inline: 0.7rem;
+  margin-inline: auto 0.7rem;
+}
+
+.md-footer-meta .md-social {
+  padding-block: 0.4rem;
 }
 
 .md-typeset .sterling-footer__brand {

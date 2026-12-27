@@ -98,6 +98,16 @@ tour = "See Sterling run on a small Java service: what each tool reports and why
 upgrading = "What changes between Sterling releases, including settings, defaults, and tool updates that can add findings."
 vulnerabilities = "How an agent updates dependencies with known CVEs, keeping only the changes that pass the gate, and what a passing gate proves."
 
+[[project.extra.social]]
+icon = "fontawesome/brands/github"
+link = "https://github.com/balakmran/sterling"
+name = "Sterling on GitHub"
+
+[[project.extra.social]]
+icon = "simple/gradle"
+link = "https://plugins.gradle.org/plugin/dev.balakmran.sterling"
+name = "Sterling on the Gradle Plugin Portal"
+
 [project.validation]
 invalid_links = true
 invalid_link_anchors = true
