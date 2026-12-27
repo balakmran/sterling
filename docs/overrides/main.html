@@ -19,11 +19,12 @@
   {% endif %}
 {% endblock %}
 
-{# The site's name in the header links home, as the logo does. The theme has no setting for it, so this edits its markup. #}
+{# The site's name in the header links home, as the logo does, and the logo has no tooltip. The theme has no setting for either, so this edits its markup. #}
 {% block header %}
   {% set name = '<span class="md-ellipsis">\n            ' ~ config.site_name ~ '\n          </span>' %}
   {% set home = '<a class="md-ellipsis" href="' ~ (nav.homepage.url | url) ~ '">' ~ config.site_name ~ '</a>' %}
-  {{ super() | replace(name, home) | safe }}
+  {% set tooltip = ' title="' ~ config.site_name ~ '" class="md-header__button md-logo"' %}
+  {{ super() | replace(name, home) | replace(tooltip, ' class="md-header__button md-logo"') | safe }}
 {% endblock %}
 
 {# The homepage's hero. index.md keeps its own title and banner for GitHub; brand.css hides them here. #}
