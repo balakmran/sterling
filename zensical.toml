@@ -13,12 +13,7 @@ extra_css = ["assets/brand.css", "assets/profile-picker.css"]
 # A profile picker on the Configuration page's two profile tables; the tables read the same without it.
 # Diagrams follow the site's light/dark toggle, not only the browser's own setting.
 extra_javascript = ["assets/profile-picker.js", "assets/diagram-theme.js"]
-copyright = """\
-<a href="https://github.com/balakmran/sterling/blob/main/LICENSE">Apache License 2.0</a> · \
-<a href="https://github.com/balakmran/sterling/blob/main/ROADMAP.md">Roadmap</a> · \
-<a href="https://github.com/balakmran/sterling/blob/main/CHANGELOG.md">Changelog</a> · \
-<a href="https://github.com/balakmran/sterling/blob/main/SECURITY.md">Security policy</a> · \
-<a href="https://github.com/balakmran/sterling/blob/main/CONTRIBUTING.md">Contributing</a>"""
+copyright = '<a href="https://github.com/balakmran/sterling/blob/main/LICENSE">Apache License 2.0</a>'
 # Plans, reviews and template overrides are not published; Zensical copies every other file under docs/.
 exclude_docs = """
 /overrides/
@@ -102,16 +97,6 @@ troubleshooting = "Sterling's error messages by their exact text, with causes an
 tour = "See Sterling run on a small Java service: what each tool reports and why, how to tune it, and how an agent fixes the findings."
 upgrading = "What changes between Sterling releases, including settings, defaults, and tool updates that can add findings."
 vulnerabilities = "How an agent updates dependencies with known CVEs, keeping only the changes that pass the gate, and what a passing gate proves."
-
-[[project.extra.social]]
-icon = "fontawesome/brands/github"
-link = "https://github.com/balakmran/sterling"
-name = "Sterling on GitHub"
-
-[[project.extra.social]]
-icon = "simple/gradle"
-link = "https://plugins.gradle.org/plugin/dev.balakmran.sterling"
-name = "Sterling on the Gradle Plugin Portal"
 
 [project.validation]
 invalid_links = true

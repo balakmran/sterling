@@ -27,6 +27,12 @@
   {{ super() | replace(name, home) | replace(tooltip, ' class="md-header__button md-logo"') | safe }}
 {% endblock %}
 
+{# The footer's logo and name, at the left of the licence link. #}
+{% block footer %}
+  {% set brand = '<a class="sterling-footer__brand" href="' ~ (nav.homepage.url | url) ~ '"><img src="' ~ (config.theme.logo | url) ~ '" alt="">' ~ config.site_name ~ '</a>' %}
+  {{ super() | replace('<div class="md-copyright">', brand ~ '<div class="md-copyright">') | safe }}
+{% endblock %}
+
 {# The homepage's hero. index.md keeps its own title and banner for GitHub; brand.css hides them here. #}
 {% block hero %}
   {% if page and page.canonical_url == config.site_url %}

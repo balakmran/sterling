@@ -142,6 +142,57 @@
   }
 }
 
+/* The light/dark switch follows the search, and the repository link ends at the page's right edge. */
+.md-header__option {
+  order: 1;
+}
+
+.md-header__source {
+  order: 2;
+}
+
+@media screen and (min-width: 60em) {
+  .md-header__source {
+    width: auto;
+    max-width: none;
+    margin-inline-start: 0.6rem;
+  }
+
+  .md-header__source .md-source__repository {
+    max-width: none;
+  }
+}
+
+/* The footer: logo and name at the left, licence at the right. */
+.md-footer-meta {
+  border-top: 1px solid var(--md-default-fg-color--lightest);
+  background-color: transparent;
+}
+
+.md-footer-meta__inner {
+  align-items: center;
+}
+
+.md-copyright {
+  width: auto;
+  margin-inline: 0.7rem;
+}
+
+.md-typeset .sterling-footer__brand {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.4rem 0.7rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.sterling-footer__brand img {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
 /* The section tabs, pinned with the header; the open section is underlined. */
 .md-tabs__list {
   margin-inline: 0;
