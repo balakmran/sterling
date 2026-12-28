@@ -299,7 +299,8 @@ class SchemasTest {
         return types;
       }
     }
-    return Set.of("any");
+    types.add("any");
+    return types;
   }
 
   private static String typeOf(JsonNode value) {
@@ -322,11 +323,12 @@ class SchemasTest {
   // The values an enum or const allows, as JSON text; null when any value of its types is allowed.
   private static @Nullable Set<String> values(JsonNode root, JsonNode schema) {
     JsonNode node = JsonSchemas.resolve(root, schema);
+    Set<String> values = new LinkedHashSet<>();
     if (node.has("const")) {
-      return Set.of(node.get("const").toString());
+      values.add(node.get("const").toString());
+      return values;
     }
     if (node.has("enum")) {
-      Set<String> values = new LinkedHashSet<>();
       node.get("enum").forEach(value -> values.add(value.toString()));
       return values;
     }
