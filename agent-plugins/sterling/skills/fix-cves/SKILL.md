@@ -112,7 +112,12 @@ or a Dockerfile's base image, go in the report as not checked.
 
 One line per version to change, not per finding: several findings under one
 platform are one bump. Worst severity first, and what ships (`runtimeClasspath`)
-before test-only. For each, pick:
+before test-only. On each line, name every module it's for, as written in the
+finding's `module`, with its advisories: `io.netty:netty-codec-http`, not
+"Netty". A product can be many modules, and a scanner's report lists modules.
+The same goes for the report. Name each file in its `usedBy` marked `false` or
+`unknown` too: the gate may not notice when the bump breaks that file. For each
+line, pick:
 
 1. **Platform:** its `sameMinor` release, or `sameMajor` when a scan shows the
    first doesn't fix it. Never override one module a platform manages while a
@@ -187,8 +192,8 @@ gate by not running.
 
 ## 5. Report
 
-- **Fixed:** each commit, the version change and its advisories. Count them from
-  `cves.json`, not by hand
+- **Fixed:** each commit, the version change, and the modules it cleared with
+  their advisories. Count them from `cves.json`, not by hand
 - **Fixed, not verified:** the files from `usedBy` marked `false` or `unknown`, what
   running them on both versions showed, and the skipped tests that would have used a bumped library. A patch release can change
   behaviour and still compile
