@@ -124,7 +124,7 @@ record FileFinding(
           findings.add(fromRow(row));
         }
       }
-      return findings;
+      return List.copyOf(findings);
     } catch (IOException e) {
       throw FileErrors.of("Couldn't read " + file, e);
     }

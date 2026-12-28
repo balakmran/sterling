@@ -249,7 +249,7 @@ public abstract class CoverageSummaryTask extends DefaultTask {
                 + " missed");
       }
     }
-    return lines;
+    return List.copyOf(lines);
   }
 
   /**
