@@ -9,6 +9,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Properties;
 import java.util.stream.Collectors;
 import org.gradle.testkit.runner.BuildResult;
@@ -16,7 +17,7 @@ import org.gradle.testkit.runner.TaskOutcome;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** The multi-module recipe: a build-logic convention plugin that applies Sterling. */
+/** Convention plugins that apply Sterling: a multi-module build's, and a company's. */
 class MultiModuleTest {
   @TempDir Path dir;
 
@@ -32,21 +33,7 @@ class MultiModuleTest {
                 include("a", "b")
                 """)
             .file("build-logic/settings.gradle.kts", "rootProject.name = \"build-logic\"\n")
-            .file(
-                "build-logic/build.gradle.kts",
-                """
-                plugins { `kotlin-dsl` }
-
-                repositories { gradlePluginPortal() }
-
-                // build-logic runs in the Gradle daemon; the fixture's init script would otherwise
-                // give it the consumer toolchain, which can be newer than the daemon's JDK.
-                java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
-
-                // Real builds depend on dev.balakmran.sterling:sterling-gradle-plugin.
-                dependencies { implementation(files(%s)) }
-                """
-                    .formatted(sterlingClasspath()))
+            .file("build-logic/build.gradle.kts", pluginBuildScript())
             .file(
                 "build-logic/src/main/kotlin/java-conventions.gradle.kts",
                 """
@@ -79,6 +66,77 @@ class MultiModuleTest {
     assertThat(fixture.build("-q", "stlInfo").getOutput())
         .contains("Project:              :a\n")
         .contains("Project:              :b\n");
+  }
+
+  // The platform teams page's company plugin, included as the page does to try an upgrade; nothing
+  // here publishes version 1.0.0, so the build fails if --include-build doesn't replace it.
+  @Test
+  void aCompanyPluginSharesSettingsAndLocksTheOnesAServiceMayNotChange() {
+    Fixture fixture =
+        new Fixture(dir)
+            .file(
+                "java-conventions/settings.gradle.kts", "rootProject.name = \"java-conventions\"\n")
+            .file("java-conventions/build.gradle.kts", pluginBuildScript())
+            .file(
+                "java-conventions/src/main/kotlin/com.example.java-conventions.gradle.kts",
+                """
+                plugins {
+                    java
+                    id("dev.balakmran.sterling")
+                }
+
+                sterling {
+                    errorProne {
+                        enabled = true
+                        enabled.disallowChanges()
+                    }
+                    nullAway {
+                        enabled = true
+                        enabled.disallowChanges()
+                    }
+                    coverage { instruction = 70 }
+                }
+                """);
+    String applied = "plugins { id(\"com.example.java-conventions\") version \"1.0.0\" }\n";
+    String include = "--include-build=java-conventions";
+
+    fixture.file("build.gradle.kts", applied);
+    assertThat(fixture.build(include, "-q", "stlInfo").getOutput())
+        .contains("instruction >= 70%, branch >= 70%");
+    // The service still picks its profile, and the plugin's own value holds in it.
+    assertThat(fixture.build(include, "-q", "stlInfo", "-Psterling.profile=strict").getOutput())
+        .contains("Profile:              STRICT\n")
+        .contains("instruction >= 70%, branch >= 85%");
+
+    fixture.file("build.gradle.kts", applied + "sterling { coverage { instruction = 60 } }\n");
+    assertThat(fixture.build(include, "-q", "stlInfo").getOutput())
+        .contains("instruction >= 60%, branch >= 70%");
+
+    // Turning Error Prone off would take NullAway with it, so the page locks both.
+    for (String tool : List.of("errorProne", "nullAway")) {
+      fixture.file("build.gradle.kts", applied + "sterling { " + tool + " { enabled = false } }\n");
+      assertThat(fixture.buildAndFail(include, "stlInfo").getOutput())
+          .contains(
+              "The value for extension 'sterling' property '%s.enabled' cannot be changed any further."
+                  .formatted(tool));
+    }
+  }
+
+  // A build script for a build of precompiled script plugins that apply Sterling.
+  private static String pluginBuildScript() {
+    return """
+    plugins { `kotlin-dsl` }
+
+    repositories { gradlePluginPortal() }
+
+    // This build runs in the Gradle daemon; the fixture's init script would otherwise give it
+    // the consumer toolchain, which can be newer than the daemon's JDK.
+    java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
+
+    // Real builds depend on dev.balakmran.sterling:sterling-gradle-plugin.
+    dependencies { implementation(files(%s)) }
+    """
+        .formatted(sterlingClasspath());
   }
 
   // TestKit's classpath for the plugin under test, as Kotlin string literals. TestKit injects it

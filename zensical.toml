@@ -34,6 +34,7 @@ nav = [
       { "Adopting" = "adopting.md" },
       { "Migrating" = "migrating.md" },
       { "Continuous integration" = "ci.md" },
+      { "Platform teams" = "platform-teams.md" },
     ] },
     { "Maintenance" = [
       { "Upgrading" = "upgrading.md" },
@@ -94,6 +95,7 @@ installation = "Add Sterling to a Gradle build: the Java and Gradle versions it 
 migrating = "Move to Sterling from Spring's NullAway snippet or a hand-written build-logic convention plugin, and see which build lines to remove."
 nullaway = "Adopt NullAway one @NullMarked package at a time with JSpecify, require new packages to be marked, and use it with Spring."
 plain-gradle = "The plain Gradle build scripts behind Sterling, which you can copy if you outgrow it or want to override one piece."
+platform-teams = "Roll Sterling out across many services with one company plugin: shared settings, locked settings, upgrades, and a way to leave."
 principles = "Why Sterling works the way it does: one gate, one profile, tool versions tested together, and a gate that never changes your code."
 spotbugs = "What SpotBugs analyzes under Sterling, how to exclude code, and how to baseline known findings."
 tasks = "What each stl* task does, from stlFmt and stlCheck to stlInfo."
