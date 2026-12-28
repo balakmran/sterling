@@ -13,6 +13,7 @@
 - [Adopting](https://balakmran.github.io/sterling/adopting/): Add Sterling to an existing Java codebase one pull request at a time: the first reformat, multi-module builds, Spring Boot, and git hooks.
 - [Migrating](https://balakmran.github.io/sterling/migrating/): Move to Sterling from Spring's NullAway snippet or a hand-written build-logic convention plugin, and see which build lines to remove.
 - [Continuous integration](https://balakmran.github.io/sterling/ci/): Run Sterling in CI: a GitHub Actions workflow to copy, pull request annotations, checks on new code only, and a stricter profile.
+- [Platform teams](https://balakmran.github.io/sterling/platform-teams/): Roll Sterling out across many services with one company plugin: shared settings, locked settings, upgrades, and a way to leave.
 - [Upgrading](https://balakmran.github.io/sterling/upgrading/): What changes between Sterling releases, including settings, defaults, and tool updates that can add findings.
 - [Troubleshooting](https://balakmran.github.io/sterling/troubleshooting/): Sterling's error messages by their exact text, with causes and fixes, plus failures that other plugins cause once you add Sterling.
 

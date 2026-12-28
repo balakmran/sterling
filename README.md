@@ -154,6 +154,9 @@ Get started:
   convention plugin
 - [Continuous integration](https://balakmran.github.io/sterling/ci/): a GitHub
   Actions workflow to copy, and checking only new code
+- [Sterling for platform
+  teams](https://balakmran.github.io/sterling/platform-teams/): one company
+  plugin for many services, with shared settings and upgrades
 - [Upgrading Sterling](https://balakmran.github.io/sterling/upgrading/): what
   changes in each release
 - [Troubleshooting](https://balakmran.github.io/sterling/troubleshooting/):

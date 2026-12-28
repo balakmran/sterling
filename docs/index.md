@@ -108,8 +108,9 @@ Codex, and describes each skill.
 - **[Tasks](tasks.md):** see what each `stl*` task runs and what `stlInfo`
   prints.
 
-There are also pages on [upgrading](upgrading.md),
-[troubleshooting](troubleshooting.md), [compatibility](compatibility.md), and
-[Sterling in plain Gradle](plain-gradle.md). To see the gate on a real service,
+There are also pages on [Sterling for platform teams](platform-teams.md),
+[upgrading](upgrading.md), [troubleshooting](troubleshooting.md),
+[compatibility](compatibility.md), and [Sterling in plain
+Gradle](plain-gradle.md). To see the gate on a real service,
 look at [the example Spring Boot 4
 service](https://github.com/balakmran/sterling-example-spring-boot).

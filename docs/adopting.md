@@ -128,7 +128,9 @@ upgrade.
 ## Multi-module builds
 
 Put Sterling in a convention plugin so that every module gets the same version
-and settings. This example uses an included build named `build-logic`:
+and settings. To share it across repositories instead, publish it as a [company
+plugin](platform-teams.md). This example uses an included build named
+`build-logic`:
 
 ```kotlin
 // settings.gradle.kts
