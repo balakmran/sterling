@@ -106,66 +106,30 @@ public final class Cli {
     String fixture = rest.removeFirst();
     String style = "google";
     @Nullable String profile = null;
-    boolean published = false;
-    @Nullable String version = null;
-    @Nullable String model = null;
-    boolean keep = false;
     boolean prepareOnly = false;
-    int trials = 1;
-    @Nullable Path out = null;
-    boolean audit = false;
-    @Nullable Path repo = null;
+    CommonFlags common = new CommonFlags();
     while (!rest.isEmpty()) {
       String option = rest.removeFirst();
       switch (option) {
         case "--style" -> style = value(option, rest).toLowerCase(Locale.ROOT);
         case "--profile" -> profile = value(option, rest).toLowerCase(Locale.ROOT);
-        case "--published" -> published = true;
-        case "--sterling-version" -> version = value(option, rest);
-        case "--model" -> model = value(option, rest);
-        case "--keep" -> keep = true;
         case "--prepare-only" -> {
           prepareOnly = true;
-          keep = true;
+          common.keep = true;
         }
-        case "--trials" -> trials = positive(option, value(option, rest));
-        case "--out" -> out = Path.of(value(option, rest));
-        case "--audit-permissions" -> audit = true;
-        case "--repo" -> repo = Path.of(value(option, rest));
-        default -> throw new UsageException("Unknown option '" + option + "'.");
+        case "--audit-permissions" -> common.audit = true;
+        default -> common.read(option, rest);
       }
     }
-    validate(agent, skill, fixture, style, profile, audit, prepareOnly);
+    validate(agent, skill, fixture, style, profile, common.audit, prepareOnly);
     return new Command.Run(
-        new RunOptions(
-            agent,
-            skill,
-            fixture,
-            style,
-            profile,
-            published,
-            version,
-            model,
-            keep,
-            prepareOnly,
-            trials,
-            out,
-            audit,
-            repo));
+        new RunOptions(common.options(agent), skill, fixture, style, profile, prepareOnly));
   }
 
   private static Command parseTier1(Deque<String> rest) {
-    String agent =
-        !rest.isEmpty() && !rest.peekFirst().startsWith("--") ? rest.removeFirst() : "claude";
+    String agent = agentOrClaude(rest);
     Set<Tier1Probe> selected = new LinkedHashSet<>();
-    boolean published = false;
-    @Nullable String version = null;
-    @Nullable String model = null;
-    boolean keep = false;
-    int trials = 1;
-    @Nullable Path out = null;
-    boolean audit = false;
-    @Nullable Path repo = null;
+    CommonFlags common = new CommonFlags();
     while (!rest.isEmpty()) {
       String option = rest.removeFirst();
       switch (option) {
@@ -181,65 +145,75 @@ public final class Cli {
                               + String.join(", ", Tier1Probe.ids())
                               + ".")));
         }
-        case "--published" -> published = true;
-        case "--sterling-version" -> version = value(option, rest);
-        case "--model" -> model = value(option, rest);
-        case "--keep" -> keep = true;
-        case "--trials" -> trials = positive(option, value(option, rest));
-        case "--out" -> out = Path.of(value(option, rest));
-        case "--audit-permissions" -> audit = true;
-        case "--repo" -> repo = Path.of(value(option, rest));
-        default -> throw new UsageException("Unknown option '" + option + "'.");
+        case "--audit-permissions" -> common.audit = true;
+        default -> common.read(option, rest);
       }
     }
-    validateAgentAndAudit(agent, audit, false);
+    validateAgentAndAudit(agent, common.audit, false);
     List<Tier1Probe> probes =
         selected.isEmpty() ? List.of(Tier1Probe.values()) : new ArrayList<>(selected);
-    return new Command.Tier1(
-        new Tier1Options(agent, probes, published, version, model, keep, trials, out, audit, repo));
+    return new Command.Tier1(new Tier1Options(common.options(agent), probes));
   }
 
   private static Command parseRouting(Deque<String> rest) {
-    String agent =
-        !rest.isEmpty() && !rest.peekFirst().startsWith("--") ? rest.removeFirst() : "claude";
+    String agent = agentOrClaude(rest);
     Set<RoutingCase> selected = new LinkedHashSet<>();
-    boolean published = false;
-    @Nullable String version = null;
-    @Nullable String model = null;
-    boolean keep = false;
-    int trials = 1;
-    @Nullable Path out = null;
-    @Nullable Path repo = null;
+    CommonFlags common = new CommonFlags();
     while (!rest.isEmpty()) {
       String option = rest.removeFirst();
-      switch (option) {
-        case "--case" -> {
-          String id = value(option, rest);
-          selected.add(
-              RoutingCase.fromId(id)
-                  .orElseThrow(() ->
-                      new UsageException(
-                          "Unknown routing case '"
-                              + id
-                              + "'. Valid cases: "
-                              + String.join(", ", RoutingCase.ids())
-                              + ".")));
-        }
-        case "--published" -> published = true;
-        case "--sterling-version" -> version = value(option, rest);
-        case "--model" -> model = value(option, rest);
-        case "--keep" -> keep = true;
-        case "--trials" -> trials = positive(option, value(option, rest));
-        case "--out" -> out = Path.of(value(option, rest));
-        case "--repo" -> repo = Path.of(value(option, rest));
-        default -> throw new UsageException("Unknown option '" + option + "'.");
+      if (option.equals("--case")) {
+        String id = value(option, rest);
+        selected.add(
+            RoutingCase.fromId(id)
+                .orElseThrow(() ->
+                    new UsageException(
+                        "Unknown routing case '"
+                            + id
+                            + "'. Valid cases: "
+                            + String.join(", ", RoutingCase.ids())
+                            + ".")));
+      } else {
+        common.read(option, rest);
       }
     }
     validateAgentAndAudit(agent, false, false);
     List<RoutingCase> cases =
         selected.isEmpty() ? List.of(RoutingCase.values()) : new ArrayList<>(selected);
-    return new Command.Routing(
-        new RoutingOptions(agent, cases, published, version, model, keep, trials, out, repo));
+    return new Command.Routing(new RoutingOptions(common.options(agent), cases));
+  }
+
+  private static String agentOrClaude(Deque<String> rest) {
+    return !rest.isEmpty() && !rest.peekFirst().startsWith("--") ? rest.removeFirst() : "claude";
+  }
+
+  /** The options {@code run}, {@code tier1} and {@code routing} share, as they are read. */
+  private static final class CommonFlags {
+    private boolean published;
+    private @Nullable String version;
+    private @Nullable String model;
+    private boolean keep;
+    private int trials = 1;
+    private @Nullable Path out;
+    // Set by the commands that take --audit-permissions; routing doesn't.
+    private boolean audit;
+    private @Nullable Path repo;
+
+    private void read(String option, Deque<String> rest) {
+      switch (option) {
+        case "--published" -> published = true;
+        case "--sterling-version" -> version = value(option, rest);
+        case "--model" -> model = value(option, rest);
+        case "--keep" -> keep = true;
+        case "--trials" -> trials = positive(option, value(option, rest));
+        case "--out" -> out = Path.of(value(option, rest));
+        case "--repo" -> repo = Path.of(value(option, rest));
+        default -> throw new UsageException("Unknown option '" + option + "'.");
+      }
+    }
+
+    private CommonOptions options(String agent) {
+      return new CommonOptions(agent, published, version, model, keep, trials, out, audit, repo);
+    }
   }
 
   private static void validate(
