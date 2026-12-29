@@ -26,7 +26,7 @@ import tools.jackson.databind.json.JsonMapper;
  * scripts promise to meet, and checks of a document against one.
  */
 public final class JsonSchemas {
-  static final Path DIRECTORY = Path.of(System.getProperty("sterling.guide"), "schemas");
+  static final Path DIRECTORY = Path.of(System.getProperty("sterling.schemas"));
   static final JsonMapper MAPPER = JsonMapper.builder().build();
   private static final String BASE = "https://balakmran.github.io/sterling/schemas/";
   private static final Map<String, Schema> LOADED = new ConcurrentHashMap<>();

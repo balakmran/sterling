@@ -53,6 +53,7 @@ sterling/
 │       ├── main/resources/          # SpotBugs exclude filter (versions.properties is generated)
 │       ├── ruleTables/              # build only: writes the packed check and pattern tables
 │       ├── errorProneLoader/        # javac plugin, packed as a jar inside the plugin's
+│       ├── sharedTest/java/...      # helpers the unit and functional tests share
 │       ├── test/java/...            # unit tests (ProjectBuilder)
 │       └── functionalTest/java/...  # TestKit tests (the important ones)
 ├── README.md                        # landing page: tool table, install, first run; links into docs/

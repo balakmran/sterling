@@ -140,6 +140,9 @@ val testKitDir = gradle.gradleUserHomeDir.resolve("testkit").absolutePath
 
 testing {
     suites {
+        // Helpers that the unit and functional tests share.
+        withType<JvmTestSuite>().configureEach { sources { java.srcDir("src/sharedTest/java") } }
+
         named<JvmTestSuite>("test") {
             useJUnitJupiter(libs.versions.junit)
             dependencies {
@@ -200,6 +203,7 @@ testing {
                     systemProperty("sterling.versionFile", versionFile.asFile.absolutePath)
                     systemProperty("sterling.readme", readme.asFile.absolutePath)
                     systemProperty("sterling.guide", guide.asFile.absolutePath)
+                    systemProperty("sterling.schemas", guide.dir("schemas").asFile.absolutePath)
                     systemProperty("sterling.zensical", zensical.asFile.absolutePath)
                     systemProperty("sterling.agentPlugins", agentPlugins.asFile.absolutePath)
                     systemProperty("sterling.claude", claude.asFile.absolutePath)
@@ -574,6 +578,7 @@ if (gradle.startParameter.taskNames.any { it == "pitest" || it.endsWith(":pitest
                 "--add-opens=java.xml/javax.xml.namespace=ALL-UNNAMED",
                 "--add-opens=java.base/java.time=ALL-UNNAMED",
                 "-Dsterling.guide=${layout.settingsDirectory.dir("docs").asFile.absolutePath}",
+                "-Dsterling.schemas=${layout.settingsDirectory.dir("docs/schemas").asFile.absolutePath}",
             )
         // Two minions at most: each is a JVM beside the Gradle daemon.
         threads = 2
