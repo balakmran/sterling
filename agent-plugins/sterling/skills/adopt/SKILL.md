@@ -197,7 +197,10 @@ After each, `git status` is clean.
    must be empty, and `java scripts/Outcomes.java compileJava compileTestJava` must
    succeed. The checks it patches are `errorProne.patchChecks`; don't add to
    them.
-6. **`build: set coverage thresholds from the measured value`.** Run
+6. **`build: set coverage thresholds from the measured value`.** When the user
+   chose `errorProne.newCodeFrom` in the plan, make commit 7's `build: gate only
+   new code` before this one: this step compiles at `STANDARD`, which an old Error
+   Prone or NullAway error stops until findings are gated. Run
    `java scripts/Outcomes.java test jacocoTestReport -Psterling.profile=standard`,
    which runs every `Test` task with the agent on. For each module, take
    `coverage.reports.xml` from `java scripts/Outcomes.java -q stlInfo --json` (one
