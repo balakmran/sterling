@@ -29,6 +29,8 @@ public record ToolCall(
     boolean isError,
     boolean permissionDenied,
     String output) {
+  /** The most characters of {@code output} a call keeps. */
+  public static final int OUTPUT_LIMIT = 2000;
 
   private static final Set<String> SHELLS =
       Set.of("bash", "powershell", "shell", "command_execution");

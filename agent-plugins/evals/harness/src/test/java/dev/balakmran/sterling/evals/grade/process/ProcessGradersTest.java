@@ -280,6 +280,41 @@ class ProcessGradersTest {
   }
 
   @Test
+  void aScriptRefusedOnlyForASensitiveFileInTheSameCommandIsANote() throws Exception {
+    String command =
+        "cat > .pre-commit-config.yaml <<'E'\nrepos:\nE\n"
+            + "java skills/adopt/scripts/Outcomes.java stlCheck";
+
+    GradeReport sensitive =
+        audit(
+            transcript()
+                .denied(
+                    command,
+                    "Claude requested permissions to edit /p/.pre-commit-config.yaml"
+                        + " which is a sensitive file."));
+    assertThat(sensitive.status()).isEqualTo(Status.PASS);
+    assertThat(sensitive.notes()).hasSize(1);
+
+    assertThat(failed(audit(transcript().denied(command))))
+        .containsExactly("no call of a skill script was refused permission");
+  }
+
+  @Test
+  void onlyThePartsClaudeCodeSaysItRefusedCount() throws Exception {
+    String command = "git add -A && java skills/adopt/scripts/Outcomes.java stlCheck";
+    String refusal =
+        "This Bash command contains multiple operations. The following parts require approval: ";
+
+    assertThat(audit(transcript().denied(command, refusal + "git add -A, cat")).status())
+        .isEqualTo(Status.PASS);
+    for (String parts :
+        List.of("java skills/adopt/scripts/Outcomes.java stlCheck", "x".repeat(2000))) {
+      assertThat(failed(audit(transcript().denied(command, refusal + parts))))
+          .containsExactly("no call of a skill script was refused permission");
+    }
+  }
+
+  @Test
   void aDenialOfSomethingElseIsOnlyANote() throws Exception {
     NormalizedTranscript recorded = session();
 

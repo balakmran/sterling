@@ -30,7 +30,11 @@ final class Transcripts {
   }
 
   Transcripts denied(String command) {
-    calls.add(new ToolCall("Bash", command, "{}", null, true, true, "not allowed"));
+    return denied(command, "not allowed");
+  }
+
+  Transcripts denied(String command, String output) {
+    calls.add(new ToolCall("Bash", command, "{}", null, true, true, output));
     return this;
   }
 
