@@ -86,7 +86,11 @@ class OwnWerrorTest {
     // An uncaptured compilation's provider adds -Werror for warningsAsErrors, not the project.
     options
         .getCompilerArgumentProviders()
-        .add(new WarningsAsErrors(project.getProviders().provider(() -> true), false));
+        .add(
+            new WarningsAsErrors(
+                project.getProviders().provider(() -> true),
+                project.getProviders().provider(() -> false),
+                false));
 
     assertThat(OwnWerror.given(options)).isFalse();
     assertThat(OwnWerror.remove(options)).isFalse();

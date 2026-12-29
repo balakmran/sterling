@@ -229,6 +229,24 @@ class NewCodeCoverageTest {
   }
 
   @Test
+  void formattingInTheSameBuildDoesntHideAnUncoveredLine() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture = project(FROM_MAIN, repo);
+      // Formatted, the blank lines are gone, so the report's lines aren't the source's any more.
+      String unformatted =
+          CALC_WITH_UNTESTED.replace("  public int triple", "\n".repeat(8) + "  public int triple");
+      fixture.file(CALC_PATH, unformatted);
+
+      BuildResult result = fixture.buildAndFail("stlFmt", "stlCov");
+
+      assertThat(outcome(result, NEW_CODE)).isEqualTo(TaskOutcome.FAILED);
+      assertThat(result.getOutput())
+          .contains(
+              CALC_PATH + ":" + lineOf(unformatted, "return 3 * x") + " [JaCoCo:INSTRUCTION]");
+    }
+  }
+
+  @Test
   void aBranchTakenOneWayFailsOnBranchesAlone() {
     try (GitRepo repo = new GitRepo(dir)) {
       Fixture fixture =

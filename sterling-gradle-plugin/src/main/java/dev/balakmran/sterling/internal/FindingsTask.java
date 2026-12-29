@@ -14,19 +14,25 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Stream;
 import org.gradle.api.DefaultTask;
+import org.gradle.api.GradleException;
+import org.gradle.api.Task;
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
+import org.gradle.api.provider.SetProperty;
+import org.gradle.api.specs.Spec;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.InputFiles;
 import org.gradle.api.tasks.Internal;
+import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.OutputFile;
 import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.work.DisableCachingByDefault;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Writes a module's findings file, {@code build/sterling/findings.json}, from what each tool's task
@@ -67,13 +73,47 @@ public abstract class FindingsTask extends DefaultTask {
   public abstract Property<String> getProfile();
 
   /**
-   * The severity settings now, as {@link CompileFindings#settings(boolean, boolean)} writes them. A
-   * compile's findings made under other settings are marked stale.
+   * The {@code errorProne.errorsAsWarnings} setting now. A compile's findings made under other
+   * severity settings can be stale.
    *
-   * @return the settings
+   * @return whether errors are warnings
    */
   @Input
-  public abstract Property<String> getSeverities();
+  public abstract Property<Boolean> getErrorsAsWarnings();
+
+  /**
+   * The {@code errorProne.warningsAsErrors} setting now.
+   *
+   * @return whether warnings are errors
+   */
+  @Input
+  public abstract Property<Boolean> getWarningsAsErrors();
+
+  /**
+   * Each compilation's own Error Prone severity flags, before its errors were demoted.
+   *
+   * @return the flags in the order Error Prone gets them, by compile task name; only for those
+   *     {@code stlLintNewCode} judges
+   */
+  @Input
+  public abstract MapProperty<String, List<String>> getSeverityFlags();
+
+  /**
+   * The compile tasks whose findings {@code stlLintNewCode} judges.
+   *
+   * @return the tasks' names; empty without {@code errorProne.newCodeFrom}
+   */
+  @Input
+  public abstract SetProperty<String> getNewCodeCompilations();
+
+  /**
+   * The {@code errorProne.newCodeFrom} reference, if any.
+   *
+   * @return the reference
+   */
+  @Input
+  @Optional
+  public abstract Property<String> getLintNewCodeFrom();
 
   /**
    * Sterling's version, written into the file.
@@ -205,24 +245,59 @@ public abstract class FindingsTask extends DefaultTask {
   @OutputFile
   public abstract RegularFileProperty getOutput();
 
+  /**
+   * An {@code upToDateWhen} condition: the task doesn't read git, whose state isn't an input.
+   *
+   * <p>Coverage's reference doesn't count: {@code stlCovNewCode} reads git for it, and its findings
+   * are an input.
+   *
+   * @return the condition
+   */
+  public static Spec<Task> readsNoGit() {
+    return new ReadsNoGit();
+  }
+
+  // A class rather than a lambda, so the configuration cache can store it.
+  private static final class ReadsNoGit implements Spec<Task> {
+    @Override
+    public boolean isSatisfiedBy(Task task) {
+      return ((FindingsTask) task).getNewCodeCompilations().get().isEmpty();
+    }
+  }
+
   /** Writes the file. */
   @TaskAction
   public void write() {
     List<FileFinding> findings = new ArrayList<>();
     Set<FileFinding> stale = new HashSet<>();
-    String severities = getSeverities().get();
+    File projectDir = getProjectDirectory().get().getAsFile();
+    boolean warningsAsErrors = getWarningsAsErrors().get();
+    Map<String, List<String>> flags = getSeverityFlags().get();
+    Set<String> newCodeCompilations = getNewCodeCompilations().get();
+    ChangedLines.Result lintChanges =
+        newCodeCompilations.isEmpty()
+            ? null
+            : changes(getLintNewCodeFrom().get(), "sterling.errorProne.newCodeFrom");
     for (File directory : getCompileFindings().getFiles()) {
       File[] compiles = directory.listFiles(File::isDirectory);
       if (compiles != null) {
         for (File compile : compiles) {
-          List<FileFinding> current =
-              CompileFindings.current(
-                  compile.toPath(), getProjectDirectory().get().getAsFile().toPath());
+          boolean newCodeOnly = newCodeCompilations.contains(compile.getName());
+          String now =
+              CompileFindings.settings(getErrorsAsWarnings().get(), warningsAsErrors, newCodeOnly);
+          CompileSeverity severity =
+              new CompileSeverity(
+                  warningsAsErrors, flags.getOrDefault(compile.getName(), List.of()));
           String recorded = CompileFindings.recordedSettings(compile.toPath());
-          current.stream()
-              .filter(finding -> stale(finding, recorded, severities))
-              .forEach(stale::add);
-          findings.addAll(current);
+          CompileNewCode newCode =
+              lintChanges == null ? null : new CompileNewCode(lintChanges, projectDir);
+          for (FileFinding found : CompileFindings.current(compile.toPath(), projectDir.toPath())) {
+            FileFinding finding = newCodeOnly ? judged(found, severity, recorded, newCode) : found;
+            findings.add(finding);
+            if (stale(finding, recorded, now)) {
+              stale.add(finding);
+            }
+          }
         }
       }
     }
@@ -256,6 +331,38 @@ public abstract class FindingsTask extends DefaultTask {
     write(getOutput().get().getAsFile().toPath(), unique, stale, notCompiled());
   }
 
+  // Null when git can't be read: the task that gates new code fails then, and says why.
+  private ChangedLines.@Nullable Result changes(String ref, String setting) {
+    try {
+      return ChangedLines.since(getProjectDirectory().get().getAsFile(), ref, setting);
+    } catch (GradleException e) {
+      getLogger().info("Which findings are new isn't known.", e);
+      return null;
+    }
+  }
+
+  /**
+   * A compile finding as {@code stlLintNewCode} judges it.
+   *
+   * @param finding the finding as recorded
+   * @param severity the severity settings
+   * @param recorded the settings the compile ran under
+   * @param newCode which findings are new, or null when git can't be read
+   * @return the finding with its severity: an error stays one, since it failed the compile, and
+   *     anything else is one only on new code
+   */
+  static FileFinding judged(
+      FileFinding finding,
+      CompileSeverity severity,
+      String recorded,
+      @Nullable CompileNewCode newCode) {
+    Boolean isNew = newCode == null ? null : newCode.isNew(finding);
+    boolean fails =
+        !Boolean.FALSE.equals(isNew)
+            && severity.fails(finding, CompileFindings.ownWerror(recorded));
+    return finding.judged(fails || finding.severity().equals("error") ? "error" : "warning", isNew);
+  }
+
   /**
    * Whether a compile finding's severity may not hold under this build's settings.
    *
@@ -265,7 +372,11 @@ public abstract class FindingsTask extends DefaultTask {
    * Without either, each finding has its own severity, which the recorded one is only when the
    * compile ran without them too. {@code errorsAsWarnings} leaves javac's own severities alone.
    *
-   * @param finding the finding
+   * <p>A compile whose findings {@code stlLintNewCode} judged recorded what javac printed, so a
+   * demoted error is a warning there: once {@code errorProne.newCodeFrom} is off, a warning may be
+   * an error again. The other way round, only an error on an old line may have become a warning.
+   *
+   * @param finding the finding, already {@link #judged} when that applies now
    * @param recorded the settings the compile ran under, or an empty string when none were recorded
    * @param current this build's settings
    * @return true when the finding's severity may differ now
@@ -276,6 +387,20 @@ public abstract class FindingsTask extends DefaultTask {
     }
     boolean error = finding.severity().equals("error");
     boolean javac = finding.tool().equals("javac");
+    if (CompileFindings.newCodeOnly(recorded)) {
+      if (error || CompileFindings.newCodeOnly(current)) {
+        return false;
+      }
+      return on(current, "warningsAsErrors")
+          || CompileFindings.ownWerror(recorded)
+          || (!javac && !on(current, "errorsAsWarnings"));
+    }
+    if (CompileFindings.newCodeOnly(current)) {
+      return error
+          && (Boolean.FALSE.equals(finding.newCode())
+              || (on(recorded, "warningsAsErrors") && !on(current, "warningsAsErrors"))
+              || (!javac && on(current, "errorsAsWarnings")));
+    }
     if (on(current, "warningsAsErrors")) {
       return !error;
     }
@@ -341,6 +466,7 @@ public abstract class FindingsTask extends DefaultTask {
       FileFinding finding = findings.get(i);
       Map<String, Object> entry = finding.toJson();
       entry.put("stale", stale.contains(finding));
+      entry.put("newCode", finding.newCode());
       entry.put("helpUri", Rules.helpUri(finding.tool(), finding.rule()));
       text.append(i == 0 ? "\n" : ",\n").append(Json.write(entry));
     }

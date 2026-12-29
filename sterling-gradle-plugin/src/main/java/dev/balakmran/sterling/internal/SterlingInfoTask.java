@@ -249,6 +249,15 @@ public abstract class SterlingInfoTask extends DefaultTask {
   public abstract ListProperty<String> getWerrorTasks();
 
   /**
+   * The git reference compile findings are gated from, if any.
+   *
+   * @return the reference
+   */
+  @Input
+  @Optional
+  public abstract Property<String> getErrorProneNewCodeFrom();
+
+  /**
    * The severity of each Error Prone check the build sets.
    *
    * @return the checks' severities, by check name
@@ -520,9 +529,19 @@ public abstract class SterlingInfoTask extends DefaultTask {
         + "; "
         + warnings
         + (getErrorsAsWarnings().get() ? "; errors are warnings" : "")
+        + (getErrorProneNewCodeFrom().isPresent() ? "; " + lintNewCode() : "")
         + count(checks(ErrorProneSettings.Severity.OFF).size(), "check", "disabled")
         + count(checks(ErrorProneSettings.Severity.WARN).size(), "check", "set to warn")
         + count(checks(ErrorProneSettings.Severity.ERROR).size(), "check", "set to error");
+  }
+
+  // While every compile finding is a warning, there is nothing for new code to fail on.
+  private String lintNewCode() {
+    return getErrorsAsWarnings().get() && getWerrorTasks().get().isEmpty()
+        ? "newCodeFrom "
+            + getErrorProneNewCodeFrom().get()
+            + " has no effect while errors are warnings"
+        : "fails on new code since " + getErrorProneNewCodeFrom().get() + " only";
   }
 
   // The checks the build sets to a severity, sorted.
@@ -662,6 +681,7 @@ public abstract class SterlingInfoTask extends DefaultTask {
     putVersion(errorProne, "version", versions, "errorprone");
     errorProne.put("warningsAsErrors", getWarningsAsErrors().get());
     errorProne.put("errorsAsWarnings", getErrorsAsWarnings().get());
+    errorProne.put("newCodeFrom", getErrorProneNewCodeFrom().getOrNull());
     errorProne.put("disabledChecks", checks(ErrorProneSettings.Severity.OFF));
     errorProne.put("warnChecks", checks(ErrorProneSettings.Severity.WARN));
     errorProne.put("errorChecks", checks(ErrorProneSettings.Severity.ERROR));

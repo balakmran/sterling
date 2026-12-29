@@ -20,16 +20,20 @@ import org.gradle.process.CommandLineArgumentProvider;
  */
 public final class WarningsAsErrors implements CommandLineArgumentProvider {
   private final Provider<Boolean> enabled;
+  private final Provider<Boolean> newCodeOnly;
   private final boolean captured;
 
   /**
    * Creates the provider.
    *
    * @param enabled the {@code warningsAsErrors} setting
+   * @param newCodeOnly whether {@code stlLintNewCode} judges the compilation's findings
    * @param captured whether Sterling captures the compilation's findings and fails it itself
    */
-  public WarningsAsErrors(Provider<Boolean> enabled, boolean captured) {
+  public WarningsAsErrors(
+      Provider<Boolean> enabled, Provider<Boolean> newCodeOnly, boolean captured) {
     this.enabled = enabled;
+    this.newCodeOnly = newCodeOnly;
     this.captured = captured;
   }
 
@@ -41,6 +45,19 @@ public final class WarningsAsErrors implements CommandLineArgumentProvider {
   @Input
   public boolean isEnabled() {
     return enabled.get();
+  }
+
+  /**
+   * Whether {@code stlLintNewCode} fails on the compilation's findings, so the compilation doesn't.
+   *
+   * <p>An input, so turning {@code errorProne.newCodeFrom} off reruns a compilation that passed
+   * with findings. The reference isn't: another one changes nothing the compilation does.
+   *
+   * @return true while {@code errorProne.newCodeFrom} applies to the compilation
+   */
+  @Input
+  public boolean isNewCodeOnly() {
+    return newCodeOnly.get();
   }
 
   /**

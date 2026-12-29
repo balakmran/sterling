@@ -83,7 +83,7 @@ class FindingsTest {
           "\\{\"tool\":\"([^\"]*)\",\"rule\":(?:null|\"([^\"]*)\"),\"severity\":\"([^\"]*)\","
               + "\"file\":(?:null|\"([^\"]*)\"),\"line\":(null|\\d+),"
               + "\"message\":\"(?:[^\"\\\\]|\\\\.)*\",\"task\":\"([^\"]*)\","
-              + "\"stale\":(true|false),\"helpUri\":(?:null|\"https://[^\"]*\")}");
+              + "\"stale\":(true|false),\"newCode\":(?:null|true|false),\"helpUri\":(?:null|\"https://[^\"]*\")}");
 
   @TempDir Path dir;
 

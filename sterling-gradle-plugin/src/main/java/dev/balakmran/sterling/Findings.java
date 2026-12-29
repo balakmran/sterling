@@ -10,6 +10,7 @@ import dev.balakmran.sterling.internal.GeneratedPaths;
 import dev.balakmran.sterling.internal.SterlingInfoTask;
 import java.io.File;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.gradle.api.Project;
 import org.gradle.api.file.Directory;
@@ -28,7 +29,7 @@ import org.gradle.api.tasks.compile.JavaCompile;
  * caps on printed warnings and errors are raised on every compilation ({@link DiagnosticCaps}).
  *
  * <p>{@code stlFindings} reads SpotBugs' XML report itself. The coverage tasks write their findings
- * to {@code build/sterling/coverage.tsv} and {@code coverage-new-code.tsv}, and it takes the one of
+ * to {@code build/sterling/coverage.tsv} and {@code new-code-coverage.tsv}, and it takes the one of
  * the task that verifies coverage: {@code stlCovNewCode} while {@code coverage.newCodeFrom} is set,
  * {@code stlCovSummary} otherwise. It finalizes each of those tools' tasks and runs after them.
  */
@@ -38,6 +39,9 @@ final class Findings {
 
   /** The findings file, relative to the build directory. */
   static final String FILE = "sterling/findings.json";
+
+  /** Where the compile tasks keep their findings, relative to the build directory. */
+  static final String COMPILE_STATE = "sterling/compile";
 
   private Findings() {}
 
@@ -64,19 +68,18 @@ final class Findings {
     var layout = project.getLayout();
     File projectDir = project.getProjectDir();
     File rootDir = project.getIsolated().getRootProject().getProjectDirectory().getAsFile();
-    Provider<Directory> compileFindings = layout.getBuildDirectory().dir("sterling/compile");
+    Provider<Directory> compileFindings = layout.getBuildDirectory().dir(COMPILE_STATE);
     var sourceSets = project.getExtensions().getByType(SourceSetContainer.class);
-    var mainSources = sourceSets.getByName("main").getJava().getSourceDirectories();
+    // SpotBugs analyses every JVM language's classes.
+    var mainSources = sourceSets.getByName("main").getAllSource().getSourceDirectories();
     var spotbugsMain = tasks.named(Spotbugs.TASK, SpotBugsTask.class);
     Provider<RegularFile> coveragePart = layout.getBuildDirectory().file("sterling/coverage.tsv");
+    // Not coverage-new-code.tsv: Sterling before 0.14.0 reads that and can't read these rows.
     Provider<RegularFile> newCodePart =
-        layout.getBuildDirectory().file("sterling/coverage-new-code.tsv");
+        layout.getBuildDirectory().file("sterling/new-code-coverage.tsv");
     var coverage = sterling.getCoverage();
     var errorProne = sterling.getErrorProne();
-    Provider<String> severities =
-        errorProne
-            .getErrorsAsWarnings()
-            .zip(errorProne.getWarningsAsErrors(), CompileFindings::settings);
+    Provider<Set<String>> newCodeCompilations = NewCode.compilations(project, sterling);
     var findings =
         tasks.register(
             TASK,
@@ -86,7 +89,12 @@ final class Findings {
               task.getProjectPath().set(project.getPath());
               task.getSterlingVersion().set(ToolVersions.get("sterling"));
               task.getProfile().set(sterling.getProfile().map(Enum::name));
-              task.getSeverities().set(severities);
+              task.getErrorsAsWarnings().set(errorProne.getErrorsAsWarnings());
+              task.getWarningsAsErrors().set(errorProne.getWarningsAsErrors());
+              task.getSeverityFlags().set(NewCode.severityFlags(project, newCodeCompilations));
+              task.getNewCodeCompilations().set(newCodeCompilations);
+              task.getLintNewCodeFrom().set(NewCode.lintFrom(sterling));
+              task.getOutputs().upToDateWhen(FindingsTask.readsNoGit());
               // A plain file collection: the compile tasks write there, and stlFindings must not
               // run them. It runs after them instead.
               task.getCompileFindings().from(project.files(compileFindings));
@@ -129,7 +137,8 @@ final class Findings {
                   Spotbugs.SUMMARY_TASK,
                   Coverage.VERIFICATION,
                   Coverage.SUMMARY,
-                  Coverage.NEW_CODE);
+                  Coverage.NEW_CODE,
+                  NewCode.LINT);
             });
 
     tasks
@@ -142,7 +151,8 @@ final class Findings {
     tasks
         .named(Coverage.NEW_CODE, CoverageNewCodeTask.class)
         .configure(task -> task.getFindingsPart().set(newCodePart));
-    for (String tool : List.of(Spotbugs.TASK, Coverage.VERIFICATION, Coverage.NEW_CODE)) {
+    for (String tool :
+        List.of(Spotbugs.TASK, Coverage.VERIFICATION, Coverage.NEW_CODE, NewCode.LINT)) {
       tasks.named(tool).configure(task -> task.finalizedBy(findings));
     }
 
@@ -156,6 +166,8 @@ final class Findings {
     sourceSets.configureEach(sourceSet -> {
       String name = sourceSet.getCompileJavaTaskName();
       Provider<Directory> state = compileFindings.map(directory -> directory.dir(name));
+      Provider<String> severities =
+          severities(errorProne, newCodeCompilations.map(names -> names.contains(name)));
       tasks
           .named(name, JavaCompile.class)
           .configure(compile -> {
@@ -209,6 +221,18 @@ final class Findings {
           task.getProjectDirectory().set(directory.isEmpty() ? "." : directory);
           task.getFindingsFile().set(findingsFile);
         });
+  }
+
+  // The settings a compile records beside its findings, to tell later whether they still hold.
+  private static Provider<String> severities(
+      ErrorProneSettings errorProne, Provider<Boolean> newCodeOnly) {
+    return errorProne
+        .getErrorsAsWarnings()
+        .zip(errorProne.getWarningsAsErrors(), List::of)
+        .zip(
+            newCodeOnly,
+            (severities, judgedLater) ->
+                CompileFindings.settings(severities.get(0), severities.get(1), judgedLater));
   }
 
   /**

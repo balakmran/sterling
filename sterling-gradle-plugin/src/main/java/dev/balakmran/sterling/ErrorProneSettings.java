@@ -89,6 +89,40 @@ public abstract class ErrorProneSettings {
   public abstract Property<Boolean> getErrorsAsWarnings();
 
   /**
+   * A git reference: with it set, only findings on code changed since the merge base of this
+   * reference and {@code HEAD} fail {@code stlLint}. It covers Error Prone, NullAway and javac's
+   * own warnings. Unset by default.
+   *
+   * <p>The reference is a branch, tag, remote-tracking branch or commit, such as {@code
+   * origin/main}. A finding is on new code when its line changed, is next to a deleted one, or its
+   * message names a line that did. What fails there is what would fail without the setting: errors,
+   * and warnings too while {@link #getWarningsAsErrors()} is on. Findings elsewhere are reported as
+   * warnings.
+   *
+   * <p>The compilations themselves then fail only on what javac can't compile, so modules that
+   * depend on one with old findings still build. {@code stlLint} runs {@code stlLintNewCode} after
+   * them, which fails with the new findings named; {@code compileJava} alone doesn't fail on one. A
+   * change can cause a finding on a line it didn't touch, as when a method becomes
+   * {@code @Nullable} and its old callers don't check for null. Such a finding doesn't fail.
+   *
+   * <p>A reference git can't find, a shallow clone without history back to the merge base and a
+   * project outside a git work tree fail the build with a message that says so, as an empty value
+   * does. With {@link #getErrorsAsWarnings()} on there's nothing to fail on, so this has no effect,
+   * except on a compilation the build itself gives {@code -Werror}.
+   *
+   * <pre>{@code
+   * sterling {
+   *     errorProne {
+   *         newCodeFrom = "origin/main"
+   *     }
+   * }
+   * }</pre>
+   *
+   * @return the reference property
+   */
+  public abstract Property<String> getNewCodeFrom();
+
+  /**
    * The Error Prone checks {@code stlFix} patches, by check name.
    *
    * <p>Defaults to {@code AnnotationPosition}, which moves type-use annotations such as JSpecify's

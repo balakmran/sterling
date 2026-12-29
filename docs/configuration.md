@@ -163,6 +163,7 @@ sterling {
         enabled = true
         warningsAsErrors = false        // any warning fails compilation
         errorsAsWarnings = false        // reports Error Prone's errors as warnings; true in LENIENT
+        // newCodeFrom = "origin/main"  // unset: every finding counts; set: those on lines changed since this ref
         disable("UnusedVariable")       // turns checks off by name
         warn("SystemOut")               // turns checks on as warnings
         error("JavaUtilDate")           // makes checks fail compilation
@@ -239,6 +240,7 @@ Each setting links to an entry with its type, default, and an example.
 | [`errorProne.enabled`](#errorproneenabled) | Whether Error Prone runs |
 | [`errorProne.warningsAsErrors`](#errorpronewarningsaserrors) | Whether warnings fail compilation |
 | [`errorProne.errorsAsWarnings`](#errorproneerrorsaswarnings) | Whether errors only print as warnings |
+| [`errorProne.newCodeFrom`](#errorpronenewcodefrom) | Failing only on findings on changed lines |
 | [`errorProne.checks`](#errorpronechecks) | Each check's severity |
 | [`errorProne.disable(...)`](#errorpronedisable) | Checks to turn off |
 | [`errorProne.warn(...)`](#errorpronewarn) | Checks to report as warnings |
@@ -354,6 +356,22 @@ compilation. SpotBugs findings still fail `stlBugs`.
 - **Type:** Boolean
 - **Default:** from the profile: `LENIENT` true, `STANDARD` false, `STRICT` false
 - **Example:** `sterling { errorProne { errorsAsWarnings = true } }`
+
+#### `errorProne.newCodeFrom`
+
+Fails `stlLint` only on findings on code changed since the reference's merge
+base with `HEAD`. It covers Error Prone, NullAway, and javac's own warnings.
+Findings elsewhere are reported as warnings. See [Gating new code
+only](error-prone.md#gating-new-code-only).
+
+- **Type:** a git reference, such as `origin/main`
+- **Default:** unset: every finding counts
+- **Example:** `sterling { errorProne { newCodeFrom = "origin/main" } }`
+
+An empty reference fails the build. Leave it unset to turn it off. It has no
+effect while `errorsAsWarnings` is on, as in `LENIENT`, except on a compile task
+your build gives `-Werror`, or a check it makes an error in
+`options.errorprone`. Without either, a reference git can't find doesn't fail.
 
 #### `errorProne.checks`
 
@@ -603,6 +621,7 @@ to standard output. This example is formatted for reading:
     "versionSource": "sterling",
     "warningsAsErrors": false,
     "errorsAsWarnings": false,
+    "newCodeFrom": null,
     "disabledChecks": ["UnusedVariable"],
     "warnChecks": [],
     "errorChecks": [],

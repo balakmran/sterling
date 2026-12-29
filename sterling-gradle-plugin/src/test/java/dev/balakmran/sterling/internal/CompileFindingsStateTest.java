@@ -278,10 +278,37 @@ class CompileFindingsStateTest {
 
   @Test
   void theSeveritySettingsAreWrittenAsOneString() {
-    assertThat(CompileFindings.settings(true, false))
+    assertThat(CompileFindings.settings(true, false, false))
         .isEqualTo("errorsAsWarnings=true,warningsAsErrors=false");
-    assertThat(CompileFindings.settings(false, true))
+    assertThat(CompileFindings.settings(false, true, false))
         .isEqualTo("errorsAsWarnings=false,warningsAsErrors=true");
+    assertThat(CompileFindings.settings(false, true, true))
+        .isEqualTo("errorsAsWarnings=false,warningsAsErrors=true,newCodeOnly=true");
+  }
+
+  @Test
+  void aCompileJudgedLaterRecordsWarningsAndPassesAndKeepsThatItHadWerror() throws IOException {
+    Project project = project();
+    JavaCompile compile = compileTask(project);
+    Files.writeString(dir.resolve("src/A.java"), "class A {}");
+    compile.getOptions().setCompilerArgs(new ArrayList<>(List.of("-Werror")));
+    new CompileFindings.Start(
+            dir.toFile(),
+            dir.toFile(),
+            stateDirectory(project),
+            project.provider(() -> true),
+            project.provider(() -> CompileFindings.settings(false, true, true)),
+            project.provider(() -> GeneratedPaths.DEFAULT))
+        .execute(compile);
+    FileFinding.write(run.resolve(CompileFindings.DIAGNOSTICS), List.of(finding("src/A.java", 1)));
+
+    finish(project, true).execute(compile);
+
+    assertThat(FileFinding.read(state.resolve(CompileFindings.FINDINGS))).hasSize(1);
+    String recorded = CompileFindings.recordedSettings(state);
+    assertThat(CompileFindings.newCodeOnly(recorded)).isTrue();
+    assertThat(CompileFindings.ownWerror(recorded)).isTrue();
+    assertThat(compile.getOptions().getCompilerArgs()).containsExactly("-Werror");
   }
 
   @Test

@@ -76,7 +76,8 @@ class CoverageNewCodeTaskTest {
                 null,
                 null,
                 TITLE + ": instruction 0.0% (below minimum 80%)",
-                ":stlCovNewCode"),
+                ":stlCovNewCode",
+                true),
             new FileFinding(
                 "JaCoCo",
                 "BRANCH",
@@ -84,7 +85,8 @@ class CoverageNewCodeTaskTest {
                 null,
                 null,
                 TITLE + ": branch 0.0% (below minimum 70%)",
-                ":stlCovNewCode"),
+                ":stlCovNewCode",
+                true),
             new FileFinding(
                 "JaCoCo",
                 "INSTRUCTION",
@@ -92,7 +94,8 @@ class CoverageNewCodeTaskTest {
                 "src/Foo.java",
                 1,
                 "new line not covered",
-                ":stlCovNewCode"));
+                ":stlCovNewCode",
+                true));
     assertThat(findings)
         .contains(
             new FileFinding(
@@ -102,7 +105,8 @@ class CoverageNewCodeTaskTest {
                 "src/Foo.java",
                 53,
                 "new line: 1 of 2 branches missed",
-                ":stlCovNewCode"));
+                ":stlCovNewCode",
+                true));
   }
 
   // A report's root with only its project-wide instruction counter.

@@ -75,6 +75,9 @@ public final class CompileFindings {
   /** In {@code run/}, marks a compile that ran without the {@code -Werror} its project gave it. */
   static final String OWN_WERROR = "own-werror";
 
+  private static final String NEW_CODE_ONLY = "newCodeOnly=true";
+  private static final String OWN_WERROR_SETTING = "ownWerror=true";
+
   private CompileFindings() {}
 
   /** Starts listening before the compilation runs; a {@code doFirst} action. */
@@ -93,7 +96,8 @@ public final class CompileFindings {
      * @param rootDir the root project's directory
      * @param stateDir the compile task's directory under {@code build/sterling/compile/}
      * @param warningsAsErrors the {@code errorProne.warningsAsErrors} setting
-     * @param settings the severity settings, as {@link #settings(boolean, boolean)} writes them
+     * @param settings the severity settings, as {@link #settings(boolean, boolean, boolean)} writes
+     *     them
      * @param generated the project's rule for generated sources, from {@link GeneratedPaths}
      */
     public Start(
@@ -121,12 +125,15 @@ public final class CompileFindings {
         return;
       }
       Path run = stateDir.get().getAsFile().toPath().resolve(RUN);
-      boolean errors = warningsAsErrors.get() || ownWerror;
+      // Recorded as javac prints them when stlLintNewCode judges: it has to tell errors apart.
+      String recorded = settings.get();
+      boolean errors = !newCodeOnly(recorded) && (warningsAsErrors.get() || ownWerror);
       begin(
           run,
           compile.getDestinationDirectory().get().getAsFile().toPath(),
-          arguments(compile, projectDir.toPath(), rootDir.toPath(), errors),
-          settings.get(),
+          arguments(
+              compile, projectDir.toPath(), rootDir.toPath(), warningsAsErrors.get() || ownWerror),
+          recorded,
           ownWerror);
       Set<Path> sources =
           compile.getSource().getFiles().stream()
@@ -163,6 +170,9 @@ public final class CompileFindings {
    * <p>A {@code -Werror} the project gives the compilation itself is handled the same way: {@link
    * Start} takes it out of javac's arguments for the run, and this action fails on the warnings
    * ({@link OwnWerror}).
+   *
+   * <p>With {@code errorProne.newCodeFrom} set it fails on none: {@code stlLintNewCode} does, on
+   * those on new code.
    */
   public static final class Finish implements Action<Task> {
     private final File projectDir;
@@ -203,7 +213,9 @@ public final class CompileFindings {
       Path base = projectDir.toPath().toAbsolutePath().normalize();
       Path state = stateDir.get().getAsFile().toPath();
       boolean ownWerror = Files.exists(state.resolve(RUN).resolve(OWN_WERROR));
-      boolean errors = warningsAsErrors.get() || ownWerror;
+      boolean errors =
+          !newCodeOnly(readString(state.resolve(RUN).resolve(SETTINGS)))
+              && (warningsAsErrors.get() || ownWerror);
       // Each source's path in the project, and in its source directory: its package path.
       Map<String, String> sources = new TreeMap<>();
       compile
@@ -221,7 +233,7 @@ public final class CompileFindings {
               base,
               compile.getDestinationDirectory().get().getAsFile().toPath(),
               sources,
-              arguments(compile, base, rootDir.toPath(), errors));
+              arguments(compile, base, rootDir.toPath(), warningsAsErrors.get() || ownWerror));
       // After merge, which hashes the arguments the compile ran with; for what reads them later.
       OwnWerror.restore(compile.getOptions());
       // javac only warned: an error would have failed it before this action. Counted as the
@@ -244,7 +256,8 @@ public final class CompileFindings {
    * @param run the compile task's {@code run/} directory
    * @param classes the compilation's destination directory
    * @param arguments the hash of the compiler arguments
-   * @param settings the severity settings, as {@link #settings(boolean, boolean)} writes them
+   * @param settings the severity settings, as {@link #settings(boolean, boolean, boolean)} writes
+   *     them
    * @param ownWerror whether the compilation's own arguments had {@code -Werror}
    */
   static void begin(Path run, Path classes, String arguments, String settings, boolean ownWerror) {
@@ -253,7 +266,12 @@ public final class CompileFindings {
       Files.createDirectories(run);
       Files.writeString(run.resolve(DIAGNOSTICS), "", StandardCharsets.UTF_8);
       Files.writeString(run.resolve(ARGUMENTS), arguments, StandardCharsets.UTF_8);
-      Files.writeString(run.resolve(SETTINGS), settings, StandardCharsets.UTF_8);
+      // Kept with the findings, also through the build cache: stlLintNewCode needs it, and by
+      // then the marker below is gone.
+      Files.writeString(
+          run.resolve(SETTINGS),
+          ownWerror && newCodeOnly(settings) ? settings + "," + OWN_WERROR_SETTING : settings,
+          StandardCharsets.UTF_8);
       if (ownWerror) {
         Files.writeString(run.resolve(OWN_WERROR), "", StandardCharsets.UTF_8);
       }
@@ -419,12 +437,40 @@ public final class CompileFindings {
   /**
    * The severity settings a compile's findings depend on, as one string.
    *
-   * @param errorsAsWarnings the {@code errorProne.errorsAsWarnings} setting
-   * @param warningsAsErrors the {@code errorProne.warningsAsErrors} setting
-   * @return the settings
+   * @param errorsAsWarnings the {@code errorsAsWarnings} setting
+   * @param warningsAsErrors the {@code warningsAsErrors} setting
+   * @param newCodeOnly whether {@code stlLintNewCode} judges the findings, as {@link
+   *     WarningsAsErrors#isNewCodeOnly} says
+   * @return the settings; the same as before 0.14.0 while {@code newCodeOnly} is false
    */
-  public static String settings(boolean errorsAsWarnings, boolean warningsAsErrors) {
-    return "errorsAsWarnings=" + errorsAsWarnings + ",warningsAsErrors=" + warningsAsErrors;
+  public static String settings(
+      boolean errorsAsWarnings, boolean warningsAsErrors, boolean newCodeOnly) {
+    return "errorsAsWarnings="
+        + errorsAsWarnings
+        + ",warningsAsErrors="
+        + warningsAsErrors
+        + (newCodeOnly ? "," + NEW_CODE_ONLY : "");
+  }
+
+  /**
+   * Whether {@code stlLintNewCode} judges the findings made under these settings.
+   *
+   * @param settings what {@link #settings} or {@link #recordedSettings} returned
+   * @return true when the compile demoted its errors and failed on no finding
+   */
+  static boolean newCodeOnly(String settings) {
+    return settings.contains(NEW_CODE_ONLY);
+  }
+
+  /**
+   * Whether the project gave the compile {@code -Werror} itself, recorded only while {@link
+   * #newCodeOnly} holds.
+   *
+   * @param settings what {@link #recordedSettings} returned
+   * @return true when warnings are errors in that compile
+   */
+  static boolean ownWerror(String settings) {
+    return settings.contains(OWN_WERROR_SETTING);
   }
 
   // A source is found by its package path; a file in a directory that doesn't match its package

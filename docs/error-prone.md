@@ -54,6 +54,52 @@ ignored when NullAway is off. `stlInfo` counts the checks at each severity, and
 `stlInfo --json` lists them in `disabledChecks`, `warnChecks`, and
 `errorChecks`.
 
+## Gating new code only
+
+In code that already has findings, set `errorProne.newCodeFrom` to a git
+reference. `stlLint` then fails only on findings on the code you changed:
+
+```kotlin title="build.gradle.kts"
+sterling {
+    errorProne {
+        newCodeFrom = "origin/main"
+    }
+}
+```
+
+It covers Error Prone, NullAway, and javac's own warnings. What fails on new
+code is what would fail without the setting: errors, and warnings too when
+`warningsAsErrors` is on, as in `STRICT`. Findings elsewhere are reported as
+warnings. A finding is on new code when any of these is true:
+
+- its line changed since the merge base of the reference and `HEAD`, including
+  uncommitted changes and new files
+- it's on the line just before or after one you deleted
+- its message names a changed line, as NullAway's does for a field that a
+  constructor doesn't initialize
+
+> [!WARNING]
+> A change can cause a finding on a line it didn't touch. If you make a method
+> `@Nullable`, for example, NullAway reports its old callers that don't check
+> for null, and those findings don't fail the build. Neither does one that's a
+> few lines below a null check you deleted.
+
+The compile tasks then report every error as a warning, so a module with old
+findings doesn't stop the modules that depend on it. `stlLintNewCode`, which
+`stlLint` runs after them, prints the new findings and fails:
+
+```text
+core/src/main/java/app/Orders.java:42 [NullAway:NullAway] dereferenced expression 'order' is @Nullable
+New code since origin/main (merge base 1a2b3c4): 1 finding. 310 elsewhere, in core/build/sterling/findings.json
+```
+
+`compileJava` on its own fails only on code javac can't compile. A `JavaCompile`
+task that `stlLint` doesn't run, such as one you registered yourself, still
+fails on every finding.
+
+The reference needs the same git history as [new-code
+coverage](coverage.md#new-code-coverage) does.
+
 ## Generated code
 
 Sterling treats sources as generated if they are in a directory under `build`

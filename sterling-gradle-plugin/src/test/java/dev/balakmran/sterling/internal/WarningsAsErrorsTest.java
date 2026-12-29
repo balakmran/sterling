@@ -15,25 +15,33 @@ class WarningsAsErrorsTest {
 
   @Test
   void aCapturedCompilationGetsNoWerror() {
-    assertThat(new WarningsAsErrors(of(true), true).asArguments()).isEqualTo(List.of());
+    assertThat(new WarningsAsErrors(of(true), of(false), true).asArguments()).isEqualTo(List.of());
   }
 
   @Test
   void anyOtherCompilationGetsWerror() {
-    assertThat(new WarningsAsErrors(of(true), false).asArguments()).containsExactly("-Werror");
+    assertThat(new WarningsAsErrors(of(true), of(false), false).asArguments())
+        .containsExactly("-Werror");
   }
 
   @Test
   void nothingWhileWarningsAreNotErrors() {
-    assertThat(new WarningsAsErrors(of(false), false).asArguments()).isEqualTo(List.of());
-    assertThat(new WarningsAsErrors(of(false), true).asArguments()).isEqualTo(List.of());
+    assertThat(new WarningsAsErrors(of(false), of(false), false).asArguments())
+        .isEqualTo(List.of());
+    assertThat(new WarningsAsErrors(of(false), of(false), true).asArguments()).isEqualTo(List.of());
+  }
+
+  @Test
+  void reportsWhetherTheFindingsAreJudgedAfterTheCompilation() {
+    assertThat(new WarningsAsErrors(of(true), of(true), true).isNewCodeOnly()).isTrue();
+    assertThat(new WarningsAsErrors(of(true), of(false), true).isNewCodeOnly()).isFalse();
   }
 
   @Test
   void reportsTheSettingAndWhetherTheCompilationIsCaptured() {
-    assertThat(new WarningsAsErrors(of(true), false).isEnabled()).isTrue();
-    assertThat(new WarningsAsErrors(of(false), false).isEnabled()).isFalse();
-    assertThat(new WarningsAsErrors(of(true), true).isCaptured()).isTrue();
-    assertThat(new WarningsAsErrors(of(true), false).isCaptured()).isFalse();
+    assertThat(new WarningsAsErrors(of(true), of(false), false).isEnabled()).isTrue();
+    assertThat(new WarningsAsErrors(of(false), of(false), false).isEnabled()).isFalse();
+    assertThat(new WarningsAsErrors(of(true), of(false), true).isCaptured()).isTrue();
+    assertThat(new WarningsAsErrors(of(true), of(false), false).isCaptured()).isFalse();
   }
 }
