@@ -97,6 +97,9 @@ final class ChangedLines {
     }
   }
 
+  // Git's own default; JGit's is 400. Its memory use grows with the square of the files moved.
+  private static final int RENAME_LIMIT = 1000;
+
   private static final String WHOLE_PROJECT =
       " To check the whole project instead, leave it unset.";
 
@@ -268,6 +271,8 @@ final class ChangedLines {
   private static List<DiffEntry> detectRenames(
       Repository repository, ObjectReader reader, List<DiffEntry> entries) throws IOException {
     RenameDetector renames = new RenameDetector(repository);
+    renames.setRenameLimit(
+        repository.getConfig().getInt("diff", null, "renameLimit", RENAME_LIMIT));
     renames.addAll(entries);
     try {
       return renames.compute(
