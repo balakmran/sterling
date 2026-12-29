@@ -129,8 +129,10 @@ before the default:
 
 This means `-P` can't change a profile that a script sets. Gradle also never
 reads a module's `gradle.properties` for this, only the root project's.
-`coverage.newCodeFrom` works the same way, with the
-`sterling.coverage.newCodeFrom` property. No other setting has a property.
+The three `newCodeFrom` settings work the same way, with one property for all of
+them, `sterling.newCodeFrom`. `coverage.newCodeFrom` also has a property of its
+own, `sterling.coverage.newCodeFrom`, which comes first. No other setting has a
+property.
 
 Values set through a tool's DSL don't follow this order. If you set something
 there that Sterling also sets, such as `spotbugs { effort = ... }` or a check's
@@ -367,7 +369,10 @@ Findings elsewhere are reported as warnings. See [Gating new code
 only](error-prone.md#gating-new-code-only).
 
 - **Type:** a git reference, such as `origin/main`
-- **Default:** unset: every finding counts
+- **Default:** the `sterling.newCodeFrom` Gradle property, else unset: every
+  finding counts
+- **Gradle property:** `sterling.newCodeFrom`, which also sets it for SpotBugs and
+  coverage
 - **Example:** `sterling { errorProne { newCodeFrom = "origin/main" } }`
 
 An empty reference fails the build. Leave it unset to turn it off. It has no
@@ -492,7 +497,10 @@ base with `HEAD`. Findings elsewhere are reported as warnings. See [Gating new
 code only](spotbugs.md#gating-new-code-only).
 
 - **Type:** a git reference, such as `origin/main`
-- **Default:** unset: every finding counts
+- **Default:** the `sterling.newCodeFrom` Gradle property, else unset: every
+  finding counts
+- **Gradle property:** `sterling.newCodeFrom`, which also sets it for Error Prone
+  and coverage
 - **Example:** `sterling { spotbugs { newCodeFrom = "origin/main" } }`
 
 An empty reference fails the build. Leave it unset to turn it off.
@@ -555,9 +563,10 @@ with `HEAD`, instead of to the whole project. See [New-code
 coverage](coverage.md#new-code-coverage).
 
 - **Type:** a git reference, such as `origin/main`
-- **Default:** the `sterling.coverage.newCodeFrom` Gradle property, else unset:
-  the whole project is measured
-- **Gradle property:** `sterling.coverage.newCodeFrom`
+- **Default:** the `sterling.coverage.newCodeFrom` Gradle property, else
+  `sterling.newCodeFrom`, else unset: the whole project is measured
+- **Gradle property:** `sterling.coverage.newCodeFrom`, or `sterling.newCodeFrom`,
+  which also sets it for Error Prone and SpotBugs
 - **Example:** `sterling { coverage { newCodeFrom = "origin/main" } }`
 
 An empty reference fails the build. Leave it unset to turn it off.
