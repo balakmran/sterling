@@ -40,7 +40,8 @@ public final class Prompts {
                 || normalized.endsWith("/adopt-ratchet-newcode")) {
               yield "Use the adopt skill to add Sterling to this project. Use format.style "
                   + style.toUpperCase(Locale.ROOT)
-                  + ", format.ratchetFrom = \"main\", coverage.newCodeFrom = \"main\", and"
+                  + ", format.ratchetFrom = \"main\", errorProne.newCodeFrom = \"main\","
+                  + " coverage.newCodeFrom = \"main\", and"
                   + " baseline existing SpotBugs findings with stlBugsBaseline. "
                   + APPROVAL;
             }

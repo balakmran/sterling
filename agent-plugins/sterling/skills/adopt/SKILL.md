@@ -109,6 +109,14 @@ show it, and wait for confirmation (guardrail 7). It names:
   `format.ratchetFrom` with it: this branch's own commits are new code, so
   after a full reformat nearly every line is, and the branch can't pass
   `STANDARD` until it's merged (step 8)
+- new-code gating (commit 7), when the compile findings or SpotBugs's are too
+  many to fix up front: offer `errorProne.newCodeFrom` and
+  `spotbugs.newCodeFrom` set to the default branch, so `STANDARD` fails only on
+  findings on changed lines, and nothing old has to be fixed or baselined
+  first. The user decides. The warning about this branch's own commits applies
+  here too: the reformat's and `stlFix`'s lines are new until it's merged, so
+  recommend `format.ratchetFrom` with it, or stay on `LENIENT` until then
+  (step 8)
 - the reformat commit, or `format.ratchetFrom` instead, which formats only
   changed files and skips the reformat and blame commits (needs the base
   branch fetched in CI)
@@ -236,15 +244,25 @@ After each, `git status` is clean.
    pay down; never baseline to hide a finding in code you changed. Never copy
    `build/reports/spotbugs/main.xml` over a baseline: a run with one reports
    only the new findings.
+   **New-code alternative**, for these findings and Error Prone's and
+   NullAway's, only when the user chose it in the plan and the reference exists
+   locally, as in step 6: put `sterling { errorProne { newCodeFrom = "<ref>" };
+   spotbugs { newCodeFrom = "<ref>" } }` in the same places as step 6's settings,
+   and commit it as `build: gate only new code`. Set only the one the user
+   chose; with `spotbugs.newCodeFrom` alone in place of the baseline, take no
+   baseline. Leave `errorsAsWarnings` alone: `LENIENT` sets it, and
+   `errorProne.newCodeFrom` has no effect until the profile is `STANDARD`.
 8. **`build: move to STANDARD`**, only if `java scripts/Outcomes.java stlCheck
    -Psterling.profile=standard` succeeds: remove `sterling.profile` from
    `gradle.properties` (delete the file if it's empty and new). Otherwise stay
    on `LENIENT` and list in the report each failing task, with its findings'
    count, and point to `fix-findings`. With `coverage.newCodeFrom`
    set, a failing `stlCovNewCode` is this branch's own changes (step 6), not
-   findings to fix: when it is the only failure, stay on `LENIENT` and say in
-   the report to remove `sterling.profile` in a change after this branch is
-   merged, when those lines are no longer new.
+   findings to fix. The same goes for a failing `stlLintNewCode` or
+   `stlBugsNewCode` with `errorProne.newCodeFrom` or `spotbugs.newCodeFrom` set:
+   the reformat made old lines new. When these are the only failures, stay on
+   `LENIENT` and say in the report to remove `sterling.profile` in a change after
+   this branch is merged, when those lines are no longer new.
 9. **`chore: check formatting before every commit`.** The hook, from
    `reference/hooks.md`, committed as config so the team gets it. Never run
    `prek install` or touch `.git/hooks`: the report asks the user to.
@@ -260,7 +278,8 @@ Finish with:
 - everything left off, kept, suppressed or excluded, with why: Checkstyle and
   PMD (left alone), a project tool version newer than Sterling's (kept), a
   `branch = 0` module, a SpotBugs baseline (per module, with the count of
-  findings it hides), a profile left on `LENIENT`
+  findings it hides), a `newCodeFrom` (findings elsewhere are only reported, and
+  a change can cause one on a line it didn't touch), a profile left on `LENIENT`
 - what the user does next: `git config blame.ignoreRevsFile
   .git-blame-ignore-revs`; `prek install` (or the project's hook manager) so
   the hook runs; mark the packages `@NullMarked` with the `null-mark-packages`
@@ -272,9 +291,9 @@ Finish with:
 
 Only these exist, so only these appear in a plan: `format.style`,
 `format.ratchetFrom`, `errorProne.disable(...)`, `errorProne.warn(...)`,
-`errorProne.error(...)`, `nullAway.jspecifyMode`,
+`errorProne.error(...)`, `errorProne.newCodeFrom`, `nullAway.jspecifyMode`,
 `spotbugs.effort`, `spotbugs.reportLevel`, `spotbugs.excludeFilter`,
-`spotbugs.baselineFile`,
+`spotbugs.baselineFile`, `spotbugs.newCodeFrom`,
 `coverage.instruction`, `coverage.branch`, `coverage.newCodeFrom`,
 `coverage.instructionFloor`, `coverage.testTasks`, `coverage.excludes`. `reference/settings.md` says when
 each applies.
