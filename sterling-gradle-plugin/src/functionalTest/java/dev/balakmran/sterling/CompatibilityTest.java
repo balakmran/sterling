@@ -1,6 +1,9 @@
 package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.Fixture.outcome;
+import static dev.balakmran.sterling.Samples.JUNIT_BUILD;
+import static dev.balakmran.sterling.Samples.TWICE;
+import static dev.balakmran.sterling.Samples.TWICE_TEST;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
@@ -12,54 +15,13 @@ import org.junit.jupiter.api.io.TempDir;
 
 /** Behaviour across the tools: generated code, direct tool configuration, caching. */
 class CompatibilityTest {
-  // Clean by every tool's standard, and fully covered by its test.
-  private static final String CALC =
-      """
-      package app;
-
-      public class Calc {
-        public int twice(int x) {
-          return 2 * x;
-        }
-      }
-      """;
-
-  private static final String CALC_TEST =
-      """
-      package app;
-
-      import static org.junit.jupiter.api.Assertions.assertEquals;
-
-      import org.junit.jupiter.api.Test;
-
-      class CalcTest {
-        @Test
-        void twice() {
-          assertEquals(4, new Calc().twice(2));
-        }
-      }
-      """;
-
   @TempDir Path dir;
 
   private Fixture fixture(String script) {
     return new Fixture(dir)
-        .file(
-            "build.gradle.kts",
-            """
-            plugins {
-                java
-                id("dev.balakmran.sterling")
-            }
-
-            repositories { mavenCentral() }
-
-            testing { suites { named<JvmTestSuite>("test") { useJUnitJupiter() } } }
-
-            """
-                + script)
-        .file("src/main/java/app/Calc.java", CALC)
-        .file("src/test/java/app/CalcTest.java", CALC_TEST);
+        .file("build.gradle.kts", JUNIT_BUILD + script)
+        .file("src/main/java/app/Calc.java", TWICE)
+        .file("src/test/java/app/CalcTest.java", TWICE_TEST);
   }
 
   @Test

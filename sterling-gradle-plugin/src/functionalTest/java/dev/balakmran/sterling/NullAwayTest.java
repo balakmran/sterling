@@ -1,6 +1,8 @@
 package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.Fixture.outcome;
+import static dev.balakmran.sterling.Samples.BUILD;
+import static dev.balakmran.sterling.Samples.NULL_MARKED;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
@@ -29,14 +31,6 @@ class NullAwayTest {
           return find().length();
         }
       }
-      """;
-
-  private static final String NULL_MARKED =
-      """
-      @NullMarked
-      package app;
-
-      import org.jspecify.annotations.NullMarked;
       """;
 
   // Dereferences a @Nullable type argument: only NullAway's JSpecify mode sees it.
@@ -75,18 +69,7 @@ class NullAwayTest {
 
   private Fixture fixture(String script) {
     return new Fixture(dir)
-        .file(
-            "build.gradle.kts",
-            """
-            plugins {
-                java
-                id("dev.balakmran.sterling")
-            }
-
-            repositories { mavenCentral() }
-
-            """
-                + script)
+        .file("build.gradle.kts", BUILD + script)
         .file("src/main/java/app/App.java", UNCHECKED_NULLABLE);
   }
 
@@ -295,18 +278,7 @@ class NullAwayTest {
 
   private Fixture unmarkedSibling(String script) {
     return new Fixture(dir)
-        .file(
-            "build.gradle.kts",
-            """
-            plugins {
-                java
-                id("dev.balakmran.sterling")
-            }
-
-            repositories { mavenCentral() }
-
-            """
-                + script)
+        .file("build.gradle.kts", BUILD + script)
         .file("src/main/java/app/App.java", CALLS_UNMARKED)
         .file("src/main/java/app/package-info.java", NULL_MARKED)
         .file("src/main/java/legacy/Finder.java", UNMARKED_NULLABLE);
@@ -406,21 +378,15 @@ class NullAwayTest {
     return new Fixture(dir)
         .file(
             "build.gradle.kts",
-            """
-            plugins {
-                java
-                id("dev.balakmran.sterling")
-            }
+            BUILD
+                + """
+                dependencies {
+                    implementation(platform("org.springframework.boot:spring-boot-dependencies:%s"))
+                    implementation("org.springframework:spring-core")
+                    testImplementation("org.assertj:assertj-core")
+                }
 
-            repositories { mavenCentral() }
-
-            dependencies {
-                implementation(platform("org.springframework.boot:spring-boot-dependencies:%s"))
-                implementation("org.springframework:spring-core")
-                testImplementation("org.assertj:assertj-core")
-            }
-
-            """
+                """
                     .formatted(SPRING_BOOT)
                 + script)
         .file("src/main/java/app/package-info.java", NULL_MARKED)

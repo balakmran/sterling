@@ -1,6 +1,8 @@
 package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.Fixture.outcome;
+import static dev.balakmran.sterling.Samples.BUILD;
+import static dev.balakmran.sterling.Samples.NULL_MARKED;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
@@ -18,14 +20,6 @@ class RequireExplicitNullMarkingTest {
   private static final String CHECK = "[RequireExplicitNullMarking]";
   private static final String LOMBOK = "1.18.48";
 
-  private static final String NULL_MARKED =
-      """
-      @NullMarked
-      package app;
-
-      import org.jspecify.annotations.NullMarked;
-      """;
-
   private static final String NULL_UNMARKED =
       """
       @NullUnmarked
@@ -41,18 +35,7 @@ class RequireExplicitNullMarkingTest {
 
   private Fixture fixture(String script) {
     return new Fixture(dir)
-        .file(
-            "build.gradle.kts",
-            """
-            plugins {
-                java
-                id("dev.balakmran.sterling")
-            }
-
-            repositories { mavenCentral() }
-
-            """
-                + script)
+        .file("build.gradle.kts", BUILD + script)
         .file("src/main/java/app/App.java", "package app;\n\npublic class App {}\n");
   }
 

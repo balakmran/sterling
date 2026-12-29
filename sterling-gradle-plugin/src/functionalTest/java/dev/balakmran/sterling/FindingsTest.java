@@ -1,6 +1,9 @@
 package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.Fixture.outcome;
+import static dev.balakmran.sterling.Samples.BUILD;
+import static dev.balakmran.sterling.Samples.NULL_MARKED;
+import static dev.balakmran.sterling.Samples.OLD;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
@@ -19,14 +22,6 @@ class FindingsTest {
   private static final String COMPILE = ":compileJava";
   private static final String FILE = "build/sterling/findings.json";
   private static final String APP = "src/main/java/app/App.java";
-
-  private static final String NULL_MARKED =
-      """
-      @NullMarked
-      package app;
-
-      import org.jspecify.annotations.NullMarked;
-      """;
 
   // A NullAway finding on line 11, an Error Prone error on 15 and a javac [removal] on 19.
   private static final String THREE_FINDINGS =
@@ -54,16 +49,6 @@ class FindingsTest {
       }
       """;
 
-  private static final String OLD =
-      """
-      package app;
-
-      public class Old {
-        @Deprecated(forRemoval = true)
-        public static void gone() {}
-      }
-      """;
-
   private static final String CLEAN = "package app;\n\npublic class Clean {}\n";
 
   // THREE_FINDINGS with its NullAway and Error Prone findings fixed: the [removal] on line 5.
@@ -88,19 +73,13 @@ class FindingsTest {
   @TempDir Path dir;
 
   private static String script(String settings) {
-    return """
-    plugins {
-        java
-        id("dev.balakmran.sterling")
-    }
-
-    repositories { mavenCentral() }
-
-    sterling {
-        coverage { enabled = false }
-        spotbugs { enabled = false }
-    }
-    """
+    return BUILD
+        + """
+        sterling {
+            coverage { enabled = false }
+            spotbugs { enabled = false }
+        }
+        """
         + settings;
   }
 

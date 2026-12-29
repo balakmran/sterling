@@ -1,6 +1,7 @@
 package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.Fixture.outcome;
+import static dev.balakmran.sterling.Samples.BUILD;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
@@ -24,24 +25,18 @@ class VersionOverridesTest {
     return new Fixture(dir)
         .file(
             "build.gradle.kts",
-            """
-            plugins {
-                java
-                id("dev.balakmran.sterling")
-            }
+            BUILD
+                + """
+                dependencies {
+                    errorprone("com.google.errorprone:error_prone_core:%s")
+                    errorprone("com.uber.nullaway:nullaway:%s")
+                    compileOnly("org.jspecify:jspecify:%s")
+                }
 
-            repositories { mavenCentral() }
-
-            dependencies {
-                errorprone("com.google.errorprone:error_prone_core:%s")
-                errorprone("com.uber.nullaway:nullaway:%s")
-                compileOnly("org.jspecify:jspecify:%s")
-            }
-
-            spotbugs { toolVersion = "%s" }
-            jacoco { toolVersion = "%s" }
-            """
-                .formatted(ERROR_PRONE, NULLAWAY, JSPECIFY, SPOTBUGS, JACOCO));
+                spotbugs { toolVersion = "%s" }
+                jacoco { toolVersion = "%s" }
+                """
+                    .formatted(ERROR_PRONE, NULLAWAY, JSPECIFY, SPOTBUGS, JACOCO));
   }
 
   private static String pinned(String tool) {
@@ -127,16 +122,7 @@ class VersionOverridesTest {
   void stlInfoShowsNoOverrideWhenTheSameBuildResolvesSterlingsOwnVersions() {
     BuildResult result =
         new Fixture(dir)
-            .file(
-                "build.gradle.kts",
-                """
-                plugins {
-                    java
-                    id("dev.balakmran.sterling")
-                }
-
-                repositories { mavenCentral() }
-                """)
+            .file("build.gradle.kts", BUILD)
             .file("src/main/java/demo/App.java", "package demo;\n\npublic class App {}\n")
             .build("compileJava", "stlInfo");
 

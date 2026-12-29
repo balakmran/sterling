@@ -1,6 +1,7 @@
 package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.Fixture.outcome;
+import static dev.balakmran.sterling.Samples.BUILD;
 import static java.nio.charset.StandardCharsets.ISO_8859_1;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,19 +36,7 @@ class FormattingTest {
   @TempDir Path dir;
 
   private Fixture fixture(String script) {
-    return new Fixture(dir)
-        .file(
-            "build.gradle.kts",
-            """
-            plugins {
-                java
-                id("dev.balakmran.sterling")
-            }
-
-            repositories { mavenCentral() }
-
-            """
-                + script);
+    return new Fixture(dir).file("build.gradle.kts", BUILD + script);
   }
 
   private static boolean ranSpotless(BuildResult result) {

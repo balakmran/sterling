@@ -1,6 +1,10 @@
 package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.Fixture.outcome;
+import static dev.balakmran.sterling.Samples.BUILD;
+import static dev.balakmran.sterling.Samples.MISSING_OVERRIDE;
+import static dev.balakmran.sterling.Samples.NULL_MARKED;
+import static dev.balakmran.sterling.Samples.OLD;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
@@ -8,6 +12,8 @@ import org.gradle.testkit.runner.BuildResult;
 import org.gradle.testkit.runner.TaskOutcome;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Error Prone inside compilation, run by stlLint behind the errorProne flag. */
 class ErrorProneTest {
@@ -25,27 +31,7 @@ class ErrorProneTest {
       }
       """;
 
-  // toString() without @Override: MissingOverride, a warning-level check.
-  private static final String MISSING_OVERRIDE =
-      """
-      package app;
-
-      public class App {
-        public String toString() {
-          return "app";
-        }
-      }
-      """;
-
   // A NullAway finding beside DEAD_EXCEPTION's, in a @NullMarked package.
-  private static final String NULL_MARKED =
-      """
-      @NullMarked
-      package app;
-
-      import org.jspecify.annotations.NullMarked;
-      """;
-
   private static final String DEAD_AND_NULL =
       """
       package app;
@@ -68,16 +54,6 @@ class ErrorProneTest {
       "sterling { profile = dev.balakmran.sterling.Profile.LENIENT }\n";
 
   // A call to a method deprecated for removal: javac's own [removal] warning.
-  private static final String OLD =
-      """
-      package app;
-
-      public class Old {
-        @Deprecated(forRemoval = true)
-        public static void gone() {}
-      }
-      """;
-
   private static final String CALLS_OLD =
       """
       package app;
@@ -189,19 +165,7 @@ class ErrorProneTest {
   @TempDir Path dir;
 
   private Fixture fixture(String sterling) {
-    return new Fixture(dir)
-        .file(
-            "build.gradle.kts",
-            """
-            plugins {
-                java
-                id("dev.balakmran.sterling")
-            }
-
-            repositories { mavenCentral() }
-
-            """
-                + sterling);
+    return new Fixture(dir).file("build.gradle.kts", BUILD + sterling);
   }
 
   @Test
@@ -377,11 +341,16 @@ class ErrorProneTest {
         .contains("sterling.errorProne.warningsAsErrors is on");
   }
 
-  @Test
-  void aProjectsOwnWerrorFailsAfterErrorProneReportedEverything() {
+  // As a compiler argument, and from an argument provider.
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "compilerArgs = listOf(\"-parameters\", \"-Werror\")",
+        "compilerArgumentProviders.add(CommandLineArgumentProvider { listOf(\"-Werror\") })"
+      })
+  void aProjectsOwnWerrorFailsAfterErrorProneReportedEverything(String option) {
     Fixture fixture =
-        fixture(
-                "tasks.compileJava { options.compilerArgs = listOf(\"-parameters\", \"-Werror\") }\n")
+        fixture("tasks.compileJava { options." + option + " }\n")
             .file("src/main/java/app/Old.java", OLD)
             .file("src/main/java/app/App.java", CALLS_OLD)
             .file("src/main/java/app/Named.java", MISSING_OVERRIDE.replace("App", "Named"));
@@ -390,37 +359,6 @@ class ErrorProneTest {
 
     assertThat(outcome(result, COMPILE)).isEqualTo(TaskOutcome.FAILED);
     // javac's -Werror would have stopped Error Prone at the [removal] warning.
-    assertThat(result.getOutput())
-        .contains("[MissingOverride]")
-        .contains("Compilation reported 2 warnings, and its compiler arguments have -Werror.")
-        .doesNotContain("warnings found and -Werror specified");
-    assertThat(FindingsTest.findings(fixture.read("build/sterling/findings.json")))
-        .containsExactly(
-            "javac removal error src/main/java/app/App.java:5 :compileJava",
-            "ErrorProne MissingOverride error src/main/java/app/Named.java:4 :compileJava");
-    assertThat(outcome(fixture.buildAndFail("compileJava"), COMPILE)).isEqualTo(TaskOutcome.FAILED);
-    assertThat(fixture.build("stlInfo").getOutput())
-        .contains("warnings are errors in compileJava, whose own arguments have -Werror");
-  }
-
-  @Test
-  void aWerrorFromAnArgumentProviderFailsAfterErrorProneReportedEverything() {
-    Fixture fixture =
-        fixture(
-                """
-                tasks.compileJava {
-                    options.compilerArgumentProviders.add(CommandLineArgumentProvider {
-                        listOf("-Werror")
-                    })
-                }
-                """)
-            .file("src/main/java/app/Old.java", OLD)
-            .file("src/main/java/app/App.java", CALLS_OLD)
-            .file("src/main/java/app/Named.java", MISSING_OVERRIDE.replace("App", "Named"));
-
-    BuildResult result = fixture.buildAndFail("compileJava");
-
-    assertThat(outcome(result, COMPILE)).isEqualTo(TaskOutcome.FAILED);
     assertThat(result.getOutput())
         .contains("[MissingOverride]")
         .contains("Compilation reported 2 warnings, and its compiler arguments have -Werror.")

@@ -1,6 +1,8 @@
 package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.Fixture.outcome;
+import static dev.balakmran.sterling.Samples.BAD;
+import static dev.balakmran.sterling.Samples.BUILD;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
@@ -13,35 +15,10 @@ import org.junit.jupiter.api.io.TempDir;
 class ProblemsTest {
   private static final String PROBLEMS_REPORT = "build/reports/problems/problems-report.html";
 
-  // Dereferences a value that is always null: NP_ALWAYS_NULL.
-  private static final String BAD =
-      """
-      package app;
-
-      public class Bad {
-        public int length() {
-          String text = null;
-          return text.length();
-        }
-      }
-      """;
-
   @TempDir Path dir;
 
   private Fixture fixture(String script) {
-    return new Fixture(dir)
-        .file(
-            "build.gradle.kts",
-            """
-            plugins {
-                java
-                id("dev.balakmran.sterling")
-            }
-
-            repositories { mavenCentral() }
-
-            """
-                + script);
+    return new Fixture(dir).file("build.gradle.kts", BUILD + script);
   }
 
   @Test

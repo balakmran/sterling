@@ -1,6 +1,8 @@
 package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.Fixture.outcome;
+import static dev.balakmran.sterling.Samples.BUILD;
+import static dev.balakmran.sterling.Samples.MISSING_OVERRIDE;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
@@ -11,17 +13,6 @@ import org.junit.jupiter.api.io.TempDir;
 
 /** stlFix: Error Prone's fixes applied to the sources, then formatted. */
 class FixTest {
-  private static final String APP =
-      """
-      package app;
-
-      public class App {
-        public String toString() {
-          return "app";
-        }
-      }
-      """;
-
   // Type-use annotations before the modifiers: AnnotationPosition's finding.
   private static final String MISPLACED =
       """
@@ -53,19 +44,8 @@ class FixTest {
 
   private Fixture fixture(String script) {
     return new Fixture(dir)
-        .file(
-            "build.gradle.kts",
-            """
-            plugins {
-                java
-                id("dev.balakmran.sterling")
-            }
-
-            repositories { mavenCentral() }
-
-            """
-                + script)
-        .file("src/main/java/app/App.java", APP);
+        .file("build.gradle.kts", BUILD + script)
+        .file("src/main/java/app/App.java", MISSING_OVERRIDE);
   }
 
   @Test
@@ -256,7 +236,7 @@ class FixTest {
   void stlFixPatchesUnderStrictDespiteWerror() {
     Fixture fixture =
         fixture("sterling { profile = dev.balakmran.sterling.Profile.STRICT }\n")
-            .file("src/main/java/app/App.java", APP);
+            .file("src/main/java/app/App.java", MISSING_OVERRIDE);
 
     fixture.build("stlFix");
 
@@ -349,7 +329,7 @@ class FixTest {
   void aDisabledCheckIsLeftOutOfTheRunAndAnAddedOneJoinsIt() {
     Fixture fixture =
         fixture("sterling { errorProne { disable(\"MissingOverride\") } }\n")
-            .file("src/main/java/app/App.java", APP)
+            .file("src/main/java/app/App.java", MISSING_OVERRIDE)
             .file(MISPLACED_PATH, MISPLACED);
 
     fixture.build("stlFix");

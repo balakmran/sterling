@@ -1,6 +1,9 @@
 package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.Fixture.outcome;
+import static dev.balakmran.sterling.Samples.CALC;
+import static dev.balakmran.sterling.Samples.CALC_TEST;
+import static dev.balakmran.sterling.Samples.JUNIT_BUILD;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -19,21 +22,6 @@ class NewCodeCoverageTest {
   private static final String VERIFY = ":jacocoTestCoverageVerification";
   private static final String CALC_PATH = "src/main/java/app/Calc.java";
   private static final String TEST_PATH = "src/test/java/app/CalcTest.java";
-
-  // Fully covered by CALC_TEST.
-  private static final String CALC =
-      """
-      package app;
-
-      public class Calc {
-        public int abs(int x) {
-          if (x < 0) {
-            return -x;
-          }
-          return x;
-        }
-      }
-      """;
 
   // Nothing tests Legacy, so the project as a whole is far below 80%.
   private static final String LEGACY =
@@ -55,23 +43,6 @@ class NewCodeCoverageTest {
 
         public int d() {
           return 4;
-        }
-      }
-      """;
-
-  private static final String CALC_TEST =
-      """
-      package app;
-
-      import static org.junit.jupiter.api.Assertions.assertEquals;
-
-      import org.junit.jupiter.api.Test;
-
-      class CalcTest {
-        @Test
-        void abs() {
-          assertEquals(1, new Calc().abs(-1));
-          assertEquals(1, new Calc().abs(1));
         }
       }
       """;
@@ -133,21 +104,7 @@ class NewCodeCoverageTest {
   private Fixture project(String subdirectory, String sterling, GitRepo repo) {
     String prefix = subdirectory.isEmpty() ? "" : subdirectory + "/";
     Fixture fixture =
-        new Fixture(dir.resolve(subdirectory))
-            .file(
-                "build.gradle.kts",
-                """
-                plugins {
-                    java
-                    id("dev.balakmran.sterling")
-                }
-
-                repositories { mavenCentral() }
-
-                testing { suites { named<JvmTestSuite>("test") { useJUnitJupiter() } } }
-
-                """
-                    + sterling);
+        new Fixture(dir.resolve(subdirectory)).file("build.gradle.kts", JUNIT_BUILD + sterling);
     repo.write(prefix + ".gitignore", "build/\n.gradle/\n.sterling-toolchain.init.gradle\n")
         .write(prefix + "settings.gradle.kts", fixture.read("settings.gradle.kts"))
         .write(prefix + "build.gradle.kts", fixture.read("build.gradle.kts"))
@@ -421,18 +378,7 @@ class NewCodeCoverageTest {
         new Fixture(dir)
             .file(
                 "build.gradle.kts",
-                """
-                plugins {
-                    java
-                    id("dev.balakmran.sterling")
-                }
-
-                repositories { mavenCentral() }
-
-                testing { suites { named<JvmTestSuite>("test") { useJUnitJupiter() } } }
-
-                sterling { coverage { newCodeFrom = "main" } }
-                """)
+                JUNIT_BUILD + "sterling { coverage { newCodeFrom = \"main\" } }\n")
             .file(CALC_PATH, CALC)
             .file(TEST_PATH, CALC_TEST);
 
@@ -745,19 +691,7 @@ class NewCodeCoverageTest {
   // Modules a and b, each with covered Calc code on main; a feature branch adds an untested
   // method to a only.
   private Fixture twoModulesWithAChangeInA(GitRepo repo) {
-    String module =
-        """
-        plugins {
-            java
-            id("dev.balakmran.sterling")
-        }
-
-        repositories { mavenCentral() }
-
-        testing { suites { named<JvmTestSuite>("test") { useJUnitJupiter() } } }
-
-        sterling { coverage { newCodeFrom = "main" } }
-        """;
+    String module = JUNIT_BUILD + "sterling { coverage { newCodeFrom = \"main\" } }\n";
     Fixture fixture =
         new Fixture(dir)
             .file("settings.gradle.kts", "rootProject.name = \"consumer\"\ninclude(\"a\", \"b\")\n")

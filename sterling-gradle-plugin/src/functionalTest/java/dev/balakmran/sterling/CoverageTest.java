@@ -1,6 +1,8 @@
 package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.Fixture.outcome;
+import static dev.balakmran.sterling.Samples.HALF_COVERED_TEST;
+import static dev.balakmran.sterling.Samples.JUNIT_BUILD;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
@@ -35,22 +37,6 @@ class CoverageTest {
       }
       """;
 
-  private static final String HALF_COVERED_TEST =
-      """
-      package app;
-
-      import static org.junit.jupiter.api.Assertions.assertEquals;
-
-      import org.junit.jupiter.api.Test;
-
-      class CalcTest {
-        @Test
-        void abs() {
-          assertEquals(5, new Calc().abs(5));
-        }
-      }
-      """;
-
   private static final String FULLY_COVERED_TEST =
       """
       package app;
@@ -73,20 +59,7 @@ class CoverageTest {
 
   private Fixture fixture(String sterling) {
     return new Fixture(dir)
-        .file(
-            "build.gradle.kts",
-            """
-            plugins {
-                java
-                id("dev.balakmran.sterling")
-            }
-
-            repositories { mavenCentral() }
-
-            testing { suites { named<JvmTestSuite>("test") { useJUnitJupiter() } } }
-
-            """
-                + sterling)
+        .file("build.gradle.kts", JUNIT_BUILD + sterling)
         .file("src/main/java/app/Calc.java", CALC)
         .file("src/test/java/app/CalcTest.java", HALF_COVERED_TEST);
   }

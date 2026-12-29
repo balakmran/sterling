@@ -1,5 +1,6 @@
 package dev.balakmran.sterling;
 
+import static dev.balakmran.sterling.Samples.BUILD;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
@@ -15,19 +16,7 @@ class NewCodePropertyTest {
   @TempDir Path dir;
 
   private Fixture fixture(String settings) {
-    return new Fixture(dir)
-        .file(
-            "build.gradle.kts",
-            """
-            plugins {
-                java
-                id("dev.balakmran.sterling")
-            }
-
-            repositories { mavenCentral() }
-
-            """
-                + settings);
+    return new Fixture(dir).file("build.gradle.kts", BUILD + settings);
   }
 
   // The references of Error Prone, SpotBugs and coverage, as stlInfo --json has them.

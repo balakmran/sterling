@@ -1,5 +1,6 @@
 package dev.balakmran.sterling;
 
+import static dev.balakmran.sterling.Samples.JUNIT_BUILD;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
@@ -184,18 +185,7 @@ class RelocationTest {
 
   // core's only tests are in it.
   private Fixture modules(String checkout) {
-    String module =
-        """
-        plugins {
-            java
-            id("dev.balakmran.sterling")
-        }
-
-        repositories { mavenCentral() }
-
-        testing { suites { named<JvmTestSuite>("test") { useJUnitJupiter() } } }
-
-        """;
+    String module = JUNIT_BUILD;
     return new Fixture(dir.resolve(checkout))
         .file("settings.gradle.kts", settings("include(\"core\", \"it\")\n"))
         .file(

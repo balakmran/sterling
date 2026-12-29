@@ -1,6 +1,8 @@
 package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.Fixture.outcome;
+import static dev.balakmran.sterling.Samples.BAD;
+import static dev.balakmran.sterling.Samples.BUILD;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
@@ -23,30 +25,7 @@ class BugsBaselineTest {
   private static final String BASELINE_SETTING =
       "sterling { spotbugs { baselineFile = file(\"" + BASELINE + "\") } }\n";
 
-  // Dereferences a value that is always null, on line 6.
-  private static final String BAD =
-      """
-      package app;
-
-      public class Bad {
-        public int length() {
-          String text = null;
-          return text.length();
-        }
-      }
-      """;
-
-  private static final String PLUGINS =
-      """
-      plugins {
-          java
-          id("dev.balakmran.sterling")
-      }
-
-      repositories { mavenCentral() }
-
-      sterling { coverage { enabled = false } }
-      """;
+  private static final String PLUGINS = BUILD + "sterling { coverage { enabled = false } }\n";
 
   @TempDir Path dir;
 

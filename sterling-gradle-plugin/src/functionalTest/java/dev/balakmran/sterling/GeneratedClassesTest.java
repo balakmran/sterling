@@ -1,6 +1,8 @@
 package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.Fixture.outcome;
+import static dev.balakmran.sterling.Samples.BUILD;
+import static dev.balakmran.sterling.Samples.JUNIT_BUILD;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
@@ -25,24 +27,18 @@ class GeneratedClassesTest {
     return new Fixture(dir)
         .file(
             "build.gradle.kts",
-            """
-            plugins {
-                java
-                id("dev.balakmran.sterling")
-            }
+            BUILD
+                + """
+                dependencies {
+                    implementation("org.mapstruct:mapstruct:%s")
+                    annotationProcessor("org.mapstruct:mapstruct-processor:%s")
+                }
 
-            repositories { mavenCentral() }
+                sourceSets { main { java.srcDir("build/generated/sources/openapi/java/main") } }
 
-            dependencies {
-                implementation("org.mapstruct:mapstruct:%s")
-                annotationProcessor("org.mapstruct:mapstruct-processor:%s")
-            }
+                testing { suites { named<JvmTestSuite>("test") { useJUnitJupiter() } } }
 
-            sourceSets { main { java.srcDir("build/generated/sources/openapi/java/main") } }
-
-            testing { suites { named<JvmTestSuite>("test") { useJUnitJupiter() } } }
-
-            """
+                """
                     .formatted(MAPSTRUCT, MAPSTRUCT)
                 + extra)
         .file(
@@ -291,21 +287,13 @@ class GeneratedClassesTest {
             // The directory moves after Sterling is applied and configured.
             .file(
                 "core/build.gradle.kts",
-                """
-                plugins {
-                    java
-                    id("dev.balakmran.sterling")
-                }
+                JUNIT_BUILD
+                    + """
+                    sourceSets { main { java.srcDir(layout.buildDirectory.dir("generated/openapi")) } }
 
-                repositories { mavenCentral() }
-
-                testing { suites { named<JvmTestSuite>("test") { useJUnitJupiter() } } }
-
-                sourceSets { main { java.srcDir(layout.buildDirectory.dir("generated/openapi")) } }
-
-                layout.buildDirectory = rootDir.resolve("%s")
-                """
-                    .formatted(build))
+                    layout.buildDirectory = rootDir.resolve("%s")
+                    """
+                        .formatted(build))
             .file(
                 "core/src/main/java/app/package-info.java",
                 "@org.jspecify.annotations.NullMarked\npackage app;\n")

@@ -1,6 +1,7 @@
 package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.Fixture.outcome;
+import static dev.balakmran.sterling.Samples.BUILD;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -66,21 +67,15 @@ class NewCodeBugsTest {
   @TempDir Path dir;
 
   private static String script(String settings) {
-    return """
-    plugins {
-        java
-        id("dev.balakmran.sterling")
-    }
+    return BUILD
+        + """
+        sterling {
+            format { enabled = false }
+            coverage { enabled = false }
+            errorProne { enabled = false }
+        }
 
-    repositories { mavenCentral() }
-
-    sterling {
-        format { enabled = false }
-        coverage { enabled = false }
-        errorProne { enabled = false }
-    }
-
-    """
+        """
         + settings;
   }
 

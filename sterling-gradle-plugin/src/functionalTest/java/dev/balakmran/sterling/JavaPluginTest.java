@@ -1,6 +1,7 @@
 package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.Fixture.outcome;
+import static dev.balakmran.sterling.Samples.BUILD;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
@@ -16,16 +17,6 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class JavaPluginTest {
   private static final String SOURCE = "public class App {}\n";
-  private static final String JAVA_AND_STERLING =
-      """
-      plugins {
-          java
-          id("dev.balakmran.sterling")
-      }
-
-      repositories { mavenCentral() }
-      """;
-
   @TempDir Path dir;
 
   @Test
@@ -43,8 +34,7 @@ class JavaPluginTest {
 
   @Test
   void sterlingGroupListsOnlyStlTasksAndSpotbugsMainIsAVerificationTask() {
-    BuildResult result =
-        new Fixture(dir).file("build.gradle.kts", JAVA_AND_STERLING).build("tasks");
+    BuildResult result = new Fixture(dir).file("build.gradle.kts", BUILD).build("tasks");
 
     assertThat(section(result, "Sterling tasks"))
         .isNotEmpty()
@@ -66,9 +56,7 @@ class JavaPluginTest {
   @Test
   void toolchainOnTheFloorPassesTheCheckThenStaysUpToDate() {
     Fixture fixture =
-        new Fixture(dir)
-            .file("build.gradle.kts", JAVA_AND_STERLING)
-            .file("src/main/java/App.java", SOURCE);
+        new Fixture(dir).file("build.gradle.kts", BUILD).file("src/main/java/App.java", SOURCE);
 
     BuildResult first = fixture.build("compileJava", "stlInfo");
     assertThat(outcome(first, ":stlToolchainCheck")).isEqualTo(TaskOutcome.SUCCESS);
@@ -91,8 +79,7 @@ class JavaPluginTest {
                     + "\norg.gradle.java.installations.auto-download=false\n")
             .file(
                 "build.gradle.kts",
-                JAVA_AND_STERLING
-                    + "\njava { toolchain { languageVersion = JavaLanguageVersion.of(17) } }\n")
+                BUILD + "\njava { toolchain { languageVersion = JavaLanguageVersion.of(17) } }\n")
             .file("src/main/java/App.java", SOURCE)
             .buildAndFail("compileJava");
 
