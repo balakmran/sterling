@@ -1,6 +1,6 @@
 ---
 name: release-prep
-description: Prepare Sterling's open release PR for merging - full test matrix, latest JDK and next Gradle, dogfooding, the versions release-please can't set, and the "Can change findings" section. Never merges, tags or publishes.
+description: Prepare Sterling's open release PR for merging - its CI's test matrix, latest JDK and next Gradle, dogfooding, the versions release-please can't set, and the "Can change findings" section. Never merges, tags or publishes.
 argument-hint: "[optional: the version, such as 0.14.0]"
 disable-model-invocation: true
 ---
@@ -24,15 +24,13 @@ marketplace PR.
    in the changelog, stop: the workflow has to run again first, and it rebuilds
    the PR, dropping commits pushed to its branch.
 
-3. Test, one at a time and in the background. Cap parallelism with
-   `-Psterling.test.parallelism` if memory is short.
+3. Check the PR's CI with `gh pr checks <number>`. It runs the build and all
+   four functional-test cells. `Build` can fail until step 6's versions and
+   docs are in; any other failure stops here.
 
-   ```bash
-   ./gradlew build functionalTestLocal
-   ```
-
-   Then the latest JDK and the next Gradle, with the values `CONTRIBUTING.md`
-   asks for. Look up the current release candidate or nightly at
+   Then test, one run at a time and in the background, capping parallelism with
+   `-Psterling.test.parallelism` if memory is short: the latest JDK and the next
+   Gradle, with the values `CONTRIBUTING.md` asks for. Look up the current release candidate or nightly at
    <https://services.gradle.org/versions/>; don't guess it. If the JDK isn't
    installed, say so and go on; don't install it. A failure here blocks the
    release only if it's a regression in a supported cell.
@@ -63,7 +61,8 @@ marketplace PR.
 
 9. Commit in two: `docs:` for steps 6 and 7's versions and docs, then `docs:`
    for the changelog section. Show the user the diff and the section, and
-   **ask before pushing**. After the push, add the same section to the PR's body
+   **ask before pushing**. After the push, check that CI passes on the new
+   commit, and add the same section to the PR's body
    with `gh pr edit --body-file`, keeping the rest of the body as it is:
    release-please reads it to make the release.
 

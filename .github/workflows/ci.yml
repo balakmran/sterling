@@ -34,7 +34,7 @@ jobs:
       agent_scripts: ${{ steps.filter.outputs.agent_scripts }}
       eval_harness: ${{ steps.filter.outputs.eval_harness }}
       docs_site: ${{ steps.filter.outputs.docs_site }}
-      gradle_versions: ${{ steps.filter.outputs.gradle_versions }}
+      cells: ${{ steps.filter.outputs.cells }}
       workflows: ${{ steps.filter.outputs.workflows }}
 
     steps:
@@ -72,6 +72,7 @@ jobs:
         name: Classify changed files
         env:
           BASE: ${{ steps.base.outputs.sha }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           build=false
           plugin=false
@@ -80,8 +81,12 @@ jobs:
           eval_harness=false
           docs_site=false
           workflows=false
-          # Blank is the wrapper's, the latest.
-          gradle_versions='["9.0.0"]'
+          # The Gradle and consumer Java to test with; a blank Gradle is the wrapper's, the latest. main
+          # runs one cell: the PR ran them all on the same code, and each job on main saves a cache.
+          cells='[{"gradle":"9.0.0","java":25}]'
+          if [ "$EVENT_NAME" != push ]; then
+            cells='[{"gradle":"9.0.0","java":25},{"gradle":"9.0.0","java":21},{"gradle":"","java":25},{"gradle":"","java":21}]'
+          fi
 
           if [ -z "$BASE" ]; then
             build=true plugin=true agent_plugin=true agent_scripts=true eval_harness=true docs_site=true
@@ -142,12 +147,6 @@ jobs:
                 ;;
             esac
             case "$file" in
-              # The other cells never run a new wrapper's Gradle in a consumer's build.
-              gradle/wrapper/*)
-                gradle_versions='["9.0.0", ""]'
-                ;;
-            esac
-            case "$file" in
               docs/*|zensical.toml|.python-version|pyproject.toml|uv.lock|.github/workflows/ci.yml)
                 docs_site=true
                 ;;
@@ -166,7 +165,7 @@ jobs:
             echo "agent_scripts=$agent_scripts"
             echo "eval_harness=$eval_harness"
             echo "docs_site=$docs_site"
-            echo "gradle_versions=$gradle_versions"
+            echo "cells=$cells"
             echo "workflows=$workflows"
           } | tee -a "$GITHUB_OUTPUT"
 
@@ -194,7 +193,7 @@ jobs:
         run: ./gradlew build --warning-mode=fail
 
   functional-test-shard:
-    name: Functional tests (Gradle ${{ matrix.gradle || 'latest' }}, Java ${{ matrix.java }}, ${{ matrix.shard }}/5)
+    name: Functional tests (Gradle ${{ matrix.cell.gradle || 'latest' }}, Java ${{ matrix.cell.java }}, ${{ matrix.shard }}/4)
     needs: changes
     if: needs.changes.outputs.plugin == 'true'
     runs-on: ubuntu-latest
@@ -202,12 +201,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # One cell on Linux, to keep PRs fast (Windows runs the same one on main); functionalTestLocal
-        # runs the other three before a PR. A new wrapper adds its Gradle. To run all four: gradle:
-        # ['9.0.0', ''] and java: [21, 25].
-        gradle: ${{ fromJSON(needs.changes.outputs.gradle_versions) }}
-        java: [25]
-        shard: [1, 2, 3, 4, 5]
+        # Four shards, not more: GitHub runs 20 jobs at a time, and a PR's other jobs need some.
+        cell: ${{ fromJSON(needs.changes.outputs.cells) }}
+        shard: [1, 2, 3, 4]
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -238,9 +234,9 @@ jobs:
 
       - name: Functional tests
         env:
-          TEST_GRADLE: ${{ matrix.gradle }}
-          TEST_JAVA: ${{ matrix.java }}
-          TEST_SHARD: ${{ matrix.shard }}/5
+          TEST_GRADLE: ${{ matrix.cell.gradle }}
+          TEST_JAVA: ${{ matrix.cell.java }}
+          TEST_SHARD: ${{ matrix.shard }}/4
         run: >-
           ./gradlew functionalTest --warning-mode=fail
           "-Psterling.test.gradle=$TEST_GRADLE"
@@ -250,10 +246,15 @@ jobs:
 
   # A change to the agent plugin's skills alone needs only their scripts' tests, not the sharded suite.
   functional-test-agent-scripts:
-    name: Agent script functional tests (Gradle 9.0.0, Java 25)
+    name: Agent script functional tests (Gradle ${{ matrix.cell.gradle || 'latest' }}, Java ${{ matrix.cell.java }})
     needs: changes
     if: needs.changes.outputs.plugin != 'true' && needs.changes.outputs.agent_scripts == 'true'
     runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        cell: ${{ fromJSON(needs.changes.outputs.cells) }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -272,14 +273,18 @@ jobs:
         with: *testkit-cache
 
       - name: Agent script functional tests
+        env:
+          TEST_GRADLE: ${{ matrix.cell.gradle }}
+          TEST_JAVA: ${{ matrix.cell.java }}
         run: >-
           ./gradlew functionalTest --warning-mode=fail
           -Psterling.test.tag=scripts
-          -Psterling.test.gradle=9.0.0
-          -Psterling.test.java=25
+          "-Psterling.test.gradle=$TEST_GRADLE"
+          "-Psterling.test.java=$TEST_JAVA"
           -Psterling.test.parallelism=3
 
-  # One stable required check for the branch ruleset, aggregating the sharded or agent-only runs.
+  # One required check for every cell and shard. The branch ruleset requires it by this name, from when
+  # CI ran one cell, so renaming it means changing the ruleset too.
   functional-test:
     name: Functional tests (Gradle 9.0.0, Java 25)
     needs: [changes, functional-test-shard, functional-test-agent-scripts]
@@ -306,36 +311,6 @@ jobs:
                 ;;
             esac
           done
-
-  isolated-projects:
-    name: Isolated Projects (latest Gradle, Java 25)
-    needs: changes
-    if: needs.changes.outputs.plugin == 'true'
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: |
-            17
-            25
-            21
-
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-        with: *testkit-cache
-
-      # The 9.0.0 cell skips this test (Isolated Projects is experimental before 9.7), and the
-      # Plugin Portal declares support, so CI runs it on the wrapper's Gradle.
-      - name: Isolated Projects test
-        run: >-
-          ./gradlew functionalTest --warning-mode=fail
-          --tests dev.balakmran.sterling.IsolatedProjectsTest
-          -Psterling.test.java=25
 
   # Not on PRs, which it made two or three times as slow. The release checklist waits for this run.
   functional-test-windows:

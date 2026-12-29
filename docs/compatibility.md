@@ -27,9 +27,9 @@ This applies to every release since 0.1.0:
 | Project toolchain | Java 21 or later | 21 and 25 |
 | Gradle daemon JVM | Java 21 or later | 21 |
 
-On every pull request that changes the plugin, the Linux build runs one cell of
-this matrix. The Windows build runs the same cell on `main` after the merge. The
-other three cells run locally before each release. The next Gradle (a release
+Every pull request that changes the plugin is tested on Linux with both Gradle
+versions and both toolchains. After the merge, `main` is tested on Windows with
+Gradle 9.0.0 and Java 25. The next Gradle (a release
 candidate or nightly) and the latest JDK are also tried once before each
 release. Problems found there are reported, but they don't hold up a release,
 which only has to pass the matrix above.

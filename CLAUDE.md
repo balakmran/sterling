@@ -88,15 +88,15 @@ list in `ROADMAP.md`. Do not create it until Checkstyle is picked for a minor.
 
 ```bash
 ./gradlew build                          # compile, unit tests, their coverage, validatePlugins, stlCheck
-./gradlew functionalTestLocal            # TestKit tests in the three cells CI skips
 ./gradlew functionalTest                 # TestKit tests in one cell, picked by -P flags
 ./gradlew spotlessApply                  # format this repo's Java and build scripts
 ./gradlew publishPlugins --validate-only # publishing dry run
 uv run --locked zensical build --strict  # the docs site, as CI builds it; needs uv, not Gradle
 ```
 
-Run `./gradlew build` before declaring any change done. Add
-`functionalTestLocal` when the change can alter what a TestKit build does:
+Run `./gradlew build` before declaring any change done. When the change can
+alter what a TestKit build does, also run the functional test classes that
+cover it, in one cell (`./gradlew functionalTest --tests '*CoverageTest'`):
 
 - plugin code, resources or functional tests (`sterling-gradle-plugin/src/main`,
   `src/errorProneLoader`, `src/functionalTest`);
@@ -105,8 +105,9 @@ Run `./gradlew build` before declaring any change done. Add
 - the agent plugin's scripts (`agent-plugins/sterling/skills/*/scripts/`),
   which the tests tagged `scripts` run (`ScriptTest` and its subclasses).
 
-Docs, unit tests, CI workflows and skill text need only `build`. A release PR
-always runs the full matrix (`CONTRIBUTING.md`). When unsure, run it.
+Don't run the full matrix locally: the pull request's CI runs all four cells
+for these changes, and such a change is done only once they pass. Docs, unit
+tests, CI workflows and skill text need only `build`.
 
 ## Dogfooding after a plugin change
 
@@ -185,13 +186,12 @@ These are non-negotiable. Most Gradle plugin bugs come from breaking one of them
   `--release 17`, so Java 17 language features only. Build scripts are Gradle
   Kotlin DSL. No Kotlin source code.
 - Functional tests run against Gradle 9.0.0 and the latest stable Gradle, with
-  consumer toolchains 21 and 25. CI runs one cell, 9.0.0 × 25, to keep PRs
-  fast (`ci.yml` says how to restore all four), plus `IsolatedProjectsTest` on
-  the latest Gradle, which the 9.0.0 cell skips, and the latest × 25 cell when
-  the wrapper changes; `functionalTestLocal` runs the other three locally, and
-  must pass before a change it covers is done (see Commands). For a single cell,
-  `functionalTest` takes `-Psterling.test.gradle=9.0.0` and
-  `-Psterling.test.java=25` (default: latest × 21).
+  consumer toolchains 21 and 25. A pull request's CI runs all four cells, in
+  shards; `main` runs only 9.0.0 × 25, on Linux and Windows, because the pull
+  request already tested the same code. `IsolatedProjectsTest` runs only in the
+  latest Gradle's cells. Locally, `functionalTest` runs one cell, picked with
+  `-Psterling.test.gradle=9.0.0` and `-Psterling.test.java=25` (default:
+  latest × 21).
 
 When pinning a version (Gradle, Spotless, google-java-format, Error Prone,
 NullAway, JSpecify, SpotBugs, JaCoCo), check the current stable release rather

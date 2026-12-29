@@ -1,38 +1,42 @@
 ---
 name: verify
-description: Run Sterling's required checks before calling a change done - the build, the three functional-test cells CI skips (functionalTestLocal) when the change can affect them, the strict docs build, the workflow scan, and the dogfood service for plugin changes - and summarise what failed. Use after changing plugin code, tests, build scripts, docs or CI, or when asked to verify.
+description: Run Sterling's required checks before calling a change done - the build, the functional tests that cover the change, the strict docs build, the workflow scan, and the dogfood service for plugin changes - and summarise what failed. Use after changing plugin code, tests, build scripts, docs or CI, or when asked to verify.
 ---
 
 # Verify a Sterling change
 
 Functional tests cover four cells: Gradle 9.0.0 and the latest, with Java 21
-and 25 consumer toolchains. CI runs only 9.0.0 × 25; `functionalTestLocal`
-runs the other three. CLAUDE.md ("Commands") says which changes need them.
+and 25 consumer toolchains. The pull request's CI runs all four, so locally run
+only the test classes that cover the change, in one cell. CLAUDE.md
+("Commands") says which changes need them.
 
 ## Steps
 
 1. Decide from the diff against `main` (`git diff --name-only main...HEAD`
-   plus uncommitted changes) whether `functionalTestLocal` is needed. It is
+   plus uncommitted changes) whether functional tests are needed. They are
    when any file is under `sterling-gradle-plugin/src/main`,
    `src/errorProneLoader` or `src/functionalTest`, is
    `gradle/libs.versions.toml`, the wrapper, a settings or build script
    (unless the change only configures the unit `test` task), or is under
-   `agent-plugins/sterling/skills/*/scripts/`. Docs,
-   unit tests, CI workflows and skill text don't need it. A release PR always
-   does. When unsure, it's needed. Say which files decided it.
+   `agent-plugins/sterling/skills/*/scripts/`. Docs, unit tests, CI workflows
+   and skill text don't need them. Then pick the classes: the ones the diff
+   changes, and the ones that exercise the changed code or tool. For the
+   scripts, use `-Psterling.test.tag=scripts` instead of `--tests`. For a
+   version or build change, pick the changed tool's class and
+   `CompatibilityTest`. Say which you picked and why.
 
-2. Run, in the background (the three cells run one after another, in about 10
-   minutes):
+2. Run, in the background:
 
    ```bash
-   ./gradlew build functionalTestLocal --warning-mode=fail
+   ./gradlew build functionalTest --tests '*<Class>' --warning-mode=fail
    ```
 
-   or `./gradlew build --warning-mode=fail` when step 1 found it isn't
-   needed. `functionalTestLocal` runs `functionalTestLatestJava21`,
-   `functionalTestLatestJava25` and `functionalTestGradle90Java21`. If it
-   fails at `build` (compile, Javadoc, `validatePlugins`, `stlCheck`,
-   formatting), report that: fix first.
+   with one `--tests` per class, or `./gradlew build --warning-mode=fail` when
+   step 1 found none are needed. It uses the latest Gradle with Java 21. If the
+   change depends on the Gradle or Java version, run the cell it matters in too
+   (`-Psterling.test.gradle=9.0.0`, `-Psterling.test.java=25`). If it fails at
+   `build` (compile, Javadoc, `validatePlugins`, `stlCheck`, formatting),
+   report that: fix first.
 
 3. Run the checks `build` doesn't include, for the files in the diff. Neither
    uses Gradle, so they can run while step 2 does:
@@ -51,12 +55,10 @@ runs the other three. CLAUDE.md ("Commands") says which changes need them.
      ```
 
 4. On failure, find the cause rather than quoting the log tail:
-   - A failed cell stops the ones after it. Rerun with `--continue` to get
-     results from all three.
    - Failed tests: read
-     `sterling-gradle-plugin/build/test-results/<cell task>/*.xml` (or
-     `.../test/*.xml`) for the test name and the assertion message, and say
-     which cell failed.
+     `sterling-gradle-plugin/build/test-results/functionalTest/*.xml` (or
+     `.../test/*.xml`) for the test name and the assertion message. For a cell
+     that failed in CI, rerun its class locally with that cell's flags.
    - A functional test that fails on Gradle output usually names an
      unexpected deprecation. Compare it with `Fixture.KNOWN_DEPRECATIONS`;
      only a third-party plugin's deprecation belongs there.
@@ -68,7 +70,9 @@ runs the other three. CLAUDE.md ("Commands") says which changes need them.
    dogfood step from CLAUDE.md ("Dogfooding after a plugin change") in
    `../blade-svc-java-webmvc`, with `--include-build ../sterling`. Skip it when the earlier commands failed.
 
-6. Report in a short table: each cell, the build and step 3's checks, pass or
-   fail, or skipped with the reason from step 1 or 3, and per failure the test (class and
-   method), the cause in one line, and the file to look at. Say plainly when everything passed; don't hedge. The fourth
-   cell, 9.0.0 × 25, runs in CI on the pull request.
+6. Report in a short table: the build, the functional test classes and their
+   cell, and step 3's checks, pass or fail, or skipped with the reason from step
+   1 or 3, and per failure the test (class and method), the cause in one line,
+   and the file to look at. Say plainly when everything passed; don't hedge. When
+   step 1 needed functional tests, add that all four cells still have to pass in
+   the pull request's CI before the change is done.
