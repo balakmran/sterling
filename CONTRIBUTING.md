@@ -15,8 +15,9 @@ Gradle finds installed JDKs, including SDKMAN's, but doesn't download any.
 
 Functional tests run consumer builds on Gradle 9.0.0 and the latest Gradle, with
 Java 21 and 25 toolchains. CI runs all four combinations on a pull request that
-changes the plugin, its functional tests, its versions or build scripts, or the
-agent plugin's scripts, so you don't need to.
+changes the plugin, its functional tests, or its versions or build scripts, so
+you don't need to. A change to the agent plugin's scripts runs their tests on
+both Gradle versions, with Java 21.
 
 Before you open one, run the test classes that cover your change. They run on the
 latest Gradle with Java 21 unless you choose another combination:
@@ -124,8 +125,8 @@ on `main`. When the changes you want are on `main`:
    updates it, once. Add the "Can change findings" section to the PR's
    `CHANGELOG.md` and body last, just before you merge, because the next run
    rebuilds both.
-2. Wait for the release PR's CI to pass. It runs the build and all four test
-   combinations.
+2. Wait for the functional tests in the release PR's CI to pass. They cover all
+   four combinations. `Build` can fail until step 4's changes are pushed.
 3. Check out the release PR's branch, and run the latest JDK and the next Gradle
    once:
    `./gradlew functionalTest -Psterling.test.java=27` (with JDK 27 installed
@@ -145,8 +146,8 @@ on `main`. When the changes you want are on `main`:
     - Extend the newest row of `docs/compatibility.md` to the release. A release
       that moved a pin already has a row, from the bump.
     - Move the `previous-sterling` eval fixture to the release before this one.
-5. Merge the release PR and wait for CI to pass on `main`, which is the only run
-   that tests Windows. Then run `gh workflow run release.yml --ref main` again.
+5. Once CI passes on what you pushed, merge the release PR and wait for CI to
+   pass on `main`, which is the only run that tests Windows. Then run `gh workflow run release.yml --ref main` again.
    That run tags and creates the release, and its `publish` job uploads to the
    Plugin Portal and attests the build provenance of the jars. Then merge the
    marketplace PR it opens.

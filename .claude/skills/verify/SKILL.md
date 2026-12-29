@@ -74,5 +74,5 @@ only the test classes that cover the change, in one cell. CLAUDE.md
    cell, and step 3's checks, pass or fail, or skipped with the reason from step
    1 or 3, and per failure the test (class and method), the cause in one line,
    and the file to look at. Say plainly when everything passed; don't hedge. When
-   step 1 needed functional tests, add that all four cells still have to pass in
-   the pull request's CI before the change is done.
+   step 1 needed functional tests, add that the functional tests still have to
+   pass in the pull request's CI before the change is done.
