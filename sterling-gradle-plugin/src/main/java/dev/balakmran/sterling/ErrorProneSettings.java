@@ -91,7 +91,7 @@ public abstract class ErrorProneSettings {
   /**
    * A git reference: with it set, only findings on code changed since the merge base of this
    * reference and {@code HEAD} fail {@code stlLint}. It covers Error Prone, NullAway and javac's
-   * own warnings. Unset by default.
+   * own warnings. Defaults to the {@code sterling.newCodeFrom} Gradle property, else unset.
    *
    * <p>The reference is a branch, tag, remote-tracking branch or commit, such as {@code
    * origin/main}. A finding is on new code when its line changed, is next to a deleted one, or its

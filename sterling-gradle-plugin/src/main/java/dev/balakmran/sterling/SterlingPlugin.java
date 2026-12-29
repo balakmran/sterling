@@ -161,7 +161,15 @@ public class SterlingPlugin implements Plugin<Project> {
     sterling.getCoverage().getEnabled().convention(profile.map(p -> p.coverage));
     sterling.getCoverage().getInstruction().convention(profile.map(p -> p.instruction));
     sterling.getCoverage().getBranch().convention(profile.map(p -> p.branch));
-    sterling.getCoverage().getNewCodeFrom().convention(providers.gradleProperty(NEW_CODE_PROPERTY));
+    // Checked here, so an empty value names the property and not a setting it feeds.
+    Provider<String> newCodeFrom =
+        Validation.notEmpty(providers.gradleProperty(NewCode.PROPERTY), "newCodeFrom");
+    sterling.getErrorProne().getNewCodeFrom().convention(newCodeFrom);
+    sterling.getSpotbugs().getNewCodeFrom().convention(newCodeFrom);
+    sterling
+        .getCoverage()
+        .getNewCodeFrom()
+        .convention(providers.gradleProperty(NEW_CODE_PROPERTY).orElse(newCodeFrom));
   }
 
   // Tool configuration adds each task's dependencies; these only define the gate's shape.

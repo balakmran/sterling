@@ -33,6 +33,9 @@ import org.gradle.api.tasks.compile.JavaCompile;
  * without the setting: no later task looks at what it found.
  */
 final class NewCode {
+  /** The Gradle property that sets {@code newCodeFrom} for Error Prone, SpotBugs and coverage. */
+  static final String PROPERTY = "sterling.newCodeFrom";
+
   /** The internal task that fails on compile findings on new code. */
   static final String LINT = "stlLintNewCode";
 

@@ -75,7 +75,7 @@ public abstract class CoverageSettings {
   /**
    * A git reference: with it set, {@link #getInstruction()} and {@link #getBranch()} apply to the
    * lines changed since the merge base of this reference and {@code HEAD}, not to the whole
-   * project. Unset by default.
+   * project.
    *
    * <p>The reference is a branch, tag, remote-tracking branch or commit, such as {@code
    * origin/main}. A line is new when it's on the new side of a diff from the merge base to the
@@ -91,10 +91,11 @@ public abstract class CoverageSettings {
    * message that says so.
    *
    * <p>Defaults to the {@code sterling.coverage.newCodeFrom} Gradle property, so CI can pass {@code
-   * -Psterling.coverage.newCodeFrom=origin/main}. A value set here wins over it. Unset, the
-   * thresholds apply to the whole project. An empty value fails the build with a message naming
-   * this setting. {@code newCodeFrom = null} falls back to the property; {@code
-   * newCodeFrom.convention(null)} ignores it.
+   * -Psterling.coverage.newCodeFrom=origin/main}, then to {@code sterling.newCodeFrom}, which also
+   * sets it for Error Prone and SpotBugs. A value set here wins over both. Unset, the thresholds
+   * apply to the whole project. An empty value fails the build with a message naming this setting.
+   * {@code newCodeFrom = null} falls back to the properties; {@code newCodeFrom.convention(null)}
+   * ignores them.
    *
    * <pre>{@code
    * sterling {
