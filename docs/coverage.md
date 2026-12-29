@@ -195,11 +195,11 @@ of the reference and `HEAD`, and takes the added and changed lines. That
 includes commits on this branch, uncommitted edits, and files git doesn't track
 yet. It doesn't include files that `.gitignore` matches, even tracked ones, or
 anything added to the reference's branch after the branch point. For a renamed
-file, only the edited lines count, committed or not. When a branch renames and
-edits more than 1,000 files, all their lines count, unless you raise git's
-`diff.renameLimit`. A line that differs only in its line ending or trailing
-blanks isn't new, so a Windows checkout that writes CRLF doesn't make every line
-new.
+file, only the edited lines count, committed or not. When a branch adds or
+deletes more than 1,000 files, including the ones it renames and edits, every
+line of those renamed files counts, unless you raise git's `diff.renameLimit`. A
+line that differs only in its line ending or trailing blanks isn't new, so a
+Windows checkout that writes CRLF doesn't make every line new.
 
 `format.ratchetFrom` starts from the same merge base and also looks at the
 working tree, but Spotless checks whole files, so a renamed file is all new. It
