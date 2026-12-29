@@ -191,9 +191,7 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
     // Checked whatever changed: deleting tests changes no line of main.
     Floor floor = Floor.of(report, getInstructionFloor().getOrNull());
 
-    boolean instructionBelow = !result.nothingToMeasure() && result.instructionBelow(instruction);
-    boolean branchBelow = !result.nothingToMeasure() && result.branchBelow(branch);
-    boolean newCodeBelow = instructionBelow || branchBelow;
+    boolean newCodeBelow = result.instructionBelow(instruction) || result.branchBelow(branch);
     boolean floorBelow = floor != null && floor.below();
     List<Finding> findings = new ArrayList<>();
     if (newCodeBelow) {
@@ -204,17 +202,9 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
               SourcePaths.relative(
                   root,
                   RepositoryPaths.real(changed.workTree().toPath().resolve(line.path())).toFile());
-      failureLines(title, result, instruction, branch, instructionBelow, branchBelow, shown)
-          .forEach(getLogger()::error);
+      failureLines(title, result, instruction, branch, shown).forEach(getLogger()::error);
       findings.addAll(
-          findings(
-              title + " in " + getProjectName().get(),
-              result,
-              instruction,
-              branch,
-              instructionBelow,
-              branchBelow,
-              changed));
+          findings(title + " in " + getProjectName().get(), result, instruction, branch, changed));
       Path projectDir = RepositoryPaths.real(getProjectDirectory().get().getAsFile().toPath());
       part.addAll(
           fileFindings(
@@ -222,8 +212,6 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
               result,
               instruction,
               branch,
-              instructionBelow,
-              branchBelow,
               line ->
                   SourcePaths.relative(
                       projectDir,
@@ -368,8 +356,6 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
    * @param result what the changed lines cover
    * @param instruction the instruction threshold, in percent
    * @param branch the branch threshold, in percent
-   * @param instructionBelow whether instruction coverage is below its threshold
-   * @param branchBelow whether branch coverage is below its threshold
    * @param shown the path to print for an uncovered line
    * @return the measurements, then at most {@value #TOP} uncovered lines, then how many more
    */
@@ -378,28 +364,12 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
       NewCodeCoverage.Result result,
       int instruction,
       int branch,
-      boolean instructionBelow,
-      boolean branchBelow,
       Function<NewCodeCoverage.Uncovered, String> shown) {
     List<String> lines = new ArrayList<>();
     lines.add(title + " is below the thresholds:");
-    lines.add(
-        measurement(
-            "instruction",
-            result.instructionPercent(),
-            result.coveredInstructions(),
-            result.totalInstructions(),
-            instruction,
-            instructionBelow));
-    lines.add(
-        measurement(
-            "branch",
-            result.branchPercent(),
-            result.coveredBranches(),
-            result.totalBranches(),
-            branch,
-            branchBelow));
-    List<Listed> uncovered = listed(result, instructionBelow, branchBelow);
+    List<Measurement> measurements = measurements(result, instruction, branch);
+    measurements.forEach(measurement -> lines.add(measurement.line()));
+    List<Listed> uncovered = listed(result, measurements);
     for (Listed entry : uncovered.subList(0, Math.min(TOP, uncovered.size()))) {
       lines.add(entry.text(shown.apply(entry.line())));
     }
@@ -409,60 +379,94 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
     return lines;
   }
 
-  // An uncovered line to print, for one counter type below its threshold.
-  private record Listed(NewCodeCoverage.Uncovered line, boolean branches) {
-    String text(String path) {
-      return path
-          + ":"
-          + line.line()
-          + (branches
-              ? " [JaCoCo:BRANCH] new line: "
-                  + line.missedBranches()
-                  + " of "
-                  + line.branches()
-                  + " branches missed"
-              : " [JaCoCo:INSTRUCTION] new line not covered");
-    }
-  }
-
-  // The uncovered lines for each counter type below its threshold, by line, instructions first.
-  private static List<Listed> listed(
-      NewCodeCoverage.Result result, boolean instructionBelow, boolean branchBelow) {
-    List<Listed> listed = new ArrayList<>();
-    for (NewCodeCoverage.Uncovered line : result.uncovered()) {
-      if (instructionBelow && line.missedInstructions() > 0) {
-        listed.add(new Listed(line, false));
-      }
-      if (branchBelow && line.missedBranches() > 0) {
-        listed.add(new Listed(line, true));
-      }
-    }
-    return listed;
-  }
-
-  private static String measurement(
+  // One counter of the changed lines against its threshold; the percentage is null without code.
+  private record Measurement(
+      String type,
       String name,
       @Nullable BigDecimal percent,
       long covered,
       long total,
       int minimum,
       boolean below) {
-    if (percent == null) {
-      return "  " + name + ": nothing to cover (minimum " + minimum + "%)";
+    String line() {
+      if (percent == null) {
+        return "  " + name + ": nothing to cover (minimum " + minimum + "%)";
+      }
+      return "  "
+          + name
+          + ": "
+          + percent
+          + "% ("
+          + covered
+          + " of "
+          + total
+          + "; "
+          + (below ? "below" : "meets")
+          + " minimum "
+          + minimum
+          + "%)";
     }
-    return "  "
-        + name
-        + ": "
-        + percent
-        + "% ("
-        + covered
-        + " of "
-        + total
-        + "; "
-        + (below ? "below" : "meets")
-        + " minimum "
-        + minimum
-        + "%)";
+
+    String shortfall(String title) {
+      return title + ": " + name + " " + percent + "% (below minimum " + minimum + "%)";
+    }
+  }
+
+  // Both measurements, instructions first.
+  private static List<Measurement> measurements(
+      NewCodeCoverage.Result result, int instruction, int branch) {
+    return List.of(
+        new Measurement(
+            "INSTRUCTION",
+            "instruction",
+            result.instructionPercent(),
+            result.coveredInstructions(),
+            result.totalInstructions(),
+            instruction,
+            result.instructionBelow(instruction)),
+        new Measurement(
+            "BRANCH",
+            "branch",
+            result.branchPercent(),
+            result.coveredBranches(),
+            result.totalBranches(),
+            branch,
+            result.branchBelow(branch)));
+  }
+
+  // An uncovered line to report, for one counter type below its threshold.
+  private record Listed(NewCodeCoverage.Uncovered line, String type) {
+    boolean branches() {
+      return type.equals("BRANCH");
+    }
+
+    String message() {
+      return branches() ? "new line: " + missedBranches() : "new line not covered";
+    }
+
+    String missedBranches() {
+      return line.missedBranches() + " of " + line.branches() + " branches missed";
+    }
+
+    String text(String path) {
+      return path + ":" + line.line() + " [JaCoCo:" + type + "] " + message();
+    }
+  }
+
+  // The uncovered lines for each counter type below its threshold, by line, instructions first.
+  private static List<Listed> listed(
+      NewCodeCoverage.Result result, List<Measurement> measurements) {
+    List<Listed> listed = new ArrayList<>();
+    for (NewCodeCoverage.Uncovered line : result.uncovered()) {
+      for (Measurement measurement : measurements) {
+        Listed entry = new Listed(line, measurement.type());
+        long missed = entry.branches() ? line.missedBranches() : line.missedInstructions();
+        if (measurement.below() && missed > 0) {
+          listed.add(entry);
+        }
+      }
+    }
+    return listed;
   }
 
   private static String summary(NewCodeCoverage.Result result) {
@@ -496,8 +500,6 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
    * @param result what the changed lines cover
    * @param instruction the instruction threshold, in percent
    * @param branch the branch threshold, in percent
-   * @param instructionBelow whether instruction coverage is below its threshold
-   * @param branchBelow whether branch coverage is below its threshold
    * @param shown the path of an uncovered line's file, relative to the module
    * @param task the path of this task
    * @return the findings
@@ -507,56 +509,27 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
       NewCodeCoverage.Result result,
       int instruction,
       int branch,
-      boolean instructionBelow,
-      boolean branchBelow,
       Function<NewCodeCoverage.Uncovered, String> shown,
       String task) {
     List<FileFinding> findings = new ArrayList<>();
-    if (instructionBelow) {
-      findings.add(
-          new FileFinding(
-              "JaCoCo",
-              "INSTRUCTION",
-              "error",
-              null,
-              null,
-              title
-                  + ": instruction "
-                  + result.instructionPercent()
-                  + "% (below minimum "
-                  + instruction
-                  + "%)",
-              task,
-              true));
+    List<Measurement> measurements = measurements(result, instruction, branch);
+    for (Measurement measurement : measurements) {
+      if (measurement.below()) {
+        String message = measurement.shortfall(title);
+        findings.add(
+            new FileFinding(
+                "JaCoCo", measurement.type(), "error", null, null, message, task, true));
+      }
     }
-    if (branchBelow) {
+    for (Listed entry : listed(result, measurements)) {
       findings.add(
           new FileFinding(
               "JaCoCo",
-              "BRANCH",
+              entry.type(),
               "error",
-              null,
-              null,
-              title + ": branch " + result.branchPercent() + "% (below minimum " + branch + "%)",
-              task,
-              true));
-    }
-    for (Listed entry : listed(result, instructionBelow, branchBelow)) {
-      NewCodeCoverage.Uncovered line = entry.line();
-      findings.add(
-          new FileFinding(
-              "JaCoCo",
-              entry.branches() ? "BRANCH" : "INSTRUCTION",
-              "error",
-              shown.apply(line),
-              line.line(),
-              entry.branches()
-                  ? "new line: "
-                      + line.missedBranches()
-                      + " of "
-                      + line.branches()
-                      + " branches missed"
-                  : "new line not covered",
+              shown.apply(entry.line()),
+              entry.line().line(),
+              entry.message(),
               task,
               true));
     }
@@ -568,38 +541,23 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
       NewCodeCoverage.Result result,
       int instruction,
       int branch,
-      boolean instructionBelow,
-      boolean branchBelow,
       ChangedLines.Result changed) {
     List<Finding> findings = new ArrayList<>();
-    if (instructionBelow) {
-      findings.add(
-          new Finding(
-              "coverage-new-code-instruction",
-              "JaCoCo new-code instruction coverage",
-              title
-                  + ": instruction "
-                  + result.instructionPercent()
-                  + "% (below minimum "
-                  + instruction
-                  + "%)",
-              null,
-              0,
-              null,
-              true));
+    List<Measurement> measurements = measurements(result, instruction, branch);
+    for (Measurement measurement : measurements) {
+      if (measurement.below()) {
+        findings.add(
+            new Finding(
+                "coverage-new-code-" + measurement.name(),
+                "JaCoCo new-code " + measurement.name() + " coverage",
+                measurement.shortfall(title),
+                null,
+                0,
+                null,
+                true));
+      }
     }
-    if (branchBelow) {
-      findings.add(
-          new Finding(
-              "coverage-new-code-branch",
-              "JaCoCo new-code branch coverage",
-              title + ": branch " + result.branchPercent() + "% (below minimum " + branch + "%)",
-              null,
-              0,
-              null,
-              true));
-    }
-    List<Listed> uncovered = listed(result, instructionBelow, branchBelow);
+    List<Listed> uncovered = listed(result, measurements);
     for (Listed entry : uncovered.subList(0, Math.min(TOP, uncovered.size()))) {
       NewCodeCoverage.Uncovered line = entry.line();
       File source = new File(changed.workTree(), line.path());
@@ -611,9 +569,7 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
               entry.branches()
                   ? "JaCoCo missed branches on a new line"
                   : "JaCoCo uncovered new line",
-              entry.branches()
-                  ? line.missedBranches() + " of " + line.branches() + " branches missed"
-                  : "new line not covered",
+              entry.branches() ? entry.missedBranches() : entry.message(),
               source.isFile() ? source.getAbsolutePath() : null,
               line.line(),
               null,
