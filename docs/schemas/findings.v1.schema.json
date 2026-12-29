@@ -30,7 +30,7 @@
     "taskPath": { "type": "string", "pattern": "^:.*[^:]$" },
     "finding": {
       "type": "object",
-      "required": ["tool", "rule", "severity", "file", "line", "message", "task", "stale"],
+      "required": ["tool", "rule", "severity", "file", "line", "message", "task", "stale", "helpUri"],
       "properties": {
         "tool": { "enum": ["ErrorProne", "NullAway", "javac", "SpotBugs", "JaCoCo"] },
         "rule": {
@@ -40,7 +40,7 @@
         },
         "severity": {
           "enum": ["error", "warning"],
-          "description": "error fails the gate. SpotBugs and coverage findings are always error."
+          "description": "error fails the gate. SpotBugs and coverage findings are errors, except SpotBugs' on old code while spotbugs.newCodeFrom is set."
         },
         "file": {
           "type": ["string", "null"],
@@ -57,6 +57,11 @@
         "stale": {
           "type": "boolean",
           "description": "True for a compile finding whose compile hasn't run since, and whose severity this build's settings could change."
+        },
+        "helpUri": {
+          "type": ["string", "null"],
+          "pattern": "^https://",
+          "description": "The page that explains the rule; null when it has none, as for javac and JaCoCo, or when Sterling doesn't know the rule."
         }
       }
     }

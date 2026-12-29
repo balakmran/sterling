@@ -15,8 +15,8 @@ class FindingsSchemaTest {
   void aFindingHasTheSchemaVersion1KeysInTheSchemasOrder() {
     var finding = new FileFinding("javac", null, "error", "A.java", 1, "missing", ":compileJava");
     List<String> keys = new ArrayList<>(finding.toJson().keySet());
-    // FindingsTask adds it after the others.
-    keys.add("stale");
+    // FindingsTask adds them after the others.
+    keys.addAll(List.of("stale", "helpUri"));
 
     // Removing or renaming a key, or changing a value's type, must raise the schema version.
     assertThat(FindingsTask.SCHEMA_VERSION).isEqualTo(1);
@@ -24,12 +24,13 @@ class FindingsSchemaTest {
         .containsExactly(
             "schemaVersion", "sterling", "project", "profile", "notCompiled", "findings");
     assertThat(keys)
-        .containsExactly("tool", "rule", "severity", "file", "line", "message", "task", "stale");
+        .containsExactly(
+            "tool", "rule", "severity", "file", "line", "message", "task", "stale", "helpUri");
     JsonSchemas.assertValid(
         SCHEMA,
         "{\"schemaVersion\":1,\"sterling\":\"1.0.0\",\"project\":\":\",\"profile\":\"STANDARD\","
             + "\"notCompiled\":[],\"findings\":["
-            + Json.write(finding.toJson()).replace("}", ",\"stale\":false}")
+            + Json.write(finding.toJson()).replace("}", ",\"stale\":false,\"helpUri\":null}")
             + "]}");
   }
 }
