@@ -223,7 +223,9 @@ If a version in the plan doesn't exist, use the latest available and update the 
 - One logical change per commit, following the work breakdown in the plan.
 - Trunk-based: never commit to `main`. Branch from it as `feat/`, `fix/`,
   `ci/`, `docs/`, `build/`, `test/` or `chore/` plus a short name, open a PR, and
-  rebase-merge once CI passes, so commit messages reach `main` unchanged. CI
+  rebase-merge once CI passes, so commit messages reach `main` unchanged. `/ship`
+  does this, and lets `docs`, `test`, `ci` and `chore` PRs merge themselves
+  (its step 9 has the exceptions); a person merges the rest. CI
   runs on PRs and on pushes to `main`, only the jobs the diff can affect; a
   push to `main` is compared with the last commit that passed there. Windows
   runs on `main` only, never on PRs. Pushes to `main` also warm the shared
