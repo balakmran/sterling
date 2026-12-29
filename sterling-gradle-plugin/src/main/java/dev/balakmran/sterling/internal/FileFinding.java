@@ -28,6 +28,8 @@ import org.jspecify.annotations.Nullable;
  * @param line the 1-based line, or null
  * @param message what's wrong
  * @param task the path of the task that ran the tool
+ * @param newCode whether it's on code changed since the tool's {@code newCodeFrom}; null while
+ *     that's not set or not known
  */
 record FileFinding(
     String tool,
@@ -36,7 +38,8 @@ record FileFinding(
     @Nullable String file,
     @Nullable Integer line,
     String message,
-    String task) {
+    String task,
+    @Nullable Boolean newCode) {
 
   /** The order of the findings file: by file, line, tool, rule and message, nulls last. */
   static final Comparator<FileFinding> ORDER =
@@ -51,20 +54,56 @@ record FileFinding(
   private static final String NULL = "\\N";
 
   /**
+   * A finding whose age isn't known.
+   *
+   * @param tool the tool
+   * @param rule the rule, or null
+   * @param severity {@code error} or {@code warning}
+   * @param file the source file, or null
+   * @param line the line, or null
+   * @param message what's wrong
+   * @param task the task's path
+   */
+  FileFinding(
+      String tool,
+      @Nullable String rule,
+      String severity,
+      @Nullable String file,
+      @Nullable Integer line,
+      String message,
+      String task) {
+    this(tool, rule, severity, file, line, message, task, null);
+  }
+
+  /**
+   * The same finding, judged by whether it's on new code.
+   *
+   * @param severity its severity now
+   * @param newCode whether it's on new code, or null when that isn't known
+   * @return the finding
+   */
+  FileFinding judged(String severity, @Nullable Boolean newCode) {
+    return new FileFinding(tool, rule, severity, file, line, message, task, newCode);
+  }
+
+  /**
    * The finding as one tab-separated line, without the line break.
    *
-   * @return the fields in declaration order, escaped
+   * @return the fields in declaration order, escaped; {@code newCode} only when it's known, so
+   *     compile findings keep the fields an older Sterling reads
    */
   String toRow() {
-    return String.join(
-        "\t",
-        escape(tool),
-        escape(rule),
-        escape(severity),
-        escape(file),
-        line == null ? NULL : line.toString(),
-        escape(message),
-        escape(task));
+    String row =
+        String.join(
+            "\t",
+            escape(tool),
+            escape(rule),
+            escape(severity),
+            escape(file),
+            line == null ? NULL : line.toString(),
+            escape(message),
+            escape(task));
+    return newCode == null ? row : row + "\t" + newCode;
   }
 
   /**
@@ -72,11 +111,11 @@ record FileFinding(
    *
    * @param row the line
    * @return the finding
-   * @throws IllegalArgumentException if the line doesn't have seven fields
+   * @throws IllegalArgumentException if the line has neither seven nor eight fields
    */
   static FileFinding fromRow(String row) {
     String[] fields = row.split("\t", -1);
-    if (fields.length != 7) {
+    if (fields.length != 7 && fields.length != 8) {
       throw new IllegalArgumentException("Not a finding: " + row);
     }
     String line = unescape(fields[4]);
@@ -87,13 +126,15 @@ record FileFinding(
         unescape(fields[3]),
         line == null ? null : Integer.valueOf(line),
         required(fields[5]),
-        required(fields[6]));
+        required(fields[6]),
+        fields.length == 8 ? Boolean.valueOf(fields[7]) : null);
   }
 
   /**
    * The finding as the findings file holds it.
    *
-   * @return its fields as JSON keys, in declaration order
+   * @return its fields as JSON keys, in declaration order, without {@code newCode}, which comes
+   *     after a key {@link FindingsTask} adds
    */
   Map<String, Object> toJson() {
     Map<String, Object> json = new LinkedHashMap<>();

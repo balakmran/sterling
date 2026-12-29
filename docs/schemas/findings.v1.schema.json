@@ -30,7 +30,7 @@
     "taskPath": { "type": "string", "pattern": "^:.*[^:]$" },
     "finding": {
       "type": "object",
-      "required": ["tool", "rule", "severity", "file", "line", "message", "task", "stale", "helpUri"],
+      "required": ["tool", "rule", "severity", "file", "line", "message", "task", "stale", "newCode", "helpUri"],
       "properties": {
         "tool": { "enum": ["ErrorProne", "NullAway", "javac", "SpotBugs", "JaCoCo"] },
         "rule": {
@@ -57,6 +57,10 @@
         "stale": {
           "type": "boolean",
           "description": "True for a compile finding whose compile hasn't run since, and whose severity this build's settings could change."
+        },
+        "newCode": {
+          "type": ["boolean", "null"],
+          "description": "Whether the finding is on code changed since the tool's newCodeFrom; null when that isn't set, or git can't be read."
         },
         "helpUri": {
           "type": ["string", "null"],

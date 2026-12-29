@@ -454,6 +454,7 @@ val taskGlue =
         "internal.CoverageTestsTask*",
         "internal.ErrorProneLoaderTask*",
         "internal.FindingsTask*",
+        "internal.LintNewCodeTask*",
         "internal.NoWarn*",
         "internal.OpenProcessing*",
         "internal.PatchChecks*",

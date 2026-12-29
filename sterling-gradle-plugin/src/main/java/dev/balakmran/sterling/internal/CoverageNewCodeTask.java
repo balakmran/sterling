@@ -148,7 +148,7 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
     try {
       verify(part);
     } catch (GradleException e) {
-      // No test, no report or a reference git can't find: unmeasured coverage is a finding too.
+      // A reference git can't find: unmeasured coverage is a finding too.
       if (part.isEmpty()) {
         part.add(
             new FileFinding(
@@ -158,6 +158,11 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
     } finally {
       FileFinding.write(getFindingsPart().get().getAsFile().toPath(), part);
     }
+  }
+
+  // A finding about no file: newCode is false for one about the whole project.
+  private FileFinding finding(@Nullable String rule, String message, boolean newCode) {
+    return new FileFinding("JaCoCo", rule, "error", null, null, message, getPath(), newCode);
   }
 
   private void verify(List<FileFinding> part) {
@@ -179,6 +184,7 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
         return;
       }
       if (changesSources(changed)) {
+        part.add(finding(null, noReportMessage(ref), true));
         throw new GradleException(noReportMessage(ref));
       }
       getLogger().lifecycle(title + ": no changed lines with code");
@@ -189,6 +195,7 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
     // threshold here, so a module with only a floor gets the same hint.
     int untestedInstruction = Math.max(getInstruction().get(), getInstructionFloor().getOrElse(0));
     if (CoverageSummaryTask.untested(report, untestedInstruction, getBranch().get())) {
+      part.add(finding(null, CoverageSummaryTask.NO_TESTS, false));
       throw new GradleException(CoverageSummaryTask.NO_TESTS);
     }
     NewCodeCoverage.Result result =
@@ -249,16 +256,15 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
         getLogger().error(floor.line());
         findings.add(floor.finding(getProjectName().get()));
         File projectDir = getProjectDirectory().get().getAsFile();
-        part.add(
-            new FileFinding("JaCoCo", "INSTRUCTION", "error", null, null, floor.line(), getPath()));
+        part.add(finding("INSTRUCTION", floor.line(), false));
         // Changed lines may all be covered: these files say where tests would raise the floor.
-        part.addAll(
-            CoverageSummaryTask.missedFiles(
+        CoverageSummaryTask.missedFiles(
                 report,
                 "INSTRUCTION",
                 SourcePaths.resolver(projectDir, List.copyOf(getSourceDirectories().getFiles())),
                 projectDir,
-                getPath()));
+                getPath())
+            .forEach(file -> part.add(file.judged(file.severity(), false)));
       } else {
         getLogger().lifecycle(floor.line());
       }
@@ -534,7 +540,8 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
                   + "% (below minimum "
                   + instruction
                   + "%)",
-              task));
+              task,
+              true));
     }
     if (branchBelow) {
       findings.add(
@@ -545,7 +552,8 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
               null,
               null,
               title + ": branch " + result.branchPercent() + "% (below minimum " + branch + "%)",
-              task));
+              task,
+              true));
     }
     for (Listed entry : listed(result, instructionBelow, branchBelow)) {
       NewCodeCoverage.Uncovered line = entry.line();
@@ -563,7 +571,8 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
                       + line.branches()
                       + " branches missed"
                   : "new line not covered",
-              task));
+              task,
+              true));
     }
     return findings;
   }

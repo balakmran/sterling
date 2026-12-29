@@ -160,7 +160,7 @@ class SchemasTest {
     String finding =
         "\"tool\":\"javac\",\"rule\":null,\"severity\":\"error\",\"file\":\"A.java\","
             + "\"line\":1,\"message\":\"m\",\"task\":\":compileJava\",\"stale\":false,"
-            + "\"helpUri\":null";
+            + "\"newCode\":null,\"helpUri\":null";
     String key = replacement.substring(0, replacement.indexOf(':') + 1);
     String replaced = finding.replaceFirst(Pattern.quote(key) + "[^,]*", replacement);
     return "{\"schemaVersion\":1,\"sterling\":\"1.0.0\",\"project\":\":\",\"profile\":\"STANDARD\","

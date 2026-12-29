@@ -266,6 +266,7 @@ public class SterlingPlugin implements Plugin<Project> {
               task.getWarningsAsErrors().set(sterling.getErrorProne().getWarningsAsErrors());
               task.getWerrorTasks().convention(List.of());
               task.getErrorsAsWarnings().set(sterling.getErrorProne().getErrorsAsWarnings());
+              task.getErrorProneNewCodeFrom().set(NewCode.lintFrom(sterling));
               task.getChecks().set(sterling.getErrorProne().getChecks());
               task.getPatchChecks().set(sterling.getErrorProne().getPatchChecks());
               task.getNullAwayEnabled().set(sterling.getNullAway().getEnabled());
@@ -416,6 +417,7 @@ public class SterlingPlugin implements Plugin<Project> {
     ErrorProne.configure(project, sterling);
     Fix.configure(project, sterling);
     Findings.configure(project, sterling);
+    NewCode.formatLast(project, sterling);
     project
         .getTasks()
         .named(INFO, SterlingInfoTask.class)

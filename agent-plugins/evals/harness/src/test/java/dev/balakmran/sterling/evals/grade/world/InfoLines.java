@@ -124,6 +124,7 @@ final class InfoLines {
     errorProne.put("versionSource", "sterling");
     errorProne.put("warningsAsErrors", false);
     errorProne.put("errorsAsWarnings", false);
+    errorProne.putNull("newCodeFrom");
     for (String key : new String[] {"disabledChecks", "warnChecks", "errorChecks", "patchChecks"}) {
       errorProne.putArray(key);
     }

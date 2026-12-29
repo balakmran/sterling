@@ -1,9 +1,12 @@
 package dev.balakmran.sterling;
 
 import dev.balakmran.sterling.ErrorProneSettings.Severity;
+import dev.balakmran.sterling.internal.CompileSeverity;
+import dev.balakmran.sterling.internal.DemotedErrors;
 import dev.balakmran.sterling.internal.ErrorsAsWarnings;
 import dev.balakmran.sterling.internal.GeneratedPaths;
 import dev.balakmran.sterling.internal.WarningsAsErrors;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -104,6 +107,7 @@ final class ErrorProne {
             nullAway,
             sterling.getNullAway().getRequireExplicitNullMarking(),
             settings.getErrorsAsWarnings());
+    Provider<Set<String>> newCodeOnly = NewCode.compilations(project, sterling);
     // Set when the plugin is applied, before or after Sterling.
     Property<Boolean> gradlePlugin = project.getObjects().property(Boolean.class).convention(false);
     project.getPluginManager().withPlugin(GRADLE_PLUGIN, plugin -> gradlePlugin.set(true));
@@ -119,6 +123,8 @@ final class ErrorProne {
         .withType(JavaCompile.class)
         .configureEach(compile -> {
           ErrorProneOptions options = options(compile);
+          String name = compile.getName();
+          Provider<Boolean> judgedLater = newCodeOnly.map(names -> names.contains(name));
           // Conventions, so a project's own options.errorprone settings win.
           options.getEnabled().convention(enabled);
           options.getDisableWarningsInGeneratedCode().convention(true);
@@ -129,17 +135,25 @@ final class ErrorProne {
           options.getChecks().putAll(gradleInjection);
           // NullAway next, so errorProne's own checks can still change its severity.
           options.getChecks().putAll(NullAway.checks(nullAway, settings.getErrorsAsWarnings()));
-          if (compile.getName().equals(mainCompile)) {
+          if (name.equals(mainCompile)) {
             options.getChecks().putAll(requireExplicitNullMarking);
           }
           options.getChecks().putAll(configured);
           options.getCheckOptions().putAll(nullAwayOptions);
+          // Apart from the severities above, so stlLintNewCode can still read them.
+          options
+              .getErrorproneArgumentProviders()
+              .add(
+                  new DemotedErrors(
+                      judgedLater, project.getProviders().provider(() -> severityFlags(options))));
           compile
               .getOptions()
               .getCompilerArgumentProviders()
               .add(
                   new WarningsAsErrors(
-                      settings.getWarningsAsErrors(), Findings.captures(sourceSets, compile)));
+                      settings.getWarningsAsErrors(),
+                      judgedLater,
+                      Findings.captures(sourceSets, compile)));
           compile
               .getOptions()
               .getCompilerArgumentProviders()
@@ -168,12 +182,52 @@ final class ErrorProne {
                     ? SpringAot.compilations(sourceSets, tasks, SpringAot.applied(plugins))
                     : List.of());
     tasks.named(SterlingPlugin.LINT).configure(task -> task.dependsOn(compilations));
+    NewCode.configureLint(project, sterling);
   }
 
   private static ErrorProneOptions options(JavaCompile compile) {
     return ((ExtensionAware) compile.getOptions())
         .getExtensions()
         .getByType(ErrorProneOptions.class);
+  }
+
+  /**
+   * The flags that decide which of a compilation's findings are errors, whoever set them: Sterling,
+   * the project through {@code options.errorprone}, or its {@code errorproneArgs}.
+   *
+   * @param options the compilation's Error Prone options
+   * @return the flags, in the order Error Prone gets them
+   */
+  static List<String> severityFlags(ErrorProneOptions options) {
+    List<String> flags = new ArrayList<>();
+    if (options.getAllErrorsAsWarnings().getOrElse(false)) {
+      flags.add(CompileSeverity.ALL_ERRORS_AS_WARNINGS);
+    }
+    if (options.getAllDisabledChecksAsWarnings().getOrElse(false)) {
+      flags.add(CompileSeverity.ALL_DISABLED_CHECKS_AS_WARNINGS);
+    }
+    options
+        .getChecks()
+        .get()
+        .forEach((check, severity) ->
+            flags.add(
+                CompileSeverity.CHECK
+                    + check
+                    + (severity == CheckSeverity.DEFAULT ? "" : ":" + severity.name())));
+    options.getErrorproneArgs().get().stream()
+        .filter(argument -> argument.startsWith("-Xep"))
+        .forEach(flags::add);
+    return List.copyOf(flags);
+  }
+
+  /**
+   * The severity flags of one of the project's compilations.
+   *
+   * @param compile the compilation
+   * @return its flags, in the order Error Prone gets them
+   */
+  static List<String> severityFlags(JavaCompile compile) {
+    return severityFlags(options(compile));
   }
 
   /**
