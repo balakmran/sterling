@@ -319,11 +319,6 @@ final class History implements AutoCloseable {
     }
   }
 
-  /** The abbreviated name of a commit, as {@code git rev-parse --short} prints it. */
-  String shortName(ObjectId commit) {
-    return commit.abbreviate(7).name();
-  }
-
   private DiffFormatter formatter(int context) {
     DiffFormatter formatter = new DiffFormatter(java.io.OutputStream.nullOutputStream());
     formatter.setRepository(repository);
