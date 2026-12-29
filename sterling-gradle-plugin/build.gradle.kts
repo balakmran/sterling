@@ -298,7 +298,10 @@ fun Test.functionalTestCell(gradle: String, java: String) {
     )
 }
 
-// Splits *Test.java across shards, balancing by test-annotation count.
+// Classes whose tests take several times longer than the rest, and by how much.
+val slowTests = mapOf("CveScanTest" to 5, "AgentScriptsTest" to 2)
+
+// Splits *Test.java across shards, balancing by test-annotation count and slowTests.
 fun Test.applyShard(shardSpec: String, srcDirs: Set<File>) {
     val parts = shardSpec.split("/")
     require(parts.size == 2) {
@@ -332,7 +335,7 @@ fun Test.applyShard(shardSpec: String, srcDirs: Set<File>) {
                                 .replace(File.separatorChar, '.')
                                 .removeSuffix(".java")
                         val count = testAnnotation.findAll(file.readText()).count().coerceAtLeast(1)
-                        count to className
+                        count * (slowTests[file.nameWithoutExtension] ?: 1) to className
                     }
                     .toList()
             }
