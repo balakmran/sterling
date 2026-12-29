@@ -218,23 +218,22 @@ public abstract class CoverageSummaryTask extends DefaultTask {
    */
   public static List<String> render(
       Element report, int instruction, int branch, Function<String, String> path) {
-    String instructionLine = measurement(report, "INSTRUCTION", "instruction", instruction);
-    String branchLine = measurement(report, "BRANCH", "branch", branch);
+    List<Measurement> measurements = measurements(report, instruction, branch);
+    List<Measurement> shortfalls = shortfalls(measurements);
     // The verification failed for another reason, which its own error already says.
-    if (!instructionLine.contains("(below ") && !branchLine.contains("(below ")) {
+    if (shortfalls.isEmpty()) {
       return List.of();
     }
     List<String> lines = new ArrayList<>();
     lines.add("Coverage is below the thresholds:");
-    lines.add(instructionLine);
-    lines.add(branchLine);
+    measurements.forEach(measurement -> lines.add("  " + measurement.text()));
 
-    for (String type : shortfalls(instructionLine, branchLine)) {
-      for (Missed file : topMissed(report, type)) {
+    for (Measurement shortfall : shortfalls) {
+      for (Missed file : topMissed(report, shortfall.type())) {
         lines.add(
             path.apply(file.file())
                 + " [JaCoCo:"
-                + type
+                + shortfall.type()
                 + "] "
                 + file.missed()
                 + " of "
@@ -256,19 +255,25 @@ public abstract class CoverageSummaryTask extends DefaultTask {
    */
   static boolean untested(Element report, int instruction, int branch) {
     return Xml.children(report, "sessioninfo").isEmpty()
-        && !render(report, instruction, branch, path -> path).isEmpty();
+        && !shortfalls(measurements(report, instruction, branch)).isEmpty();
   }
 
-  // The counter types below their thresholds, instructions first.
-  private static List<String> shortfalls(String instructionLine, String branchLine) {
-    List<String> types = new ArrayList<>();
-    if (instructionLine.contains("(below ")) {
-      types.add("INSTRUCTION");
-    }
-    if (branchLine.contains("(below ")) {
-      types.add("BRANCH");
-    }
-    return types;
+  // One counter of the whole report against its threshold: its type, and what the summary says.
+  private record Measurement(String type, String name, String text, boolean below) {}
+
+  // Both measurements, instructions first.
+  private static List<Measurement> measurements(Element report, int instruction, int branch) {
+    return List.of(
+        measurement(report, "INSTRUCTION", "instruction", instruction),
+        measurement(report, "BRANCH", "branch", branch));
+  }
+
+  private static List<Measurement> shortfalls(List<Measurement> measurements) {
+    return measurements.stream().filter(Measurement::below).toList();
+  }
+
+  private static String units(String type) {
+    return type.equals("BRANCH") ? "branches" : "instructions";
   }
 
   // A source file with instructions or branches JaCoCo saw missed, by its package-relative path.
@@ -314,37 +319,22 @@ public abstract class CoverageSummaryTask extends DefaultTask {
       Function<String, String> path,
       File root,
       String project) {
-    String instructionLine = measurement(report, "INSTRUCTION", "instruction", instruction);
-    String branchLine = measurement(report, "BRANCH", "branch", branch);
+    List<Measurement> shortfalls = shortfalls(measurements(report, instruction, branch));
     List<Finding> findings = new ArrayList<>();
-    if (instructionLine.contains("(below ")) {
+    for (Measurement shortfall : shortfalls) {
       findings.add(
           new Finding(
-              "coverage-instruction",
-              "JaCoCo instruction coverage",
-              instructionLine.strip() + " in " + project,
+              "coverage-" + shortfall.name(),
+              "JaCoCo " + shortfall.name() + " coverage",
+              shortfall.text() + " in " + project,
               null,
               0,
               null,
               true));
     }
-    if (branchLine.contains("(below ")) {
-      findings.add(
-          new Finding(
-              "coverage-branch",
-              "JaCoCo branch coverage",
-              branchLine.strip() + " in " + project,
-              null,
-              0,
-              null,
-              true));
-    }
-    if (findings.isEmpty()) {
-      return findings;
-    }
-    for (String type : shortfalls(instructionLine, branchLine)) {
-      String units = type.equals("BRANCH") ? "branches" : "instructions";
-      for (Missed file : topMissed(report, type)) {
+    for (Measurement shortfall : shortfalls) {
+      String units = units(shortfall.type());
+      for (Missed file : topMissed(report, shortfall.type())) {
         File source = SourcePaths.file(root, path.apply(file.file()));
         findings.add(
             new Finding(
@@ -379,18 +369,16 @@ public abstract class CoverageSummaryTask extends DefaultTask {
       Function<String, String> path,
       File projectDir,
       String task) {
-    String instructionLine = measurement(report, "INSTRUCTION", "instruction", instruction);
-    String branchLine = measurement(report, "BRANCH", "branch", branch);
-    List<String> types = shortfalls(instructionLine, branchLine);
+    List<Measurement> shortfalls = shortfalls(measurements(report, instruction, branch));
     List<FileFinding> findings = new ArrayList<>();
-    for (String type : types) {
-      String line = type.equals("BRANCH") ? branchLine : instructionLine;
-      findings.add(new FileFinding("JaCoCo", type, "error", null, null, line.strip(), task));
+    for (Measurement shortfall : shortfalls) {
+      findings.add(
+          new FileFinding("JaCoCo", shortfall.type(), "error", null, null, shortfall.text(), task));
     }
-    for (String type : types) {
-      findings.addAll(missedFiles(report, type, path, projectDir, task));
+    for (Measurement shortfall : shortfalls) {
+      findings.addAll(missedFiles(report, shortfall.type(), path, projectDir, task));
     }
-    if (!types.isEmpty() && Xml.children(report, "sessioninfo").isEmpty()) {
+    if (untested(report, instruction, branch)) {
       findings.add(new FileFinding("JaCoCo", null, "error", null, null, NO_TESTS, task));
     }
     return findings;
@@ -409,7 +397,7 @@ public abstract class CoverageSummaryTask extends DefaultTask {
    */
   static List<FileFinding> missedFiles(
       Element report, String type, Function<String, String> path, File projectDir, String task) {
-    String units = type.equals("BRANCH") ? "branches" : "instructions";
+    String units = units(type);
     List<FileFinding> findings = new ArrayList<>();
     for (Missed file : topMissed(report, type)) {
       String shown = path.apply(file.file());
@@ -433,18 +421,21 @@ public abstract class CoverageSummaryTask extends DefaultTask {
     return findings;
   }
 
-  private static String measurement(Element report, String type, String name, int minimum) {
+  private static Measurement measurement(Element report, String type, String name, int minimum) {
     long[] counter = counter(report, type);
     long total = counter[0] + counter[1];
     if (total == 0) {
-      return "  " + name + ": nothing to cover (minimum " + minimum + "%)";
+      String text = name + ": nothing to cover (minimum " + minimum + "%)";
+      return new Measurement(type, name, text, false);
     }
     // Rounded down, so a value just under the threshold never prints as equal to it.
     BigDecimal percent =
         BigDecimal.valueOf(counter[1] * 100)
             .divide(BigDecimal.valueOf(total), 1, RoundingMode.FLOOR);
-    String verdict = percent.compareTo(BigDecimal.valueOf(minimum)) < 0 ? "below" : "meets";
-    return "  " + name + ": " + percent + "% (" + verdict + " minimum " + minimum + "%)";
+    boolean below = percent.compareTo(BigDecimal.valueOf(minimum)) < 0;
+    String verdict = below ? "below" : "meets";
+    String text = name + ": " + percent + "% (" + verdict + " minimum " + minimum + "%)";
+    return new Measurement(type, name, text, below);
   }
 
   // {missed, covered} from an element's own <counter type="...">, or zeros.

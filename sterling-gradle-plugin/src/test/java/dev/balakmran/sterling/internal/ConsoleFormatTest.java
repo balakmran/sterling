@@ -116,7 +116,7 @@ class ConsoleFormatTest {
 
     List<String> lines =
         CoverageNewCodeTask.failureLines(
-            "New code since main", result, 80, 70, true, true, line -> "src/a/B.java");
+            "New code since main", result, 80, 70, line -> "src/a/B.java");
 
     assertFindingLines(lines, 50);
   }

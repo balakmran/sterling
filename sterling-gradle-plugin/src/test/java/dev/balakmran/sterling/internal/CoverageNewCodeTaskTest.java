@@ -26,7 +26,7 @@ class CoverageNewCodeTaskTest {
     var result = missed(2, 1);
 
     List<String> lines =
-        CoverageNewCodeTask.failureLines(TITLE, result, 80, 70, true, true, line -> "src/Foo.java");
+        CoverageNewCodeTask.failureLines(TITLE, result, 80, 70, line -> "src/Foo.java");
 
     assertThat(lines)
         .containsExactly(
@@ -42,8 +42,7 @@ class CoverageNewCodeTaskTest {
   @Test
   void onlyTheCounterBelowItsThresholdListsLines() {
     List<String> lines =
-        CoverageNewCodeTask.failureLines(
-            TITLE, missed(1, 1), 0, 70, false, true, line -> "src/Foo.java");
+        CoverageNewCodeTask.failureLines(TITLE, missed(1, 1), 0, 70, line -> "src/Foo.java");
 
     assertThat(lines)
         .anyMatch(line -> line.contains("[JaCoCo:BRANCH]"))
@@ -53,8 +52,7 @@ class CoverageNewCodeTaskTest {
   @Test
   void atMostFiftyLinesAreListedAndTheRestCounted() {
     List<String> lines =
-        CoverageNewCodeTask.failureLines(
-            TITLE, missed(53, 0), 80, 70, true, false, line -> "src/Foo.java");
+        CoverageNewCodeTask.failureLines(TITLE, missed(53, 0), 80, 70, line -> "src/Foo.java");
 
     assertThat(lines.stream().filter(line -> line.contains("[JaCoCo:INSTRUCTION]"))).hasSize(50);
     assertThat(lines).last().isEqualTo("... and 3 more");
@@ -64,7 +62,7 @@ class CoverageNewCodeTaskTest {
   void fileFindingsListEveryUncoveredLineAfterTheMeasurements() {
     List<FileFinding> findings =
         CoverageNewCodeTask.fileFindings(
-            TITLE, missed(53, 1), 80, 70, true, true, line -> "src/Foo.java", ":stlCovNewCode");
+            TITLE, missed(53, 1), 80, 70, line -> "src/Foo.java", ":stlCovNewCode");
 
     assertThat(findings).hasSize(2 + 2 * 53);
     assertThat(findings.subList(0, 3))
