@@ -8,7 +8,6 @@ import dev.balakmran.sterling.evals.Skills;
 import dev.balakmran.sterling.evals.TestRepos;
 import dev.balakmran.sterling.evals.Tier1Probe;
 import java.nio.file.Path;
-import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -26,20 +25,6 @@ class GraderRegistryTest {
         null);
   }
 
-  private static Grader grader(String name, Check... checks) {
-    return new Grader() {
-      @Override
-      public String name() {
-        return name;
-      }
-
-      @Override
-      public GradeReport grade(GradeContext context) {
-        return GradeReport.of(List.of(checks));
-      }
-    };
-  }
-
   @Test
   void aRegistryWithoutGradersHasNone() throws Exception {
     GraderRegistry registry = new GraderRegistry();
@@ -52,9 +37,9 @@ class GraderRegistryTest {
   void runsTheGradersOfTheRunsSkillInTheOrderAdded() throws Exception {
     GraderRegistry registry =
         new GraderRegistry()
-            .register("adopt", grader("world", Check.pass("one")))
-            .register("adopt", grader("process", Check.fail("two", "x")))
-            .register("upgrade", grader("other", Check.pass("three")));
+            .register("adopt", StubGrader.of("world", Check.pass("one")))
+            .register("adopt", StubGrader.of("process", Check.fail("two", "x")))
+            .register("upgrade", StubGrader.of("other", Check.pass("three")));
 
     GradeReport report = registry.grade(context("adopt"));
 
