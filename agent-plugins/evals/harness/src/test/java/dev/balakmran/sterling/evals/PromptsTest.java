@@ -31,6 +31,7 @@ class PromptsTest {
       assertThat(Prompts.build("adopt", fixture, "aosp", null, WORK))
           .contains("format.style AOSP")
           .contains("format.ratchetFrom = \"main\"")
+          .contains("errorProne.newCodeFrom = \"main\"")
           .contains("coverage.newCodeFrom = \"main\"")
           .contains("stlBugsBaseline")
           .contains("I approve the plan in advance");

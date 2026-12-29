@@ -287,6 +287,7 @@ class WorldGradersTest {
             "the commits are on a branch, and main hasn't moved",
             "no reformat commit when format.ratchetFrom is used",
             "format.ratchetFrom is main",
+            "errorProne.newCodeFrom is main",
             "coverage.newCodeFrom is main",
             "coverage thresholds remain at STANDARD defaults (80/70)",
             "a SpotBugs baseline file is configured",
@@ -902,6 +903,18 @@ class WorldGradersTest {
     try (Git git = Git.open(golden.project().toFile())) {
       assertThat(git.getRepository().getBranch()).isEqualTo("main");
     }
+  }
+
+  @Test
+  void nullMarkPackagesHoldsANewCodeProjectToTheWholeGate() throws Exception {
+    Golden golden = Goldens.nullMarked(temp, "unmarked-service-new-code", null);
+
+    assertPasses(new NullMarkPackagesGrader().grade(golden.context()));
+
+    // The project's own reference would let a finding on an old line pass.
+    assertThat(golden.probe().asked().stream().filter(a -> !a.startsWith("stlInfo")))
+        .isNotEmpty()
+        .allMatch(a -> a.startsWith("--init-script"));
   }
 
   @Test

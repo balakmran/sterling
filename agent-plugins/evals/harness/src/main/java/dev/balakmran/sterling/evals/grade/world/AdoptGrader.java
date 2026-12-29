@@ -299,6 +299,11 @@ public final class AdoptGrader implements Grader {
         "format.ratchetFrom is main",
         ratchetFrom.equals("main"),
         "it is " + (ratchetFrom.isEmpty() ? "unset" : ratchetFrom));
+    String lintNewCodeFrom = first.path("errorProne").path("newCodeFrom").asString("");
+    checks.check(
+        "errorProne.newCodeFrom is main",
+        lintNewCodeFrom.equals("main"),
+        "it is " + (lintNewCodeFrom.isEmpty() ? "unset" : lintNewCodeFrom));
     JsonNode coverage = first.path("coverage");
     String newCodeFrom = coverage.path("newCodeFrom").asString("");
     checks.check(

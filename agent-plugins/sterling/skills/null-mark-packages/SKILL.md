@@ -76,6 +76,12 @@ anything failed, stop and point to `fix-findings`. On `LENIENT`, NullAway's
 findings are warnings and `stlLint` succeeds with them, so a `NullAway` finding
 in a findings file counts as a failure too.
 
+With `errorProne.newCodeFrom` set in `stlInfo --json`, NullAway's findings on old
+lines don't fail either, and the project may already have some. Then don't stop
+for them: note each `NullAway` finding now in the findings files (`file`, `line`
+and `message`) as the old ones, and start. The gate alone can't tell you when a
+package is done, because marking it reports findings on lines nobody changed.
+
 ## 2. Choose the batch and confirm
 
 When the request names packages, use them. Otherwise propose at most 5, leaf
@@ -117,11 +123,15 @@ set; a sub-package is a package of its own.
    comment, as `reference/annotations.md` says. Findings in an already marked
    package that calls this one are fixed there. Repeat until `stlLint` succeeds
    and the findings files list no `NullAway` finding (on `LENIENT` they are
-   warnings, so `stlLint` succeeds with them), at most 3 rounds.
+   warnings, so `stlLint` succeeds with them), at most 3 rounds. With
+   `errorProne.newCodeFrom` set, clear every `NullAway` finding in the package,
+   its tests included, and every one in its callers that isn't among the old
+   ones, whatever its `newCode` says; the old ones elsewhere stay.
 5. **Verify**: `java scripts/Outcomes.java stlLint stlFmtCheck test --continue`. When
    `stlFmtCheck` fails, run `java scripts/Outcomes.java stlFmt` on its own and verify
    again; restore any file outside the package that it changed. Success means
-   all three tasks succeed and no `NullAway` finding is left. Don't run `stlCheck` here: with
+   all three tasks succeed and no `NullAway` finding is left, other than the old
+   ones noted in step 1. Don't run `stlCheck` here: with
    `coverage.newCodeFrom` set, `stlCovNewCode` would fail an annotation-only
    diff, which is no reason to stop; step 6 reports it.
 
@@ -148,7 +158,8 @@ unmarked. It needs the user's yes, or the request's. Put
 `sterling { nullAway { requireExplicitNullMarking = true } }` in the build
 script (or the convention plugin) where Sterling's other settings are, commit
 it as `build: require explicit null marking` after
-`java scripts/Outcomes.java stlLint` succeeds with no `NullAway` finding left and
+`java scripts/Outcomes.java stlLint` succeeds with no `NullAway` finding left,
+other than old ones noted in step 1, and
 `stlInfo --json` shows the setting
 as `true`. A `@NullUnmarked` package, or a `@NullMarked` module, counts as
 marked; a failing `[RequireExplicitNullMarking]` finding names the class that
@@ -165,6 +176,7 @@ Finish with:
 - the packages marked, with their commits (SHA and subject), and before and
   after `nullMarked` of `total` per module
 - the packages left alone, and the findings that stopped them
+- with `errorProne.newCodeFrom` set, the old `NullAway` findings that remain
 - every suppression (file, check, reason), every `@Nullable` added to a public
   signature, and every behaviour change
 - anything about `@NullUnmarked` that the user has to decide

@@ -1,6 +1,6 @@
 package com.example.legacy;
 
-/** Old code nothing tests: it keeps the project far below the coverage threshold. */
+/** Old code nothing tests, with findings from before the gate. */
 public class Legacy {
   /**
    * The first number.
@@ -36,5 +36,20 @@ public class Legacy {
    */
   public int fourth() {
     return 4;
+  }
+
+  /**
+   * Whether two boxed numbers are equal.
+   *
+   * @param a one number
+   * @param b the other
+   * @return whether they are the same
+   */
+  public boolean same(Integer a, Integer b) {
+    return a == b;
+  }
+
+  public String toString() {
+    return "Legacy";
   }
 }

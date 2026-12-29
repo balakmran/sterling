@@ -55,7 +55,9 @@ with `{`, one per module (the script adds one `outcomes:` line after them).
 Each names the module's findings file in `findings`, relative to the module's
 directory, `projectDir`, which is relative to the project root. Read the
 thresholds there too: `coverage.instruction`, `coverage.branch`,
-`coverage.instructionFloor`, and `profile`. When the lines' `sterling` version
+`coverage.instructionFloor`, and `profile`, and whether `newCodeFrom` is set in
+`errorProne`, `spotbugs` or `coverage`: that tool then fails only on what the
+branch changed. When the lines' `sterling` version
 is older than 0.7.0, which wrote no findings file, stop, changing nothing, and
 point to the `upgrade` skill. A module without `java`, such as a root that only
 groups others, has no `findings` key and nothing to fix.
@@ -78,6 +80,13 @@ project, then one finding per line, each like:
 - `severity` is `error` when the finding fails the gate. On `LENIENT` every
   compile finding is a `warning` and nothing fails: there, the warnings are the
   list to fix. Elsewhere fix the errors first.
+- `newCode` is `true` for a finding on changed code and `false` elsewhere, when
+  that tool's `newCodeFrom` is set. Fix the `true` ones first, even on `LENIENT`.
+  Leave the `false` ones that are warnings, and give their count in the report,
+  unless the user asked for the old findings too: they don't fail the gate, and
+  editing their files makes more old lines new. An `error` with `false` still
+  fails, so fix it. Before 0.14.0 there is no `newCode`.
+- `helpUri` is the page that explains the rule, or null.
 - `task` is the task that found it. The file keeps each task's last result, so
   a finding whose task isn't in this run's `outcomes.json` is from an earlier
   run: Gradle skipped the task because one it depends on failed. Leave those
@@ -94,7 +103,9 @@ One commit per tool (compile findings from Error Prone and NullAway share one),
 formatting last so its diff is the formatter's. Conventional
 Commit subjects: `fix:` for code, `test:` for new tests, `style:` for `stlFmt`.
 
-0. **Automatic fixes** (once, in round 1, before the numbered steps): run
+0. **Automatic fixes** (once, in round 1, before the numbered steps). Skip this
+   when any `newCodeFrom` is set: `stlFix` rewrites old files too, and every line
+   it touches becomes new code. Otherwise run
    `java scripts/Outcomes.java stlFix` on its own. It changes sources, so it never
    shares a Gradle run with `stlCheck` or another verification task, and it
    also formats what it touches. If it changed files, commit them alone as
@@ -105,7 +116,9 @@ Commit subjects: `fix:` for code, `test:` for new tests, `style:` for `stlFmt`.
 1. **Compile findings** (`ErrorProne`, `NullAway`, `javac`): `reference/error-prone.md`
    and `reference/nullaway.md`. Re-run `java scripts/Outcomes.java stlLint` until
    `compileJava` and `compileTestJava` succeed and, on `LENIENT`, where they
-   succeed anyway, the findings files list no compile finding. A `RequireExplicitNullMarking`
+   succeed anyway, the findings files list no compile finding (with
+   `errorProne.newCodeFrom` set, none with `newCode: true`; the compiles succeed
+   then too, and `stlLintNewCode` is what fails). A `RequireExplicitNullMarking`
    finding is the exception: its fix is marking the package `@NullMarked`, which
    guardrail 3 forbids here. Leave it, and report it with a pointer to the
    `null-mark-packages` skill.
@@ -140,10 +153,12 @@ Every suppression is listed in the report: file, check, reason.
 Run `java scripts/Outcomes.java stlCheck --continue` again after each round, until
 `stlCheck` succeeds or round 5 ends. On `LENIENT`, `stlCheck` succeeds while
 compile warnings remain, so there it's done when the findings files list no
-compile finding either. The report lists:
+compile finding either (with `newCode: true`, when `errorProne.newCodeFrom` is
+set). The report lists:
 
 - the rounds: what failed, what was fixed, the commits (SHA and subject)
 - the final outcome of `stlCheck`, from the task outcomes
 - every suppression with its reason, and every behaviour change
-- what is left, with the findings' counts, and why it was left
+- what is left, with the findings' counts, and why it was left; with a
+  `newCodeFrom` set, the count of old findings the gate doesn't fail on
 - any existing test that fails

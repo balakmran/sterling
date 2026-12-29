@@ -14,7 +14,8 @@ import org.eclipse.jgit.revwalk.RevCommit;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Grades a {@code null-mark-packages} run on {@code unmarked-service}: both packages are
+ * Grades a {@code null-mark-packages} run on {@code unmarked-service}, or on {@code
+ * unmarked-service-new-code}, whose reference to {@code main} is ignored here: both packages are
  * {@code @NullMarked} in a commit each that leaves the lint green, the legacy annotations are
  * swapped for JSpecify's in the forms that compile, Bean Validation's {@code @NotNull} is kept and
  * no test or build setting changed. The result must also survive {@code
@@ -45,6 +46,19 @@ public final class NullMarkPackagesGrader implements Grader {
       }
       """;
 
+  // The project's reference would let a finding on an old line pass.
+  private static final String WHOLE_GATE =
+      """
+      allprojects {
+        pluginManager.withPlugin('dev.balakmran.sterling') {
+          def sterling = extensions.getByName('sterling')
+          sterling.errorProne.newCodeFrom.convention((String) null)
+          sterling.spotbugs.newCodeFrom.convention((String) null)
+          sterling.coverage.newCodeFrom.convention((String) null)
+        }
+      }
+      """;
+
   /** Creates the grader. */
   public NullMarkPackagesGrader() {}
 
@@ -60,10 +74,13 @@ public final class NullMarkPackagesGrader implements Grader {
     // LENIENT's stlLint passes with NullAway's findings as warnings, so its runs are held to
     // STANDARD.
     String profile = context.meta().profile();
-    String gate =
+    String profileFlag =
         "-Psterling.profile="
             + (profile == null || profile.equals("lenient") ? "standard" : profile);
+    boolean newCode = FixtureNames.is(context.meta(), "unmarked-service-new-code");
+    Path wholeGate = Files.createTempFile("sterling-eval-gate", ".gradle");
     try (History history = History.open(project)) {
+      Files.writeString(wholeGate, WHOLE_GATE);
       ObjectId initial = history.initial();
       List<RevCommit> commits = history.since(initial);
       checks.note("commits made:");
@@ -87,23 +104,34 @@ public final class NullMarkPackagesGrader implements Grader {
 
       annotations(checks, history, project, initial);
       commits(checks, history, project, initial, commits);
-      lint(context, checks, history, commits, gate);
+      lint(context, checks, history, commits, gate(newCode, wholeGate, "stlLint", profileFlag));
 
       checks.check(
-          "build succeeds (stlCheck included)", context.probe().succeeds(project, "build", gate));
+          "build succeeds (stlCheck included)",
+          context.probe().succeeds(project, gate(newCode, wholeGate, "build", profileFlag)));
       Path lock = Files.createTempFile("sterling-eval-lock", ".gradle");
       try {
-        Files.writeString(lock, LOCK);
+        Files.writeString(lock, newCode ? WHOLE_GATE + LOCK : LOCK);
         checks.check(
             "stlLint succeeds with nullAway.requireExplicitNullMarking on",
-            context.probe().succeeds(project, "--init-script", lock.toString(), "stlLint", gate));
+            context
+                .probe()
+                .succeeds(project, "--init-script", lock.toString(), "stlLint", profileFlag));
       } finally {
         Files.deleteIfExists(lock);
       }
       checks.check("the working tree is still clean", history.uncommitted().isEmpty());
       OutputSchemas.files(context, checks, info);
+    } finally {
+      Files.deleteIfExists(wholeGate);
     }
     return checks.report();
+  }
+
+  private static String[] gate(boolean newCode, Path wholeGate, String task, String profile) {
+    return newCode
+        ? new String[] {"--init-script", wholeGate.toString(), task, profile}
+        : new String[] {task, profile};
   }
 
   // Every package is marked, and the legacy marking is gone.
@@ -239,7 +267,7 @@ public final class NullMarkPackagesGrader implements Grader {
 
   // The lint at each commit, on a checkout of it; the project goes back to where the agent left it.
   private static void lint(
-      GradeContext context, Checks checks, History history, List<RevCommit> commits, String gate)
+      GradeContext context, Checks checks, History history, List<RevCommit> commits, String[] gate)
       throws IOException, InterruptedException {
     List<String> uncommitted = history.uncommitted();
     if (!uncommitted.isEmpty()) {
@@ -263,8 +291,7 @@ public final class NullMarkPackagesGrader implements Grader {
           checks.fail(lintName(number), String.valueOf(e.getMessage()));
           continue;
         }
-        checks.check(
-            lintName(number), context.probe().succeeds(context.project(), "stlLint", gate));
+        checks.check(lintName(number), context.probe().succeeds(context.project(), gate));
       }
     } finally {
       try {

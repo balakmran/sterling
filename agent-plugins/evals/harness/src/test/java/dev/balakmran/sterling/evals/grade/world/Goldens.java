@@ -315,6 +315,7 @@ final class Goldens {
 
         sterling {
             format { ratchetFrom = "main" }
+            errorProne { newCodeFrom = "main" }
             coverage { newCodeFrom = "main" }
             spotbugs { baselineFile = file("config/spotbugs/baseline.xml") }
         }
@@ -338,6 +339,7 @@ final class Goldens {
                     .coverage(80, 70)
                     .ratchetFrom("main")
                     .newCodeFrom("main")
+                    .lintNewCodeFrom("main")
                     .baselineFile("config/spotbugs/baseline.xml")
                 + "\n")
         .otherwise(0);
@@ -562,8 +564,12 @@ final class Goldens {
 
   /** unmarked-service after the skill: one commit per package. */
   static Golden nullMarked(Path work, @Nullable String profile) throws Exception {
+    return nullMarked(work, "unmarked-service", profile);
+  }
+
+  static Golden nullMarked(Path work, String fixture, @Nullable String profile) throws Exception {
     StubGradleProbe probe = new StubGradleProbe();
-    Golden golden = prepare(work, "null-mark-packages", "unmarked-service", profile, probe);
+    Golden golden = prepare(work, "null-mark-packages", fixture, profile, probe);
     Path main = golden.project().resolve("src/main/java/com/example");
     write(
         main.resolve("catalog"),

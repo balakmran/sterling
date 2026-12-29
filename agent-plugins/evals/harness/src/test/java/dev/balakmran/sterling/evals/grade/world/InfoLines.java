@@ -19,6 +19,7 @@ final class InfoLines {
   private int instruction = 60;
   private int branch = 50;
   private @Nullable String newCodeFrom;
+  private @Nullable String lintNewCodeFrom;
   private @Nullable String baselineFile;
   private String spotbugsEffort = "DEFAULT";
   private String coverageReport = "build/reports/jacoco/test/jacocoTestReport.xml";
@@ -59,6 +60,11 @@ final class InfoLines {
 
   InfoLines newCodeFrom(@Nullable String value) {
     newCodeFrom = value;
+    return this;
+  }
+
+  InfoLines lintNewCodeFrom(@Nullable String value) {
+    lintNewCodeFrom = value;
     return this;
   }
 
@@ -124,7 +130,7 @@ final class InfoLines {
     errorProne.put("versionSource", "sterling");
     errorProne.put("warningsAsErrors", false);
     errorProne.put("errorsAsWarnings", false);
-    errorProne.putNull("newCodeFrom");
+    errorProne.put("newCodeFrom", lintNewCodeFrom);
     for (String key : new String[] {"disabledChecks", "warnChecks", "errorChecks", "patchChecks"}) {
       errorProne.putArray(key);
     }

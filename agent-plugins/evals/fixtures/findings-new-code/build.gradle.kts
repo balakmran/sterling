@@ -16,5 +16,9 @@ dependencies {
 
 tasks.withType<Test>().configureEach { useJUnitPlatform() }
 
-// The project is far below 80% overall, so only the lines a branch changes are measured.
-sterling { coverage { newCodeFrom = "main" } }
+// Old code has findings and is far below 80%, so only what a branch changes is gated.
+sterling {
+    errorProne { newCodeFrom = "main" }
+    spotbugs { newCodeFrom = "main" }
+    coverage { newCodeFrom = "main" }
+}

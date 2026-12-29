@@ -52,6 +52,8 @@ class AgentPluginTest {
           SterlingPlugin.LINT,
           SterlingPlugin.BUGS,
           SterlingPlugin.BUGS_BASELINE,
+          NewCode.LINT,
+          NewCode.BUGS,
           SterlingPlugin.OLD_BUGS,
           SterlingPlugin.COV,
           Coverage.NEW_CODE,
