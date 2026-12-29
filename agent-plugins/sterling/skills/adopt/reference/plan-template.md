@@ -29,7 +29,8 @@ Commits
   5 fix: apply Error Prone's fixes with stlFix      (with your go-ahead)
   6 build: set coverage thresholds from the measured value
   7 build: baseline the existing SpotBugs findings  (only if you agree)
-    or build: gate only new code                    (only if you choose it)
+    or build: gate only new code                    (only if you choose it;
+       before 6 when it sets errorProne.newCodeFrom)
   8 build: move to STANDARD            (only if the gate passes)
   9 chore: check formatting before every commit
 
