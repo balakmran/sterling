@@ -341,6 +341,7 @@ public abstract class FindingsTask extends DefaultTask {
       FileFinding finding = findings.get(i);
       Map<String, Object> entry = finding.toJson();
       entry.put("stale", stale.contains(finding));
+      entry.put("helpUri", Rules.helpUri(finding.tool(), finding.rule()));
       text.append(i == 0 ? "\n" : ",\n").append(Json.write(entry));
     }
     text.append(findings.isEmpty() ? "]}\n" : "\n]}\n");

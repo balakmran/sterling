@@ -182,7 +182,8 @@ Schema. As with `stlInfo --json`, keys are only added within a
       "line": 5,
       "message": "dereferenced expression 'g.get()' is @Nullable",
       "task": ":core:compileJava",
-      "stale": false
+      "stale": false,
+      "helpUri": "https://github.com/apache/nullaway/wiki/Error-Messages"
     }
   ]
 }
@@ -200,6 +201,7 @@ Schema. As with `stlInfo --json`, keys are only added within a
 | `profile` | The module's profile in the build that wrote the file |
 | `notCompiled` | Compile tasks in the module that have sources but have never run, so their findings aren't known |
 | `stale` | `true` for a compile finding whose compile hasn't run since, and whose `severity` this build's settings could change |
+| `helpUri` | The page that explains the rule: Error Prone's for the check, NullAway's list of messages, or SpotBugs' manual. `null` for javac, JaCoCo and `RequireExplicitNullMarking`, and for a rule Sterling doesn't know, such as one from your own checks |
 
 **Paths.** `file` is relative to the module, and `projectDir` in
 `stlInfo --json` is the module relative to the root. A file outside the module
