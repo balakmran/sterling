@@ -45,8 +45,8 @@ bump gets its own branch and PR, which replaces Dependabot's.
    small build, not the release notes alone. For google-java-format, say
    whether it reformats code.
 
-8. Run the `verify` skill. A version change needs `functionalTestLocal` and the
-   dogfood service. New findings in the service are a result to report, so
+8. Run the `verify` skill. A version change needs the tool's functional
+   tests and the dogfood service. New findings in the service are a result to report, so
    don't edit it. A new Gradle deprecation goes in `Fixture.KNOWN_DEPRECATIONS`
    only when it's the third-party plugin's own.
 

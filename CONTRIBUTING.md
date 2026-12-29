@@ -9,23 +9,24 @@ Gradle finds installed JDKs, including SDKMAN's, but doesn't download any.
 ./gradlew build                 # compile, unit tests and their coverage of the pure core,
                                 # Javadoc, plugin validation, and stlCheck: the last
                                 # Sterling release gating this code
-./gradlew functionalTestLocal   # tests that run real builds with TestKit
+./gradlew functionalTest        # tests that run real builds with TestKit
 ./gradlew spotlessApply         # format Sterling's own code
 ```
 
 Functional tests run consumer builds on Gradle 9.0.0 and the latest Gradle, with
-Java 21 and 25 toolchains. CI runs only Gradle 9.0.0 with Java 25.
-`functionalTestLocal` runs the other three combinations, one after another to
-save memory. Add `--continue` to run the rest after one fails.
+Java 21 and 25 toolchains. CI runs all four combinations on a pull request that
+changes the plugin, its functional tests, its versions or build scripts, or the
+agent plugin's scripts, so you don't need to.
 
-Run `functionalTestLocal` before you open a pull request that changes the
-plugin, its functional tests, its versions or build scripts, or the agent
-plugin's scripts. A change to docs, unit tests, or CI workflows needs only
-`build`. To run one combination, for example the one CI uses:
+Before you open one, run the test classes that cover your change. They run on the
+latest Gradle with Java 21 unless you choose another combination:
 
 ```bash
-./gradlew functionalTest -Psterling.test.gradle=9.0.0 -Psterling.test.java=25
+./gradlew functionalTest --tests '*CoverageTest'
+./gradlew functionalTest --tests '*CoverageTest' -Psterling.test.gradle=9.0.0 -Psterling.test.java=25
 ```
+
+A change to docs, unit tests, or CI workflows needs only `build`.
 
 TestKit builds use a separate Gradle home, `~/.gradle/testkit`, which CI caches.
 It holds a dependency cache for each Gradle version, so delete it if you need
@@ -88,8 +89,7 @@ workflows through GitHub's default setup, so it has no workflow file here.
 
 Most Dependabot bumps merge automatically once CI passes. Build-only ones, which
 are the Gradle wrapper and the `build-tools` group, merge as `build(deps):`, so
-they don't cause a release. A wrapper bump also runs the functional tests on the
-new Gradle. These bumps wait for a person:
+they don't cause a release. These bumps wait for a person:
 
 - **Error Prone, NullAway, SpotBugs, google-java-format, and JaCoCo:** they can
   fail builds with no code changes, so they're labeled `changes-findings`.
@@ -101,8 +101,8 @@ new Gradle. These bumps wait for a person:
 - **The docs site's Python packages,** because the docs job isn't a required
   check.
 
-Release PRs never merge automatically. CI runs only one test cell, so a release
-PR waits for the [release checklist](#releasing).
+Release PRs never merge automatically. A release PR waits for the
+[release checklist](#releasing).
 
 If you bump a tool in the [Compatibility](docs/compatibility.md) table, add a
 row above the newest one for the release it will ship in. Put the new version in
@@ -124,10 +124,10 @@ on `main`. When the changes you want are on `main`:
    updates it, once. Add the "Can change findings" section to the PR's
    `CHANGELOG.md` and body last, just before you merge, because the next run
    rebuilds both.
-2. Check out the release PR's branch and run
-   `./gradlew build functionalTestLocal`. CI ran only one test cell on each
-   change, and this runs the other three.
-3. Run the latest JDK and the next Gradle once:
+2. Wait for the release PR's CI to pass. It runs the build and all four test
+   combinations.
+3. Check out the release PR's branch, and run the latest JDK and the next Gradle
+   once:
    `./gradlew functionalTest -Psterling.test.java=27` (with JDK 27 installed
    where Gradle detects it, such as SDKMAN!), then
    `-Psterling.test.gradle=<newest release candidate or nightly>`. Report any

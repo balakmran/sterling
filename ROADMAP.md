@@ -52,10 +52,9 @@ beside SonarQube, as the local gate that runs before the pull request.
    adds checks and a new google-java-format reformats code, so either can fail
    a build that changed nothing. Those go out as a minor release with a note
    on what changed; only bumps that change no findings are patches.
-8. **Every release passes the full matrix.** CI runs one cell on every pull
-   request, to save Actions time; the other three run locally with
-   `functionalTestLocal` before a change is done and before a release PR
-   merges, so no release merges itself. A bump of a tool that reaches
+8. **Every release passes the full matrix.** CI runs all four cells on
+   every pull request that can change a consumer's build, the release PR
+   included. No release merges itself. A bump of a tool that reaches
    consumers, on their buildscript classpath or in their compilations, waits
    out a cooldown before it merges.
 
@@ -535,3 +534,4 @@ for it, or after 1.0.
 | 2026-12-16 | Phase 1 of the evals and verification plan ships as 0.12.0, a minor; its later phases have no release | The schemas may force contract fixes, which must land before 1.0 freezes them. Moving `fix-cves`'s matching into `Scan.java` changes shipped agent-plugin code. A clean minor also counts toward 1.0's two minors without a breaking change. The eval harness, Copilot CLI and Codex evals and PITest change nothing that ships, so they land on `main` when ready; the Copilot CLI and Codex evals still come before 1.0 |
 | 2026-12-18 | Sterling stays on 0.x while outside teams adopt it; 1.0 has no date and adds "no open contract request" to its done-when; "After 1.0" becomes "Later", open to any minor; launch at 0.x; `stlSec` and `stlSecBaseline` go in a later minor, not at 1.0 | The maintainer's call. 1.0 freezes contracts no outside team has used yet, and the adoption plan held every launch for 1.0, so feedback couldn't arrive before the freeze. A written 0.x compatibility policy (a deprecation warning for at least one minor before a rename or removal) gives adopters the assurance 1.0 would |
 | 2026-12-26 | CodeQL runs on the Java code and the workflows, through GitHub's default setup, and zizmor on the workflows | Reverses 0.4.0, which left CodeQL out as work to raise a score. The agent plugin's scripts now run on other people's machines, and `release.yml` holds the publishing key |
+| 2026-12-28 | Pull requests run all four test cells in CI, not one; `functionalTestLocal` is gone | Reverses 2026-11-26. The other three took 10 to 19 minutes on the maintainer's machine before each PR, about 10 hours in 20 days, and CI runs them while other work goes on. `main` still runs one cell, so the Actions cache stays under its limit |

@@ -198,8 +198,9 @@ testing {
             }
             targets.configureEach {
                 testTask.configure {
-                    // The cell CI runs: -Psterling.test.gradle=9.0.0 -Psterling.test.java=25.
-                    // A blank Gradle version means the wrapper's.
+                    // One cell, such as -Psterling.test.gradle=9.0.0 -Psterling.test.java=25. A
+                    // pull
+                    // request's CI runs all four. A blank Gradle version means the wrapper's.
                     functionalTestCell(
                         providers.gradleProperty("sterling.test.gradle").getOrElse(""),
                         providers.gradleProperty("sterling.test.java").getOrElse("21"),
@@ -349,38 +350,6 @@ fun Test.applyShard(shardSpec: String, srcDirs: Set<File>) {
         "sterling.test.shard $shardSpec has no test classes (total classes: ${weighted.size})."
     }
     filter { chosen.forEach { includeTestsMatching(it) } }
-}
-
-// The three cells CI skips, run locally by functionalTestLocal; CI runs Gradle 9.0.0 with Java 25.
-val localCells =
-    mapOf(
-        "functionalTestLatestJava21" to ("" to "21"),
-        "functionalTestLatestJava25" to ("" to "25"),
-        "functionalTestGradle90Java21" to ("9.0.0" to "21"),
-    )
-
-localCells.forEach { (name, cell) ->
-    val (gradle, java) = cell
-    tasks.register<Test>(name) {
-        group = "verification"
-        val gradleName = if (gradle.isEmpty()) "the latest Gradle" else "Gradle $gradle"
-        description = "Runs the functional tests with $gradleName and Java $java."
-        testClassesDirs = sourceSets["functionalTest"].output.classesDirs
-        classpath = sourceSets["functionalTest"].runtimeClasspath
-        useJUnitPlatform()
-        functionalTestCell(gradle, java)
-    }
-}
-
-// One cell at a time: together they run up to 12 parallel workers, each with Gradle daemons.
-localCells.keys.zipWithNext { previous, next ->
-    tasks.named(next) { mustRunAfter(previous) }
-}
-
-tasks.register("functionalTestLocal") {
-    group = "verification"
-    description = "Runs the functional tests in the three cells CI doesn't run."
-    dependsOn(localCells.keys)
 }
 
 fun jdkPath(version: Int): Provider<String> =
