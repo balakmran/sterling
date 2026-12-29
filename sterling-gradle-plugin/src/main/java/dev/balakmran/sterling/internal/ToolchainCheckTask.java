@@ -37,11 +37,7 @@ public abstract class ToolchainCheckTask extends DefaultTask {
   @Input
   public abstract Property<Integer> getLanguageVersion();
 
-  /**
-   * The marker file, written on success.
-   *
-   * @return the marker file
-   */
+  /** {@return the marker file, written on success} */
   @OutputFile
   public abstract RegularFileProperty getMarker();
 

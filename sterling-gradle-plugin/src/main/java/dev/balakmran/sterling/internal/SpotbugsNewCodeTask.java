@@ -31,11 +31,7 @@ public abstract class SpotbugsNewCodeTask extends DefaultTask {
   /** Creates the task. Sterling registers it as {@code stlBugsNewCode}; Gradle instantiates it. */
   public SpotbugsNewCodeTask() {}
 
-  /**
-   * The git reference the new code is measured from.
-   *
-   * @return the reference
-   */
+  /** {@return the git reference the new code is measured from} */
   @Input
   public abstract Property<String> getNewCodeFrom();
 
@@ -72,27 +68,15 @@ public abstract class SpotbugsNewCodeTask extends DefaultTask {
   @Internal
   public abstract ConfigurableFileCollection getSourceDirectories();
 
-  /**
-   * The project's directory, from which the git work tree is found.
-   *
-   * @return the project directory
-   */
+  /** {@return the project's directory, from which the git work tree is found} */
   @Internal
   public abstract DirectoryProperty getProjectDirectory();
 
-  /**
-   * The root project's directory, which printed paths are relative to.
-   *
-   * @return the root project directory
-   */
+  /** {@return the root project's directory, which printed paths are relative to} */
   @Internal
   public abstract DirectoryProperty getRootDirectory();
 
-  /**
-   * The module's findings file, which the output names.
-   *
-   * @return the findings file
-   */
+  /** {@return the module's findings file, which the output names} */
   @Internal
   public abstract RegularFileProperty getFindingsFile();
 

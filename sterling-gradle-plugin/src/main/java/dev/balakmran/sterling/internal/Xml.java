@@ -20,9 +20,7 @@ final class Xml {
   private Xml() {}
 
   /**
-   * A parser that rejects document type declarations outright, for files a user writes.
-   *
-   * @return the parser
+   * {@return a parser that rejects document type declarations outright, for files a user writes}
    */
   static DocumentBuilder strictBuilder() {
     return builder(true);

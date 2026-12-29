@@ -65,35 +65,21 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
   @Internal
   public abstract ConfigurableFileCollection getSourceDirectories();
 
-  /**
-   * The project's directory, from which the git work tree is found.
-   *
-   * @return the project directory
-   */
+  /** {@return the project's directory, from which the git work tree is found} */
   @Internal
   public abstract DirectoryProperty getProjectDirectory();
 
-  /**
-   * The root project's directory, which printed paths are relative to.
-   *
-   * @return the root project directory
-   */
+  /** {@return the root project's directory, which printed paths are relative to} */
   @Internal
   public abstract DirectoryProperty getRootDirectory();
 
-  /**
-   * The git reference the new code is measured from.
-   *
-   * @return the reference
-   */
+  /** {@return the git reference the new code is measured from} */
   @Input
   public abstract Property<String> getNewCodeFrom();
 
   /**
-   * The project's display name, such as {@code project ':api'}, which the Problems API findings
-   * name so a multi-module report says which project fell short.
-   *
-   * @return the project's display name
+   * {@return the project's display name, such as {@code project ':api'}, which the Problems API
+   * findings name so a multi-module report says which project fell short}
    */
   @Internal
   public abstract Property<String> getProjectName();

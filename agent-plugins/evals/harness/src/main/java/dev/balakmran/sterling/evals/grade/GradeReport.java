@@ -45,9 +45,7 @@ public record GradeReport(List<String> notes, List<Check> checks) {
   }
 
   /**
-   * The run's status: a failure if any check failed, else blocked if any was, else a pass.
-   *
-   * @return the status
+   * {@return the run's status: a failure if any check failed, else blocked if any was, else a pass}
    */
   public Status status() {
     if (checks.stream().anyMatch(check -> check.status() == Status.FAIL)) {
@@ -60,10 +58,8 @@ public record GradeReport(List<String> notes, List<Check> checks) {
   }
 
   /**
-   * The report as the verify scripts printed it: one {@code ok:}, {@code FAIL:} or {@code blocked:}
-   * line per check, then a summary line.
-   *
-   * @return the lines
+   * {@return the report as the verify scripts printed it: one {@code ok:}, {@code FAIL:} or {@code
+   * blocked:} line per check, then a summary line}
    */
   public List<String> lines() {
     List<String> lines = new ArrayList<>(notes);

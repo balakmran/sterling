@@ -77,10 +77,8 @@ public abstract class SpotbugsFilterTask extends DefaultTask {
   public abstract RegularFileProperty getConsumerFilter();
 
   /**
-   * The classes compiled from generated sources, which SpotBugs skips: the list {@code
-   * stlGeneratedClasses} writes, one class name per line.
-   *
-   * @return the generated-class list
+   * {@return the classes compiled from generated sources, which SpotBugs skips: the list {@code
+   * stlGeneratedClasses} writes, one class name per line}
    */
   @InputFile
   @PathSensitive(PathSensitivity.NONE)

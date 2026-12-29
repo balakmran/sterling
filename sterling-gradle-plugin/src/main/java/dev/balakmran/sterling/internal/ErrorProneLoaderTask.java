@@ -30,11 +30,7 @@ public abstract class ErrorProneLoaderTask extends DefaultTask {
    */
   public ErrorProneLoaderTask() {}
 
-  /**
-   * Where the jar is written.
-   *
-   * @return the jar
-   */
+  /** {@return where the jar is written} */
   @OutputFile
   public abstract RegularFileProperty getJar();
 

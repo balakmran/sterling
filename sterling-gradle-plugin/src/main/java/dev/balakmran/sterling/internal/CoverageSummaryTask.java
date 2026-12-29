@@ -96,19 +96,13 @@ public abstract class CoverageSummaryTask extends DefaultTask {
   @Internal
   public abstract ConfigurableFileCollection getSourceDirectories();
 
-  /**
-   * The root project's directory, which printed paths are relative to.
-   *
-   * @return the root project directory
-   */
+  /** {@return the root project's directory, which printed paths are relative to} */
   @Internal
   public abstract DirectoryProperty getRootDirectory();
 
   /**
-   * The project's display name, such as {@code project ':api'}, which the Problems API findings
-   * name so a multi-module report says which project fell short.
-   *
-   * @return the project's display name
+   * {@return the project's display name, such as {@code project ':api'}, which the Problems API
+   * findings name so a multi-module report says which project fell short}
    */
   @Internal
   public abstract Property<String> getProjectName();
@@ -155,9 +149,8 @@ public abstract class CoverageSummaryTask extends DefaultTask {
   public abstract DirectoryProperty getProjectDirectory();
 
   /**
-   * The path of the verification task, which the findings name as the task that found them.
-   *
-   * @return the task path
+   * {@return the path of the verification task, which the findings name as the task that found
+   * them}
    */
   @Input
   public abstract Property<String> getVerificationPath();

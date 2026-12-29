@@ -27,11 +27,7 @@ public abstract class CoverageTestsTask extends DefaultTask {
   /** Creates the task. Sterling registers it as {@code stlCovTests}; Gradle instantiates it. */
   public CoverageTestsTask() {}
 
-  /**
-   * Whether a counted test task is in the build.
-   *
-   * @return whether the tests are in the build
-   */
+  /** {@return whether a counted test task is in the build} */
   @Input
   public abstract Property<Boolean> getInBuild();
 
