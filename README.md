@@ -126,9 +126,9 @@ Some common setups:
 - With Spring Boot, apply Sterling next to the Spring Boot plugin. See [Spring
   Boot](https://balakmran.github.io/sterling/adopting/#spring-boot) and [an
   example service](https://github.com/balakmran/sterling-example-spring-boot).
-- If existing code doesn't meet the coverage threshold, set
-  `coverage.newCodeFrom` to apply it only to
-  [new code](https://balakmran.github.io/sterling/coverage/#new-code-coverage).
+- If existing code has too many findings or too few tests, set
+  `sterling.newCodeFrom` to [gate only new
+  code](https://balakmran.github.io/sterling/adopting/#gate-only-new-code).
 - In a multi-module build, apply Sterling from a [convention
   plugin](https://balakmran.github.io/sterling/adopting/#multi-module-builds).
 - If you use a coding agent, the

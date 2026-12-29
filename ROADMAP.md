@@ -377,6 +377,18 @@ before 1.0.
 samples, the property and stateful tests pass in `./gradlew build`, and the
 ArchUnit rules pass on Sterling's own plugin.
 
+### v0.14.0 — A gate for new code
+
+Scope and acceptance criteria: [`docs/plans/v0.14.0.md`](docs/plans/v0.14.0.md).
+
+- `errorProne.newCodeFrom` and `spotbugs.newCodeFrom`: only findings on lines
+  changed since a git reference fail the gate, as coverage already can.
+- `sterling.newCodeFrom`, one Gradle property that sets it for every tool.
+- `newCode` and `helpUri` in `findings.json`.
+
+**Done when** Conductor passes `STANDARD` with no source fix and no baseline, and
+a new bug in it still fails.
+
 ### 0.x — Adoption and feedback
 
 Sterling stays on 0.x while outside teams adopt it, and keeps shipping minor
@@ -402,8 +414,8 @@ than the maintainer have used them and had the chance to ask for changes.
 ### v1.0.0 — Stable
 
 From 1.0 these change only in a major release: the plugin ID, the
-`sterling { }` DSL, the `stl*` task names, the `sterling.profile` and
-`sterling.coverage.newCodeFrom` properties, the `sterlingTestedBy`
+`sterling { }` DSL, the `stl*` task names, the `sterling.profile`,
+`sterling.newCodeFrom` and `sterling.coverage.newCodeFrom` properties, the `sterlingTestedBy`
 configuration, the `stlInfo --json` schema, the findings file's schema, the
 console line format, and the Gradle and Java floors. A setting is deprecated
 with a warning for at least one minor before it is removed. Findings are not part of the promise: a minor release may
@@ -535,3 +547,4 @@ for it, or after 1.0.
 | 2026-12-18 | Sterling stays on 0.x while outside teams adopt it; 1.0 has no date and adds "no open contract request" to its done-when; "After 1.0" becomes "Later", open to any minor; launch at 0.x; `stlSec` and `stlSecBaseline` go in a later minor, not at 1.0 | The maintainer's call. 1.0 freezes contracts no outside team has used yet, and the adoption plan held every launch for 1.0, so feedback couldn't arrive before the freeze. A written 0.x compatibility policy (a deprecation warning for at least one minor before a rename or removal) gives adopters the assurance 1.0 would |
 | 2026-12-26 | CodeQL runs on the Java code and the workflows, through GitHub's default setup, and zizmor on the workflows | Reverses 0.4.0, which left CodeQL out as work to raise a score. The agent plugin's scripts now run on other people's machines, and `release.yml` holds the publishing key |
 | 2026-12-28 | Pull requests run all four test cells in CI, not one; `functionalTestLocal` is gone | Reverses 2026-11-26. The other three took 10 to 19 minutes on the maintainer's machine before each PR, about 10 hours in 20 days, and CI runs them while other work goes on. `main` still runs one cell, so the Actions cache stays under its limit |
+| 2026-12-28 | The new-code gate for Error Prone, NullAway and SpotBugs is 0.14.0, before an adopter asks for it | An exception to picking minors from feedback. The Conductor trial already showed the wall: 29 Error Prone errors to clear before `STANDARD` could pass. A team that stops there is unlikely to file an issue |

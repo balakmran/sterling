@@ -175,8 +175,10 @@ sterling {
 In CI, you can pass the base branch with
 `-Psterling.coverage.newCodeFrom=origin/main` instead of editing the build
 script (see [Continuous
-integration](ci.md#checking-only-what-a-pull-request-changes)). A value in the
-build script overrides that property.
+integration](ci.md#checking-only-what-a-pull-request-changes)). To gate Error
+Prone, NullAway, and SpotBugs on the same lines, pass
+`-Psterling.newCodeFrom=origin/main`, which sets all of them. A value in the
+build script overrides both properties.
 `format.ratchetFrom` is a separate setting, so set both if you also ratchet
 formatting.
 

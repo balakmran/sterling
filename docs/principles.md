@@ -52,6 +52,8 @@ or the size of the reformat diff. Sterling lets you adopt it incrementally:
   build.
 - Add NullAway [one `@NullMarked` package at a
   time](nullaway.md#tracking-progress).
+- [Gate only new code](adopting.md#gate-only-new-code), so findings in the code
+  you have are reported but only those in code you change fail.
 - Record the SpotBugs findings you already have in a
   [baseline](spotbugs.md#spotbugs-baseline).
 - Apply the [coverage thresholds to new code](coverage.md#new-code-coverage)
@@ -69,7 +71,7 @@ the same build as the gate.
 `stlCheck` doesn't depend on the network, the clock, or any file the build
 writes back into the repository, so running it twice on the same commit gives
 the same result. The only input from outside the sources is a git reference you
-set yourself, such as `format.ratchetFrom` or `coverage.newCodeFrom`.
+set yourself, such as `format.ratchetFrom` or `newCodeFrom`.
 
 This is why the gate doesn't check dependencies for known vulnerabilities. An
 advisory published overnight would fail a build with no code changes. Instead,

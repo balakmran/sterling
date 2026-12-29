@@ -3,9 +3,49 @@
 To see what Sterling finds before you change anything, [run the
 trial](trial.md).
 
+## Gate only new code
+
+If the code already has more findings than you can fix up front, start here.
+With a git reference in the `sterling.newCodeFrom` property, `STANDARD` passes on
+the code you have and fails on what you add to it:
+
+```properties title="gradle.properties"
+sterling.newCodeFrom=origin/main
+```
+
+You can also pass it only in CI, with
+[`-Psterling.newCodeFrom=origin/main`](ci.md#checking-only-what-a-pull-request-changes).
+
+Only findings on [changed code](error-prone.md#gating-new-code-only) fail
+`stlLint` and `stlBugs`, and the coverage thresholds apply only to the changed
+lines. You don't need `LENIENT`, a SpotBugs baseline, or today's coverage
+figures. Every other finding is still reported as a warning, and is in the
+[findings file](tools.md#the-findings-file) with `newCode` set to `false`.
+
+- **Merge the reformat first.** A reformatted line counts as changed, so do
+  [one of these](#reformatting-and-first-findings) in a pull request of its own
+  before you set the property, or use a ratchet. Do the same with a large
+  `stlFix`.
+- **On `main` nothing is new,** because `main` is compared with itself. The gate
+  passes there, except for formatting and code that doesn't compile.
+- **A change can break a line it doesn't touch,** and that finding doesn't fail.
+  Run the [whole gate on a schedule](ci.md#checking-only-what-a-pull-request-changes)
+  to see those.
+
+To gate only some tools this way, set
+[`errorProne.newCodeFrom`](configuration.md#errorpronenewcodefrom),
+[`spotbugs.newCodeFrom`](configuration.md#spotbugsnewcodefrom), or
+[`coverage.newCodeFrom`](configuration.md#coveragenewcodefrom) in the build
+script instead. The property doesn't change formatting, which has
+[`format.ratchetFrom`](#ratchet).
+
+You can fix the old findings whenever you like. When none are left, remove the
+property.
+
 ## A path for an existing codebase
 
-Each step is one pull request, and `main` stays green throughout:
+This path fixes what's there instead. Each step is one pull request, and `main`
+stays green throughout:
 
 1. **Start on `LENIENT` and take inventory.** Set `sterling.profile=lenient` in
    `gradle.properties`. `check` then skips the gate, and Error Prone and
