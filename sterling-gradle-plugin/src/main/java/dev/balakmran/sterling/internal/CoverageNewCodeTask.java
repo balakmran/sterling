@@ -1,7 +1,6 @@
 package dev.balakmran.sterling.internal;
 
 import java.io.File;
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -163,11 +162,14 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
 
   private void verify(List<FileFinding> part) {
     String ref = getNewCodeFrom().get();
-    ChangedLines.Result changed = ChangedLines.since(getProjectDirectory().get().getAsFile(), ref);
+    ChangedLines.Result changed =
+        ChangedLines.since(
+            getProjectDirectory().get().getAsFile(), ref, "sterling.coverage.newCodeFrom");
     String title =
         "New code since " + ref + " (merge base " + changed.mergeBase().substring(0, 7) + ")";
     Function<String, @Nullable String> repositoryPath =
-        repositoryPaths(changed.workTree(), List.copyOf(getSourceDirectories().getFiles()));
+        RepositoryPaths.ofSources(
+            changed.workTree(), List.copyOf(getSourceDirectories().getFiles()));
 
     File xml = getXmlReport().isPresent() ? getXmlReport().get().getAsFile() : null;
     if (xml == null || !xml.isFile()) {
@@ -203,11 +205,12 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
     List<Finding> findings = new ArrayList<>();
     if (newCodeBelow) {
       // Both sides resolved: JGit takes a linked worktree's path from git, not from the project.
-      Path root = real(getRootDirectory().get().getAsFile().toPath());
+      Path root = RepositoryPaths.real(getRootDirectory().get().getAsFile().toPath());
       Function<NewCodeCoverage.Uncovered, String> shown =
           line ->
               SourcePaths.relative(
-                  root, real(changed.workTree().toPath().resolve(line.path())).toFile());
+                  root,
+                  RepositoryPaths.real(changed.workTree().toPath().resolve(line.path())).toFile());
       failureLines(title, result, instruction, branch, instructionBelow, branchBelow, shown)
           .forEach(getLogger()::error);
       findings.addAll(
@@ -219,7 +222,7 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
               instructionBelow,
               branchBelow,
               changed));
-      Path projectDir = real(getProjectDirectory().get().getAsFile().toPath());
+      Path projectDir = RepositoryPaths.real(getProjectDirectory().get().getAsFile().toPath());
       part.addAll(
           fileFindings(
               title,
@@ -230,7 +233,9 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
               branchBelow,
               line ->
                   SourcePaths.relative(
-                      projectDir, real(changed.workTree().toPath().resolve(line.path())).toFile()),
+                      projectDir,
+                      RepositoryPaths.real(changed.workTree().toPath().resolve(line.path()))
+                          .toFile()),
               getPath()));
     } else {
       getLogger()
@@ -348,9 +353,9 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
   // True when a changed file is under one of main's source directories, so a missing report
   // matters.
   private boolean changesSources(ChangedLines.Result changed) {
-    Path tree = real(changed.workTree().toPath());
+    Path tree = RepositoryPaths.real(changed.workTree().toPath());
     for (File directory : getSourceDirectories().getFiles()) {
-      Path base = real(directory.toPath());
+      Path base = RepositoryPaths.real(directory.toPath());
       if (!base.startsWith(tree)) {
         continue;
       }
@@ -620,34 +625,6 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
               false));
     }
     return findings;
-  }
-
-  // The repository path of a package-relative source path, or null when no source directory has
-  // the file or the file isn't in the work tree.
-  private static Function<String, @Nullable String> repositoryPaths(
-      File workTree, List<File> directories) {
-    Path tree = real(workTree.toPath());
-    return sourcePath -> {
-      for (File directory : directories) {
-        File source = new File(directory, sourcePath);
-        if (source.isFile()) {
-          Path file = real(source.toPath());
-          return file.startsWith(tree)
-              ? tree.relativize(file).toString().replace(File.separatorChar, '/')
-              : null;
-        }
-      }
-      return null;
-    };
-  }
-
-  // Symbolic links resolved, so a work tree reached through one still contains its files.
-  private static Path real(Path path) {
-    try {
-      return path.toRealPath();
-    } catch (IOException e) {
-      return path.toAbsolutePath().normalize();
-    }
   }
 
   /**

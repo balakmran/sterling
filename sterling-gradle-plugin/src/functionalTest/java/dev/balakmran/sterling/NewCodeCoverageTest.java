@@ -390,7 +390,7 @@ class NewCodeCoverageTest {
       assertThat(outcome(result, NEW_CODE)).isEqualTo(TaskOutcome.FAILED);
       assertThat(result.getOutput())
           .contains("sterling.coverage.newCodeFrom is origin/mian, which git can't find")
-          .contains("To measure the whole project instead, leave it unset.");
+          .contains("To check the whole project instead, leave it unset.");
     }
   }
 
