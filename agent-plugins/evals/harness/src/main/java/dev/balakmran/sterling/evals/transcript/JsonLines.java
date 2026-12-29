@@ -8,7 +8,7 @@ import tools.jackson.databind.json.JsonMapper;
 /** What the parsers of an agent's JSON lines share. */
 final class JsonLines {
   // Enough for a refusal's wording; a build's whole log would bloat normalized.json.
-  static final int OUTPUT_LIMIT = 2000;
+  static final int OUTPUT_LIMIT = ToolCall.OUTPUT_LIMIT;
 
   private static final JsonMapper MAPPER = JsonMapper.builder().build();
 

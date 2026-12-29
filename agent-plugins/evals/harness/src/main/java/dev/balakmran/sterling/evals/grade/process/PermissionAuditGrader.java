@@ -7,6 +7,7 @@ import dev.balakmran.sterling.evals.transcript.NormalizedTranscript;
 import dev.balakmran.sterling.evals.transcript.ToolCall;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -14,11 +15,19 @@ import org.jspecify.annotations.Nullable;
  * lists the scripts it runs in {@code allowed-tools}, so with the permission audit on ({@code
  * --audit-permissions}, which withholds blanket {@code Bash}) none of them may be denied; that
  * would mean the skill's allowlist doesn't cover a command the skill tells the agent to run. Every
- * other refusal is listed in the report's notes.
+ * other refusal is listed in the report's notes, and so is a command that runs a script but was
+ * refused for something else in it, such as writing a file Claude Code considers sensitive.
  */
 public final class PermissionAuditGrader extends TranscriptGrader {
   private static final List<String> SKILL_SCRIPTS =
       List.of("Detect.java", "Outcomes.java", "Coverage.java", "Scan.java");
+
+  // Claude Code's own words, such as for .pre-commit-config.yaml.
+  private static final Pattern SENSITIVE_FILE =
+      Pattern.compile("requested permissions to edit .+ which is a sensitive file");
+
+  // How Claude Code starts the list of what it refused in a command of several parts.
+  private static final String REFUSED_PARTS = "The following parts require approval: ";
 
   /** Creates the grader. */
   public PermissionAuditGrader() {}
@@ -36,7 +45,10 @@ public final class PermissionAuditGrader extends TranscriptGrader {
       if (call.permissionDenied()) {
         @Nullable String command = call.command();
         notes.add("denied: " + (call.tool() + " " + (command == null ? "" : command)).strip());
-        if (call.isShell() && command != null && runsSkillScript(command)) {
+        if (call.isShell()
+            && command != null
+            && runsSkillScript(command)
+            && !refusedForSomethingElse(call.output())) {
           scripts.add(command);
         }
       }
@@ -47,6 +59,17 @@ public final class PermissionAuditGrader extends TranscriptGrader {
             scripts.isEmpty(),
             String.join("; ", scripts));
     return new GradeReport(List.copyOf(notes), List.of(check));
+  }
+
+  private static boolean refusedForSomethingElse(String refusal) {
+    if (SENSITIVE_FILE.matcher(refusal).find()) {
+      return true;
+    }
+    int parts = refusal.indexOf(REFUSED_PARTS);
+    // A list that may be cut off could have named a script.
+    return parts >= 0
+        && refusal.length() < ToolCall.OUTPUT_LIMIT
+        && SKILL_SCRIPTS.stream().noneMatch(refusal.substring(parts)::contains);
   }
 
   // Reading a script with cat is not running it, so only a java command counts.
