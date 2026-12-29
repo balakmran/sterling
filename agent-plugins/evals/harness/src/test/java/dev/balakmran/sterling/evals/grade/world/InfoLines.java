@@ -153,6 +153,7 @@ final class InfoLines {
     spotbugs.put("versionSource", "sterling");
     spotbugs.put("effort", spotbugsEffort);
     spotbugs.put("reportLevel", "MEDIUM");
+    spotbugs.putNull("newCodeFrom");
     spotbugs.putNull("excludeFilter");
     if (baselineFile == null) {
       spotbugs.putNull("baselineFile");

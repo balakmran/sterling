@@ -78,6 +78,17 @@ class ProblemMatcherTest {
   }
 
   @Test
+  void aCompileFindingOnNewCodeIsMatchedWhateverItsRule() throws IOException {
+    for (String code : List.of("ErrorProne:SelfAssignment", "javac:dep-ann", "javac:warning")) {
+      Matcher matcher =
+          patterns().get(1).matcher("core/src/main/java/app/A.java:5 [" + code + "] message");
+
+      assertThat(matcher.matches()).describedAs(code).isTrue();
+      assertThat(matcher.group(3)).isEqualTo(code);
+    }
+  }
+
+  @Test
   void linesSterlingDoesntPrintAsFindingsAreNotMatched() throws IOException {
     for (Pattern pattern : patterns()) {
       for (String other :

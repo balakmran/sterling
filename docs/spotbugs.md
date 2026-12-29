@@ -65,6 +65,47 @@ sterling {
 > Setting `spotbugs { jvmArgs = ... }` replaces both, so add them to your list
 > if you want to keep them.
 
+## Gating new code only
+
+In code that already has findings, set `spotbugs.newCodeFrom` to a git
+reference. `stlBugs` then fails only on findings on the code you changed, and
+needs no [baseline](#spotbugs-baseline):
+
+```kotlin title="build.gradle.kts"
+sterling {
+    spotbugs {
+        newCodeFrom = "origin/main"
+    }
+}
+```
+
+SpotBugs places each finding in one of these ways, and the first one it has
+decides whether the finding is on new code:
+
+1. **Lines:** one of the finding's lines changed, not only the line printed.
+2. **Method:** a line of its method changed.
+3. **Class:** any line of its class changed. Findings on a field end up here,
+   because class files don't record a field's line. A change elsewhere in the
+   class can therefore bring back an old finding on a field.
+
+A line just before or after one you deleted counts as changed. Findings
+elsewhere are reported as warnings.
+
+`spotbugsMain` then writes its reports without failing. `stlBugsNewCode`, which
+`stlBugs` runs after it, prints the new findings and fails. If SpotBugs itself
+fails, or can't write a report, `spotbugsMain` still does too.
+
+A finding whose source file can't be found counts as new, because nothing shows
+its age. That includes a Kotlin file kept outside the directory of its package.
+
+> [!WARNING]
+> A change can cause a finding on a line it didn't touch, and that finding
+> doesn't fail the build.
+
+A baseline still works with this setting: findings in it never count, even on
+lines you changed. The reference needs the same git history as [new-code
+coverage](coverage.md#new-code-coverage) does.
+
 ## SpotBugs baseline
 
 `spotbugs.baselineFile` points to a file of known SpotBugs findings. `stlBugs`

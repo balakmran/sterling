@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.balakmran.sterling.internal.DemotedErrors;
 import dev.balakmran.sterling.internal.ErrorsAsWarnings;
 import dev.balakmran.sterling.internal.SterlingInfoTask;
 import java.util.ArrayList;
@@ -15,10 +16,12 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import net.ltgt.gradle.errorprone.ErrorProneOptions;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
 import org.gradle.api.artifacts.Dependency;
+import org.gradle.api.plugins.ExtensionAware;
 import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.compile.JavaCompile;
 import org.gradle.process.CommandLineArgumentProvider;
@@ -58,7 +61,8 @@ class ConfigurationLatticeTest {
       Level spotbugs,
       Level coverage,
       Level warningsAsErrors,
-      Level errorsAsWarnings) {
+      Level errorsAsWarnings,
+      Level newCodeFrom) {
     boolean attach() {
       return attachToCheck.resolve(profile.attachToCheck);
     }
@@ -91,9 +95,14 @@ class ConfigurationLatticeTest {
       return errorsAsWarnings.resolve(profile.errorsAsWarnings);
     }
 
+    // Unset unless it's on: no profile sets a reference.
+    boolean newCode() {
+      return newCodeFrom == Level.ON;
+    }
+
     @Override
     public String toString() {
-      return "%s attach=%s format=%s errorProne=%s nullAway=%s spotbugs=%s coverage=%s werror=%s ewarn=%s"
+      return "%s attach=%s format=%s errorProne=%s nullAway=%s spotbugs=%s coverage=%s werror=%s ewarn=%s newCode=%s"
           .formatted(
               profile,
               attachToCheck,
@@ -103,13 +112,14 @@ class ConfigurationLatticeTest {
               spotbugs,
               coverage,
               warningsAsErrors,
-              errorsAsWarnings);
+              errorsAsWarnings,
+              newCodeFrom);
     }
   }
 
   private static final List<Profile> PROFILES =
       List.of(Profile.LENIENT, Profile.STANDARD, Profile.STRICT);
-  private static final int SETTINGS = 9;
+  private static final int SETTINGS = 10;
   private static final int VALUES = 3;
 
   /** A project built from {@link Settings}, with the plugin applied to it. */
@@ -194,7 +204,8 @@ class ConfigurationLatticeTest {
         levels[row[5]],
         levels[row[6]],
         levels[row[7]],
-        levels[row[8]]);
+        levels[row[8]],
+        levels[row[9]]);
   }
 
   private static Built build(Settings settings, boolean java) {
@@ -213,6 +224,10 @@ class ConfigurationLatticeTest {
     set(sterling.getCoverage().getEnabled(), settings.coverage());
     set(sterling.getErrorProne().getWarningsAsErrors(), settings.warningsAsErrors());
     set(sterling.getErrorProne().getErrorsAsWarnings(), settings.errorsAsWarnings());
+    if (settings.newCode()) {
+      sterling.getErrorProne().getNewCodeFrom().set("main");
+      sterling.getSpotbugs().getNewCodeFrom().set("main");
+    }
     return new Built(project, sterling);
   }
 
@@ -314,6 +329,33 @@ class ConfigurationLatticeTest {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("lattice")
+  void newCodeIsGatedByATaskOfItsOwnOnlyWhileTheToolIsOn(Settings settings) {
+    Built built = build(settings, true);
+    boolean lint = settings.newCode() && settings.errorProneOn();
+    boolean bugs = settings.newCode() && settings.spotbugsOn();
+
+    assertThat(dependencies(built.task("stlLint")).contains("stlLintNewCode")).isEqualTo(lint);
+    assertThat(dependencies(built.task("stlBugs")).contains("stlBugsNewCode")).isEqualTo(bugs);
+    // spotbugsMain's findings are printed once: by the gate, or by the summary.
+    Task spotbugsMain = built.task("spotbugsMain");
+    assertThat(
+            spotbugsMain.getFinalizedBy().getDependencies(spotbugsMain).stream()
+                .anyMatch(task -> task.getName().equals("stlBugsSummary")))
+        .isEqualTo(settings.spotbugsOn() && !bugs);
+    var compile = (JavaCompile) built.task("compileJava");
+    var errorProne =
+        ((ExtensionAware) compile.getOptions()).getExtensions().getByType(ErrorProneOptions.class);
+    // Its own option keeps the setting's value; the errors are demoted after it.
+    assertThat(errorProne.getAllErrorsAsWarnings().get()).isEqualTo(settings.ewarn());
+    assertThat(errorProne.getErrorproneArgumentProviders())
+        .hasOnlyElementsOfType(DemotedErrors.class)
+        .hasSize(1)
+        .allSatisfy(
+            demoted -> assertThat(demoted.asArguments().iterator().hasNext()).isEqualTo(lint));
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("lattice")
   void nullAwayNeverRunsWithoutErrorProne(Settings settings) {
     Built built = build(settings, true);
 
@@ -363,7 +405,8 @@ class ConfigurationLatticeTest {
     assertThat(section(model, "errorProne"))
         .containsEntry("enabled", settings.errorProneOn())
         .containsEntry("warningsAsErrors", settings.werror())
-        .containsEntry("errorsAsWarnings", settings.ewarn());
+        .containsEntry("errorsAsWarnings", settings.ewarn())
+        .containsEntry("newCodeFrom", settings.newCode() ? "main" : null);
     assertThat(section(model, "nullAway")).containsEntry("enabled", settings.nullAwayOn());
     assertThat(section(model, "spotbugs")).containsEntry("enabled", settings.spotbugsOn());
     assertThat(section(model, "coverage")).containsEntry("enabled", settings.coverageOn());
@@ -411,6 +454,7 @@ class ConfigurationLatticeTest {
               Level.ON,
               Level.ON,
               Level.ON,
+              Level.ON,
               Level.ON);
       Built built = build(settings, false);
 
@@ -443,6 +487,7 @@ class ConfigurationLatticeTest {
                 Level.DEFAULT,
                 Level.DEFAULT,
                 Level.DEFAULT,
+                Level.DEFAULT,
                 Level.DEFAULT);
         Built built = build(settings, true);
 
@@ -469,7 +514,8 @@ class ConfigurationLatticeTest {
               Level.DEFAULT,
               Level.DEFAULT,
               Level.ON,
-              Level.ON);
+              Level.ON,
+              Level.DEFAULT);
       Built built = build(settings, true);
       var compile = (JavaCompile) built.task("compileJava");
       var arguments =

@@ -61,6 +61,35 @@ public abstract class SpotbugsSettings {
   public abstract RegularFileProperty getBaselineFile();
 
   /**
+   * A git reference: with it set, only findings on code changed since the merge base of this
+   * reference and {@code HEAD} fail {@code stlBugs}. Unset by default.
+   *
+   * <p>The reference is a branch, tag, remote-tracking branch or commit, such as {@code
+   * origin/main}. A finding is on new code when one of its lines changed or is next to a deleted
+   * one. A finding without lines of its own, such as one on a field, counts when its method or
+   * class has such a line. Findings elsewhere are reported as warnings.
+   *
+   * <p>{@code spotbugsMain} then writes its reports without failing, and {@code stlBugsNewCode},
+   * which {@code stlBugs} runs after it, prints the new findings and fails. A finding in {@link
+   * #getBaselineFile()} never counts.
+   *
+   * <p>A reference git can't find, a shallow clone without history back to the merge base and a
+   * project outside a git work tree fail the build with a message that says so, as an empty value
+   * does.
+   *
+   * <pre>{@code
+   * sterling {
+   *     spotbugs {
+   *         newCodeFrom = "origin/main"
+   *     }
+   * }
+   * }</pre>
+   *
+   * @return the reference property
+   */
+  public abstract Property<String> getNewCodeFrom();
+
+  /**
    * A SpotBugs analysis effort, the same levels as SpotBugs' {@code -effort} option.
    *
    * <p>{@link #MORE} is the same as {@link #DEFAULT} on current SpotBugs releases.

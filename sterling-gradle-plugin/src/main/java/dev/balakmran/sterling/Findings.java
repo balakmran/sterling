@@ -94,6 +94,7 @@ final class Findings {
               task.getSeverityFlags().set(NewCode.severityFlags(project, newCodeCompilations));
               task.getNewCodeCompilations().set(newCodeCompilations);
               task.getLintNewCodeFrom().set(NewCode.lintFrom(sterling));
+              task.getBugsNewCodeFrom().set(NewCode.bugsFrom(sterling));
               task.getOutputs().upToDateWhen(FindingsTask.readsNoGit());
               // A plain file collection: the compile tasks write there, and stlFindings must not
               // run them. It runs after them instead.
@@ -138,7 +139,8 @@ final class Findings {
                   Coverage.VERIFICATION,
                   Coverage.SUMMARY,
                   Coverage.NEW_CODE,
-                  NewCode.LINT);
+                  NewCode.LINT,
+                  NewCode.BUGS);
             });
 
     tasks
@@ -152,7 +154,8 @@ final class Findings {
         .named(Coverage.NEW_CODE, CoverageNewCodeTask.class)
         .configure(task -> task.getFindingsPart().set(newCodePart));
     for (String tool :
-        List.of(Spotbugs.TASK, Coverage.VERIFICATION, Coverage.NEW_CODE, NewCode.LINT)) {
+        List.of(
+            Spotbugs.TASK, Coverage.VERIFICATION, Coverage.NEW_CODE, NewCode.LINT, NewCode.BUGS)) {
       tasks.named(tool).configure(task -> task.finalizedBy(findings));
     }
 

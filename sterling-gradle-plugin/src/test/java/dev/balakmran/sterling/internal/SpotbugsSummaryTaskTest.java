@@ -64,8 +64,11 @@ class SpotbugsSummaryTaskTest {
 
     List<Finding> findings =
         SpotbugsSummaryTask.findings(
-            report(
-                bug("NP_ALWAYS_NULL", 42).replace("priority=\"1\"", "priority=\"1\" rank=\"5\"")),
+            Xml.children(
+                report(
+                    bug("NP_ALWAYS_NULL", 42)
+                        .replace("priority=\"1\"", "priority=\"1\" rank=\"5\"")),
+                "BugInstance"),
             SpotbugsSummaryTaskTest::underSrc,
             dir.toFile());
 
@@ -86,7 +89,10 @@ class SpotbugsSummaryTaskTest {
     String bug = bug("SE_BAD_FIELD", 7).replace("priority=\"1\"", "priority=\"2\" rank=\"12\"");
 
     Finding finding =
-        SpotbugsSummaryTask.findings(report(bug), SpotbugsSummaryTaskTest::underSrc, dir.toFile())
+        SpotbugsSummaryTask.findings(
+                Xml.children(report(bug), "BugInstance"),
+                SpotbugsSummaryTaskTest::underSrc,
+                dir.toFile())
             .get(0);
 
     assertThat(finding.file()).isNull();
@@ -106,7 +112,8 @@ class SpotbugsSummaryTaskTest {
             report(bug("NP_ALWAYS_NULL", 42) + lost),
             dir.toFile(),
             List.of(dir.resolve("src/main/java").toFile()),
-            ":spotbugsMain");
+            ":spotbugsMain",
+            null);
 
     assertThat(findings)
         .containsExactly(

@@ -178,6 +178,7 @@ sterling {
         enabled = true
         effort = SpotbugsSettings.Effort.DEFAULT       // MIN | LESS | DEFAULT | MORE | MAX
         reportLevel = SpotbugsSettings.Confidence.MEDIUM // LOW | MEDIUM | HIGH
+        // newCodeFrom = "origin/main"  // unset: every finding counts; set: those on code changed since this ref
         excludeFilter = file("config/spotbugs-exclude.xml") // added to Sterling's
         // baselineFile = file("config/spotbugs/baseline.xml") // unset: every finding counts
     }
@@ -252,6 +253,7 @@ Each setting links to an entry with its type, default, and an example.
 | [`spotbugs.enabled`](#spotbugsenabled) | Whether SpotBugs runs |
 | [`spotbugs.effort`](#spotbugseffort) | How thorough the SpotBugs analysis is |
 | [`spotbugs.reportLevel`](#spotbugsreportlevel) | The lowest confidence SpotBugs reports |
+| [`spotbugs.newCodeFrom`](#spotbugsnewcodefrom) | Failing only on findings on changed code |
 | [`spotbugs.excludeFilter`](#spotbugsexcludefilter) | Custom SpotBugs exclusions |
 | [`spotbugs.baselineFile`](#spotbugsbaselinefile) | Known findings that don't fail `stlBugs` |
 | [`coverage.enabled`](#coverageenabled) | Whether coverage is measured and enforced |
@@ -483,6 +485,18 @@ and high-confidence findings.
 - **Default:** from the profile: `LENIENT` `HIGH`, `STANDARD` `MEDIUM`, `STRICT` `MEDIUM`
 - **Example:** `sterling { spotbugs { reportLevel = SpotbugsSettings.Confidence.HIGH } }`, with `import dev.balakmran.sterling.SpotbugsSettings`
 
+#### `spotbugs.newCodeFrom`
+
+Fails `stlBugs` only on findings on code changed since the reference's merge
+base with `HEAD`. Findings elsewhere are reported as warnings. See [Gating new
+code only](spotbugs.md#gating-new-code-only).
+
+- **Type:** a git reference, such as `origin/main`
+- **Default:** unset: every finding counts
+- **Example:** `sterling { spotbugs { newCodeFrom = "origin/main" } }`
+
+An empty reference fails the build. Leave it unset to turn it off.
+
 #### `spotbugs.excludeFilter`
 
 A SpotBugs filter file to add to Sterling's. See [Custom
@@ -656,6 +670,7 @@ to standard output. This example is formatted for reading:
     "versionSource": "sterling",
     "effort": "DEFAULT",
     "reportLevel": "MEDIUM",
+    "newCodeFrom": null,
     "excludeFilter": null,
     "baselineFile": null,
     "reports": {

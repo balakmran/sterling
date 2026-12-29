@@ -27,7 +27,7 @@
     "consoleFormat": {
       "type": "integer",
       "minimum": 1,
-      "description": "The version of the console format Sterling prints its SpotBugs and coverage lines in."
+      "description": "The version of the console format Sterling prints its SpotBugs and coverage lines in, and those of compile findings on new code."
     },
     "project": { "$ref": "#/$defs/projectPath" },
     "profile": { "$ref": "#/$defs/profile" },
@@ -169,6 +169,7 @@
         "versionSource",
         "effort",
         "reportLevel",
+        "newCodeFrom",
         "excludeFilter",
         "baselineFile"
       ],
@@ -178,6 +179,7 @@
         "versionSource": { "$ref": "#/$defs/versionSource" },
         "effort": { "enum": ["MIN", "LESS", "DEFAULT", "MORE", "MAX"] },
         "reportLevel": { "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "newCodeFrom": { "type": ["string", "null"] },
         "excludeFilter": { "oneOf": [{ "$ref": "#/$defs/path" }, { "type": "null" }] },
         "baselineFile": { "oneOf": [{ "$ref": "#/$defs/path" }, { "type": "null" }] },
         "reports": {
