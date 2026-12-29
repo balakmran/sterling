@@ -224,7 +224,7 @@ jobs:
       # minutes to unpack and make the tests no faster.
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with: &testkit-cache
-          gradle-home-cache-includes: |
+          gradle-home-cache-includes: &testkit-cache-includes |
             caches
             notifications
             testkit/caches/modules-2
@@ -312,9 +312,10 @@ jobs:
             esac
           done
 
-  # Not on PRs, which it made two or three times as slow. The release checklist waits for this run.
-  functional-test-windows:
-    name: Build and functional tests (Windows, Gradle 9.0.0, Java 25)
+  # Windows runs on main only: it made PRs two or three times as slow. The release checklist waits for
+  # both of these jobs.
+  build-windows:
+    name: Build (Windows)
     needs: changes
     if: >-
       github.event_name != 'pull_request' &&
@@ -327,7 +328,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # Same JDKs as the Linux cell: 17 for the below-21 failures, 25 as the consumer toolchain.
+      # Same JDKs as the Linux cells: 17 for the below-21 failures, 25 as a consumer toolchain.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -339,19 +340,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with: *testkit-cache
 
-      # Git Bash runs ./gradlew here as it does on Linux. Three tests at a time was no faster than two.
-      # A change to the skills alone needs only their scripts' tests, which run them with java.exe.
-      - name: Build and functional tests
-        if: needs.changes.outputs.plugin == 'true' || needs.changes.outputs.agent_scripts == 'true'
+      # Git Bash runs ./gradlew here as it does on Linux.
+      - name: Build
+        if: needs.changes.outputs.plugin == 'true'
         shell: bash
-        env:
-          TASKS: >-
-            ${{ needs.changes.outputs.plugin == 'true' && 'build functionalTest'
-            || 'functionalTest -Psterling.test.tag=scripts' }}
+        run: ./gradlew build --warning-mode=fail
+
+      # A change to the skills alone needs only their scripts' tests, which run them with java.exe.
+      - name: Agent script functional tests
+        if: needs.changes.outputs.plugin != 'true' && needs.changes.outputs.agent_scripts == 'true'
+        shell: bash
         run: >-
-          ./gradlew $TASKS --warning-mode=fail
+          ./gradlew functionalTest --warning-mode=fail
+          -Psterling.test.tag=scripts
           -Psterling.test.gradle=9.0.0
-          -Psterling.test.java=25
           -Psterling.test.parallelism=2
 
       # The build above runs these with the plugin; otherwise a change to the harness alone does.
@@ -359,6 +361,48 @@ jobs:
         if: needs.changes.outputs.plugin != 'true'
         shell: bash
         run: ./gradlew :eval-harness:test --warning-mode=fail
+
+  functional-test-windows:
+    name: Functional tests (Windows, Gradle 9.0.0, Java 25, ${{ matrix.shard }}/5)
+    needs: changes
+    if: github.event_name != 'pull_request' && needs.changes.outputs.plugin == 'true'
+    runs-on: windows-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            25
+            21
+
+      # One shard saves the 400 MB cache and the others read it: five a push would crowd out the rest.
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-read-only: ${{ github.ref_name != 'main' || matrix.shard != 1 }}
+          gradle-home-cache-includes: *testkit-cache-includes
+
+      # Three tests at a time was no faster than two.
+      - name: Functional tests
+        shell: bash
+        env:
+          TEST_SHARD: ${{ matrix.shard }}/5
+        run: >-
+          ./gradlew functionalTest --warning-mode=fail
+          -Psterling.test.gradle=9.0.0
+          -Psterling.test.java=25
+          "-Psterling.test.shard=$TEST_SHARD"
+          -Psterling.test.parallelism=2
 
   workflow-scan:
     name: Workflow scan
