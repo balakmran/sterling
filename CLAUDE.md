@@ -106,7 +106,8 @@ cover it, in one cell (`./gradlew functionalTest --tests '*CoverageTest'`):
   which the tests tagged `scripts` run (`ScriptTest` and its subclasses).
 
 Don't run the full matrix locally: the pull request's CI runs all four cells
-for these changes, and such a change is done only once they pass. Docs, unit
+(for the scripts, both Gradle versions), and such a change is done only once
+they pass. Docs, unit
 tests, CI workflows and skill text need only `build`.
 
 ## Dogfooding after a plugin change

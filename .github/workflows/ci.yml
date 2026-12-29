@@ -246,7 +246,7 @@ jobs:
 
   # A change to the agent plugin's skills alone needs only their scripts' tests, not the sharded suite.
   functional-test-agent-scripts:
-    name: Agent script functional tests (Gradle ${{ matrix.cell.gradle || 'latest' }}, Java ${{ matrix.cell.java }})
+    name: Agent script functional tests (Gradle ${{ matrix.gradle || 'latest' }}, Java 21)
     needs: changes
     if: needs.changes.outputs.plugin != 'true' && needs.changes.outputs.agent_scripts == 'true'
     runs-on: ubuntu-latest
@@ -254,7 +254,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cell: ${{ fromJSON(needs.changes.outputs.cells) }}
+        # ScriptTest always runs the scripts on Java 21, so only Gradle varies.
+        gradle: ${{ fromJSON(github.event_name == 'push' && '["9.0.0"]' || '["9.0.0", ""]') }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -274,13 +275,12 @@ jobs:
 
       - name: Agent script functional tests
         env:
-          TEST_GRADLE: ${{ matrix.cell.gradle }}
-          TEST_JAVA: ${{ matrix.cell.java }}
+          TEST_GRADLE: ${{ matrix.gradle }}
         run: >-
           ./gradlew functionalTest --warning-mode=fail
           -Psterling.test.tag=scripts
           "-Psterling.test.gradle=$TEST_GRADLE"
-          "-Psterling.test.java=$TEST_JAVA"
+          -Psterling.test.java=21
           -Psterling.test.parallelism=3
 
   # One required check for every cell and shard. The branch ruleset requires it by this name, from when
