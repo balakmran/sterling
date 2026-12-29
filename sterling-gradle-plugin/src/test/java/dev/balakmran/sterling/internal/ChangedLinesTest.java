@@ -7,24 +7,35 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.SortedSet;
 import java.util.TreeSet;
+import java.util.function.Consumer;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.errors.GitAPIException;
+import org.eclipse.jgit.dircache.DirCache;
+import org.eclipse.jgit.dircache.DirCacheEntry;
 import org.eclipse.jgit.lib.PersonIdent;
 import org.gradle.api.GradleException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 class ChangedLinesTest {
   private static final PersonIdent AUTHOR = new PersonIdent("Sterling", "sterling@example.com");
 
   private static final String SETTING = "sterling.coverage.newCodeFrom";
+
+  private final FileTime anHourAgo =
+      FileTime.from(Instant.now().minus(1, ChronoUnit.HOURS).truncatedTo(ChronoUnit.SECONDS));
 
   @TempDir Path dir;
   private Git git;
@@ -146,6 +157,101 @@ class ChangedLinesTest {
     write("A.java", "a\nb\nc\nd\ne\n");
 
     assertThat(since("main").lines()).containsExactly(Map.entry("A.java", lines(5)));
+  }
+
+  // Dated before the commit: a file as new as the index is always read.
+  private void writeAnHourAgo(String path, String content) throws IOException {
+    write(path, content);
+    Files.setLastModifiedTime(dir.resolve(path), anHourAgo);
+  }
+
+  // Edits the index's entry, as git itself would write it.
+  private void editEntry(String path, Consumer<DirCacheEntry> edit) throws IOException {
+    DirCache index = git.getRepository().lockDirCache();
+    edit.accept(index.getEntry(path));
+    index.write();
+    assertThat(index.commit()).isTrue();
+  }
+
+  // Git records the time a file's metadata last changed; JGit, which these tests commit with, no.
+  private void recordChangeTime(String path) throws IOException {
+    Path file = dir.resolve(path);
+    if (file.getFileSystem().supportedFileAttributeViews().contains("unix")) {
+      long changed = ((FileTime) Files.getAttribute(file, "unix:ctime")).toMillis();
+      editEntry(path, entry -> entry.setCreationTime(changed));
+    }
+  }
+
+  @Test
+  void aFileTheIndexShowsAsUnchangedIsntRead() throws Exception {
+    writeAnHourAgo("src/A.java", "a\nb\n");
+    commit("base");
+    branch("feature");
+    // Only reading it could tell: the size and times are the ones the index recorded.
+    writeAnHourAgo("src/A.java", "a\nB\n");
+    recordChangeTime("src/A.java");
+
+    assertThat(since("main").lines()).isEmpty();
+  }
+
+  @Test
+  @DisabledOnOs(OS.WINDOWS)
+  void anEditThatKeepsTheSizeAndModificationTimeCounts() throws Exception {
+    writeAnHourAgo("src/A.java", "a\nb\n");
+    commit("base");
+    branch("feature");
+    recordChangeTime("src/A.java");
+    Thread.sleep(5); // The change time is compared in milliseconds.
+    writeAnHourAgo("src/A.java", "a\nB\n");
+
+    assertThat(since("main").lines()).containsExactly(Map.entry("src/A.java", lines(2)));
+  }
+
+  @Test
+  void anEditThatKeepsTheSizeCounts() throws Exception {
+    writeAnHourAgo("src/A.java", "a\nb\n");
+    commit("base");
+    branch("feature");
+    write("src/A.java", "a\nB\n");
+
+    assertThat(since("main").lines()).containsExactly(Map.entry("src/A.java", lines(2)));
+  }
+
+  @Test
+  void anEditTooSoonAfterTheIndexWasWrittenToShowInTheTimeCounts() throws Exception {
+    write("A.java", "a\nb\n");
+    commit("base");
+    branch("feature");
+    FileTime recorded = Files.getLastModifiedTime(dir.resolve("A.java"));
+    write("A.java", "a\nB\n");
+    Files.setLastModifiedTime(dir.resolve("A.java"), recorded);
+    recordChangeTime("A.java");
+    Files.setLastModifiedTime(dir.resolve(".git/index"), recorded);
+
+    assertThat(since("main").lines()).containsExactly(Map.entry("A.java", lines(2)));
+  }
+
+  @Test
+  void anEditToAFileAssumedUnchangedCounts() throws Exception {
+    writeAnHourAgo("A.java", "a\nb\n");
+    commit("base");
+    branch("feature");
+    writeAnHourAgo("A.java", "a\nb\nc\n");
+    recordChangeTime("A.java");
+    editEntry("A.java", entry -> entry.setAssumeValid(true));
+
+    assertThat(since("main").lines()).containsExactly(Map.entry("A.java", lines(3)));
+  }
+
+  @Test
+  void anIndexThatCantBeReadGivesTheSameLines() throws Exception {
+    fourLinesOnABranch();
+    write("A.java", "a\nb\nc\nd\ne\n");
+    write("New.java", "x\n");
+    Files.writeString(dir.resolve(".git/index"), "not an index, but longer than its header");
+
+    assertThat(since("main").lines())
+        .containsExactly(Map.entry("A.java", lines(5)), Map.entry("New.java", lines(1)));
   }
 
   @Test

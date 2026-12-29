@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.gradle.testkit.runner.BuildResult;
+import org.gradle.testkit.runner.BuildTask;
 import org.gradle.testkit.runner.TaskOutcome;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledOnOs;
@@ -466,6 +467,35 @@ class NewCodeLintTest {
       assertThat(outcome(test, ":app:stlLintNewCode")).isEqualTo(TaskOutcome.FAILED);
       assertThat(test.getOutput())
           .contains("app/src/test/java/app/AppTest.java:5 [ErrorProne:SelfAssignment] ");
+    }
+  }
+
+  @Test
+  void aSourceWrittenDuringTheBuildCountsThoughAnotherModuleComparedFirst() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture = modules(repo);
+      fixture
+          .file("app/template/New.java", classWith("New", "  void set(int y) {\n    y = y;\n  }\n"))
+          .file(
+              "app/build.gradle.kts",
+              fixture.read("app/build.gradle.kts")
+                  + """
+                  val generate = tasks.register<Copy>("generate") {
+                      mustRunAfter(":core:stlLintNewCode")
+                      from("template")
+                      into("src/main/java/app")
+                  }
+
+                  tasks.compileJava { dependsOn(generate) }
+                  """);
+
+      BuildResult result = fixture.buildAndFail(":core:stlLint", ":app:stlLint");
+
+      assertThat(result.getTasks().stream().map(BuildTask::getPath))
+          .containsSubsequence(":core:stlLintNewCode", ":app:generate", ":app:stlLintNewCode");
+      assertThat(outcome(result, ":app:stlLintNewCode")).isEqualTo(TaskOutcome.FAILED);
+      assertThat(result.getOutput())
+          .contains("app/src/main/java/app/New.java:5 [ErrorProne:SelfAssignment] ");
     }
   }
 
