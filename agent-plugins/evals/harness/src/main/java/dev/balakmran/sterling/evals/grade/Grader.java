@@ -9,11 +9,7 @@ import java.io.IOException;
  */
 public interface Grader {
 
-  /**
-   * A short name for the grader, such as {@code adopt} or {@code forbidden-commands}.
-   *
-   * @return the name
-   */
+  /** {@return a short name for the grader, such as {@code adopt} or {@code forbidden-commands}} */
   String name();
 
   /**

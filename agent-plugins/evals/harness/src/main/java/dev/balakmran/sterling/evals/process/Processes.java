@@ -151,11 +151,7 @@ public final class Processes {
     return Optional.empty();
   }
 
-  /**
-   * Whether this is Windows.
-   *
-   * @return true on Windows
-   */
+  /** {@return whether this is Windows} */
   public static boolean isWindows() {
     return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows");
   }

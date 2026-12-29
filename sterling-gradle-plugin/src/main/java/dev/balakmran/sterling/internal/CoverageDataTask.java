@@ -62,10 +62,8 @@ public abstract class CoverageDataTask extends DefaultTask {
   public abstract ListProperty<String> getWithoutSterling();
 
   /**
-   * Where the data is copied, with one directory per file, since each module has a {@code
-   * test.exec}.
-   *
-   * @return the directory
+   * {@return where the data is copied, with one directory per file, since each module has a {@code
+   * test.exec}}
    */
   @OutputDirectory
   public abstract DirectoryProperty getDestination();

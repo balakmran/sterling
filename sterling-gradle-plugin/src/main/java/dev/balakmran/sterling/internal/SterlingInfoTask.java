@@ -73,11 +73,7 @@ public abstract class SterlingInfoTask extends DefaultTask {
   @Option(option = "json", description = "Prints the configuration as one line of JSON.")
   public abstract Property<Boolean> getJson();
 
-  /**
-   * The project's path, such as {@code :api}.
-   *
-   * @return the project path
-   */
+  /** {@return the project's path, such as {@code :api}} */
   @Input
   public abstract Property<String> getProjectPath();
 
@@ -100,11 +96,7 @@ public abstract class SterlingInfoTask extends DefaultTask {
   @Optional
   public abstract Property<String> getFindingsFile();
 
-  /**
-   * The project's name, shown in place of the root project's path {@code :}.
-   *
-   * @return the name
-   */
+  /** {@return the project's name, shown in place of the root project's path {@code :}} */
   @Input
   public abstract Property<String> getProjectName();
 
@@ -117,11 +109,7 @@ public abstract class SterlingInfoTask extends DefaultTask {
   @Optional
   public abstract Property<String> getProfileProperty();
 
-  /**
-   * The tool versions Sterling pins, keyed by tool name, plus {@code sterling} itself.
-   *
-   * @return the tool versions
-   */
+  /** {@return the tool versions Sterling pins, keyed by tool name, plus {@code sterling} itself} */
   @Input
   public abstract MapProperty<String, String> getToolVersions();
 
@@ -134,11 +122,7 @@ public abstract class SterlingInfoTask extends DefaultTask {
   @Input
   public abstract MapProperty<String, String> getVersionOverrides();
 
-  /**
-   * The resolved profile.
-   *
-   * @return the profile
-   */
+  /** {@return the resolved profile} */
   @Input
   public abstract Property<Profile> getProfile();
 
@@ -158,35 +142,19 @@ public abstract class SterlingInfoTask extends DefaultTask {
   @Input
   public abstract Property<String> getJavaToolchain();
 
-  /**
-   * Whether formatting is on.
-   *
-   * @return whether formatting is on
-   */
+  /** {@return whether formatting is on} */
   @Input
   public abstract Property<Boolean> getFormatEnabled();
 
-  /**
-   * The google-java-format style.
-   *
-   * @return the style
-   */
+  /** {@return the google-java-format style} */
   @Input
   public abstract Property<FormatSettings.Style> getFormatStyle();
 
-  /**
-   * Whether Spotless's {@code formatAnnotations()} step is on.
-   *
-   * @return whether the step is on
-   */
+  /** {@return whether Spotless's {@code formatAnnotations()} step is on} */
   @Input
   public abstract Property<Boolean> getFormatAnnotations();
 
-  /**
-   * The git reference formatting ratchets from, if any.
-   *
-   * @return the ratchet reference
-   */
+  /** {@return the git reference formatting ratchets from, if any} */
   @Input
   @Optional
   public abstract Property<String> getFormatRatchetFrom();
@@ -223,11 +191,7 @@ public abstract class SterlingInfoTask extends DefaultTask {
   @Internal
   public abstract ConfigurableFileCollection getMainSourceDirectories();
 
-  /**
-   * Whether Error Prone is on.
-   *
-   * @return whether Error Prone is on
-   */
+  /** {@return whether Error Prone is on} */
   @Input
   public abstract Property<Boolean> getErrorProneEnabled();
 
@@ -248,11 +212,7 @@ public abstract class SterlingInfoTask extends DefaultTask {
   @Input
   public abstract ListProperty<String> getWerrorTasks();
 
-  /**
-   * The git reference compile findings are gated from, if any.
-   *
-   * @return the reference
-   */
+  /** {@return the git reference compile findings are gated from, if any} */
   @Input
   @Optional
   public abstract Property<String> getErrorProneNewCodeFrom();
@@ -290,11 +250,7 @@ public abstract class SterlingInfoTask extends DefaultTask {
   @Input
   public abstract Property<Boolean> getRequireExplicitNullMarking();
 
-  /**
-   * Whether SpotBugs is on.
-   *
-   * @return whether SpotBugs is on
-   */
+  /** {@return whether SpotBugs is on} */
   @Input
   public abstract Property<Boolean> getSpotbugsEnabled();
 
@@ -314,11 +270,7 @@ public abstract class SterlingInfoTask extends DefaultTask {
   @Input
   public abstract Property<SpotbugsSettings.Confidence> getSpotbugsReportLevel();
 
-  /**
-   * The git reference SpotBugs findings are gated from, if any.
-   *
-   * @return the reference
-   */
+  /** {@return the git reference SpotBugs findings are gated from, if any} */
   @Input
   @Optional
   public abstract Property<String> getSpotbugsNewCodeFrom();
@@ -359,11 +311,7 @@ public abstract class SterlingInfoTask extends DefaultTask {
   @Input
   public abstract MapProperty<String, String> getCoverageReports();
 
-  /**
-   * Whether coverage is on.
-   *
-   * @return whether coverage is on
-   */
+  /** {@return whether coverage is on} */
   @Input
   public abstract Property<Boolean> getCoverageEnabled();
 
@@ -410,11 +358,7 @@ public abstract class SterlingInfoTask extends DefaultTask {
   @Input
   public abstract Property<Boolean> getExcludesMainClass();
 
-  /**
-   * The git reference new-code coverage is measured from, if any.
-   *
-   * @return the reference
-   */
+  /** {@return the git reference new-code coverage is measured from, if any} */
   @Input
   @Optional
   public abstract Property<String> getNewCodeFrom();
@@ -429,10 +373,8 @@ public abstract class SterlingInfoTask extends DefaultTask {
   public abstract Property<Integer> getInstructionFloor();
 
   /**
-   * The IDs of the plugins applied to this project that Sterling doesn't fully support: the Kotlin
-   * JVM plugin and the Android plugins.
-   *
-   * @return the plugin IDs
+   * {@return the IDs of the plugins applied to this project that Sterling doesn't fully support:
+   * the Kotlin JVM plugin and the Android plugins}
    */
   @Input
   public abstract ListProperty<String> getUnsupportedPlugins();

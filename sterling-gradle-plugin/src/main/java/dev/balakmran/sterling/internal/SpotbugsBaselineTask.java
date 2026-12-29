@@ -90,11 +90,7 @@ public abstract class SpotbugsBaselineTask extends DefaultTask {
   @Internal
   public abstract Property<Boolean> getJavaApplied();
 
-  /**
-   * The root project's directory, which the logged path is relative to.
-   *
-   * @return the root project directory
-   */
+  /** {@return the root project's directory, which the logged path is relative to} */
   @Internal
   public abstract DirectoryProperty getRootDirectory();
 

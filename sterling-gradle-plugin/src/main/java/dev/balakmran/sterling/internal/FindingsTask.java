@@ -56,11 +56,7 @@ public abstract class FindingsTask extends DefaultTask {
   /** Creates the task. */
   public FindingsTask() {}
 
-  /**
-   * The project's path, such as {@code :core}.
-   *
-   * @return the path
-   */
+  /** {@return the project's path, such as {@code :core}} */
   @Input
   public abstract Property<String> getProjectPath();
 
@@ -106,11 +102,7 @@ public abstract class FindingsTask extends DefaultTask {
   @Input
   public abstract SetProperty<String> getNewCodeCompilations();
 
-  /**
-   * The {@code errorProne.newCodeFrom} reference, if any.
-   *
-   * @return the reference
-   */
+  /** {@return the {@code errorProne.newCodeFrom} reference, if any} */
   @Input
   @Optional
   public abstract Property<String> getLintNewCodeFrom();
@@ -187,11 +179,7 @@ public abstract class FindingsTask extends DefaultTask {
   @Internal
   public abstract ConfigurableFileCollection getSourceDirectories();
 
-  /**
-   * The project's directory, which the file's paths are relative to.
-   *
-   * @return the project directory
-   */
+  /** {@return the project's directory, which the file's paths are relative to} */
   @Internal
   public abstract DirectoryProperty getProjectDirectory();
 
@@ -246,11 +234,7 @@ public abstract class FindingsTask extends DefaultTask {
   @Input
   public abstract Property<Boolean> getNewCodeOnly();
 
-  /**
-   * The findings file.
-   *
-   * @return the file
-   */
+  /** {@return the findings file} */
   @OutputFile
   public abstract RegularFileProperty getOutput();
 

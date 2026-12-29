@@ -74,11 +74,7 @@ public abstract class SpotbugsSummaryTask extends DefaultTask {
   @Internal
   public abstract ConfigurableFileCollection getSourceDirectories();
 
-  /**
-   * The root project's directory, which printed paths are relative to.
-   *
-   * @return the root project directory
-   */
+  /** {@return the root project's directory, which printed paths are relative to} */
   @Internal
   public abstract DirectoryProperty getRootDirectory();
 
