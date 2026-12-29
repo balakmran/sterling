@@ -1,6 +1,8 @@
 package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.Fixture.outcome;
+import static dev.balakmran.sterling.Samples.CALC;
+import static dev.balakmran.sterling.Samples.JUNIT_BUILD;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -15,19 +17,6 @@ class TestedByTest {
   private static final String CORE_VERIFY = ":core:jacocoTestCoverageVerification";
   private static final String TESTED_BY_IT =
       "dependencies { sterlingTestedBy(project(\":it\")) }\n";
-
-  private static final String MODULE =
-      """
-      plugins {
-          java
-          id("dev.balakmran.sterling")
-      }
-
-      repositories { mavenCentral() }
-
-      testing { suites { named<JvmTestSuite>("test") { useJUnitJupiter() } } }
-
-      """;
 
   private static final String USES_CORE =
       "dependencies { testImplementation(project(\":core\")) }\n";
@@ -45,21 +34,7 @@ class TestedByTest {
 
       """;
 
-  // Each of NEGATIVE and POSITIVE covers half of the branches.
-  private static final String CALC =
-      """
-      package app;
-
-      public class Calc {
-        public int abs(int x) {
-          if (x < 0) {
-            return -x;
-          }
-          return x;
-        }
-      }
-      """;
-
+  // Each covers half of the branches.
   private static final String NEGATIVE = "assertEquals(1, new Calc().abs(-1));";
   private static final String POSITIVE = "assertEquals(1, new Calc().abs(1));";
 
@@ -92,9 +67,9 @@ class TestedByTest {
             rootProject.name = "consumer"
             include("core", "it")
             """)
-        .file("core/build.gradle.kts", MODULE + core)
+        .file("core/build.gradle.kts", JUNIT_BUILD + core)
         .file("core/src/main/java/app/Calc.java", CALC)
-        .file("it/build.gradle.kts", MODULE + it);
+        .file("it/build.gradle.kts", JUNIT_BUILD + it);
   }
 
   // The full setup: it's one test covers all of core.
@@ -166,7 +141,8 @@ class TestedByTest {
     fixture.build(":core:stlCov");
 
     fixture.file(
-        "it/build.gradle.kts", MODULE + USES_CORE + "sterling { coverage { enabled = false } }\n");
+        "it/build.gradle.kts",
+        JUNIT_BUILD + USES_CORE + "sterling { coverage { enabled = false } }\n");
     BuildResult result = fixture.buildAndFail(":core:stlCov");
 
     assertThat(dir.resolve("it/build/jacoco/test.exec")).exists();
@@ -183,7 +159,7 @@ class TestedByTest {
       Fixture fixture = testedByIt();
       fixture.file(
           "core/build.gradle.kts",
-          MODULE + TESTED_BY_IT + "sterling { coverage { newCodeFrom = \"main\" } }\n");
+          JUNIT_BUILD + TESTED_BY_IT + "sterling { coverage { newCodeFrom = \"main\" } }\n");
       repo.write(".gitignore", "build/\n.gradle/\n").commitAll("base").branch("feature");
       String twice = CALC.replace("    return x;\n", "    return 2 * x / 2;\n");
       fixture.file("core/src/main/java/app/Calc.java", twice);
@@ -246,7 +222,7 @@ class TestedByTest {
             .file(
                 "settings.gradle.kts",
                 "rootProject.name = \"consumer\"\ninclude(\"core\", \"it\", \"e2e\")\n")
-            .file("e2e/build.gradle.kts", MODULE + USES_CORE)
+            .file("e2e/build.gradle.kts", JUNIT_BUILD + USES_CORE)
             .file("e2e/src/test/java/app/CalcIT.java", test("CalcIT", NEGATIVE, POSITIVE))
             .buildAndFail(":core:stlCov");
 
@@ -267,7 +243,7 @@ class TestedByTest {
     Fixture fixture = testedByIt();
     fixture.file(
         "core/build.gradle.kts",
-        MODULE
+        JUNIT_BUILD
             + TESTED_BY_IT
             + "configurations.named(\"sterlingTestedByData\") {\n"
             + "    withDependencies { error(\"sterlingTestedBy was resolved\") }\n}\n");
@@ -284,7 +260,7 @@ class TestedByTest {
       Fixture fixture = testedByIt();
       fixture.file(
           "core/build.gradle.kts",
-          MODULE
+          JUNIT_BUILD
               + TESTED_BY_IT
               + "sterling { coverage { enabled = false; newCodeFrom = \"main\" } }\n");
       repo.write(".gitignore", "build/\n.gradle/\n").commitAll("base");
@@ -356,7 +332,7 @@ class TestedByTest {
                 "settings.gradle.kts",
                 "rootProject.name = \"consumer\"\ninclude(\"core\", \"it\", \"e2e\")\n")
             .file("it/src/test/java/app/CalcIT.java", test("CalcIT", POSITIVE))
-            .file("e2e/build.gradle.kts", MODULE + USES_CORE)
+            .file("e2e/build.gradle.kts", JUNIT_BUILD + USES_CORE)
             .file("e2e/src/test/java/app/CalcIT.java", test("CalcIT", NEGATIVE))
             .build(":core:stlCov");
 
@@ -383,7 +359,8 @@ class TestedByTest {
     fixture.build(":core:stlCov", "-x", ":it:test");
 
     fixture.file(
-        "it/build.gradle.kts", MODULE + USES_CORE + "sterling { coverage { enabled = false } }\n");
+        "it/build.gradle.kts",
+        JUNIT_BUILD + USES_CORE + "sterling { coverage { enabled = false } }\n");
 
     assertThat(outcome(fixture.buildAndFail(":core:stlCov"), CORE_VERIFY))
         .isEqualTo(TaskOutcome.FAILED);
@@ -406,7 +383,7 @@ class TestedByTest {
     Fixture fixture = testedByIt();
     fixture.build(":core:stlCov");
 
-    fixture.file("core/build.gradle.kts", MODULE);
+    fixture.file("core/build.gradle.kts", JUNIT_BUILD);
 
     assertThat(outcome(fixture.buildAndFail(":core:stlCov"), CORE_VERIFY))
         .isEqualTo(TaskOutcome.FAILED);

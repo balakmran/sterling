@@ -1,6 +1,10 @@
 package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.Fixture.outcome;
+import static dev.balakmran.sterling.Samples.BAD;
+import static dev.balakmran.sterling.Samples.CALC;
+import static dev.balakmran.sterling.Samples.CALC_TEST;
+import static dev.balakmran.sterling.Samples.JUNIT_BUILD;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;
@@ -22,51 +26,6 @@ class ToolFindingsTest {
   private static final String NO_COVERAGE = "sterling { coverage { enabled = false } }\n";
   private static final String NO_SPOTBUGS = "sterling { spotbugs { enabled = false } }\n";
 
-  // Dereferences a value that is always null, on line 6.
-  private static final String BAD =
-      """
-      package app;
-
-      public class Bad {
-        public int length() {
-          String text = null;
-          return text.length();
-        }
-      }
-      """;
-
-  // Fully covered by CALC_TEST.
-  private static final String CALC =
-      """
-      package app;
-
-      public class Calc {
-        public int abs(int x) {
-          if (x < 0) {
-            return -x;
-          }
-          return x;
-        }
-      }
-      """;
-
-  private static final String CALC_TEST =
-      """
-      package app;
-
-      import static org.junit.jupiter.api.Assertions.assertEquals;
-
-      import org.junit.jupiter.api.Test;
-
-      class CalcTest {
-        @Test
-        void abs() {
-          assertEquals(1, new Calc().abs(-1));
-          assertEquals(1, new Calc().abs(1));
-        }
-      }
-      """;
-
   // Nothing tests Legacy.
   private static final String LEGACY =
       """
@@ -86,21 +45,7 @@ class ToolFindingsTest {
   @TempDir Path dir;
 
   private Fixture fixture(String sterling) {
-    return new Fixture(dir)
-        .file(
-            "build.gradle.kts",
-            """
-            plugins {
-                java
-                id("dev.balakmran.sterling")
-            }
-
-            repositories { mavenCentral() }
-
-            testing { suites { named<JvmTestSuite>("test") { useJUnitJupiter() } } }
-
-            """
-                + sterling);
+    return new Fixture(dir).file("build.gradle.kts", JUNIT_BUILD + sterling);
   }
 
   private List<String> findings(Fixture fixture) {

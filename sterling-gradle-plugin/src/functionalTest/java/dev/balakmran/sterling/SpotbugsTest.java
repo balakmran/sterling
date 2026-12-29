@@ -1,6 +1,8 @@
 package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.Fixture.outcome;
+import static dev.balakmran.sterling.Samples.BAD;
+import static dev.balakmran.sterling.Samples.BUILD;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
@@ -13,19 +15,6 @@ import org.junit.jupiter.api.io.TempDir;
 class SpotbugsTest {
   private static final String SPOTBUGS = ":spotbugsMain";
   private static final String SUMMARY = ":stlBugsSummary";
-
-  // Dereferences a value that is always null: a high-priority correctness bug.
-  private static final String BAD =
-      """
-      package app;
-
-      public class Bad {
-        public int length() {
-          String text = null;
-          return text.length();
-        }
-      }
-      """;
 
   private static final String EXCLUDES_BAD =
       """
@@ -85,19 +74,7 @@ class SpotbugsTest {
   @TempDir Path dir;
 
   private Fixture fixture(String sterling) {
-    return new Fixture(dir)
-        .file(
-            "build.gradle.kts",
-            """
-            plugins {
-                java
-                id("dev.balakmran.sterling")
-            }
-
-            repositories { mavenCentral() }
-
-            """
-                + sterling);
+    return new Fixture(dir).file("build.gradle.kts", BUILD + sterling);
   }
 
   @Test

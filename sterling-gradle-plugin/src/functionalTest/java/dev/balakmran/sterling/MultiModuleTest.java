@@ -1,6 +1,7 @@
 package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.Fixture.outcome;
+import static dev.balakmran.sterling.Samples.BUILD;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.File;
@@ -34,16 +35,7 @@ class MultiModuleTest {
                 """)
             .file("build-logic/settings.gradle.kts", "rootProject.name = \"build-logic\"\n")
             .file("build-logic/build.gradle.kts", pluginBuildScript())
-            .file(
-                "build-logic/src/main/kotlin/java-conventions.gradle.kts",
-                """
-                plugins {
-                    java
-                    id("dev.balakmran.sterling")
-                }
-
-                repositories { mavenCentral() }
-                """)
+            .file("build-logic/src/main/kotlin/java-conventions.gradle.kts", BUILD)
             .file("a/build.gradle.kts", "plugins { id(\"java-conventions\") }\n")
             .file(
                 "b/build.gradle.kts",

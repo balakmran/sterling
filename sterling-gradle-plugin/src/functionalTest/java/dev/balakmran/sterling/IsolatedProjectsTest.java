@@ -1,6 +1,12 @@
 package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.Fixture.outcome;
+import static dev.balakmran.sterling.Samples.BAD;
+import static dev.balakmran.sterling.Samples.CALC;
+import static dev.balakmran.sterling.Samples.CALC_TEST;
+import static dev.balakmran.sterling.Samples.HALF_COVERED_TEST;
+import static dev.balakmran.sterling.Samples.JUNIT_BUILD;
+import static dev.balakmran.sterling.Samples.OLD;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -18,91 +24,7 @@ import org.junit.jupiter.api.io.TempDir;
  * module reading another's state would fail these builds.
  */
 class IsolatedProjectsTest {
-  private static final String MODULE =
-      """
-      plugins {
-          java
-          id("dev.balakmran.sterling")
-      }
-
-      repositories { mavenCentral() }
-
-      testing { suites { named<JvmTestSuite>("test") { useJUnitJupiter() } } }
-
-      """;
-
-  // abs(5) alone covers half of Calc's instructions and branches.
-  private static final String CALC =
-      """
-      package app;
-
-      public class Calc {
-        public int abs(int x) {
-          if (x < 0) {
-            return -x;
-          }
-          return x;
-        }
-      }
-      """;
-
-  private static final String FULL_TEST =
-      """
-      package app;
-
-      import static org.junit.jupiter.api.Assertions.assertEquals;
-
-      import org.junit.jupiter.api.Test;
-
-      class CalcTest {
-        @Test
-        void abs() {
-          assertEquals(1, new Calc().abs(-1));
-          assertEquals(1, new Calc().abs(1));
-        }
-      }
-      """;
-
-  private static final String HALF_TEST =
-      """
-      package app;
-
-      import static org.junit.jupiter.api.Assertions.assertEquals;
-
-      import org.junit.jupiter.api.Test;
-
-      class CalcTest {
-        @Test
-        void abs() {
-          assertEquals(5, new Calc().abs(5));
-        }
-      }
-      """;
-
-  // Dereferences a value that is always null: a SpotBugs finding.
-  private static final String BAD =
-      """
-      package app;
-
-      public class Bad {
-        public int length() {
-          String text = null;
-          return text.length();
-        }
-      }
-      """;
-
   // Old.gone() is deprecated for removal, so calling it is a javac [removal] warning on line 5.
-  private static final String OLD =
-      """
-      package app;
-
-      public class Old {
-        @Deprecated(forRemoval = true)
-        public static void gone() {}
-      }
-      """;
-
   private static final String USE =
       """
       package app;
@@ -130,13 +52,13 @@ class IsolatedProjectsTest {
             rootProject.name = "consumer"
             include("clean", "weak")
             """)
-        .file("clean/build.gradle.kts", MODULE + cleanSettings)
+        .file("clean/build.gradle.kts", JUNIT_BUILD + cleanSettings)
         .file("clean/src/main/java/app/Calc.java", CALC)
-        .file("clean/src/test/java/app/CalcTest.java", FULL_TEST)
-        .file("weak/build.gradle.kts", MODULE)
+        .file("clean/src/test/java/app/CalcTest.java", CALC_TEST)
+        .file("weak/build.gradle.kts", JUNIT_BUILD)
         .file("weak/src/main/java/app/Calc.java", CALC)
         .file("weak/src/main/java/app/Bad.java", BAD)
-        .file("weak/src/test/java/app/CalcTest.java", HALF_TEST);
+        .file("weak/src/test/java/app/CalcTest.java", HALF_COVERED_TEST);
   }
 
   @Test
@@ -203,7 +125,7 @@ class IsolatedProjectsTest {
         twoModules("")
             .file(
                 "weak/build.gradle.kts",
-                MODULE
+                JUNIT_BUILD
                     + "sterling { spotbugs { baselineFile = file(\"config/spotbugs/baseline.xml\") } }\n");
 
     BuildResult result = fixture.buildIsolated(":weak:stlBugsBaseline", ":weak:stlBugs");

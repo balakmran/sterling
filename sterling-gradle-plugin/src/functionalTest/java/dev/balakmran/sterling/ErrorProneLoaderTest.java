@@ -1,6 +1,7 @@
 package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.Fixture.outcome;
+import static dev.balakmran.sterling.Samples.BUILD;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
@@ -59,22 +60,16 @@ class ErrorProneLoaderTest {
     return new Fixture(dir)
         .file(
             "build.gradle.kts",
-            """
-            plugins {
-                java
-                id("dev.balakmran.sterling")
-            }
+            BUILD
+                + """
+                sterling { profile = dev.balakmran.sterling.Profile.LENIENT }
 
-            repositories { mavenCentral() }
+                tasks.withType<JavaCompile>().configureEach {
+                    options.isFork = true
+                    options.forkOptions.jvmArgs!!.add("-Xlog:class+load:file=%s/classes-%%p.log")
+                }
 
-            sterling { profile = dev.balakmran.sterling.Profile.LENIENT }
-
-            tasks.withType<JavaCompile>().configureEach {
-                options.isFork = true
-                options.forkOptions.jvmArgs!!.add("-Xlog:class+load:file=%s/classes-%%p.log")
-            }
-
-            """
+                """
                     .formatted(dir.toAbsolutePath().toString().replace('\\', '/'))
                 + extra)
         .file("src/main/java/app/App.java", FINDINGS.formatted("App"))

@@ -1,6 +1,7 @@
 package dev.balakmran.sterling;
 
 import static dev.balakmran.sterling.Fixture.outcome;
+import static dev.balakmran.sterling.Samples.BUILD;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
@@ -22,22 +23,16 @@ class LombokTest {
     return new Fixture(dir)
         .file(
             "build.gradle.kts",
-            """
-            plugins {
-                java
-                id("dev.balakmran.sterling")
-            }
+            BUILD
+                + """
+                dependencies {
+                    compileOnly("org.projectlombok:lombok:%s")
+                    annotationProcessor("org.projectlombok:lombok:%s")
+                }
 
-            repositories { mavenCentral() }
-
-            dependencies {
-                compileOnly("org.projectlombok:lombok:%s")
-                annotationProcessor("org.projectlombok:lombok:%s")
-            }
-
-            testing { suites { named<JvmTestSuite>("test") { useJUnitJupiter() } } }
-            """
-                .formatted(LOMBOK, LOMBOK))
+                testing { suites { named<JvmTestSuite>("test") { useJUnitJupiter() } } }
+                """
+                    .formatted(LOMBOK, LOMBOK))
         .file(
             "src/main/java/app/package-info.java",
             """
