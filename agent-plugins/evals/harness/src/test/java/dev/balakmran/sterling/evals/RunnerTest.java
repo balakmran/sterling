@@ -8,8 +8,8 @@ import dev.balakmran.sterling.evals.agent.RunContext;
 import dev.balakmran.sterling.evals.grade.Check;
 import dev.balakmran.sterling.evals.grade.GradeContext;
 import dev.balakmran.sterling.evals.grade.GradeReport;
-import dev.balakmran.sterling.evals.grade.Grader;
 import dev.balakmran.sterling.evals.grade.GraderRegistry;
+import dev.balakmran.sterling.evals.grade.StubGrader;
 import dev.balakmran.sterling.evals.grade.StubGradleProbe;
 import dev.balakmran.sterling.evals.score.Summary;
 import dev.balakmran.sterling.evals.transcript.NormalizedTranscript;
@@ -64,18 +64,12 @@ class RunnerTest {
     return new GraderRegistry()
         .register(
             "adopt",
-            new Grader() {
-              @Override
-              public String name() {
-                return "stub";
-              }
-
-              @Override
-              public GradeReport grade(GradeContext context) {
-                seen = context;
-                return GradeReport.of(List.of(checks));
-              }
-            });
+            new StubGrader(
+                "stub",
+                context -> {
+                  seen = context;
+                  return GradeReport.of(List.of(checks));
+                }));
   }
 
   private String output() {

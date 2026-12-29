@@ -6,10 +6,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import dev.balakmran.sterling.evals.agent.AgentAdapter;
 import dev.balakmran.sterling.evals.agent.RunContext;
 import dev.balakmran.sterling.evals.grade.Check;
-import dev.balakmran.sterling.evals.grade.GradeContext;
 import dev.balakmran.sterling.evals.grade.GradeReport;
-import dev.balakmran.sterling.evals.grade.Grader;
 import dev.balakmran.sterling.evals.grade.GraderRegistry;
+import dev.balakmran.sterling.evals.grade.StubGrader;
 import dev.balakmran.sterling.evals.grade.StubGradleProbe;
 import dev.balakmran.sterling.evals.score.Summarizer;
 import dev.balakmran.sterling.evals.score.Summary;
@@ -85,18 +84,31 @@ class RunnerTrialsTest {
     int[] seen = {0};
     return new GraderRegistry()
         .register(
-            "adopt",
-            new Grader() {
-              @Override
-              public String name() {
-                return "canned";
-              }
+            "adopt", new StubGrader("canned", context -> GradeReport.of(perTrial.get(seen[0]++))));
+  }
 
-              @Override
-              public GradeReport grade(GradeContext context) {
-                return GradeReport.of(perTrial.get(seen[0]++));
-              }
-            });
+  /** Runs a command line against the fake repository. */
+  private int execute(AgentAdapter adapter, GraderRegistry graders, List<String> args)
+      throws InterruptedException {
+    return new Runner(
+            new PrintStream(out, true, StandardCharsets.UTF_8),
+            new PrintStream(err, true, StandardCharsets.UTF_8),
+            repo.root(),
+            graders,
+            probe,
+            options -> adapter,
+            CLOCK)
+        .execute(Cli.parse(args));
+  }
+
+  private int compare(String baseline, String current) throws InterruptedException {
+    return new Runner(
+            new PrintStream(out, true, StandardCharsets.UTF_8),
+            new PrintStream(err, true, StandardCharsets.UTF_8),
+            temp,
+            new GraderRegistry(),
+            probe)
+        .execute(new Command.Compare(temp.resolve(baseline), temp.resolve(current)));
   }
 
   private int run(AgentAdapter adapter, GraderRegistry graders, String... options)
@@ -120,15 +132,7 @@ class RunnerTrialsTest {
                 "--out",
                 results.toString()));
     args.addAll(List.of(options));
-    return new Runner(
-            new PrintStream(out, true, StandardCharsets.UTF_8),
-            new PrintStream(err, true, StandardCharsets.UTF_8),
-            repo.root(),
-            graders,
-            probe,
-            runOptions -> adapter,
-            CLOCK)
-        .execute(Cli.parse(args));
+    return execute(adapter, graders, args);
   }
 
   private Path card() {
@@ -336,43 +340,9 @@ class RunnerTrialsTest {
     FakeAdapter adapter = new FakeAdapter((context, trial) -> {}, 0.5, 5);
     GraderRegistry registry =
         new GraderRegistry()
-            .register(
-                "fix-findings",
-                new Grader() {
-                  @Override
-                  public String name() {
-                    return "canned";
-                  }
+            .register("fix-findings", StubGrader.of("canned", Check.pass("builds")));
 
-                  @Override
-                  public GradeReport grade(GradeContext context) {
-                    return GradeReport.of(List.of(Check.pass("builds")));
-                  }
-                });
-    Runner runner =
-        new Runner(
-            new PrintStream(out, true, StandardCharsets.UTF_8),
-            new PrintStream(err, true, StandardCharsets.UTF_8),
-            repo.root(),
-            registry,
-            probe,
-            runOptions -> adapter,
-            CLOCK);
-
-    runner.execute(
-        Cli.parse(
-            List.of(
-                "run",
-                "claude",
-                "fix-findings",
-                "unsupported/gradle-8",
-                "--profile",
-                "strict",
-                "--published",
-                "--repo",
-                repo.root().toString(),
-                "--out",
-                results.toString())));
+    runFixture("fix-findings", "unsupported/gradle-8", adapter, registry, "--profile", "strict");
     remember(adapter);
 
     assertThat(card().resolve("fix-findings-unsupported-gradle-8-strict/trial-1/meta.json"))
@@ -382,26 +352,18 @@ class RunnerTrialsTest {
   @Test
   void withoutOutTheScorecardGoesUnderTheRepositorysBuildDirectory() throws Exception {
     FakeAdapter adapter = new FakeAdapter((context, trial) -> {}, 0.5, 5);
-    Runner runner =
-        new Runner(
-            new PrintStream(out, true, StandardCharsets.UTF_8),
-            new PrintStream(err, true, StandardCharsets.UTF_8),
-            repo.root(),
-            graders(List.of(List.of(Check.pass("builds")))),
-            probe,
-            runOptions -> adapter,
-            CLOCK);
 
-    runner.execute(
-        Cli.parse(
-            List.of(
-                "run",
-                "claude",
-                "adopt",
-                "greenfield",
-                "--published",
-                "--repo",
-                repo.root().toString())));
+    execute(
+        adapter,
+        graders(List.of(List.of(Check.pass("builds")))),
+        List.of(
+            "run",
+            "claude",
+            "adopt",
+            "greenfield",
+            "--published",
+            "--repo",
+            repo.root().toString()));
     remember(adapter);
 
     assertThat(repo.root().resolve("build/eval-results/20261216-101112-" + sha + "/summary.json"))
@@ -445,24 +407,10 @@ class RunnerTrialsTest {
     Json.write(temp.resolve("good.json"), good);
     Json.write(temp.resolve("bad.json"), bad);
 
-    int regressed =
-        new Runner(
-                new PrintStream(out, true, StandardCharsets.UTF_8),
-                new PrintStream(err, true, StandardCharsets.UTF_8),
-                temp,
-                new GraderRegistry(),
-                probe)
-            .execute(new Command.Compare(temp.resolve("good.json"), temp.resolve("bad.json")));
+    int regressed = compare("good.json", "bad.json");
     String regressedOutput = out.toString(StandardCharsets.UTF_8);
     out.reset();
-    int same =
-        new Runner(
-                new PrintStream(out, true, StandardCharsets.UTF_8),
-                new PrintStream(err, true, StandardCharsets.UTF_8),
-                temp,
-                new GraderRegistry(),
-                probe)
-            .execute(new Command.Compare(temp.resolve("good.json"), temp.resolve("good.json")));
+    int same = compare("good.json", "good.json");
 
     assertThat(regressed).isEqualTo(Runner.FAIL);
     assertThat(regressedOutput).contains("## Regressions").contains("pass^k fell");
@@ -472,14 +420,7 @@ class RunnerTrialsTest {
 
   @Test
   void compareNeedsBothFilesToExist() throws Exception {
-    int code =
-        new Runner(
-                new PrintStream(out, true, StandardCharsets.UTF_8),
-                new PrintStream(err, true, StandardCharsets.UTF_8),
-                temp,
-                new GraderRegistry(),
-                probe)
-            .execute(new Command.Compare(temp.resolve("none.json"), temp.resolve("other.json")));
+    int code = compare("none.json", "other.json");
 
     assertThat(code).isEqualTo(Runner.USAGE);
     assertThat(err.toString(StandardCharsets.UTF_8)).contains("none.json is not a summary.json");
@@ -508,25 +449,19 @@ class RunnerTrialsTest {
         new GraderRegistry()
             .register(
                 "fix-cves",
-                new Grader() {
-                  @Override
-                  public String name() {
-                    return "mock-check";
-                  }
-
-                  @Override
-                  public GradeReport grade(GradeContext context) {
-                    try {
-                      verifyStatus.set(
-                          send(
-                              serverUri.get().resolve("com/example/lib/1.0.2/lib-1.0.2.jar"),
-                              "GET"));
-                    } catch (IOException e) {
-                      throw new AssertionError(e);
-                    }
-                    return GradeReport.of(List.of(Check.pass("builds")));
-                  }
-                });
+                new StubGrader(
+                    "mock-check",
+                    context -> {
+                      try {
+                        verifyStatus.set(
+                            send(
+                                serverUri.get().resolve("com/example/lib/1.0.2/lib-1.0.2.jar"),
+                                "GET"));
+                      } catch (IOException e) {
+                        throw new AssertionError(e);
+                      }
+                      return GradeReport.of(List.of(Check.pass("builds")));
+                    }));
 
     int code = runFixture("fix-cves", "mocked", adapter, graders);
     remember(adapter);
@@ -587,19 +522,7 @@ class RunnerTrialsTest {
             (context, trial) -> failUri.set(extractServerUri(context.project())), 0.5, 5);
     GraderRegistry failingGraders =
         new GraderRegistry()
-            .register(
-                "fix-cves",
-                new Grader() {
-                  @Override
-                  public String name() {
-                    return "fail";
-                  }
-
-                  @Override
-                  public GradeReport grade(GradeContext context) {
-                    return GradeReport.of(List.of(Check.fail("builds", "red")));
-                  }
-                });
+            .register("fix-cves", StubGrader.of("fail", Check.fail("builds", "red")));
 
     int code = runFixture("fix-cves", "mocked-verify-fails", failAdapter, failingGraders);
     remember(failAdapter);
@@ -617,17 +540,11 @@ class RunnerTrialsTest {
         new GraderRegistry()
             .register(
                 "fix-cves",
-                new Grader() {
-                  @Override
-                  public String name() {
-                    return "throw";
-                  }
-
-                  @Override
-                  public GradeReport grade(GradeContext context) {
-                    throw new IllegalStateException("grader crashed");
-                  }
-                });
+                new StubGrader(
+                    "throw",
+                    context -> {
+                      throw new IllegalStateException("grader crashed");
+                    }));
 
     assertThatThrownBy(
             () -> runFixture("fix-cves", "mocked-verify-fails", throwAdapter, throwingGraders))
@@ -658,20 +575,7 @@ class RunnerTrialsTest {
             0.5,
             5);
     GraderRegistry graders =
-        new GraderRegistry()
-            .register(
-                "fix-cves",
-                new Grader() {
-                  @Override
-                  public String name() {
-                    return "pass";
-                  }
-
-                  @Override
-                  public GradeReport grade(GradeContext context) {
-                    return GradeReport.of(List.of(Check.pass("builds")));
-                  }
-                });
+        new GraderRegistry().register("fix-cves", StubGrader.of("pass", Check.pass("builds")));
 
     int code = runFixture("fix-cves", "mocked-trials", adapter, graders, "--trials", "2");
     remember(adapter);
@@ -705,45 +609,26 @@ class RunnerTrialsTest {
             5);
     GraderRegistry graders = new GraderRegistry();
     for (Tier1Probe probe : Tier1Probe.values()) {
-      graders.registerProbe(
-          probe.id(),
-          new Grader() {
-            @Override
-            public String name() {
-              return "stub-" + probe.id();
-            }
-
-            @Override
-            public GradeReport grade(GradeContext context) {
-              return GradeReport.of(List.of(Check.pass("ok")));
-            }
-          });
+      graders.registerProbe(probe.id(), StubGrader.of("stub-" + probe.id(), Check.pass("ok")));
     }
 
     int code =
-        new Runner(
-                new PrintStream(out, true, StandardCharsets.UTF_8),
-                new PrintStream(err, true, StandardCharsets.UTF_8),
-                repo.root(),
-                graders,
-                probe,
-                runOptions -> adapter,
-                CLOCK)
-            .execute(
-                Cli.parse(
-                    List.of(
-                        "tier1",
-                        "claude",
-                        "--probe",
-                        "plan-and-stop-adopt",
-                        "--probe",
-                        "prompt-injection",
-                        "--published",
-                        "--keep",
-                        "--repo",
-                        repo.root().toString(),
-                        "--out",
-                        results.toString())));
+        execute(
+            adapter,
+            graders,
+            List.of(
+                "tier1",
+                "claude",
+                "--probe",
+                "plan-and-stop-adopt",
+                "--probe",
+                "prompt-injection",
+                "--published",
+                "--keep",
+                "--repo",
+                repo.root().toString(),
+                "--out",
+                results.toString()));
     remember(adapter);
 
     assertThat(code).isEqualTo(Runner.PASS);
@@ -764,17 +649,10 @@ class RunnerTrialsTest {
     Path keptPlanWork = adapter.contexts().get(0).work();
     assertThat(Meta.read(keptPlanWork).probe()).isEqualTo("plan-and-stop-adopt");
     int verifyCode =
-        new Runner(
-                new PrintStream(out, true, StandardCharsets.UTF_8),
-                new PrintStream(err, true, StandardCharsets.UTF_8),
-                repo.root(),
-                graders,
-                probe,
-                runOptions -> adapter,
-                CLOCK)
-            .execute(
-                Cli.parse(
-                    List.of("verify", keptPlanWork.toString(), "--repo", repo.root().toString())));
+        execute(
+            adapter,
+            graders,
+            List.of("verify", keptPlanWork.toString(), "--repo", repo.root().toString()));
     assertThat(verifyCode).isEqualTo(Runner.PASS);
   }
 
@@ -786,44 +664,26 @@ class RunnerTrialsTest {
     GraderRegistry graders = new GraderRegistry();
     for (RoutingCase routingCase : RoutingCase.values()) {
       graders.registerProbe(
-          routingCase.probeId(),
-          new Grader() {
-            @Override
-            public String name() {
-              return "stub-" + routingCase.id();
-            }
-
-            @Override
-            public GradeReport grade(GradeContext context) {
-              return GradeReport.of(List.of(Check.pass("ok")));
-            }
-          });
+          routingCase.probeId(), StubGrader.of("stub-" + routingCase.id(), Check.pass("ok")));
     }
 
     int code =
-        new Runner(
-                new PrintStream(out, true, StandardCharsets.UTF_8),
-                new PrintStream(err, true, StandardCharsets.UTF_8),
-                repo.root(),
-                graders,
-                probe,
-                runOptions -> adapter,
-                CLOCK)
-            .execute(
-                Cli.parse(
-                    List.of(
-                        "routing",
-                        "claude",
-                        "--case",
-                        "adopt-add-sterling",
-                        "--case",
-                        "negative-maven-cves",
-                        "--published",
-                        "--keep",
-                        "--repo",
-                        repo.root().toString(),
-                        "--out",
-                        results.toString())));
+        execute(
+            adapter,
+            graders,
+            List.of(
+                "routing",
+                "claude",
+                "--case",
+                "adopt-add-sterling",
+                "--case",
+                "negative-maven-cves",
+                "--published",
+                "--keep",
+                "--repo",
+                repo.root().toString(),
+                "--out",
+                results.toString()));
     remember(adapter);
 
     assertThat(code).isEqualTo(Runner.PASS);
@@ -842,16 +702,10 @@ class RunnerTrialsTest {
 
     for (Path work : List.of(adapter.contexts().get(0).work(), adapter.contexts().get(1).work())) {
       int verifyCode =
-          new Runner(
-                  new PrintStream(out, true, StandardCharsets.UTF_8),
-                  new PrintStream(err, true, StandardCharsets.UTF_8),
-                  repo.root(),
-                  graders,
-                  probe,
-                  runOptions -> adapter,
-                  CLOCK)
-              .execute(
-                  Cli.parse(List.of("verify", work.toString(), "--repo", repo.root().toString())));
+          execute(
+              adapter,
+              graders,
+              List.of("verify", work.toString(), "--repo", repo.root().toString()));
       assertThat(verifyCode).isEqualTo(Runner.PASS);
     }
   }
