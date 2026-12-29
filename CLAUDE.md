@@ -101,7 +101,7 @@ alter what a TestKit build does, also run the functional test classes that
 cover it, in one cell (`./gradlew functionalTest --tests '*CoverageTest'`):
 
 - plugin code, resources or functional tests (`sterling-gradle-plugin/src/main`,
-  `src/errorProneLoader`, `src/functionalTest`);
+  `src/errorProneLoader`, `src/functionalTest`, `src/sharedTest`);
 - versions or the build itself (`gradle/libs.versions.toml`, the wrapper,
   settings or build scripts), except a change confined to the unit `test` task;
 - the agent plugin's scripts (`agent-plugins/sterling/skills/*/scripts/`),
