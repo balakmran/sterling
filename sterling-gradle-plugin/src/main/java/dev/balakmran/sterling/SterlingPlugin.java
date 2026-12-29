@@ -276,6 +276,10 @@ public class SterlingPlugin implements Plugin<Project> {
               task.getSpotbugsEnabled().set(sterling.getSpotbugs().getEnabled());
               task.getSpotbugsEffort().set(sterling.getSpotbugs().getEffort());
               task.getSpotbugsReportLevel().set(sterling.getSpotbugs().getReportLevel());
+              task.getSpotbugsNewCodeFrom()
+                  .set(
+                      Validation.notEmpty(
+                          sterling.getSpotbugs().getNewCodeFrom(), "spotbugs.newCodeFrom"));
               task.getExcludeFilter()
                   .set(
                       sterling

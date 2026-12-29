@@ -89,8 +89,9 @@ and coding agents can already parse:
 /work/repo/src/main/java/app/App.java:11: error: [NullAway] dereferenced expression 'find()' is @Nullable
 ```
 
-SpotBugs and JaCoCo findings are printed one per line in Sterling's console
-format, version 1:
+SpotBugs and JaCoCo findings, and compile findings that fail
+[`errorProne.newCodeFrom`](error-prone.md#gating-new-code-only), are printed one
+per line in Sterling's console format, version 1:
 
 ```text
 <path>[:<line>] [<Tool>:<Rule>] <message>
@@ -194,7 +195,7 @@ Schema. As with `stlInfo --json`, keys are only added within a
 |---|---|
 | `tool` | `ErrorProne`, `NullAway` (including `RequireExplicitNullMarking`), `javac`, `SpotBugs`, or `JaCoCo` |
 | `rule` | Check, lint key, bug pattern, or counter (`removal`, `NP_ALWAYS_NULL`, `BRANCH`). `null` for a javac error or warning without one, such as a missing symbol or an annotation processor warning |
-| `severity` | `error` (fails the gate) or `warning`. `LENIENT` makes every compile finding a warning, and `errorProne.warningsAsErrors` makes every one an error. SpotBugs and coverage are always `error` |
+| `severity` | `error` (fails the gate) or `warning`. `LENIENT` makes every compile finding a warning, and `errorProne.warningsAsErrors` makes every one an error. SpotBugs and coverage are always `error`. With a tool's `newCodeFrom` set, its findings on old code are `warning` instead, unless javac couldn't compile them |
 | `file` | Source path relative to the module, with `/` separators, like the report paths in `stlInfo --json`. `null` for coverage totals and sources that can't be located |
 | `line` | 1-based line number. `null` for a coverage file, a coverage total, or a SpotBugs finding without a location |
 | `message` | First line of javac's diagnostic, or the console line's message for SpotBugs and coverage |

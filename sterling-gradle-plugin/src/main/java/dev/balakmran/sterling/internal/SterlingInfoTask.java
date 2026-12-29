@@ -315,6 +315,15 @@ public abstract class SterlingInfoTask extends DefaultTask {
   public abstract Property<SpotbugsSettings.Confidence> getSpotbugsReportLevel();
 
   /**
+   * The git reference SpotBugs findings are gated from, if any.
+   *
+   * @return the reference
+   */
+  @Input
+  @Optional
+  public abstract Property<String> getSpotbugsNewCodeFrom();
+
+  /**
    * The project's own SpotBugs exclude filter, relative to the project directory, if it set one.
    *
    * @return the filter's path, with {@code /} separators
@@ -596,6 +605,9 @@ public abstract class SterlingInfoTask extends DefaultTask {
         + "; "
         + getSpotbugsReportLevel().get().name().toLowerCase(Locale.ROOT)
         + " confidence and up"
+        + (getSpotbugsNewCodeFrom().isPresent()
+            ? "; fails on new code since " + getSpotbugsNewCodeFrom().get() + " only"
+            : "")
         + filter
         + baseline;
   }
@@ -713,6 +725,7 @@ public abstract class SterlingInfoTask extends DefaultTask {
     putVersion(spotbugs, "version", versions, "spotbugs");
     spotbugs.put("effort", getSpotbugsEffort().get().name());
     spotbugs.put("reportLevel", getSpotbugsReportLevel().get().name());
+    spotbugs.put("newCodeFrom", getSpotbugsNewCodeFrom().getOrNull());
     spotbugs.put("excludeFilter", getExcludeFilter().getOrNull());
     spotbugs.put("baselineFile", getBaselineFile().getOrNull());
     putReports(spotbugs, getSpotbugsReports().get());

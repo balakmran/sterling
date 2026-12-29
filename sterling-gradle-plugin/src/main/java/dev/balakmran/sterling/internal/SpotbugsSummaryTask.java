@@ -100,20 +100,21 @@ public abstract class SpotbugsSummaryTask extends DefaultTask {
         SourcePaths.resolver(root, List.copyOf(getSourceDirectories().getFiles()));
     render(bugs, path, SourcePaths.relative(root.toPath(), getHtmlReport().get().getAsFile()))
         .forEach(getLogger()::error);
-    ProblemReports.report(getObjects(), getLogger(), findings(bugs, path, root));
+    ProblemReports.report(
+        getObjects(), getLogger(), findings(Xml.children(bugs, "BugInstance"), path, root));
   }
 
   /**
-   * The findings of a report, for the Problems API: all of them, not only the ones printed.
+   * A report's findings, for the Problems API.
    *
-   * @param bugCollection the report's {@code <BugCollection>} element
+   * @param bugs the findings, not only the ones printed
    * @param path turns a source path relative to a source directory into the path to print
    * @param root the root project's directory, which printed paths are relative to
    * @return one finding per {@code <BugInstance>}
    */
-  static List<Finding> findings(Element bugCollection, Function<String, String> path, File root) {
+  static List<Finding> findings(List<Element> bugs, Function<String, String> path, File root) {
     List<Finding> findings = new ArrayList<>();
-    for (Element bug : Xml.children(bugCollection, "BugInstance")) {
+    for (Element bug : bugs) {
       String type = bug.getAttribute("type");
       Element line = sourceLine(bug);
       String shown =
@@ -149,10 +150,16 @@ public abstract class SpotbugsSummaryTask extends DefaultTask {
    * @param projectDir the module's directory
    * @param sourceDirectories main's source directories
    * @param task the path of the task that wrote the report
+   * @param newCode whether each finding is on new code, or null when that isn't known or {@code
+   *     spotbugs.newCodeFrom} isn't set; one that isn't is only a warning
    * @return one finding per {@code <BugInstance>}; a file and line only where the source was found
    */
   static List<FileFinding> fileFindings(
-      Element bugCollection, File projectDir, List<File> sourceDirectories, String task) {
+      Element bugCollection,
+      File projectDir,
+      List<File> sourceDirectories,
+      String task,
+      @Nullable SpotbugsNewCode newCode) {
     Function<String, String> path = SourcePaths.resolver(projectDir, sourceDirectories);
     List<FileFinding> findings = new ArrayList<>();
     for (Element bug : Xml.children(bugCollection, "BugInstance")) {
@@ -165,20 +172,28 @@ public abstract class SpotbugsSummaryTask extends DefaultTask {
       String file = shown != null && SourcePaths.file(projectDir, shown).isFile() ? shown : null;
       int start =
           line != null && line.hasAttribute("start") ? parseLine(line.getAttribute("start")) : 0;
+      Boolean isNew = newCode == null ? null : newCode.isNew(bug);
       findings.add(
           new FileFinding(
               "SpotBugs",
               bug.getAttribute("type"),
-              "error",
+              Boolean.FALSE.equals(isNew) ? "warning" : "error",
               file,
               file == null || start <= 0 ? null : start,
               message(bug),
-              task));
+              task,
+              isNew));
     }
     return findings;
   }
 
-  private static int parseLine(String value) {
+  /**
+   * A line number from the report.
+   *
+   * @param value the attribute's value
+   * @return the number, or 0 when there is none
+   */
+  static int parseLine(String value) {
     try {
       return Integer.parseInt(value);
     } catch (NumberFormatException e) {
@@ -200,8 +215,7 @@ public abstract class SpotbugsSummaryTask extends DefaultTask {
     List<Element> bugs = Xml.children(bugCollection, "BugInstance");
     List<String> lines = new ArrayList<>();
     for (Element bug : bugs.subList(0, Math.min(LIMIT, bugs.size()))) {
-      lines.add(
-          location(bug, path) + " [SpotBugs:" + bug.getAttribute("type") + "] " + message(bug));
+      lines.add(line(bug, path));
     }
     if (bugs.size() > LIMIT) {
       lines.add("... and " + (bugs.size() - LIMIT) + " more: " + htmlReport);
@@ -209,8 +223,24 @@ public abstract class SpotbugsSummaryTask extends DefaultTask {
     return lines;
   }
 
-  // The bug's own source line, else its class's.
-  private static @Nullable Element sourceLine(Element bug) {
+  /**
+   * The line printed for a finding, in Sterling's console format.
+   *
+   * @param bug the report's {@code <BugInstance>}
+   * @param path turns a source path relative to a source directory into the path to print
+   * @return the line
+   */
+  static String line(Element bug, Function<String, String> path) {
+    return location(bug, path) + " [SpotBugs:" + bug.getAttribute("type") + "] " + message(bug);
+  }
+
+  /**
+   * The source line a finding is shown at: its own, else its class's.
+   *
+   * @param bug the report's {@code <BugInstance>}
+   * @return the {@code <SourceLine>}, or null when it has none
+   */
+  static @Nullable Element sourceLine(Element bug) {
     List<Element> lines = Xml.children(bug, "SourceLine");
     Element line =
         lines.stream()

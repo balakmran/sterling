@@ -460,6 +460,8 @@ val taskGlue =
         "internal.PatchChecks*",
         "internal.ProblemReports*",
         "internal.ProblemsReporter*",
+        "internal.SpotbugsNewCodeTask*",
+        "internal.SpotbugsReport*",
         "internal.ToolchainCheckTask*",
     )
 

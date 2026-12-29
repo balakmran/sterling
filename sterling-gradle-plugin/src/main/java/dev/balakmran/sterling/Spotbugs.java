@@ -13,6 +13,7 @@ import dev.balakmran.sterling.internal.SpotbugsFilterTask;
 import dev.balakmran.sterling.internal.SpotbugsSummaryTask;
 import dev.balakmran.sterling.internal.SterlingInfoTask;
 import dev.balakmran.sterling.internal.Troubleshooting;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -35,8 +36,9 @@ import org.gradle.language.base.plugins.LifecycleBasePlugin;
  * exclude filter is Sterling's default merged with the project's own, plus every class compiled
  * from generated sources, as listed by {@code stlGeneratedClasses}, written by {@code
  * stlSpotbugsFilter}. When {@code spotbugsMain} runs, {@code stlBugsSummary} prints its findings on
- * the console. {@code spotbugs.enabled} decides whether {@code stlBugs} runs {@code spotbugsMain};
- * the task itself always exists.
+ * the console, unless {@code spotbugs.newCodeFrom} is set ({@link NewCode}). {@code
+ * spotbugs.enabled} decides whether {@code stlBugs} runs {@code spotbugsMain}; the task itself
+ * always exists.
  */
 final class Spotbugs {
   static final String TASK = "spotbugsMain";
@@ -149,9 +151,14 @@ final class Spotbugs {
               task.getRootDirectory()
                   .set(project.getIsolated().getRootProject().getProjectDirectory());
             });
-    spotbugsMain.configure(task ->
-        task.finalizedBy(
-            whenOn(project.getProviders(), sterling.getSpotbugs().getEnabled(), summary)));
+    // stlBugsNewCode prints the findings that count instead, while it has work.
+    Provider<Boolean> summarized =
+        sterling
+            .getSpotbugs()
+            .getEnabled()
+            .zip(NewCode.bugsActive(sterling), (on, newCodeOnly) -> on && !newCodeOnly);
+    spotbugsMain.configure(
+        task -> task.finalizedBy(whenOn(project.getProviders(), summarized, summary)));
 
     tasks
         .named(SterlingPlugin.BUGS)
@@ -159,6 +166,7 @@ final class Spotbugs {
             task.dependsOn(
                 whenOn(project.getProviders(), sterling.getSpotbugs().getEnabled(), spotbugsMain)));
 
+    NewCode.configureBugs(project, sterling, main, spotbugsMain);
     configureBaseline(project, sterling, extension, main, filter);
     warnAboutIgnoredFilter(project, extension, settings, filter);
   }
@@ -318,6 +326,19 @@ final class Spotbugs {
    */
   static RegularFile report(TaskProvider<SpotBugsTask> task, String format) {
     return task.get().getReports().getByName(format).getOutputLocation().get();
+  }
+
+  /**
+   * The reports a SpotBugs task has to write.
+   *
+   * @param task the task
+   * @return the files of its required reports
+   */
+  static List<File> requiredReports(TaskProvider<SpotBugsTask> task) {
+    return task.get().getReports().stream()
+        .filter(report -> report.getRequired().get())
+        .map(report -> report.getOutputLocation().get().getAsFile())
+        .toList();
   }
 
   /**

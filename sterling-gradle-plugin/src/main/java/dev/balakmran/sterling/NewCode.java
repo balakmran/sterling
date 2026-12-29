@@ -1,20 +1,31 @@
 package dev.balakmran.sterling;
 
 import com.diffplug.gradle.spotless.SpotlessApply;
+import com.github.spotbugs.snom.SpotBugsTask;
 import dev.balakmran.sterling.internal.LintNewCodeTask;
+import dev.balakmran.sterling.internal.SpotbugsNewCodeTask;
+import dev.balakmran.sterling.internal.SpotbugsReport;
+import java.io.File;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.gradle.api.Project;
 import org.gradle.api.file.Directory;
+import org.gradle.api.file.RegularFile;
+import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
+import org.gradle.api.tasks.SourceSet;
 import org.gradle.api.tasks.SourceSetContainer;
 import org.gradle.api.tasks.TaskProvider;
 import org.gradle.api.tasks.compile.JavaCompile;
 
 /**
- * Makes {@code stlLint} fail only on new code while {@code errorProne.newCodeFrom} is set.
+ * Makes {@code stlLint} and {@code stlBugs} fail only on new code while {@code
+ * errorProne.newCodeFrom} and {@code spotbugs.newCodeFrom} are set.
+ *
+ * <p>The tools then report without failing on a finding, and a task of Sterling's own that runs
+ * after them decides. It reads git, which can't be an input of the tools' cached tasks.
  *
  * <p>The compilations {@code stlLint} runs then report every error as a warning and never fail on a
  * finding, and {@code stlLintNewCode} decides ({@link LintNewCodeTask}). Any other compilation, of
@@ -24,6 +35,9 @@ import org.gradle.api.tasks.compile.JavaCompile;
 final class NewCode {
   /** The internal task that fails on compile findings on new code. */
   static final String LINT = "stlLintNewCode";
+
+  /** The internal task that fails on SpotBugs findings on new code. */
+  static final String BUGS = "stlBugsNewCode";
 
   private NewCode() {}
 
@@ -91,13 +105,15 @@ final class NewCode {
    */
   static void formatLast(Project project, SterlingExtension sterling) {
     var providers = project.getProviders();
-    Provider<Boolean> active = compilations(project, sterling).map(names -> !names.isEmpty());
+    Provider<Boolean> active =
+        compilations(project, sterling)
+            .zip(bugsActive(sterling), (names, bugs) -> bugs || !names.isEmpty());
     var findings = Flags.whenOn(providers, active, project.getTasks().named(Findings.TASK));
     // Only the tasks that rewrite sources: stlFmtCheck needn't wait for the other tools.
     project
         .getTasks()
         .withType(SpotlessApply.class)
-        .configureEach(apply -> apply.mustRunAfter(LINT, Coverage.NEW_CODE, findings));
+        .configureEach(apply -> apply.mustRunAfter(LINT, BUGS, Coverage.NEW_CODE, findings));
   }
 
   /**
@@ -137,5 +153,96 @@ final class NewCode {
     tasks
         .named(SterlingPlugin.LINT)
         .configure(task -> task.dependsOn(Flags.whenOn(project.getProviders(), active, lint)));
+  }
+
+  /**
+   * The reference SpotBugs findings are gated from, checked when read.
+   *
+   * @param sterling the project's {@code sterling} extension
+   * @return the reference, if one is set and SpotBugs is on
+   */
+  static Provider<String> bugsFrom(SterlingExtension sterling) {
+    return Validation.notEmpty(sterling.getSpotbugs().getNewCodeFrom(), "spotbugs.newCodeFrom")
+        .zip(sterling.getSpotbugs().getEnabled(), (ref, on) -> on ? ref : null);
+  }
+
+  /**
+   * Whether {@code stlBugsNewCode} judges SpotBugs' findings, rather than {@code spotbugsMain}.
+   *
+   * @param sterling the project's {@code sterling} extension
+   * @return true while a reference is set and SpotBugs is on
+   */
+  static Provider<Boolean> bugsActive(SterlingExtension sterling) {
+    return bugsFrom(sterling).map(ref -> true).orElse(false);
+  }
+
+  /**
+   * Registers {@code stlBugsNewCode} and, while it has work, makes {@code stlBugs} depend on it and
+   * {@code spotbugsMain} not fail on findings.
+   *
+   * @param project a project with the {@code java} plugin applied
+   * @param sterling the project's {@code sterling} extension
+   * @param main the source set SpotBugs analyses
+   * @param spotbugsMain the task that analyses it
+   */
+  static void configureBugs(
+      Project project,
+      SterlingExtension sterling,
+      SourceSet main,
+      TaskProvider<SpotBugsTask> spotbugsMain) {
+    var layout = project.getLayout();
+    Provider<Boolean> active = bugsActive(sterling);
+    Property<Boolean> ignoreFailures =
+        project.getObjects().property(Boolean.class).convention(false);
+    // Read at configuration time only: plain values, so the tasks don't hold on to each other.
+    Provider<RegularFile> report = project.provider(() -> Spotbugs.report(spotbugsMain, "xml"));
+    Provider<List<File>> required = project.provider(() -> Spotbugs.requiredReports(spotbugsMain));
+    var bugs =
+        project
+            .getTasks()
+            .register(
+                BUGS,
+                SpotbugsNewCodeTask.class,
+                task -> {
+                  // Internal: no group, so tasks lists only the stl* tasks people run.
+                  task.setDescription(
+                      "Fails on SpotBugs findings on the code changed since spotbugs.newCodeFrom.");
+                  task.dependsOn(Flags.whenOn(project.getProviders(), active, spotbugsMain));
+                  task.getNewCodeFrom().set(bugsFrom(sterling));
+                  task.getIgnoreFailures().set(ignoreFailures);
+                  task.getXmlReport().set(report);
+                  task.getClassDirectories().from(main.getOutput().getClassesDirs());
+                  // SpotBugs analyses every JVM language's classes.
+                  task.getSourceDirectories().from(main.getAllSource().getSourceDirectories());
+                  task.getProjectDirectory().set(layout.getProjectDirectory());
+                  task.getRootDirectory()
+                      .set(project.getIsolated().getRootProject().getProjectDirectory());
+                  task.getFindingsFile().set(layout.getBuildDirectory().file(Findings.FILE));
+                });
+    project
+        .getTasks()
+        .named(SterlingPlugin.BUGS)
+        .configure(task -> task.dependsOn(Flags.whenOn(project.getProviders(), active, bugs)));
+
+    Provider<File> reportFile = report.map(RegularFile::getAsFile);
+    Property<Boolean> checked = project.getObjects().property(Boolean.class).convention(false);
+    spotbugsMain.configure(task -> {
+      task.doFirst(SpotbugsReport.delete(checked, required));
+      task.doLast(
+          SpotbugsReport.verify(checked, reportFile, required, main.getOutput().getClassesDirs()));
+    });
+    // ignoreFailures is a plain value, which the build script may set after Sterling is applied.
+    String path = project.absoluteProjectPath(Spotbugs.TASK);
+    project
+        .getGradle()
+        .getTaskGraph()
+        .whenReady(graph -> {
+          if (graph.hasTask(path) && active.get()) {
+            SpotBugsTask task = spotbugsMain.get();
+            ignoreFailures.set(task.getIgnoreFailures());
+            checked.set(!task.getIgnoreFailures());
+            task.setIgnoreFailures(true);
+          }
+        });
   }
 }

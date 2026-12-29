@@ -17,18 +17,19 @@ import org.w3c.dom.Element;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Console format 1, which {@code stlInfo --json} names as {@code consoleFormat}: every SpotBugs and
- * coverage finding line is {@code <path>[:<line>] [<Tool>:<Rule>] <message>}, and no other line
- * Sterling prints looks like one.
+ * Console format 1, which {@code stlInfo --json} names as {@code consoleFormat}: every SpotBugs,
+ * coverage and new-code finding line is {@code <path>[:<line>] [<Tool>:<Rule>] <message>}, and no
+ * other line Sterling prints looks like one.
  */
 class ConsoleFormatTest {
   /** The grammar, as {@code docs/tools.md} states it. */
   static final Pattern FINDING =
       Pattern.compile(
           "(?<path>\\S(?:.*?\\S)?)(?::(?<line>[1-9][0-9]*))? "
-              + "\\[(?<tool>SpotBugs|JaCoCo):(?<rule>[A-Z][A-Z0-9_]*)] (?<message>\\S.*)");
+              + "\\[(?<tool>SpotBugs|JaCoCo|ErrorProne|NullAway|javac):(?<rule>[\\w$.-]+)] (?<message>\\S.*)");
 
-  private static final Pattern LOOKS_LIKE_A_FINDING = Pattern.compile(" \\[(SpotBugs|JaCoCo):");
+  private static final Pattern LOOKS_LIKE_A_FINDING =
+      Pattern.compile(" \\[(SpotBugs|JaCoCo|ErrorProne|NullAway|javac):");
 
   @TempDir Path dir;
 
@@ -52,6 +53,27 @@ class ConsoleFormatTest {
             "a.B:3 [SpotBugs:UUF_UNUSED_FIELD] Bad",
             "a.B [SpotBugs:DM_EXIT] Bad",
             "a.C [SpotBugs:EI_EXPOSE_REP] EI_EXPOSE_REP");
+  }
+
+  @Test
+  void compileFindingsOnNewCodeFollowTheGrammar() {
+    List<String> lines = new ArrayList<>();
+    for (var rule : List.of("ErrorProne:SelfAssignment", "NullAway:NullAway", "javac:dep-ann")) {
+      String[] code = rule.split(":", 2);
+      lines.add(
+          LintNewCodeTask.line(
+              new FileFinding(code[0], code[1], "warning", "A.java", 5, "m", ":compileJava"),
+              dir.toFile(),
+              dir));
+    }
+    lines.add(
+        LintNewCodeTask.line(
+            new FileFinding("javac", null, "warning", "A.java", 5, "m", ":compileJava"),
+            dir.toFile(),
+            dir));
+    lines.add(NewCodeReport.summary("main", "1a2b3c4d5e6f", 4, 2, "build/sterling/findings.json"));
+
+    assertFindingLines(lines, 4);
   }
 
   @Test

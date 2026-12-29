@@ -156,6 +156,23 @@ class SpringBootTest {
   }
 
   @Test
+  void gatingNewCodeLeavesOutTheAotSourceSetsToo() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture = aotService();
+      fixture.file(
+          "build.gradle.kts",
+          fixture.read("build.gradle.kts")
+              + "\nsterling { errorProne { newCodeFrom = \"main\" } }\n");
+      repo.write(".gitignore", "build/\n.gradle/\n").commitAll("base");
+
+      BuildResult result = fixture.build("stlLint");
+
+      assertThat(outcome(result, ":stlLintNewCode")).isEqualTo(TaskOutcome.SUCCESS);
+      AOT_TASKS.forEach(task -> assertThat(outcome(result, task)).describedAs(task).isNull());
+    }
+  }
+
+  @Test
   void stlFixLeavesOutTheAotSourceSets() {
     Fixture fixture = aotService();
 

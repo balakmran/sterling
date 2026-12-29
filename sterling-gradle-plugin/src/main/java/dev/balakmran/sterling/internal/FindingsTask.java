@@ -116,6 +116,15 @@ public abstract class FindingsTask extends DefaultTask {
   public abstract Property<String> getLintNewCodeFrom();
 
   /**
+   * The {@code spotbugs.newCodeFrom} reference, if any.
+   *
+   * @return the reference; absent while SpotBugs is off
+   */
+  @Input
+  @Optional
+  public abstract Property<String> getBugsNewCodeFrom();
+
+  /**
    * Sterling's version, written into the file.
    *
    * @return the version
@@ -261,7 +270,9 @@ public abstract class FindingsTask extends DefaultTask {
   private static final class ReadsNoGit implements Spec<Task> {
     @Override
     public boolean isSatisfiedBy(Task task) {
-      return ((FindingsTask) task).getNewCodeCompilations().get().isEmpty();
+      FindingsTask findings = (FindingsTask) task;
+      return findings.getNewCodeCompilations().get().isEmpty()
+          && !findings.getBugsNewCodeFrom().isPresent();
     }
   }
 
@@ -275,9 +286,7 @@ public abstract class FindingsTask extends DefaultTask {
     Map<String, List<String>> flags = getSeverityFlags().get();
     Set<String> newCodeCompilations = getNewCodeCompilations().get();
     ChangedLines.Result lintChanges =
-        newCodeCompilations.isEmpty()
-            ? null
-            : changes(getLintNewCodeFrom().get(), "sterling.errorProne.newCodeFrom");
+        newCodeCompilations.isEmpty() ? null : changes(getLintNewCodeFrom().get());
     for (File directory : getCompileFindings().getFiles()) {
       File[] compiles = directory.listFiles(File::isDirectory);
       if (compiles != null) {
@@ -302,14 +311,23 @@ public abstract class FindingsTask extends DefaultTask {
       }
     }
     if (getSpotbugsEnabled().get()) {
+      List<File> sources = List.copyOf(getSourceDirectories().getFiles());
+      String ref = getBugsNewCodeFrom().getOrNull();
+      ChangedLines.Result changes =
+          // The same reference, as sterling.newCodeFrom sets it, is read once.
+          lintChanges != null && getLintNewCodeFrom().get().equals(ref)
+              ? lintChanges
+              : ref == null ? null : changes(ref);
+      SpotbugsNewCode newCode = changes == null ? null : new SpotbugsNewCode(changes, sources);
       for (File report : getSpotbugsReport().getFiles()) {
         if (report.isFile()) {
           findings.addAll(
               SpotbugsSummaryTask.fileFindings(
                   Xml.parseReport(report, "SpotBugs").getDocumentElement(),
-                  getProjectDirectory().get().getAsFile(),
-                  List.copyOf(getSourceDirectories().getFiles()),
-                  getSpotbugsTask().get()));
+                  projectDir,
+                  sources,
+                  getSpotbugsTask().get(),
+                  newCode));
         }
       }
     }
@@ -332,9 +350,10 @@ public abstract class FindingsTask extends DefaultTask {
   }
 
   // Null when git can't be read: the task that gates new code fails then, and says why.
-  private ChangedLines.@Nullable Result changes(String ref, String setting) {
+  private ChangedLines.@Nullable Result changes(String ref) {
     try {
-      return ChangedLines.since(getProjectDirectory().get().getAsFile(), ref, setting);
+      return ChangedLines.since(
+          getProjectDirectory().get().getAsFile(), ref, "newCodeFrom", ChangedLines.JVM);
     } catch (GradleException e) {
       getLogger().info("Which findings are new isn't known.", e);
       return null;

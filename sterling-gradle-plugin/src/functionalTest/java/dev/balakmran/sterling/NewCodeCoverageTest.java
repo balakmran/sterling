@@ -225,6 +225,9 @@ class NewCodeCoverageTest {
                   + ":"
                   + lineOf(CALC_WITH_UNTESTED, "return 3 * x")
                   + " [JaCoCo:INSTRUCTION] new line not covered");
+      assertThat(fixture.read("build/sterling/findings.json"))
+          .contains("\"tool\":\"JaCoCo\"", "\"newCode\":true")
+          .doesNotContain("\"newCode\":false");
     }
   }
 
@@ -597,6 +600,9 @@ class NewCodeCoverageTest {
           .contains(
               "The whole project's instruction coverage, 33.3%, is below"
                   + " coverage.instructionFloor, 40%.");
+      assertThat(fixture.read("build/sterling/findings.json"))
+          .contains("\"tool\":\"JaCoCo\"", "\"newCode\":false")
+          .doesNotContain("\"newCode\":true");
     }
   }
 
@@ -636,6 +642,7 @@ class NewCodeCoverageTest {
 
       assertThat(outcome(result, NEW_CODE)).isEqualTo(TaskOutcome.FAILED);
       assertThat(result.getOutput()).contains("No test ran with coverage.");
+      assertThat(fixture.read("build/sterling/findings.json")).contains("\"newCode\":false");
     }
   }
 
