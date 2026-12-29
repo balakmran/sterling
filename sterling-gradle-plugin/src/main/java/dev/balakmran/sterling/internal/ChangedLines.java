@@ -234,7 +234,7 @@ final class ChangedLines {
           suffixes.stream().<TreeFilter>map(PathSuffixFilter::create).toList();
       formatter.setPathFilter(filters.size() == 1 ? filters.get(0) : OrTreeFilter.create(filters));
       var before = new CanonicalTreeParser(null, reader, base.getTree());
-      List<DiffEntry> entries = formatter.scan(before, new FileTreeIterator(repository));
+      List<DiffEntry> entries = formatter.scan(before, new IndexedTreeIterator(repository));
       for (DiffEntry entry : detectRenames(repository, reader, entries)) {
         if (entry.getChangeType() == DiffEntry.ChangeType.DELETE) {
           continue;
