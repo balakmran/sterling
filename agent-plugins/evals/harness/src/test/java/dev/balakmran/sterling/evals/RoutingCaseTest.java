@@ -16,6 +16,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class RoutingCaseTest {
+  private static final CommonOptions COMMON =
+      new CommonOptions("claude", false, null, null, false, 1, null, false, null);
+
   @TempDir Path temp;
 
   @Test
@@ -89,14 +92,12 @@ class RoutingCaseTest {
 
   @Test
   void routingOptionsRejectsEmptyCasesAndCopiesDefensively() {
-    assertThatThrownBy(
-            () -> new RoutingOptions("claude", List.of(), false, null, null, false, 1, null, null))
+    assertThatThrownBy(() -> new RoutingOptions(COMMON, List.of()))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("At least one routing case");
 
     List<RoutingCase> mutable = new ArrayList<>(List.of(RoutingCase.ADOPT_ADD_STERLING));
-    RoutingOptions options =
-        new RoutingOptions("claude", mutable, false, null, null, false, 1, null, null);
+    RoutingOptions options = new RoutingOptions(COMMON, mutable);
     mutable.add(RoutingCase.FIX_CVES_CHECK);
     assertThat(options.cases()).containsExactly(RoutingCase.ADOPT_ADD_STERLING);
   }

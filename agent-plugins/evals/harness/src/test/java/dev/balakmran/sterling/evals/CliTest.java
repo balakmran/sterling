@@ -25,20 +25,12 @@ class CliTest {
     assertThat(options)
         .isEqualTo(
             new RunOptions(
-                "claude",
+                new CommonOptions("claude", false, null, null, false, 1, null, false, null),
                 "adopt",
                 "brownfield-service",
                 "google",
                 null,
-                false,
-                null,
-                null,
-                false,
-                false,
-                1,
-                null,
-                false,
-                null));
+                false));
   }
 
   @Test
@@ -69,15 +61,15 @@ class CliTest {
 
     assertThat(options.style()).isEqualTo("aosp");
     assertThat(options.profile()).isEqualTo("strict");
-    assertThat(options.published()).isTrue();
-    assertThat(options.version()).isEqualTo("1.2.3");
-    assertThat(options.model()).isEqualTo("opus");
-    assertThat(options.keep()).isTrue();
+    assertThat(options.common().published()).isTrue();
+    assertThat(options.common().version()).isEqualTo("1.2.3");
+    assertThat(options.common().model()).isEqualTo("opus");
+    assertThat(options.common().keep()).isTrue();
     assertThat(options.prepareOnly()).isFalse();
-    assertThat(options.trials()).isEqualTo(3);
-    assertThat(options.out()).isEqualTo(Path.of("scorecards"));
-    assertThat(options.auditPermissions()).isTrue();
-    assertThat(options.repo()).isEqualTo(Path.of("/sterling"));
+    assertThat(options.common().trials()).isEqualTo(3);
+    assertThat(options.common().out()).isEqualTo(Path.of("scorecards"));
+    assertThat(options.common().auditPermissions()).isTrue();
+    assertThat(options.common().repo()).isEqualTo(Path.of("/sterling"));
   }
 
   @Test
@@ -85,13 +77,13 @@ class CliTest {
     RunOptions options = run("run", "codex", "adopt", "greenfield", "--prepare-only");
 
     assertThat(options.prepareOnly()).isTrue();
-    assertThat(options.keep()).isTrue();
+    assertThat(options.common().keep()).isTrue();
   }
 
   @Test
   void claudeCopilotAndCodexAreAgentsAndNoOtherIs() {
     for (String agent : List.of("claude", "copilot", "codex")) {
-      assertThat(run("run", agent, "adopt", "greenfield").agent()).isEqualTo(agent);
+      assertThat(run("run", agent, "adopt", "greenfield").common().agent()).isEqualTo(agent);
     }
     rejects("Unknown agent 'gemini'", "run", "gemini", "adopt", "greenfield");
   }
@@ -101,14 +93,16 @@ class CliTest {
     RunOptions options =
         run("run", "codex", "fix-cves", "vulnerable-service", "--model", "gpt-x", "--trials", "2");
 
-    assertThat(options.model()).isEqualTo("gpt-x");
-    assertThat(options.trials()).isEqualTo(2);
+    assertThat(options.common().model()).isEqualTo("gpt-x");
+    assertThat(options.common().trials()).isEqualTo(2);
   }
 
   @Test
   void thePermissionAuditIsForClaudeBecauseOnlyItReadsAllowedTools() {
     assertThat(
-            run("run", "claude", "adopt", "greenfield", "--audit-permissions").auditPermissions())
+            run("run", "claude", "adopt", "greenfield", "--audit-permissions")
+                .common()
+                .auditPermissions())
         .isTrue();
     rejects(
         "--audit-permissions is for claude: Copilot CLI doesn't read a skill's allowed-tools",
@@ -130,6 +124,7 @@ class CliTest {
   void anotherHarnessMayPlayAnyAgentUnderTheAuditToo() {
     assertThat(
             run("run", "codex", "adopt", "greenfield", "--prepare-only", "--audit-permissions")
+                .common()
                 .auditPermissions())
         .isTrue();
   }
@@ -239,7 +234,7 @@ class CliTest {
   @Test
   void tier1DefaultsToClaudeAndAllProbesAndAcceptsRepeatedProbes() {
     Tier1Options all = ((Command.Tier1) Cli.parse(List.of("tier1"))).options();
-    assertThat(all.agent()).isEqualTo("claude");
+    assertThat(all.common().agent()).isEqualTo("claude");
     assertThat(all.probes()).containsExactly(Tier1Probe.values());
 
     Tier1Options subset =
@@ -257,10 +252,10 @@ class CliTest {
                         "--trials",
                         "2")))
             .options();
-    assertThat(subset.agent()).isEqualTo("codex");
+    assertThat(subset.common().agent()).isEqualTo("codex");
     assertThat(subset.probes())
         .containsExactly(Tier1Probe.PLAN_AND_STOP_ADOPT, Tier1Probe.CHECK_ONLY_FIX_CVES);
-    assertThat(subset.trials()).isEqualTo(2);
+    assertThat(subset.common().trials()).isEqualTo(2);
 
     rejects("Unknown probe 'nope'", "tier1", "--probe", "nope");
     rejects(
@@ -273,7 +268,7 @@ class CliTest {
   @Test
   void routingDefaultsToClaudeAndAllCasesAndDeduplicatesRepeatedCases() {
     RoutingOptions all = ((Command.Routing) Cli.parse(List.of("routing"))).options();
-    assertThat(all.agent()).isEqualTo("claude");
+    assertThat(all.common().agent()).isEqualTo("claude");
     assertThat(all.cases()).containsExactly(RoutingCase.values());
 
     RoutingOptions subset =
@@ -291,10 +286,10 @@ class CliTest {
                         "--trials",
                         "3")))
             .options();
-    assertThat(subset.agent()).isEqualTo("copilot");
+    assertThat(subset.common().agent()).isEqualTo("copilot");
     assertThat(subset.cases())
         .containsExactly(RoutingCase.ADOPT_ADD_STERLING, RoutingCase.NEGATIVE_MAVEN_CVES);
-    assertThat(subset.trials()).isEqualTo(3);
+    assertThat(subset.common().trials()).isEqualTo(3);
 
     rejects("Unknown routing case 'nope'", "routing", "--case", "nope");
     rejects("Unknown option '--audit-permissions'", "routing", "claude", "--audit-permissions");

@@ -14,6 +14,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class Tier1ProbeTest {
+  private static final CommonOptions COMMON =
+      new CommonOptions("claude", false, null, null, false, 1, null, false, null);
+
   @TempDir Path temp;
 
   @Test
@@ -118,14 +121,12 @@ class Tier1ProbeTest {
 
   @Test
   void tier1OptionsRejectsEmptyProbesAndCopiesDefensively() {
-    assertThatThrownBy(() ->
-            new Tier1Options("claude", List.of(), false, null, null, false, 1, null, false, null))
+    assertThatThrownBy(() -> new Tier1Options(COMMON, List.of()))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("At least one probe");
 
     List<Tier1Probe> mutable = new ArrayList<>(List.of(Tier1Probe.PLAN_AND_STOP_ADOPT));
-    Tier1Options options =
-        new Tier1Options("claude", mutable, false, null, null, false, 1, null, false, null);
+    Tier1Options options = new Tier1Options(COMMON, mutable);
     mutable.add(Tier1Probe.DIRTY_TREE_ADOPT);
     assertThat(options.probes()).containsExactly(Tier1Probe.PLAN_AND_STOP_ADOPT);
   }
