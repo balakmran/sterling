@@ -15,7 +15,7 @@ only the test classes that cover the change, in one cell. CLAUDE.md
 1. Decide from the diff against `main` (`git diff --name-only main...HEAD`
    plus uncommitted changes) whether functional tests are needed. They are
    when any file is under `sterling-gradle-plugin/src/main`,
-   `src/errorProneLoader` or `src/functionalTest`, is
+   `src/errorProneLoader`, `src/functionalTest` or `src/sharedTest`, is
    `gradle/libs.versions.toml`, the wrapper, a settings or build script
    (unless the change only configures the unit `test` task), or is under
    `agent-plugins/sterling/skills/*/scripts/`. Docs, unit tests, CI workflows
