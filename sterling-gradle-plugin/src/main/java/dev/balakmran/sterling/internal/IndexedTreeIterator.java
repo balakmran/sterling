@@ -59,6 +59,7 @@ final class IndexedTreeIterator extends FileTreeIterator {
     return new IndexedTreeIterator(this, ((FileEntry) current()).getFile());
   }
 
+  // The ID starts at 0, which idOffset() already returns: only a DirCacheIterator changes that.
   @Override
   public byte[] idBuffer() {
     DirCacheEntry entry = unchanged();
@@ -70,18 +71,16 @@ final class IndexedTreeIterator extends FileTreeIterator {
     return id;
   }
 
-  @Override
-  public int idOffset() {
-    return unchanged() == null ? super.idOffset() : 0;
-  }
-
   private @Nullable DirCacheEntry unchanged() {
     if ((mode & FileMode.TYPE_MASK) != FileMode.TYPE_FILE) {
       return null;
     }
-    DirCacheEntry entry = index.getEntry(getEntryPathString());
-    return entry != null
-            && entry.getStage() == DirCacheEntry.STAGE_0
+    int position = index.findEntry(getEntryPathBuffer(), getEntryPathLength());
+    if (position < 0) {
+      return null;
+    }
+    DirCacheEntry entry = index.getEntry(position);
+    return entry.getStage() == DirCacheEntry.STAGE_0
             && !entry.isAssumeValid()
             && compareMetadata(entry) == MetadataDiff.EQUAL
             && sameChangeTime(entry, ((FileEntry) current()).getFile().toPath())
