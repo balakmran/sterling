@@ -154,10 +154,11 @@ percentages.
 sterling.coverage.newCodeFrom must not be empty. Leave it unset to turn it off.
 ```
 
-[`coverage.newCodeFrom`](configuration.md#coveragenewcodefrom) and
+The `newCodeFrom` settings and
 [`format.ratchetFrom`](configuration.md#formatratchetfrom) take a git reference
-or stay unset. An empty value usually comes from a CI variable that isn't set on
-every build, such as `-Psterling.coverage.newCodeFrom=$BASE_REF` on a push
+or stay unset. The message names the setting, or the `sterling.newCodeFrom`
+property if the empty value came from there. It usually comes from a CI variable
+that isn't set on every build, such as `-Psterling.newCodeFrom=$BASE_REF` on a push
 instead of a pull request. Pass the property only when the variable is set.
 
 ### Errors as warnings and warnings as errors at once
@@ -290,6 +291,10 @@ too.
 sterling.coverage.newCodeFrom is origin/main, which git can't find. Fetch it, or set the setting to a reference that exists. To check the whole project instead, leave it unset.
 ```
 
+The message names the setting that has the reference: `errorProne.newCodeFrom`,
+`spotbugs.newCodeFrom`, or `coverage.newCodeFrom`. If you didn't set it, the
+value comes from the `sterling.newCodeFrom` property.
+
 CI checkouts usually fetch only the commit being built. Fetch the base branch
 before the build (`git fetch origin main`), or check out with `fetch-depth: 0`
 in GitHub Actions.
@@ -300,7 +305,7 @@ in GitHub Actions.
 sterling.coverage.newCodeFrom is origin/main. This is a shallow clone, which has no history back to where it left origin/main. Fetch the full history (in GitHub Actions, `fetch-depth: 0` on checkout). To check the whole project instead, leave it unset.
 ```
 
-New-code coverage compares with the merge base, so the clone needs the history
+The new-code checks compare with the merge base, so the clone needs the history
 back to it. If the clone isn't shallow, the message says instead that the branch
 and the reference have no common history, which means they came from unrelated
 repositories.

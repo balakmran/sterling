@@ -66,14 +66,18 @@ make the `build` job a required status check on `main`.
 
 ## Checking only what a pull request changes
 
-If existing code doesn't meet the coverage thresholds, check only the lines that
-the pull request changes. Replace the workflow's build step with this:
+If existing code has findings or doesn't meet the coverage thresholds, check only
+the lines that the pull request changes. Replace the workflow's build step with
+this:
 
 ```yaml
-- run: ./gradlew build --continue -Psterling.coverage.newCodeFrom=origin/main
+- run: ./gradlew build --continue -Psterling.newCodeFrom=origin/main
 ```
 
-This property has no effect if a build script sets `coverage.newCodeFrom`. To
+That covers Error Prone, NullAway, SpotBugs, and coverage (see [Gate only new
+code](adopting.md#gate-only-new-code)). For coverage alone, pass
+`-Psterling.coverage.newCodeFrom=origin/main`. Neither property has an effect on
+a tool whose `newCodeFrom` is set in a build script. To
 check the formatting of changed files only, set
 [`format.ratchetFrom`](adopting.md#ratchet) in the build script, because it has
 no property.
@@ -84,10 +88,25 @@ has one commit, and the build
 [fails](troubleshooting.md#newcodefrom-names-a-reference-git-cant-find) instead
 of skipping the check.
 
+GitHub can show a compile finding on new code twice: as javac's warning, then as
+the error that `stlLintNewCode` prints.
+
 > [!NOTE]
 > A push to `main` has no changed lines compared with `origin/main`, so the
-> new-code check always passes there. To stop the overall figure from falling,
-> set a [floor](coverage.md#a-floor-for-the-whole-project).
+> new-code checks always pass there. To stop the overall coverage figure from
+> falling, set a [floor](coverage.md#a-floor-for-the-whole-project).
+
+A change can cause a finding on a line it didn't touch, which these checks don't
+fail on. To see those, run the whole gate on a schedule, in a workflow of its own
+with an `on: schedule` trigger and no property:
+
+```yaml
+- run: ./gradlew stlCheck --continue
+```
+
+It fails until the old findings are fixed, so don't make it a required check. If
+the reference is in `gradle.properties` or a build script, this run uses it too,
+so pass it only in the pull request workflow.
 
 ## A stricter profile in CI
 

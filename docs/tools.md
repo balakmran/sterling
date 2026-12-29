@@ -139,6 +139,10 @@ open a report first:
   finding, such as
   `src/main/java/com/example/Foo.java:42 [SpotBugs:NP_NULL_ON_SOME_PATH] message`.
   After 50 lines, it prints `... and N more:` with the path of the HTML report.
+- **New-code findings** (`stlLintNewCode` and `stlBugsNewCode`, with that tool's
+  `newCodeFrom` set) print up to 50 findings on changed code, then one line with
+  how many there are, and how many elsewhere would fail without the setting.
+  `stlBugsSummary` doesn't run then.
 - **JaCoCo** (`stlCovSummary`, after a failed verification) prints the measured
   instruction and branch coverage next to the thresholds. For each one below its
   threshold, it lists the ten source files with the most missed instructions or
@@ -222,8 +226,9 @@ another module's failure skips the compile. Compile again to refresh it.
 `warningsAsErrors` makes every compile finding an error, and `errorsAsWarnings`
 makes every Error Prone and NullAway finding a warning, so a finding that
 already has that severity isn't stale. For example, an error from `STANDARD`
-isn't stale under `STRICT`. SpotBugs and coverage findings are never stale,
-because they're `error` in every profile. If `spotbugsMain` didn't run, its
+isn't stale under `STRICT`. Setting or unsetting `errorProne.newCodeFrom` makes a
+finding stale in the same way, if its severity could differ now. SpotBugs and coverage findings are never stale,
+because Sterling works out their severity each time it writes the file. If `spotbugsMain` didn't run, its
 findings are about the classes it analyzed last.
 
 **What is included.**

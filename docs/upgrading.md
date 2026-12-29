@@ -9,6 +9,39 @@ fail a build with no code changes.
 Upgrade one minor release at a time, each in a separate pull request. Bump the
 version, run `./gradlew build`, and fix or disable what newly fails.
 
+## 0.13.0 to 0.14.0
+
+**Can add findings:** no.
+
+**New: gate only new code.** `errorProne.newCodeFrom` and `spotbugs.newCodeFrom`
+make `stlLint` and `stlBugs` fail only on findings on code changed since a git
+reference, as `coverage.newCodeFrom` does for coverage. The
+`sterling.newCodeFrom` Gradle property sets all three. Nothing changes until you
+set one. See [Gate only new code](adopting.md#gate-only-new-code).
+
+**The findings file has two new keys.** `newCode` says whether a finding is on
+changed code, and `helpUri` links to the page that explains its rule. Each
+tool's `newCodeFrom` is also in `stlInfo --json`. The schema versions stay at 1.
+
+**`stlFmt stlCov` in one build no longer misses uncovered lines** with
+`coverage.newCodeFrom` set. Formatting could move the changed lines before
+`stlCovNewCode` compared them, so it now runs after.
+
+**Copy the problem matcher again** if you use `errorProne.newCodeFrom` and have
+[`sterling-problem-matcher.json`](sterling-problem-matcher.json) in your
+repository. The old one doesn't match javac rules with a hyphen, such as
+`[javac:this-escape]`.
+
+**Changes in the agent plugin.** Update the plugin to get these:
+
+- **`adopt` can gate only new code** instead of baselining or fixing old findings
+  first, if you choose it.
+- **`fix-findings` fixes the findings on new code** and leaves the old ones,
+  unless you ask for them. It doesn't run `stlFix` while a `newCodeFrom` is set,
+  because that would turn old lines into new ones.
+- **`null-mark-packages` works with `errorProne.newCodeFrom` set.** It clears what
+  marking a package adds, even though the gate would pass without that.
+
 ## 0.12.0 to 0.13.0
 
 **Can add findings.** Run the build before merging the upgrade.

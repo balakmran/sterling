@@ -172,7 +172,9 @@ publish the `.exec` files in a consumable configuration of the testing module,
 and add them to `executionData` in the tested one. Gradle's `jacoco` plugin
 publishes one variant per test suite, so a module with two suites is ambiguous.
 
-Plain Gradle has no equivalent of `coverage.newCodeFrom`. JaCoCo's rules apply
+Plain Gradle has no equivalent of the `newCodeFrom` settings. Error Prone and
+SpotBugs check whole source sets, and only SpotBugs has a baseline. JaCoCo's rules
+apply
 to a project, package, or class, not to the lines a branch changed. The closest
 plugin is [Delta Coverage](https://github.com/gw-kit/delta-coverage-plugin),
 which reads the same git diff and applies rules to it. It has to be applied to

@@ -97,8 +97,14 @@ New code since origin/main (merge base 1a2b3c4): 1 finding. 310 elsewhere, in co
 task that `stlLint` doesn't run, such as one you registered yourself, still
 fails on every finding.
 
+Severities you set on `options.errorprone` count too. A check you make a warning
+there doesn't fail on new code, and one you make an error there fails only on new
+code. Flags from `errorproneArgumentProviders` don't count. Warnings in [generated
+code](#generated-code) don't fail `STRICT` while this is set.
+
 The reference needs the same git history as [new-code
-coverage](coverage.md#new-code-coverage) does.
+coverage](coverage.md#new-code-coverage) does. To set it for every tool at once,
+see [Gate only new code](adopting.md#gate-only-new-code).
 
 ## Generated code
 

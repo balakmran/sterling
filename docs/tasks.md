@@ -9,8 +9,8 @@ These tasks are all in the `sterling` group:
 | `stlFmt` | Formats Java sources in place. |
 | `stlFix` | Applies Error Prone's fixes to the sources, then formats them. It changes code, so it can't run in the same build as the verification tasks. |
 | `stlFmtCheck` | Fails if any source isn't formatted. |
-| `stlLint` | Compiles every source set (main, test, and any others such as `integrationTest`) with Error Prone and NullAway. |
-| `stlBugs` | Runs SpotBugs on the main classes. |
+| `stlLint` | Compiles every source set (main, test, and any others such as `integrationTest`) with Error Prone and NullAway. When `errorProne.newCodeFrom` is set, only findings on code changed since a git reference fail it. |
+| `stlBugs` | Runs SpotBugs on the main classes. When `spotbugs.newCodeFrom` is set, only findings on code changed since a git reference fail it. |
 | `stlBugsBaseline` | Writes every SpotBugs finding to `spotbugs.baselineFile`, the [baseline](spotbugs.md#spotbugs-baseline) that `stlBugs` reads. It changes a file, so `stlCheck` never runs it. |
 | `stlCov` | Runs the tests and fails if coverage is below the thresholds. It checks the whole project or, when `coverage.newCodeFrom` is set, the lines changed since a git reference. |
 | `stlCheck` | Runs the tests, `stlFmtCheck`, `stlLint`, `stlBugs`, and `stlCov`. `check` depends on it unless `attachToCheck` is off. |
@@ -22,6 +22,8 @@ These tasks are all in the `sterling` group:
 > file](tools.md#the-findings-file) after each compile task and after the
 > verification tasks. `compileJava` runs `stlToolchainCheck`, every compile task
 > runs `stlErrorProneLoader`, and `spotbugsMain` runs `stlSpotbugsFilter`.
+> `stlLintNewCode`, `stlBugsNewCode`, and `stlCovNewCode` do the checking when
+> that tool's `newCodeFrom` is set.
 >
 > `stlSec` and `stlSecBaseline` are the names `stlBugs` and `stlBugsBaseline`
 > had before 0.9.0. They aren't in a group either. They run the new tasks and

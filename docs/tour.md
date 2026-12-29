@@ -471,7 +471,10 @@ throughout:
 3. **Clear the Error Prone findings.** Run `./gradlew stlFix` first and fix the
    rest by hand, or turn off a check with `disable(...)` while you work through
    it.
-4. **Switch to `STANDARD`.** Remove the property. Set
+   Or skip this step: with `sterling.newCodeFrom=origin/main` in
+   `gradle.properties`, only findings on [code you
+   change](adopting.md#gate-only-new-code) fail.
+4. **Switch to `STANDARD`.** Remove the `sterling.profile` property. Set
    `coverage.newCodeFrom = "origin/main"` so the thresholds apply only to new
    code, and take a [SpotBugs baseline](spotbugs.md#spotbugs-baseline) so only
    new findings fail.

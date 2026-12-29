@@ -44,6 +44,18 @@ To see which packages are left, read `nullAway.packages.unmarked` in
 and it's empty once the module is `@NullMarked`. A class in the default package,
 which can't have a `package-info.java`, shows up as `""`.
 
+## Gating new code only
+
+NullAway follows [`errorProne.newCodeFrom`](error-prone.md#gating-new-code-only),
+because it runs inside Error Prone. With it set, only findings on changed code
+fail `stlLint`.
+
+Marking a package changes one line, but it makes NullAway check every line of
+the package. The findings it adds are on lines you didn't change, so they're
+reported as warnings and the gate passes. Look for `NullAway` findings in the
+[findings file](tools.md#the-findings-file) after you mark a package, and fix
+them in the same pull request.
+
 ## JSpecify mode and library APIs
 
 `nullAway.jspecifyMode` also checks nullness in generic type arguments
