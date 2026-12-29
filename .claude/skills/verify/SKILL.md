@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Run Sterling's required checks before calling a change done - the build, the three functional-test cells CI skips (functionalTestLocal) when the change can affect them, and the dogfood service for plugin changes - and summarise what failed. Use after changing plugin code, tests, build scripts, docs or CI, or when asked to verify.
+description: Run Sterling's required checks before calling a change done - the build, the three functional-test cells CI skips (functionalTestLocal) when the change can affect them, the strict docs build, the workflow scan, and the dogfood service for plugin changes - and summarise what failed. Use after changing plugin code, tests, build scripts, docs or CI, or when asked to verify.
 ---
 
 # Verify a Sterling change
@@ -34,7 +34,23 @@ runs the other three. CLAUDE.md ("Commands") says which changes need them.
    fails at `build` (compile, Javadoc, `validatePlugins`, `stlCheck`,
    formatting), report that: fix first.
 
-3. On failure, find the cause rather than quoting the log tail:
+3. Run the checks `build` doesn't include, for the files in the diff. Neither
+   uses Gradle, so they can run while step 2 does:
+   - `docs/` (except `docs/plans/` and `docs/reviews/`), `zensical.toml`,
+     `.python-version`, `pyproject.toml`, `uv.lock` or `ci.yml`: the site, as
+     CI builds it. A broken link or anchor fails it.
+
+     ```bash
+     uv run --locked zensical build --clean --strict
+     ```
+
+   - `.github/`: the workflow scan. Any finding fails the job in CI.
+
+     ```bash
+     uvx zizmor .github
+     ```
+
+4. On failure, find the cause rather than quoting the log tail:
    - A failed cell stops the ones after it. Rerun with `--continue` to get
      results from all three.
    - Failed tests: read
@@ -47,12 +63,12 @@ runs the other three. CLAUDE.md ("Commands") says which changes need them.
    - A download timeout (a Gradle distribution, Maven Central) is
      infrastructure: rerun once before treating it as a failure.
 
-4. If the change touches plugin behaviour (anything under
+5. If the change touches plugin behaviour (anything under
    `sterling-gradle-plugin/src/main` or `src/errorProneLoader`), run the
    dogfood step from CLAUDE.md ("Dogfooding after a plugin change") in
    `../blade-svc-java-webmvc`, with `--include-build ../sterling`. Skip it when the earlier commands failed.
 
-5. Report in a short table: each cell (and the build), pass or fail, or
-   skipped with the reason from step 1, and per failure the test (class and
+6. Report in a short table: each cell, the build and step 3's checks, pass or
+   fail, or skipped with the reason from step 1 or 3, and per failure the test (class and
    method), the cause in one line, and the file to look at. Say plainly when everything passed; don't hedge. The fourth
    cell, 9.0.0 × 25, runs in CI on the pull request.
