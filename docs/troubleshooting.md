@@ -287,7 +287,7 @@ too.
 ### newCodeFrom names a reference git can't find
 
 ```text
-sterling.coverage.newCodeFrom is origin/main, which git can't find. Fetch it, or set the setting to a reference that exists. To measure the whole project instead, leave it unset.
+sterling.coverage.newCodeFrom is origin/main, which git can't find. Fetch it, or set the setting to a reference that exists. To check the whole project instead, leave it unset.
 ```
 
 CI checkouts usually fetch only the commit being built. Fetch the base branch
@@ -297,7 +297,7 @@ in GitHub Actions.
 ### newCodeFrom in a shallow clone
 
 ```text
-sterling.coverage.newCodeFrom is origin/main. This is a shallow clone, which has no history back to where it left origin/main. Fetch the full history (in GitHub Actions, `fetch-depth: 0` on checkout). To measure the whole project instead, leave it unset.
+sterling.coverage.newCodeFrom is origin/main. This is a shallow clone, which has no history back to where it left origin/main. Fetch the full history (in GitHub Actions, `fetch-depth: 0` on checkout). To check the whole project instead, leave it unset.
 ```
 
 New-code coverage compares with the merge base, so the clone needs the history
@@ -308,7 +308,7 @@ repositories.
 ### newCodeFrom outside a git work tree
 
 ```text
-sterling.coverage.newCodeFrom needs a git work tree, and /work/build-dir isn't in one. To measure the whole project instead, leave it unset.
+sterling.coverage.newCodeFrom needs a git work tree, and /work/build-dir isn't in one. To check the whole project instead, leave it unset.
 ```
 
 The build runs from a copy without `.git`, such as a source archive or a Docker

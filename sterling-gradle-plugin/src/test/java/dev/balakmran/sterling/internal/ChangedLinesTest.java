@@ -24,6 +24,8 @@ import org.junit.jupiter.api.io.TempDir;
 class ChangedLinesTest {
   private static final PersonIdent AUTHOR = new PersonIdent("Sterling", "sterling@example.com");
 
+  private static final String SETTING = "sterling.coverage.newCodeFrom";
+
   @TempDir Path dir;
   private Git git;
 
@@ -58,7 +60,7 @@ class ChangedLinesTest {
   }
 
   private ChangedLines.Result since(String ref) {
-    return ChangedLines.since(dir.toFile(), ref);
+    return ChangedLines.since(dir.toFile(), ref, SETTING);
   }
 
   private static SortedSet<Integer> lines(Integer... numbers) {
@@ -96,7 +98,46 @@ class ChangedLinesTest {
     write("A.java", "a\nd\n");
     commit("delete");
 
-    assertThat(since("main").lines()).isEmpty();
+    var changed = since("main");
+    assertThat(changed.lines()).isEmpty();
+    assertThat(changed.touches("A.java")).isTrue();
+  }
+
+  @Test
+  void theLinesOnEitherSideOfADeletionAreKeptApart() throws Exception {
+    fourLinesOnABranch();
+    write("A.java", "a\nd\n");
+    commit("delete b and c");
+
+    var changed = since("main");
+
+    assertThat(changed.besideDeletions()).containsExactly(Map.entry("A.java", lines(1, 2)));
+    assertThat(changed.touches("A.java", 2, 2)).isTrue();
+    assertThat(changed.touches("A.java", 3, 9)).isFalse();
+    assertThat(changed.touches("B.java", 1, 9)).isFalse();
+  }
+
+  @Test
+  void deletingTheFirstLineGivesNoLineZero() throws Exception {
+    fourLinesOnABranch();
+    write("A.java", "b\nc\nd\n");
+    commit("delete a");
+
+    assertThat(since("main").besideDeletions()).containsExactly(Map.entry("A.java", lines(1)));
+  }
+
+  @Test
+  void aRangeIsTouchedByALineAnywhereInIt() throws Exception {
+    fourLinesOnABranch();
+    write("A.java", "a\nb\nC\nd\n");
+    commit("replace c");
+
+    var changed = since("main");
+
+    assertThat(changed.touches("A.java", 1, 4)).isTrue();
+    assertThat(changed.touches("A.java", 3, 3)).isTrue();
+    assertThat(changed.touches("A.java", 1, 2)).isFalse();
+    assertThat(changed.touches("A.java", 4, 4)).isFalse();
   }
 
   @Test
@@ -155,7 +196,9 @@ class ChangedLinesTest {
     // What a Windows checkout writes: the same lines, CRLF endings.
     write("A.java", "a\r\nb\r\nc\r\n");
 
-    assertThat(since("main").lines()).isEmpty();
+    var changed = since("main");
+    assertThat(changed.lines()).isEmpty();
+    assertThat(changed.touches("A.java")).isFalse();
   }
 
   // A seven-line file committed with LF endings, then a feature branch.
@@ -234,7 +277,7 @@ class ChangedLinesTest {
     Files.writeString(linked.resolve(".git"), "gitdir: " + admin.toAbsolutePath() + "\n");
     Files.writeString(linked.resolve("A.java"), "a\nb\nc\nd\ne\n");
 
-    var result = ChangedLines.since(linked.toFile(), "main");
+    var result = ChangedLines.since(linked.toFile(), "main", SETTING);
 
     assertThat(result.workTree().toPath().toRealPath()).isEqualTo(linked.toRealPath());
     assertThat(result.lines()).containsExactly(Map.entry("A.java", lines(5)));
@@ -299,7 +342,7 @@ class ChangedLinesTest {
     branch("feature");
     write("sub/A.java", "a\nb\n");
 
-    var result = ChangedLines.since(dir.resolve("sub").toFile(), "main");
+    var result = ChangedLines.since(dir.resolve("sub").toFile(), "main", SETTING);
 
     assertThat(result.workTree().toPath()).isEqualTo(dir);
     assertThat(result.lines()).containsExactly(Map.entry("sub/A.java", lines(2)));
@@ -311,7 +354,7 @@ class ChangedLinesTest {
 
     assertThatThrownBy(() -> since("origin/mian"))
         .isInstanceOf(GradleException.class)
-        .hasMessageContaining("sterling.coverage.newCodeFrom is origin/mian, which git can't find")
+        .hasMessageContaining(SETTING + " is origin/mian, which git can't find")
         .satisfies(e ->
             assertQuoted(
                 Troubleshooting.UNKNOWN_REFERENCE,
@@ -322,14 +365,15 @@ class ChangedLinesTest {
   void aMalformedReferenceNamesTheSettingToo() throws Exception {
     fourLinesOnABranch();
 
-    assertThatThrownBy(() -> since("main..HEAD"))
+    assertThatThrownBy(
+            () -> ChangedLines.since(dir.toFile(), "main..HEAD", "sterling.spotbugs.newCodeFrom"))
         .isInstanceOf(GradleException.class)
-        .hasMessageContaining("sterling.coverage.newCodeFrom is main..HEAD");
+        .hasMessageContaining("sterling.spotbugs.newCodeFrom is main..HEAD");
   }
 
   @Test
   void aDirectoryOutsideAnyWorkTreeSaysSo(@TempDir Path elsewhere) {
-    assertThatThrownBy(() -> ChangedLines.since(elsewhere.toFile(), "main"))
+    assertThatThrownBy(() -> ChangedLines.since(elsewhere.toFile(), "main", SETTING))
         .isInstanceOf(GradleException.class)
         .hasMessageContaining("needs a git work tree")
         .satisfies(e ->
@@ -359,7 +403,7 @@ class ChangedLinesTest {
       assertThat(clone.getRepository().getObjectDatabase().getShallowCommits()).isNotEmpty();
     }
 
-    assertThatThrownBy(() -> ChangedLines.since(shallow.toFile(), "origin/main"))
+    assertThatThrownBy(() -> ChangedLines.since(shallow.toFile(), "origin/main", SETTING))
         .isInstanceOf(GradleException.class)
         .hasMessageContaining("shallow clone")
         .hasMessageContaining("fetch-depth: 0")
