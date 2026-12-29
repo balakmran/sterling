@@ -85,6 +85,36 @@ val versionResource =
 
 sourceSets.main { resources.srcDir(files(generatedResources).builtBy(versionResource)) }
 
+// Lists the pinned tools' own rules, for the plugin to pack. The tools stay off every other
+// class path: only this program, which never ships, uses them.
+val ruleTables = sourceSets.create("ruleTables")
+
+dependencies {
+    ruleTables.implementationConfigurationName(libs.errorprone.core)
+    ruleTables.runtimeOnlyConfigurationName(libs.spotbugs)
+}
+
+// Error Prone's classes are for Java 21.
+tasks.named<JavaCompile>(ruleTables.compileJavaTaskName) { options.release = 21 }
+
+val ruleTablesDir = layout.buildDirectory.dir("generated/sterling-rule-tables")
+val ruleTablesResource =
+    tasks.register<JavaExec>("generateRuleTables") {
+        description = "Writes the pinned Error Prone's checks and SpotBugs' patterns as resources."
+        classpath = ruleTables.runtimeClasspath
+        mainClass = "dev.balakmran.sterling.tables.RuleTables"
+        val directory = ruleTablesDir
+        outputs.dir(directory).withPropertyName("tables")
+        outputs.cacheIf { true }
+        argumentProviders.add(
+            CommandLineArgumentProvider {
+                listOf(directory.get().dir("dev/balakmran/sterling").asFile.path)
+            }
+        )
+    }
+
+sourceSets.main { resources.srcDir(files(ruleTablesDir).builtBy(ruleTablesResource)) }
+
 // A javac plugin that runs in Gradle's compiler process, so it's a jar of its own in Sterling's.
 val errorProneLoader = sourceSets.create("errorProneLoader")
 val errorProneLoaderJar =
