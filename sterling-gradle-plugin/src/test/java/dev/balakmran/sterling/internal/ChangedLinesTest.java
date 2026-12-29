@@ -19,6 +19,7 @@ import java.util.function.Consumer;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.dircache.DirCache;
+import org.eclipse.jgit.dircache.DirCacheBuilder;
 import org.eclipse.jgit.dircache.DirCacheEntry;
 import org.eclipse.jgit.lib.PersonIdent;
 import org.gradle.api.GradleException;
@@ -173,7 +174,7 @@ class ChangedLinesTest {
     assertThat(index.commit()).isTrue();
   }
 
-  // Git records the time a file's metadata last changed; JGit, which these tests commit with, no.
+  // Git records the time a file's metadata last changed; JGit, which commits here, doesn't.
   private void recordChangeTime(String path) throws IOException {
     Path file = dir.resolve(path);
     if (file.getFileSystem().supportedFileAttributeViews().contains("unix")) {
@@ -200,9 +201,9 @@ class ChangedLinesTest {
     writeAnHourAgo("src/A.java", "a\nb\n");
     commit("base");
     branch("feature");
-    recordChangeTime("src/A.java");
-    Thread.sleep(5); // The change time is compared in milliseconds.
     writeAnHourAgo("src/A.java", "a\nB\n");
+    recordChangeTime("src/A.java");
+    editEntry("src/A.java", entry -> entry.setCreationTime(entry.getCreationTime() - 1000));
 
     assertThat(since("main").lines()).containsExactly(Map.entry("src/A.java", lines(2)));
   }
@@ -219,14 +220,12 @@ class ChangedLinesTest {
 
   @Test
   void anEditTooSoonAfterTheIndexWasWrittenToShowInTheTimeCounts() throws Exception {
-    write("A.java", "a\nb\n");
+    writeAnHourAgo("A.java", "a\nb\n");
     commit("base");
     branch("feature");
-    FileTime recorded = Files.getLastModifiedTime(dir.resolve("A.java"));
-    write("A.java", "a\nB\n");
-    Files.setLastModifiedTime(dir.resolve("A.java"), recorded);
+    writeAnHourAgo("A.java", "a\nB\n");
     recordChangeTime("A.java");
-    Files.setLastModifiedTime(dir.resolve(".git/index"), recorded);
+    Files.setLastModifiedTime(dir.resolve(".git/index"), anHourAgo);
 
     assertThat(since("main").lines()).containsExactly(Map.entry("A.java", lines(2)));
   }
@@ -241,6 +240,28 @@ class ChangedLinesTest {
     editEntry("A.java", entry -> entry.setAssumeValid(true));
 
     assertThat(since("main").lines()).containsExactly(Map.entry("A.java", lines(3)));
+  }
+
+  @Test
+  void anEditToAFileInAMergeConflictCounts() throws Exception {
+    writeAnHourAgo("A.java", "a\nb\n");
+    commit("base");
+    branch("feature");
+    writeAnHourAgo("A.java", "a\nB\n");
+    recordChangeTime("A.java");
+    DirCache index = git.getRepository().lockDirCache();
+    DirCacheEntry merged = index.getEntry("A.java");
+    DirCacheEntry ours = new DirCacheEntry("A.java", DirCacheEntry.STAGE_2);
+    ours.setFileMode(merged.getFileMode());
+    ours.setLength(merged.getLength());
+    ours.setLastModified(merged.getLastModifiedInstant());
+    ours.setCreationTime(merged.getCreationTime());
+    ours.setObjectId(merged.getObjectId());
+    DirCacheBuilder builder = index.builder();
+    builder.add(ours);
+    assertThat(builder.commit()).isTrue();
+
+    assertThat(since("main").lines()).containsExactly(Map.entry("A.java", lines(2)));
   }
 
   @Test
