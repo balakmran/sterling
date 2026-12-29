@@ -279,6 +279,42 @@ class ChangedLinesTest {
     assertThat(since("main").lines()).containsExactly(Map.entry("Moved.java", lines(5)));
   }
 
+  // Moves a package's files, each with its first line edited.
+  private void moveAPackage(int files) throws Exception {
+    String body = "// a\n// b\n// c\n// d\n// e\n// f\n// g\n// h\n";
+    for (int file = 0; file < files; file++) {
+      write("before/C" + file + ".java", "package before;\n// " + file + "\n" + body);
+    }
+    commit("base");
+    branch("feature");
+    for (int file = 0; file < files; file++) {
+      Files.delete(dir.resolve("before/C" + file + ".java"));
+      write("after/C" + file + ".java", "package after;\n// " + file + "\n" + body);
+    }
+  }
+
+  @Test
+  void movingHundredsOfFilesStillCountsOnlyTheLinesEditedInThem() throws Exception {
+    moveAPackage(410);
+
+    assertThat(since("main").lines())
+        .hasSize(410)
+        .allSatisfy(
+            (file, changed) -> assertThat(changed).startsWith(1).hasSizeLessThanOrEqualTo(2));
+  }
+
+  @Test
+  void gitsOwnRenameLimitIsKept() throws Exception {
+    var config = git.getRepository().getConfig();
+    config.setInt("diff", null, "renameLimit", 1);
+    config.save();
+    moveAPackage(2);
+
+    assertThat(since("main").lines())
+        .hasSize(2)
+        .allSatisfy((file, changed) -> assertThat(changed).hasSize(10));
+  }
+
   @Test
   void whatTheBaseBranchGainedAfterTheBranchPointDoesntCount() throws Exception {
     fourLinesOnABranch();
