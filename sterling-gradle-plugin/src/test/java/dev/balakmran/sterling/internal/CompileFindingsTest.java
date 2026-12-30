@@ -296,7 +296,7 @@ class CompileFindingsTest {
     Files.writeString(dir.resolve("B.java"), "class B {}");
     FileFinding.write(state.resolve(CompileFindings.FINDINGS), List.of(KEPT, REPLACED));
     Files.writeString(state.resolve(CompileFindings.ARGUMENTS), lastArguments);
-    assertThat(CompileFindings.current(state, dir)).containsExactly(KEPT, REPLACED);
+    assertThat(CompileFindings.current(state, dir, List.of())).containsExactly(KEPT, REPLACED);
 
     Path run = Files.createDirectories(state.resolve(CompileFindings.RUN));
     FileFinding.write(run.resolve(CompileFindings.DIAGNOSTICS), List.of(FAILED));
@@ -308,14 +308,15 @@ class CompileFindingsTest {
   void aFailedCompilesFindingsReplaceOnlyTheirFilesFindings() throws IOException {
     Path state = failedCompile("same", "same");
 
-    assertThat(CompileFindings.current(state, dir)).containsExactlyInAnyOrder(KEPT, FAILED);
+    assertThat(CompileFindings.current(state, dir, List.of()))
+        .containsExactlyInAnyOrder(KEPT, FAILED);
   }
 
   @Test
   void aFailedCompileWithOtherArgumentsReplacesEveryFinding() throws IOException {
     Path state = failedCompile("lenient", "strict");
 
-    assertThat(CompileFindings.current(state, dir)).containsExactly(FAILED);
+    assertThat(CompileFindings.current(state, dir, List.of())).containsExactly(FAILED);
   }
 
   @Test
@@ -323,7 +324,7 @@ class CompileFindingsTest {
     Path state = failedCompile("same", "same");
     Files.delete(dir.resolve("A.java"));
 
-    assertThat(CompileFindings.current(state, dir)).containsExactly(FAILED);
+    assertThat(CompileFindings.current(state, dir, List.of())).containsExactly(FAILED);
   }
 
   @Test

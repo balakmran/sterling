@@ -87,6 +87,16 @@ record FileFinding(
   }
 
   /**
+   * The same finding in another file.
+   *
+   * @param file the source file
+   * @return the finding
+   */
+  FileFinding in(String file) {
+    return new FileFinding(tool, rule, severity, file, line, message, task, newCode);
+  }
+
+  /**
    * The finding as one tab-separated line, without the line break.
    *
    * @return the fields in declaration order, escaped; {@code newCode} only when it's known, so

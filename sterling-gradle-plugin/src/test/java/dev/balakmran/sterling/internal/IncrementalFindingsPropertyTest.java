@@ -245,7 +245,7 @@ class IncrementalFindingsPropertyTest {
         FileFinding.write(diagnostics, reported);
         // Gradle restores the class files of a failed compile.
         failed = true;
-        assertThat(CompileFindings.current(state, base))
+        assertThat(CompileFindings.current(state, base, List.of()))
             .containsExactlyInAnyOrderElementsOf(whileFailed(reported, hash));
         return;
       }
@@ -271,7 +271,7 @@ class IncrementalFindingsPropertyTest {
 
       assertThat(CompileFindings.merge(state, base, classes, paths, hash))
           .containsExactlyInAnyOrderElementsOf(expected);
-      assertThat(CompileFindings.current(state, base))
+      assertThat(CompileFindings.current(state, base, List.of()))
           .containsExactlyInAnyOrderElementsOf(expected);
       recorded = expected;
       recordedArguments = hash;

@@ -144,6 +144,7 @@ final class NewCode {
               task.getCompilations().set(compilations);
               // A plain path: the compile tasks write there, and the dependency is above.
               task.getCompileFindings().set(state);
+              task.getCompileSources().set(Findings.compileSources(project));
               task.getErrorsAsWarnings().set(settings.getErrorsAsWarnings());
               task.getWarningsAsErrors().set(settings.getWarningsAsErrors());
               task.getSeverityFlags().set(severityFlags(project, compilations));

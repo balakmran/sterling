@@ -10,6 +10,7 @@ import dev.balakmran.sterling.internal.GeneratedPaths;
 import dev.balakmran.sterling.internal.SterlingInfoTask;
 import java.io.File;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.gradle.api.Project;
@@ -99,21 +100,7 @@ final class Findings {
               // A plain file collection: the compile tasks write there, and stlFindings must not
               // run them. It runs after them instead.
               task.getCompileFindings().from(project.files(compileFindings));
-              task.getCompileSources()
-                  .set(
-                      project
-                          .getProviders()
-                          .provider(() -> {
-                            // stlLint and stlCheck leave the AOT source sets out; so does this.
-                            boolean skipAot = SpringAot.applied(project.getPluginManager());
-                            return sourceSets.stream()
-                                .filter(sourceSet -> !(skipAot && SpringAot.isAot(sourceSet)))
-                                .collect(
-                                    Collectors.toMap(
-                                        SourceSet::getCompileJavaTaskName,
-                                        sourceSet ->
-                                            List.copyOf(sourceSet.getJava().getSrcDirs())));
-                          }));
+              task.getCompileSources().set(compileSources(project));
               task.getOutput().set(layout.getBuildDirectory().file(FILE));
               task.getErrorProneEnabled().set(sterling.getErrorProne().getEnabled());
               task.getNullAwayActive().set(NullAway.active(sterling));
@@ -223,6 +210,28 @@ final class Findings {
           String directory = SterlingPlugin.relativePath(rootDir, projectDir);
           task.getProjectDirectory().set(directory.isEmpty() ? "." : directory);
           task.getFindingsFile().set(findingsFile);
+        });
+  }
+
+  /**
+   * Each source set's compile task, by name, with its Java source directories.
+   *
+   * @param project a project with the {@code java} plugin applied
+   * @return the source directories, without the AOT source sets', which the gate leaves out
+   */
+  static Provider<Map<String, List<File>>> compileSources(Project project) {
+    var sourceSets = project.getExtensions().getByType(SourceSetContainer.class);
+    return project
+        .getProviders()
+        .provider(() -> {
+          // stlLint and stlCheck leave the AOT source sets out; so does this.
+          boolean skipAot = SpringAot.applied(project.getPluginManager());
+          return sourceSets.stream()
+              .filter(sourceSet -> !(skipAot && SpringAot.isAot(sourceSet)))
+              .collect(
+                  Collectors.toMap(
+                      SourceSet::getCompileJavaTaskName,
+                      sourceSet -> List.copyOf(sourceSet.getJava().getSrcDirs())));
         });
   }
 
