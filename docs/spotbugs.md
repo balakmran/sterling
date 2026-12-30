@@ -52,7 +52,7 @@ sterling {
 ```
 
 > [!TIP]
-> SpotBugs runs in a separate Java process, with two JVM arguments from
+> SpotBugs runs in a reusable Gradle worker JVM, with two JVM arguments from
 > Sterling:
 >
 > - `-Djava.awt.headless=true` stops it from showing a Dock icon and stealing
@@ -62,7 +62,11 @@ sterling {
 >   twice the CPU time on a small service on a machine with many cores, and
 >   doesn't finish any sooner.
 >
-> Setting `spotbugs { jvmArgs = ... }` replaces both, so add them to your list
+> Sterling reuses up to 4 SpotBugs worker JVMs across modules in a build so
+> high-core machines don't oversubscribe the CPU with too many SpotBugs JVMs
+> and leave cores free for compilation and tests. It falls back to SpotBugs'
+> default runner when custom plugins or `extraArgs` are set. Setting
+> `spotbugs { jvmArgs = ... }` replaces both arguments, so add them to your list
 > if you want to keep them.
 
 ## Gating new code only
