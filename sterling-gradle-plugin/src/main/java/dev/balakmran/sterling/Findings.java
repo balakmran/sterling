@@ -193,9 +193,9 @@ final class Findings {
     tasks.named(SterlingPlugin.TOOLCHAIN_CHECK).configure(task -> task.finalizedBy(findings));
 
     // A tool that's off leaves its tool task out of the graph, so the aggregates rewrite the file.
-    for (String aggregate :
-        List.of(
-            SterlingPlugin.LINT, SterlingPlugin.BUGS, SterlingPlugin.COV, SterlingPlugin.CHECK)) {
+    // Not stlCheck, which runs these three: it also waits for the format check, so stlFindings
+    // would too, and formatting in the same build has to run after stlFindings.
+    for (String aggregate : List.of(SterlingPlugin.LINT, SterlingPlugin.BUGS, SterlingPlugin.COV)) {
       tasks.named(aggregate).configure(task -> task.finalizedBy(findings));
     }
 

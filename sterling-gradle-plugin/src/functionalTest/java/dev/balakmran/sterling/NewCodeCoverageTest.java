@@ -11,9 +11,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.gradle.testkit.runner.BuildResult;
+import org.gradle.testkit.runner.BuildTask;
 import org.gradle.testkit.runner.TaskOutcome;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** stlCov measuring only the lines changed since a git reference. */
 class NewCodeCoverageTest {
@@ -203,6 +206,26 @@ class NewCodeCoverageTest {
       assertThat(result.getOutput())
           .contains(
               CALC_PATH + ":" + lineOf(unformatted, "return 3 * x") + " [JaCoCo:INSTRUCTION]");
+    }
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"stlCheck", "build"})
+  void formattingAndTheWholeGateRunInOneBuild(String gate) {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture = project("", repo);
+      fixture
+          .file(CALC_PATH, CALC_WITH_TWICE.replace("public int twice", "public   int   twice"))
+          .file(TEST_PATH, TEST_COVERING_TWICE);
+
+      BuildResult result = fixture.build("stlFmt", gate, "-Psterling.newCodeFrom=main");
+
+      // The gates read the lines git sees before formatting moves them; the check comes last.
+      assertThat(result.getTasks())
+          .extracting(BuildTask::getPath)
+          .containsSubsequence(
+              NEW_CODE, ":stlFindings", ":spotlessJavaApply", ":spotlessJavaCheck", ":stlCheck");
+      assertThat(fixture.read(CALC_PATH)).isEqualTo(CALC_WITH_TWICE);
     }
   }
 

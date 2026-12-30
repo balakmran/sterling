@@ -373,14 +373,16 @@ class ConfigurationLatticeTest {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("lattice")
-  void stlCheckAlwaysReachesEveryEnabledToolAndIsFinalizedByTheFindings(Settings settings) {
+  void stlCheckAlwaysReachesEveryEnabledToolAndTheFindings(Settings settings) {
     Built built = build(settings, true);
     Task check = built.task("stlCheck");
 
     assertThat(dependencies(check)).contains("stlFmtCheck", "stlLint", "stlBugs", "stlCov", "test");
-    assertThat(check.getFinalizedBy().getDependencies(check))
-        .extracting(Task::getName)
-        .contains("stlFindings");
+    for (String name : List.of("stlLint", "stlBugs", "stlCov")) {
+      assertThat(finalizers(built.task(name))).contains("stlFindings");
+    }
+    // It waits for the format check, and formatting in the same build waits for stlFindings.
+    assertThat(finalizers(check)).doesNotContain("stlFindings");
     Set<String> reached = reachable(check);
     // The lifecycle tasks are the same whatever the flags say; each flag decides what they run.
     assertThat(reached.contains("spotlessCheck")).isEqualTo(settings.formatOn());
@@ -412,6 +414,12 @@ class ConfigurationLatticeTest {
     assertThat(section(model, "coverage")).containsEntry("enabled", settings.coverageOn());
     JsonSchemas.assertValid(
         "stl-info.v1.schema.json", ((SterlingInfoTask) built.task("stlInfo")).renderJson("21"));
+  }
+
+  private static Set<String> finalizers(Task task) {
+    return task.getFinalizedBy().getDependencies(task).stream()
+        .map(Task::getName)
+        .collect(Collectors.toSet());
   }
 
   @SuppressWarnings("unchecked")
