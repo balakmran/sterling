@@ -33,5 +33,13 @@ Once the tool ships a fix, a Sterling patch release moves to it.
 
 Since 0.3.0, the release workflow adds a build provenance attestation to
 Sterling's jars, so you can check that a release was built from this repository.
+From 0.13.0, each GitHub release also carries the jars and that attestation, as
+`sterling-gradle-plugin-<version>.intoto.jsonl`. To check a jar, from there or
+from the Plugin Portal:
+
+```bash
+gh attestation verify sterling-gradle-plugin-<version>.jar --repo balakmran/sterling
+```
+
 Releases are published from a pull request that the maintainer merges by hand
 after the full test matrix passes.

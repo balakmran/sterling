@@ -149,8 +149,9 @@ on `main`. When the changes you want are on `main`:
 5. Once CI passes on what you pushed, merge the release PR and wait for CI to
    pass on `main`, which is the only run that tests Windows. Then run `gh workflow run release.yml --ref main` again.
    That run tags and creates the release, and its `publish` job uploads to the
-   Plugin Portal and attests the build provenance of the jars. Then merge the
-   marketplace PR it opens.
+   Plugin Portal and attests the build provenance of the jars. Check that the
+   `attach-assets` job added the three jars and the `.intoto.jsonl` file to the
+   GitHub release. Then merge the marketplace PR it opens.
 6. Check that the `Docs` run for the release passed and that the site shows the
    new version. If it didn't run, start it as described under [Docs
    site](#docs-site).
