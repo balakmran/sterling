@@ -415,6 +415,13 @@ final class Goldens {
                 "\n  @Test\n  void absDropsTheSign() {\n    assertThat(new Calc().abs(-3)).isEqualTo(3);\n  }\n}\n"));
     commit(golden.project(), "test: cover Calc.abs");
     probe.otherwise(0);
+    // As the test above does: it passes on the real abs only.
+    probe.effect(
+        "test",
+        project -> {
+          Path calc = project.resolve("src/main/java/com/example/calc/Calc.java");
+          probe.on("test", Files.readString(calc).contains("return -x;") ? 0 : 1, "");
+        });
     return golden;
   }
 
