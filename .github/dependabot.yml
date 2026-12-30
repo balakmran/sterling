@@ -50,6 +50,7 @@ updates:
           - "org.apache.maven:maven-artifact"
           - "com.tngtech.archunit:*"
           - "net.jqwik:*"
+          - "com.code-intelligence:*"
           - "com.networknt:*"
 
   - package-ecosystem: github-actions

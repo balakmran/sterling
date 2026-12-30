@@ -107,8 +107,8 @@ jobs:
                 ;;
             esac
             case "$file" in
-              # What only the unit tests read. They come first: src/test is under the plugin.
-              sterling-gradle-plugin/src/test/*|release-please-config.json|README.md|CLAUDE.md|SECURITY.md|zensical.toml|docs/*|agent-plugins/*)
+              # What only the unit and fuzz tests read. They come first: both are under the plugin.
+              sterling-gradle-plugin/src/test/*|sterling-gradle-plugin/src/fuzzTest/*|release-please-config.json|README.md|CLAUDE.md|SECURITY.md|zensical.toml|docs/*|agent-plugins/*)
                 build=true
                 ;;
               # What can change a consumer's build, or how CI tests one.

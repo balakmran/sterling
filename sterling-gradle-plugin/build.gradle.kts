@@ -141,7 +141,9 @@ val testKitDir = gradle.gradleUserHomeDir.resolve("testkit").absolutePath
 testing {
     suites {
         // Helpers that the unit and functional tests share.
-        withType<JvmTestSuite>().configureEach { sources { java.srcDir("src/sharedTest/java") } }
+        withType<JvmTestSuite>()
+            .matching { it.name != "fuzzTest" }
+            .configureEach { sources { java.srcDir("src/sharedTest/java") } }
 
         named<JvmTestSuite>("test") {
             useJUnitJupiter(libs.versions.junit)
@@ -217,6 +219,38 @@ testing {
                             listOf("-Dsterling.errorProneLoaderClasses=${loaderClasses.asPath}")
                         }
                     )
+                }
+            }
+        }
+
+        // Its own suite, since Jazzer instruments its JVM's classes. `check` replays the committed
+        // inputs; -Psterling.fuzz=5m looks for new ones for that long.
+        register<JvmTestSuite>("fuzzTest") {
+            useJUnitJupiter(libs.versions.junit)
+            dependencies {
+                implementation(project())
+                implementation(gradleApi())
+                implementation(libs.assertj)
+                implementation(libs.jazzer.junit)
+                implementation(libs.jgit)
+                implementation(libs.junit.jupiter.api)
+            }
+            targets.configureEach {
+                testTask.configure {
+                    shouldRunAfter(tasks.test)
+                    // Jazzer attaches its agent to the running JVM.
+                    jvmArgs("-XX:+EnableDynamicAgentLoading")
+                    val duration = providers.gradleProperty("sterling.fuzz").orNull
+                    if (!duration.isNullOrBlank()) {
+                        val findings = layout.buildDirectory.dir("fuzz").get().asFile
+                        systemProperty("JAZZER_FUZZ", "1")
+                        systemProperty("jazzer.max_duration", duration)
+                        // Where Jazzer leaves its corpus and any input that fails.
+                        workingDir = findings
+                        doFirst { findings.mkdirs() }
+                        outputs.upToDateWhen { false }
+                        testLogging.showStandardStreams = true
+                    }
                 }
             }
         }
@@ -524,7 +558,7 @@ tasks.register<JacocoCoverageVerification>("unitCoverageVerification") {
 }
 
 // A few seconds on top of the tests: the agent costs under a second, and the report the rest.
-tasks.check { dependsOn("unitCoverageVerification") }
+tasks.check { dependsOn("unitCoverageVerification", "fuzzTest") }
 
 // Sterling's listener, registered first, switches the agent off while coverage is off. This one
 // runs after it, so every run of `test` is measured and the task keeps one cache key.

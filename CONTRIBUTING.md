@@ -50,6 +50,22 @@ Raise it when a change kills more mutants. The mutants left are ones a unit test
 can't see: log lines, hardening the JDK enforces twice over, and defaults that
 the code sets again.
 
+## Fuzzing
+
+[Jazzer](https://github.com/CodeIntelligenceTesting/jazzer) looks for a file that
+`ChangedLines`, which decides what counts as new code, gets wrong. `build` only
+replays the inputs in `src/fuzzTest/resources`. The `Fuzzing` workflow looks for
+new ones nightly and on demand (`gh workflow run fuzz.yml --ref <branch>`). To
+look for some locally:
+
+```bash
+./gradlew :sterling-gradle-plugin:fuzzTest -Psterling.fuzz=5m
+```
+
+An input that fails is written to `sterling-gradle-plugin/build/fuzz/crash-*`, and
+the workflow keeps it as an artifact. Once it's fixed, copy it beside the other
+inputs, under a name that says what it is.
+
 ## Docs site
 
 The guide in `docs/` is published at <https://balakmran.github.io/sterling/>.
