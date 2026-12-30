@@ -17,10 +17,12 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
+import javax.inject.Inject;
 import org.gradle.api.Action;
 import org.gradle.api.GradleException;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
+import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.Property;
@@ -31,6 +33,8 @@ import org.gradle.api.services.BuildServiceRegistration;
 import org.gradle.workers.WorkAction;
 import org.gradle.workers.WorkParameters;
 import org.gradle.workers.WorkQueue;
+import org.gradle.workers.WorkerExecutionException;
+import org.gradle.workers.WorkerExecutor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -237,27 +241,109 @@ public final class WarmSpotbugs {
           SpotbugsInvocation.maxHeapSize(
               task.getMaxHeapSize().getOrNull(), jvmArgs, SpotbugsInvocation.totalMemoryBytes());
 
+      // On a worker thread, not here, where waiting for SpotBugs would hold back other tasks.
+      task.getWorkerExecutor()
+          .noIsolation()
+          .submit(
+              Launch.class,
+              params -> {
+                params.getArgs().set(args);
+                params.getIgnoreFailures().set(task.getIgnoreFailures());
+                params.getReportUris().set(reportUris);
+                params.getClasspath().from(task.getSpotbugsClasspath());
+                params.getJvmArgs().set(SpotbugsInvocation.jvmArgsWithoutXmx(jvmArgs));
+                params.getMaxHeapSize().set(maxHeap);
+                if (task.getLauncher().isPresent()) {
+                  params
+                      .getExecutable()
+                      .set(
+                          task.getLauncher()
+                              .get()
+                              .getExecutablePath()
+                              .getAsFile()
+                              .getAbsolutePath());
+                }
+              });
+    }
+  }
+
+  /** Parameters for starting a SpotBugs worker, or finding a running one to reuse. */
+  public interface LaunchParams extends Params {
+    /**
+     * SpotBugs and its dependencies.
+     *
+     * @return the worker's classpath
+     */
+    ConfigurableFileCollection getClasspath();
+
+    /**
+     * The worker's JVM arguments, without {@code -Xmx}.
+     *
+     * @return the arguments
+     */
+    ListProperty<String> getJvmArgs();
+
+    /**
+     * The worker's heap limit, such as {@code 2g}.
+     *
+     * @return the limit
+     */
+    Property<String> getMaxHeapSize();
+
+    /**
+     * The {@code java} command to run, unset for the daemon's.
+     *
+     * @return the command's absolute path
+     */
+    Property<String> getExecutable();
+  }
+
+  /**
+   * Runs {@link Execute} in a reusable worker and waits for it, so that {@code ignoreFailures} also
+   * covers a worker that can't start or that dies.
+   */
+  public abstract static class Launch implements WorkAction<LaunchParams> {
+    /** Creates the work action. Gradle instantiates it. */
+    public Launch() {}
+
+    /**
+     * Starts the SpotBugs worker.
+     *
+     * @return Gradle's worker executor
+     */
+    @Inject
+    public abstract WorkerExecutor getWorkerExecutor();
+
+    @Override
+    public void execute() {
+      LaunchParams launch = getParameters();
       WorkQueue queue =
-          task.getWorkerExecutor()
+          getWorkerExecutor()
               .processIsolation(spec -> {
-                spec.getClasspath().from(task.getSpotbugsClasspath());
+                spec.getClasspath().from(launch.getClasspath());
                 spec.forkOptions(fork -> {
-                  fork.setJvmArgs(SpotbugsInvocation.jvmArgsWithoutXmx(jvmArgs));
-                  fork.setMaxHeapSize(maxHeap);
-                  if (task.getLauncher().isPresent()) {
-                    fork.setExecutable(
-                        task.getLauncher().get().getExecutablePath().getAsFile().getAbsolutePath());
+                  fork.setJvmArgs(launch.getJvmArgs().get());
+                  fork.setMaxHeapSize(launch.getMaxHeapSize().get());
+                  if (launch.getExecutable().isPresent()) {
+                    fork.setExecutable(launch.getExecutable().get());
                   }
                 });
               });
       queue.submit(
           Execute.class,
           params -> {
-            params.getArgs().set(args);
-            params.getIgnoreFailures().set(task.getIgnoreFailures());
-            params.getReportUris().set(reportUris);
+            params.getArgs().set(launch.getArgs().get());
+            params.getIgnoreFailures().set(launch.getIgnoreFailures().get());
+            params.getReportUris().set(launch.getReportUris().get());
           });
-      // Not awaited: the task ends when the worker does, and until then other tasks can run.
+      try {
+        queue.await();
+      } catch (WorkerExecutionException e) {
+        if (!launch.getIgnoreFailures().get()) {
+          throw e;
+        }
+        LOG.error("SpotBugs failed.", e);
+      }
     }
   }
 
