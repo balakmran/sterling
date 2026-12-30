@@ -22,6 +22,7 @@ import org.eclipse.jgit.diff.EditList;
 import org.eclipse.jgit.diff.RawTextComparator;
 import org.eclipse.jgit.diff.RenameDetector;
 import org.eclipse.jgit.errors.AmbiguousObjectException;
+import org.eclipse.jgit.errors.IncorrectObjectTypeException;
 import org.eclipse.jgit.errors.RepositoryNotFoundException;
 import org.eclipse.jgit.errors.RevisionSyntaxException;
 import org.eclipse.jgit.lib.ConfigConstants;
@@ -168,7 +169,8 @@ final class ChangedLines {
    *     tree is read only when it has some of them, so an unrelated clone can't fail or slow this
    * @return the merge base, the work tree and the changed lines
    * @throws GradleException if the directory isn't in a git work tree, the reference isn't found, a
-   *     shallow clone has no merge base with it, or a repository with sources can't be opened
+   *     shallow clone has no merge base with it, a repository with sources can't be opened, or the
+   *     repository uses SHA-256
    */
   static Result since(
       File projectDir,
@@ -207,11 +209,11 @@ final class ChangedLines {
     }
   }
 
-  // Null when git doesn't know the reference; an ambiguous or malformed one is reported the same.
+  // Null when git doesn't know the reference, or it's ambiguous, malformed or names no commit.
   private static @Nullable ObjectId resolve(Repository repository, String ref) throws IOException {
     try {
       return repository.resolve(ref + "^{commit}");
-    } catch (AmbiguousObjectException | RevisionSyntaxException e) {
+    } catch (AmbiguousObjectException | IncorrectObjectTypeException | RevisionSyntaxException e) {
       return null;
     }
   }
@@ -225,6 +227,17 @@ final class ChangedLines {
     if (repository.getWorkTree() == null || repository.isBare()) {
       repository.close();
       throw notInRepository(projectDir, setting);
+    }
+    // JGit opens one, then says that its commits are missing.
+    if ("sha256"
+        .equalsIgnoreCase(repository.getConfig().getString("extensions", null, "objectFormat"))) {
+      repository.close();
+      throw new GradleException(
+          setting
+              + " can't be used in "
+              + projectDir
+              + ", whose git repository uses SHA-256 object names. Sterling reads only SHA-1 ones."
+              + WHOLE_PROJECT);
     }
     return repository;
   }

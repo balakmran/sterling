@@ -767,6 +767,30 @@ class ChangedLinesTest {
   }
 
   @Test
+  void aReferenceToWhatIsNoCommitIsReportedLikeAnUnknownOne() throws Exception {
+    fourLinesOnABranch();
+
+    for (String ref : List.of("main^{tree}", "main:A.java")) {
+      assertThatThrownBy(() -> since(ref))
+          .isInstanceOf(GradleException.class)
+          .hasMessageContaining(SETTING + " is " + ref + ", which git can't find");
+    }
+  }
+
+  @Test
+  void aRepositoryWithSha256NamesSaysItCantBeRead() throws Exception {
+    fourLinesOnABranch();
+    var config = git.getRepository().getConfig();
+    config.setString("extensions", null, "objectFormat", "sha256");
+    config.save();
+
+    assertThatThrownBy(() -> since("main"))
+        .isInstanceOf(GradleException.class)
+        .hasMessageContaining(SETTING + " can't be used in " + dir)
+        .hasMessageContaining("SHA-256");
+  }
+
+  @Test
   void aDirectoryOutsideAnyWorkTreeSaysSo(@TempDir Path elsewhere) {
     assertThatThrownBy(() -> since(elsewhere.toFile(), "main", SETTING))
         .isInstanceOf(GradleException.class)
