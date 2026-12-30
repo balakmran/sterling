@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 810 220" width="810" height="220" role="img" aria-labelledby="title desc">
+  <title id="title">What reusing SpotBugs' workers saves on Micrometer's multi-module build</title>
+  <desc id="desc">Median build times of Micrometer, 38 modules analyzed, with Sterling, Gradle 9.9.4 and Java 25 on 18 cores: with a new SpotBugs process for each module, and with reused workers. A clean stlLint stlBugs takes 35.4 and 22.6 seconds. SpotBugs alone takes 24.1 and 14.9 seconds.</desc>
+  <style>
+    .panel { fill: #f6faf8; stroke: #d5e6df; }
+    .plain { fill: #c4d3ce; }
+    .sterling { fill: #146650; }
+    .grid { stroke: #d5e6df; }
+    .name { font: 600 13px system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1f2b28; }
+    .sub, .tick { font: 11px system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #5b6b66; }
+    .value { font: 500 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #1f2b28; paint-order: stroke; stroke: #f6faf8; stroke-width: 4px; stroke-linejoin: round; }
+    .legend { font: 12px system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1f2b28; }
+    @media (prefers-color-scheme: dark) {
+      .panel { fill: #101a17; stroke: #24332e; }
+      .plain { fill: #3a4a45; }
+      .sterling { fill: #6cc5a9; }
+      .grid { stroke: #24332e; }
+      .name, .value, .legend { fill: #e3ece9; }
+      .value { stroke: #101a17; }
+      .sub, .tick { fill: #9db0aa; }
+    }
+  </style>
+
+
+  <rect class="panel" x="0.5" y="0.5" width="809" height="219" rx="12"/>
+
+  <!-- Legend. -->
+  <rect class="plain" x="230" y="22" width="14" height="14" rx="3"/>
+  <text class="legend" x="250" y="33.5">A new process for each module</text>
+  <rect class="sterling" x="452" y="22" width="14" height="14" rx="3"/>
+  <text class="legend" x="472" y="33.5">Sterling, reused workers</text>
+
+  <!-- Seconds axis: x = 230 + 13.5 px per second. -->
+  <line class="grid" x1="230.0" y1="52" x2="230.0" y2="184"/>
+  <text class="tick" x="230.0" y="202" text-anchor="middle">0 s</text>
+  <line class="grid" x1="365.0" y1="52" x2="365.0" y2="184"/>
+  <text class="tick" x="365.0" y="202" text-anchor="middle">10 s</text>
+  <line class="grid" x1="500.0" y1="52" x2="500.0" y2="184"/>
+  <text class="tick" x="500.0" y="202" text-anchor="middle">20 s</text>
+  <line class="grid" x1="635.0" y1="52" x2="635.0" y2="184"/>
+  <text class="tick" x="635.0" y="202" text-anchor="middle">30 s</text>
+  <line class="grid" x1="770.0" y1="52" x2="770.0" y2="184"/>
+  <text class="tick" x="770.0" y="202" text-anchor="middle">40 s</text>
+
+  <!-- Clean build: 35.4 s and 22.6 s. -->
+  <text class="name" x="24" y="76">Clean build</text>
+  <text class="sub" x="24" y="93">stlLint and stlBugs</text>
+  <rect class="plain" x="230" y="62" width="477.9" height="16" rx="3"/>
+  <text class="value" x="715.9" y="74.5">35.4 s</text>
+  <rect class="sterling" x="230" y="82" width="305.1" height="16" rx="3"/>
+  <text class="value" x="543.1" y="94.5">22.6 s</text>
+
+  <!-- SpotBugs only: 24.1 s and 14.9 s. -->
+  <text class="name" x="24" y="142">SpotBugs only</text>
+  <text class="sub" x="24" y="159">classes already compiled</text>
+  <rect class="plain" x="230" y="128" width="325.35" height="16" rx="3"/>
+  <text class="value" x="563.35" y="140.5">24.1 s</text>
+  <rect class="sterling" x="230" y="148" width="201.15" height="16" rx="3"/>
+  <text class="value" x="439.15" y="160.5">14.9 s</text>
+</svg>
