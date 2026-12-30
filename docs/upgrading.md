@@ -27,6 +27,10 @@ tool's `newCodeFrom` is also in `stlInfo --json`. The schema versions stay at 1.
 `coverage.newCodeFrom` set. Formatting could move the changed lines before
 `stlCovNewCode` compared them, so it now runs after.
 
+**`coverage.newCodeFrom` counts changes inside git submodules.** They were left
+out, so untested code there passed. If the submodule's clone doesn't have the
+commit it was at in the merge base, all of its code counts as new.
+
 **SpotBugs runs faster in multi-module builds.** Sterling now reuses up to 4
 SpotBugs processes across modules instead of starting one for each. You don't
 have to configure anything, and findings don't change. SpotBugs still starts a

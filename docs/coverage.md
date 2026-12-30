@@ -199,7 +199,9 @@ file, only the edited lines count, committed or not. When a branch adds or
 deletes more than 1,000 files, including the ones it renames and edits, every
 line of those renamed files counts, unless you raise git's `diff.renameLimit`. A
 line that differs only in its line ending or trailing blanks isn't new, so a
-Windows checkout that writes CRLF doesn't make every line new.
+Windows checkout that writes CRLF doesn't make every line new. A submodule's
+files are compared with the commit it was at in the merge base, and are all new
+if its clone doesn't have that commit.
 
 `format.ratchetFrom` starts from the same merge base and also looks at the
 working tree, but Spotless checks whole files, so a renamed file is all new. It
