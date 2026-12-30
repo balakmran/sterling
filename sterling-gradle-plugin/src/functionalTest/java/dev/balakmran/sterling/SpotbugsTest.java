@@ -190,10 +190,28 @@ class SpotbugsTest {
     Fixture fixture = modules(4, "");
 
     BuildResult result =
-        fixture.buildWithoutConfigurationCache("stlBugs", "--max-workers=2", "--info");
+        fixture.buildWithoutConfigurationCache("stlBugs", "--max-workers=3", "--info");
 
-    // A task that waited for its worker would hold back the next, and one worker would do them all.
-    assertThat(spotbugsWorkers(result)).isEqualTo(2);
+    // A task that waited would leave one worker to do them all. Gradle 9.0 uses two of the three.
+    assertThat(spotbugsWorkers(result)).isGreaterThan(1);
+  }
+
+  @Test
+  void oneGradleWorkerIsEnough() {
+    BuildResult result = modules(2, "").build("stlBugs", "--max-workers=1");
+
+    assertThat(outcome(result, ":m2:spotbugsMain")).isEqualTo(TaskOutcome.SUCCESS);
+  }
+
+  @Test
+  void ignoreFailuresCoversAWorkerThatCannotStart() {
+    BuildResult result =
+        fixture("spotbugs { ignoreFailures = true; jvmArgs = listOf(\"-XX:NoSuch\") }\n")
+            .file("src/main/java/app/Holder.java", HOLDER)
+            .build("spotbugsMain");
+
+    assertThat(outcome(result, SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(result.getOutput()).contains("SpotBugs failed.");
   }
 
   @Test
