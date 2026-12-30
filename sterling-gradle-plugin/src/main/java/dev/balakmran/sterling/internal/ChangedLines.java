@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.SortedSet;
@@ -32,7 +33,9 @@ import org.eclipse.jgit.revwalk.RevCommit;
 import org.eclipse.jgit.revwalk.RevWalk;
 import org.eclipse.jgit.revwalk.filter.RevFilter;
 import org.eclipse.jgit.storage.file.FileRepositoryBuilder;
+import org.eclipse.jgit.treewalk.AbstractTreeIterator;
 import org.eclipse.jgit.treewalk.CanonicalTreeParser;
+import org.eclipse.jgit.treewalk.EmptyTreeIterator;
 import org.eclipse.jgit.treewalk.FileTreeIterator;
 import org.eclipse.jgit.treewalk.filter.OrTreeFilter;
 import org.eclipse.jgit.treewalk.filter.PathSuffixFilter;
@@ -53,6 +56,9 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Lines are numbered as the file's compiler numbers them, which {@link SourceLines} explains. A
  * file that git would take for binary is compared like any other, but one over 50 MB is left out.
+ *
+ * <p>A submodule's files are compared with the commit it was at in the merge base. All their lines
+ * are changed when there's no such commit: the submodule is new, or its clone is too shallow.
  *
  * <p>A deletion leaves no line of its own, so it isn't among the changed lines. The lines on either
  * side of it are kept apart, for findings: deleting a null check can cause one on the next line.
@@ -178,7 +184,10 @@ final class ChangedLines {
             setting + " is " + ref + ", but the repository has no commits yet to compare it with.");
       }
       RevCommit base = mergeBase(repository, walk, reference, head, ref, setting);
-      return diff(repository, base, suffixes);
+      Map<String, SortedSet<Integer>> changed = new TreeMap<>();
+      Map<String, SortedSet<Integer>> besideDeletions = new TreeMap<>();
+      diff(repository, base, suffixes, "", changed, besideDeletions);
+      return new Result(base.name(), repository.getWorkTree(), changed, besideDeletions);
     } catch (IOException e) {
       throw FileErrors.of("Couldn't read the git repository of " + projectDir, e);
     }
@@ -242,19 +251,29 @@ final class ChangedLines {
             setting + " is " + ref + ". " + shallow + WHOLE_PROJECT));
   }
 
-  private static Result diff(Repository repository, RevCommit base, List<String> suffixes)
+  // Adds one repository's changed lines, and those of the ones inside it, whose paths get a prefix.
+  private static void diff(
+      Repository repository,
+      @Nullable RevCommit base,
+      List<String> suffixes,
+      String prefix,
+      Map<String, SortedSet<Integer>> changed,
+      Map<String, SortedSet<Integer>> besideDeletions)
       throws IOException {
-    Map<String, SortedSet<Integer>> changed = new TreeMap<>();
-    Map<String, SortedSet<Integer>> besideDeletions = new TreeMap<>();
+    NestedRepositories nested = new NestedRepositories();
     try (ObjectReader reader = repository.newObjectReader();
         DiffFormatter formatter = new DiffFormatter(DisabledOutputStream.INSTANCE)) {
       formatter.setRepository(repository);
       // The formatter's own detector reads blobs only, and an uncommitted file has none.
       formatter.setDetectRenames(false);
-      List<TreeFilter> filters =
-          suffixes.stream().<TreeFilter>map(PathSuffixFilter::create).toList();
-      formatter.setPathFilter(filters.size() == 1 ? filters.get(0) : OrTreeFilter.create(filters));
-      var before = new CanonicalTreeParser(null, reader, base.getTree());
+      List<TreeFilter> filters = new ArrayList<>();
+      filters.add(nested);
+      suffixes.forEach(suffix -> filters.add(PathSuffixFilter.create(suffix)));
+      formatter.setPathFilter(OrTreeFilter.create(filters));
+      AbstractTreeIterator before =
+          base == null
+              ? new EmptyTreeIterator()
+              : new CanonicalTreeParser(null, reader, base.getTree());
       List<DiffEntry> entries = formatter.scan(before, new IndexedTreeIterator(repository));
       ContentSource.Pair contents =
           new ContentSource.Pair(
@@ -298,14 +317,26 @@ final class ChangedLines {
           }
         }
         if (!lines.isEmpty()) {
-          changed.put(entry.getNewPath(), lines);
+          changed.put(prefix + entry.getNewPath(), lines);
         }
         if (!beside.isEmpty()) {
-          besideDeletions.put(entry.getNewPath(), beside);
+          besideDeletions.put(prefix + entry.getNewPath(), beside);
         }
       }
     }
-    return new Result(base.name(), repository.getWorkTree(), changed, besideDeletions);
+    for (var entry : nested.commits().entrySet()) {
+      String path = entry.getKey();
+      try (Repository inner =
+              new FileRepositoryBuilder()
+                  .setWorkTree(new File(repository.getWorkTree(), path))
+                  .setMustExist(true)
+                  .build();
+          RevWalk walk = new RevWalk(inner)) {
+        ObjectId commit = entry.getValue();
+        RevCommit then = inner.getObjectDatabase().has(commit) ? walk.parseCommit(commit) : null;
+        diff(inner, then, suffixes, prefix + path + "/", changed, besideDeletions);
+      }
+    }
   }
 
   private static long size(ContentSource.Pair contents, DiffEntry.Side side, DiffEntry entry)

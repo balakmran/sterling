@@ -300,6 +300,37 @@ class NewCodeLintTest {
   }
 
   @Test
+  void aNewFindingInASubmoduleFailsAndItsOldOnesPass() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture =
+          project(
+              repo,
+              FROM_MAIN.replace("main", "feature")
+                  + "sourceSets.main { java.srcDir(\"shared/java\") }\n");
+      String path = "shared/java/shared/Shared.java";
+      String old = "  public boolean old(Integer a) {\n    return a.equals(a);\n  }\n";
+      String shared = "package shared;\n\npublic class Shared {\n" + old + "}\n";
+      try (GitRepo submodule = new GitRepo(dir.resolve("shared"))) {
+        submodule.write("java/shared/Shared.java", shared).commitAll("shared");
+        repo.commitAll("add the submodule").branch("change");
+
+        fixture.build("stlLint");
+        assertThat(entry(fixture, "SelfEquals", path)).contains("\"newCode\":false");
+
+        fixture.file(path, shared.replace(old, old + old.replace("old", "added")));
+        assertThat(fixture.buildAndFail("stlLint").getOutput())
+            .contains(path + ":8 [ErrorProne:SelfEquals] ")
+            .doesNotContain(path + ":5 [ErrorProne:SelfEquals] ");
+
+        submodule.commitAll("add another");
+        repo.commitAll("bump the submodule");
+        assertThat(fixture.buildAndFail("stlLint").getOutput())
+            .contains(path + ":8 [ErrorProne:SelfEquals] ");
+      }
+    }
+  }
+
+  @Test
   void whatFailsOnANewLineFollowsTheProfileAndTheChecksSeverities() {
     try (GitRepo repo = new GitRepo(dir)) {
       Fixture fixture = project(repo, FROM_MAIN);

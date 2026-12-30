@@ -59,6 +59,20 @@ final class IndexedTreeIterator extends FileTreeIterator {
     return new IndexedTreeIterator(this, ((FileEntry) current()).getFile());
   }
 
+  // JGit doesn't take a repository in the work tree for a directory, so "build/" wouldn't match it.
+  @Override
+  protected boolean isEntryIgnored(int length) throws IOException {
+    int actual = mode;
+    if (FileMode.GITLINK.equals(actual)) {
+      mode = FileMode.TYPE_TREE;
+    }
+    try {
+      return super.isEntryIgnored(length);
+    } finally {
+      mode = actual;
+    }
+  }
+
   // The ID starts at 0, which idOffset() already returns: only a DirCacheIterator changes that.
   @Override
   public byte[] idBuffer() {

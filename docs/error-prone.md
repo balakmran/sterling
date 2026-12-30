@@ -78,6 +78,9 @@ warnings. A finding is on new code when any of these is true:
 - its message names a changed line, or a field whose declaration you changed, as
   NullAway's does for a field that a constructor doesn't initialize
 
+A submodule's files are compared with the commit it was at in the merge base. If
+its clone doesn't have that commit, all of its code counts as new.
+
 > [!WARNING]
 > A change can cause a finding on a line it didn't touch. If you make a method
 > `@Nullable`, for example, NullAway reports its old callers that don't check

@@ -4,12 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -94,6 +96,106 @@ class ChangedLinesTest {
     commit("insert one, delete one");
 
     assertThat(since("main").lines()).containsExactly(Map.entry("A.java", lines(2)));
+  }
+
+  // A repository in shared/, at a commit of its own.
+  private Git nested(String path) throws Exception {
+    return Git.init().setDirectory(dir.resolve(path).toFile()).setInitialBranch("main").call();
+  }
+
+  private static void commit(Git repository) throws GitAPIException {
+    repository.add().addFilepattern(".").call();
+    repository
+        .commit()
+        .setMessage("nested")
+        .setAuthor(AUTHOR)
+        .setCommitter(AUTHOR)
+        .setSign(false)
+        .call();
+  }
+
+  @Test
+  void aSubmodulesLinesAreComparedWithTheCommitItWasAt() throws Exception {
+    try (Git shared = nested("shared")) {
+      write("shared/src/A.java", "a\nb\n");
+      write("shared/src/Old.java", "a\n");
+      commit(shared);
+      write("Own.java", "a\n");
+      commit("base");
+      branch("feature");
+
+      assertThat(since("main").lines()).isEmpty();
+
+      write("shared/src/A.java", "a\nB\n");
+      write("shared/src/New.java", "a\n");
+      var uncommitted = Map.of("shared/src/A.java", lines(2), "shared/src/New.java", lines(1));
+      assertThat(since("main").lines()).containsExactlyInAnyOrderEntriesOf(uncommitted);
+
+      commit(shared);
+      assertThat(since("main").lines()).containsExactlyInAnyOrderEntriesOf(uncommitted);
+
+      commit("bump the submodule");
+      assertThat(since("main").lines()).containsExactlyInAnyOrderEntriesOf(uncommitted);
+
+      write("shared/src/A.java", "a\n");
+      assertThat(since("main").besideDeletions())
+          .containsExactly(Map.entry("shared/src/A.java", lines(1, 2)));
+    }
+  }
+
+  @Test
+  void everyLineOfARepositoryTheMergeBaseDoesntHaveCountsUnlessIgnored() throws Exception {
+    write(".gitignore", "ignored/\n");
+    commit("base");
+    branch("feature");
+    try (Git added = nested("added");
+        Git deeper = nested("added/deeper");
+        Git ignored = nested("ignored")) {
+      write("added/deeper/B.java", "a\n");
+      commit(deeper);
+      write("added/A.java", "a\nb\n");
+      commit(added);
+      write("ignored/C.java", "a\n");
+      commit(ignored);
+
+      assertThat(since("main").lines())
+          .containsExactly(
+              Map.entry("added/A.java", lines(1, 2)), Map.entry("added/deeper/B.java", lines(1)));
+    }
+  }
+
+  @Test
+  void everyLineOfASubmoduleCountsWhenItsCloneDoesntHaveTheOldCommit() throws Exception {
+    try (Git shared = nested("shared")) {
+      write("shared/A.java", "a\nb\n");
+      commit(shared);
+      commit("base");
+      branch("feature");
+    }
+    // As a shallow clone at a later commit is: the old one isn't there.
+    try (var files = Files.walk(dir.resolve("shared/.git"))) {
+      for (Path file : files.sorted(Comparator.reverseOrder()).toList()) {
+        file.toFile().setWritable(true);
+        Files.delete(file);
+      }
+    }
+    try (Git shared = nested("shared")) {
+      write("shared/A.java", "a\nb\nc\n");
+      commit(shared);
+
+      assertThat(since("main").lines()).containsExactly(Map.entry("shared/A.java", lines(1, 2, 3)));
+    }
+  }
+
+  @Test
+  void aNestedRepositoryThatCantBeOpenedFailsNamingIt() throws Exception {
+    fourLinesOnABranch();
+    write("moved/.git", "gitdir: ../gone\n");
+
+    assertThatThrownBy(() -> since("main"))
+        .isInstanceOf(UncheckedIOException.class)
+        .hasMessageContaining("repository not found")
+        .hasMessageContaining("moved");
   }
 
   @Test
