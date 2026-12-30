@@ -43,6 +43,16 @@ A single setting, the
 [**profile**](https://balakmran.github.io/sterling/configuration/#profile-defaults),
 controls how strict they all are. You can also tune each tool or turn it off.
 
+## Fast by default
+
+Sterling adds 0.9 seconds to a clean build of Spring PetClinic. The same tools,
+set up by a `build-logic` convention plugin at their defaults, add 3.1 seconds:
+
+![Median build times of Spring PetClinic without the five tools, with the same tools set up by a build-logic convention plugin, and with Sterling in STANDARD. A fresh checkout takes 14.3 s, 24.1 s, and 17.0 s. A clean build with a warm daemon takes 10.0 s, 13.1 s, and 10.9 s. A build after one file changed takes 8.7 s, 11.1 s, and 9.5 s.](docs/assets/build-time.svg)
+
+[Performance](https://balakmran.github.io/sterling/performance/) has every
+result, multi-module builds, and how they were measured.
+
 ## Why Sterling
 
 Sterling replaces the `build-logic` convention plugin you would otherwise write
@@ -141,12 +151,17 @@ Get started:
 
 - [A tour of Sterling](https://balakmran.github.io/sterling/tour/): the gate on
   a small Java service, one tool at a time
-- [Design principles](https://balakmran.github.io/sterling/principles/): why
-  Sterling works the way it does
 - [Trying Sterling](https://balakmran.github.io/sterling/trial/): see what it
   finds in your code without changing the build
 - [Installation](https://balakmran.github.io/sterling/installation/):
   requirements, the plugin block, and the first run
+- [Performance](https://balakmran.github.io/sterling/performance/): what Sterling
+  adds to a build, and how it was measured
+- [Design principles](https://balakmran.github.io/sterling/principles/): why
+  Sterling works the way it does
+
+Guides:
+
 - [Adopting Sterling](https://balakmran.github.io/sterling/adopting/): the first
   reformat, multi-module builds, Spring Boot, git hooks, and unreleased builds
 - [Migrating to Sterling](https://balakmran.github.io/sterling/migrating/):
@@ -162,6 +177,17 @@ Get started:
 - [Troubleshooting](https://balakmran.github.io/sterling/troubleshooting/):
   Sterling's error messages and how to fix them
 
+Tools:
+
+- [Formatting](https://balakmran.github.io/sterling/formatting/), [Error
+  Prone](https://balakmran.github.io/sterling/error-prone/),
+  [NullAway](https://balakmran.github.io/sterling/nullaway/),
+  [SpotBugs](https://balakmran.github.io/sterling/spotbugs/), and
+  [Coverage](https://balakmran.github.io/sterling/coverage/): a page for each
+  tool
+- [Versions and reports](https://balakmran.github.io/sterling/tools/): pinned
+  versions, upgrades, console output, and suppressing a finding
+
 Coding agents:
 
 - [Using Sterling with a coding
@@ -170,17 +196,6 @@ Coding agents:
 - [Fixing vulnerable
   dependencies](https://balakmran.github.io/sterling/vulnerabilities/): how an
   agent bumps dependencies with known CVEs, and what a passing gate proves
-
-Tools:
-
-- [Versions and reports](https://balakmran.github.io/sterling/tools/): pinned
-  versions, upgrades, console output, and suppressing a finding
-- [Formatting](https://balakmran.github.io/sterling/formatting/), [Error
-  Prone](https://balakmran.github.io/sterling/error-prone/),
-  [NullAway](https://balakmran.github.io/sterling/nullaway/),
-  [SpotBugs](https://balakmran.github.io/sterling/spotbugs/), and
-  [Coverage](https://balakmran.github.io/sterling/coverage/): a page for each
-  tool
 
 Reference:
 

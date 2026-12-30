@@ -7,9 +7,13 @@
 ## Get Started
 
 - [Tour](https://balakmran.github.io/sterling/tour/): See Sterling run on a small Java service: what each tool reports and why, how to tune it, and how an agent fixes the findings.
-- [Design principles](https://balakmran.github.io/sterling/principles/): Why Sterling works the way it does: one gate, one profile, tool versions tested together, and a gate that never changes your code.
 - [Trial](https://balakmran.github.io/sterling/trial/): See what Sterling finds in an existing Gradle build without changing it: one script, one command, and a summary from every tool.
 - [Installation](https://balakmran.github.io/sterling/installation/): Add Sterling to a Gradle build: the Java and Gradle versions it needs, the plugin block, and the commands to run first.
+- [Performance](https://balakmran.github.io/sterling/performance/): What Sterling adds to a Gradle build's time, compared with the same tools in a build-logic plugin, for one module and for many.
+- [Design principles](https://balakmran.github.io/sterling/principles/): Why Sterling works the way it does: one gate, one profile, tool versions tested together, and a gate that never changes your code.
+
+## Guides
+
 - [Adopting](https://balakmran.github.io/sterling/adopting/): Add Sterling to an existing Java codebase one pull request at a time: the first reformat, multi-module builds, Spring Boot, and git hooks.
 - [Migrating](https://balakmran.github.io/sterling/migrating/): Move to Sterling from Spring's NullAway snippet or a hand-written build-logic convention plugin, and see which build lines to remove.
 - [Continuous integration](https://balakmran.github.io/sterling/ci/): Run Sterling in CI: a GitHub Actions workflow to copy, pull request annotations, checks on new code only, and a stricter profile.
@@ -17,25 +21,25 @@
 - [Upgrading](https://balakmran.github.io/sterling/upgrading/): What changes between Sterling releases, including settings, defaults, and tool updates that can add findings.
 - [Troubleshooting](https://balakmran.github.io/sterling/troubleshooting/): Sterling's error messages by their exact text, with causes and fixes, plus failures that other plugins cause once you add Sterling.
 
-## Coding Agents
-
-- [Skills](https://balakmran.github.io/sterling/agents/): Use Sterling with Claude Code, GitHub Copilot, or Codex. The agent plugin adopts Sterling, fixes its findings and vulnerable dependencies, and upgrades it.
-- [Vulnerable dependencies](https://balakmran.github.io/sterling/vulnerabilities/): How an agent updates dependencies with known CVEs, keeping only the changes that pass the gate, and what a passing gate proves.
-
 ## Tools
 
-- [Versions and reports](https://balakmran.github.io/sterling/tools/): The tool versions Sterling pins, where each tool writes its report, how to read the console output, and how to suppress individual findings.
 - [Formatting](https://balakmran.github.io/sterling/formatting/): How Sterling formats Java with google-java-format through Spotless, and which sources it skips.
 - [Error Prone](https://balakmran.github.io/sterling/error-prone/): How Sterling runs Error Prone on every Java compilation, skips generated code, and applies fixes with stlFix.
 - [NullAway](https://balakmran.github.io/sterling/nullaway/): Adopt NullAway one @NullMarked package at a time with JSpecify, require new packages to be marked, and use it with Spring.
 - [SpotBugs](https://balakmran.github.io/sterling/spotbugs/): What SpotBugs analyzes under Sterling, how to exclude code, and how to baseline known findings.
 - [Coverage](https://balakmran.github.io/sterling/coverage/): How Sterling measures test coverage with JaCoCo, including thresholds, exclusions, Lombok, and coverage of new code only.
+- [Versions and reports](https://balakmran.github.io/sterling/tools/): The tool versions Sterling pins, where each tool writes its report, how to read the console output, and how to suppress individual findings.
+
+## Coding Agents
+
+- [Agent plugin](https://balakmran.github.io/sterling/agents/): Use Sterling with Claude Code, GitHub Copilot, or Codex. The agent plugin adopts Sterling, fixes its findings and vulnerable dependencies, and upgrades it.
+- [Vulnerable dependencies](https://balakmran.github.io/sterling/vulnerabilities/): How an agent updates dependencies with known CVEs, keeping only the changes that pass the gate, and what a passing gate proves.
 
 ## Reference
 
 - [Configuration](https://balakmran.github.io/sterling/configuration/): Every Sterling setting, its default in the LENIENT, STANDARD, and STRICT profiles, and how to change it.
 - [Tasks](https://balakmran.github.io/sterling/tasks/): What each stl* task does, from stlFmt and stlCheck to stlInfo.
-- [Compatibility](https://balakmran.github.io/sterling/compatibility/): The tool, Gradle, and Java versions each Sterling release was tested with, what it adds to build time, and what isn't supported.
+- [Compatibility](https://balakmran.github.io/sterling/compatibility/): The tool, Gradle, and Java versions each Sterling release was tested with, and what isn't supported.
 - [Plain Gradle](https://balakmran.github.io/sterling/plain-gradle/): The plain Gradle build scripts behind Sterling, which you can copy if you outgrow it or want to override one piece.
 
 ## Repository

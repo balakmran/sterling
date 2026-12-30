@@ -22,17 +22,24 @@ exclude_docs = """
 """
 nav = [
   { "Home" = "index.md" },
-  # Each section is a tab at the top, and its groups are the headings in the sidebar.
+  # Each section is a tab at the top. Groups are headings in the sidebar; short sections have none.
   { "Get Started" = [
-    { "Introduction" = [
+    { "First steps" = [
       { "Tour" = "tour.md" },
-      { "Design principles" = "principles.md" },
-    ] },
-    { "Setup" = [
       { "Trial" = "trial.md" },
       { "Installation" = "installation.md" },
+    ] },
+    { "Why Sterling" = [
+      { "Performance" = "performance.md" },
+      { "Design principles" = "principles.md" },
+    ] },
+  ] },
+  { "Guides" = [
+    { "Existing projects" = [
       { "Adopting" = "adopting.md" },
       { "Migrating" = "migrating.md" },
+    ] },
+    { "Teams and CI" = [
       { "Continuous integration" = "ci.md" },
       { "Platform teams" = "platform-teams.md" },
     ] },
@@ -41,35 +48,29 @@ nav = [
       { "Troubleshooting" = "troubleshooting.md" },
     ] },
   ] },
-  { "Coding Agents" = [
-    { "Agent plugin" = [
-      { "Skills" = "agents.md" },
-      { "Vulnerable dependencies" = "vulnerabilities.md" },
-    ] },
-  ] },
   { "Tools" = [
-    { "Overview" = [
-      { "Versions and reports" = "tools.md" },
-    ] },
     { "Source" = [
       { "Formatting" = "formatting.md" },
       { "Error Prone" = "error-prone.md" },
       { "NullAway" = "nullaway.md" },
     ] },
-    { "Bytecode" = [
+    { "Bytecode and tests" = [
       { "SpotBugs" = "spotbugs.md" },
       { "Coverage" = "coverage.md" },
     ] },
+    { "All tools" = [
+      { "Versions and reports" = "tools.md" },
+    ] },
+  ] },
+  { "Coding Agents" = [
+    { "Agent plugin" = "agents.md" },
+    { "Vulnerable dependencies" = "vulnerabilities.md" },
   ] },
   { "Reference" = [
-    { "Plugin" = [
-      { "Configuration" = "configuration.md" },
-      { "Tasks" = "tasks.md" },
-    ] },
-    { "Build" = [
-      { "Compatibility" = "compatibility.md" },
-      { "Plain Gradle" = "plain-gradle.md" },
-    ] },
+    { "Configuration" = "configuration.md" },
+    { "Tasks" = "tasks.md" },
+    { "Compatibility" = "compatibility.md" },
+    { "Plain Gradle" = "plain-gradle.md" },
   ] },
 ]
 
@@ -85,7 +86,7 @@ home_title = "Sterling: one code-quality gate for Java"
 adopting = "Add Sterling to an existing Java codebase one pull request at a time: the first reformat, multi-module builds, Spring Boot, and git hooks."
 agents = "Use Sterling with Claude Code, GitHub Copilot, or Codex. The agent plugin adopts Sterling, fixes its findings and vulnerable dependencies, and upgrades it."
 ci = "Run Sterling in CI: a GitHub Actions workflow to copy, pull request annotations, checks on new code only, and a stricter profile."
-compatibility = "The tool, Gradle, and Java versions each Sterling release was tested with, what it adds to build time, and what isn't supported."
+compatibility = "The tool, Gradle, and Java versions each Sterling release was tested with, and what isn't supported."
 configuration = "Every Sterling setting, its default in the LENIENT, STANDARD, and STRICT profiles, and how to change it."
 coverage = "How Sterling measures test coverage with JaCoCo, including thresholds, exclusions, Lombok, and coverage of new code only."
 error-prone = "How Sterling runs Error Prone on every Java compilation, skips generated code, and applies fixes with stlFix."
@@ -94,6 +95,7 @@ index = "One code-quality gate for Java 21+ Gradle builds: formatting, compile-t
 installation = "Add Sterling to a Gradle build: the Java and Gradle versions it needs, the plugin block, and the commands to run first."
 migrating = "Move to Sterling from Spring's NullAway snippet or a hand-written build-logic convention plugin, and see which build lines to remove."
 nullaway = "Adopt NullAway one @NullMarked package at a time with JSpecify, require new packages to be marked, and use it with Spring."
+performance = "What Sterling adds to a Gradle build's time, compared with the same tools in a build-logic plugin, for one module and for many."
 plain-gradle = "The plain Gradle build scripts behind Sterling, which you can copy if you outgrow it or want to override one piece."
 platform-teams = "Roll Sterling out across many services with one company plugin: shared settings, locked settings, upgrades, and a way to leave."
 principles = "Why Sterling works the way it does: one gate, one profile, tool versions tested together, and a gate that never changes your code."

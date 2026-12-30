@@ -432,7 +432,7 @@ latest minor only.
 - Before 1.0, as its own pull request rather than a release: the agent plugin's
   open checks in Copilot CLI and Codex, `fix-cves` included. Done: the build-cache relocation test
   (`RelocationTest`, which found nothing to fix), the overhead numbers
-  ([Build time](docs/compatibility.md#build-time)) and the documentation
+  ([Performance](docs/performance.md)) and the documentation
   site (Zensical on GitHub Pages, live since 2026-11-30; plan:
   [`docs/plans/docs-site.md`](docs/plans/docs-site.md)).
 
