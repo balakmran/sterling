@@ -83,6 +83,8 @@ class SpotbugsTest {
         fixture("").file("src/main/java/app/Bad.java", BAD).buildAndFail("stlBugs");
 
     assertThat(outcome(result, SPOTBUGS)).isEqualTo(TaskOutcome.FAILED);
+    assertThat(result.getOutput())
+        .contains("Verification failed: SpotBugs ended with exit code 1.");
     assertThat(dir.resolve("build/reports/spotbugs"))
         .isDirectoryContaining("glob:**.html")
         .isDirectoryContaining("glob:**.xml")
@@ -97,7 +99,166 @@ class SpotbugsTest {
     assertThat(outcome(result, SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
     assertThat(result.getOutput())
         .containsPattern(
-            "Command: .*-Djava\\.awt\\.headless=true -XX:CICompilerCount=3 .*FindBugs2");
+            "Command: .*-Djava\\.awt\\.headless=true -XX:CICompilerCount=3 .*GradleWorkerMain");
+  }
+
+  @Test
+  void multiModuleBuildReusesWarmSpotbugsWorkersWithoutStaleClassState() {
+    Fixture fixture =
+        new Fixture(dir)
+            .file(
+                "settings.gradle.kts",
+                """
+                rootProject.name = "warm"
+                include("m1", "m2", "m3", "m4")
+                """);
+    for (int i = 1; i <= 4; i++) {
+      String module = "m" + i;
+      fixture.file(module + "/build.gradle.kts", BUILD);
+      // Same class name across modules: one with a bug, others clean, to prove no stale cache.
+      String code =
+          i == 3
+              ? BAD.replace("class Bad", "class Same")
+              : "package app;\n\npublic class Same {\n  public int length() {\n    return 1;\n  }\n}\n";
+      fixture.file(module + "/src/main/java/app/Same.java", code);
+    }
+
+    BuildResult result = fixture.buildAndFail("stlBugs", "--max-workers=2", "--continue", "--info");
+
+    assertThat(outcome(result, ":m1:spotbugsMain")).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(outcome(result, ":m2:spotbugsMain")).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(outcome(result, ":m3:spotbugsMain")).isEqualTo(TaskOutcome.FAILED);
+    assertThat(outcome(result, ":m4:spotbugsMain")).isEqualTo(TaskOutcome.SUCCESS);
+    long spotbugsWorkers =
+        result
+            .getOutput()
+            .lines()
+            .filter(line ->
+                line.contains("Starting process 'Gradle Worker Daemon")
+                    && line.contains("-XX:CICompilerCount=3"))
+            .count();
+    assertThat(spotbugsWorkers).isBetween(1L, 2L);
+  }
+
+  @Test
+  void concurrentSpotbugsWorkersAreCappedAtFourEvenWithEightGradleWorkers() {
+    Fixture fixture =
+        new Fixture(dir)
+            .file(
+                "settings.gradle.kts",
+                """
+                rootProject.name = "capped"
+                include("m1", "m2", "m3", "m4", "m5", "m6")
+                """);
+    for (int i = 1; i <= 6; i++) {
+      String module = "m" + i;
+      fixture.file(module + "/build.gradle.kts", BUILD);
+      fixture.file(
+          module + "/src/main/java/app/Work" + i + ".java",
+          "package app;\n\npublic class Work"
+              + i
+              + " {\n  public int one() {\n    return 1;\n  }\n}\n");
+    }
+
+    BuildResult result = fixture.build("stlBugs", "--max-workers=8", "--info");
+
+    for (int i = 1; i <= 6; i++) {
+      assertThat(outcome(result, ":m" + i + ":spotbugsMain")).isEqualTo(TaskOutcome.SUCCESS);
+    }
+    long spotbugsWorkers =
+        result
+            .getOutput()
+            .lines()
+            .filter(line ->
+                line.contains("Starting process 'Gradle Worker Daemon")
+                    && line.contains("-XX:CICompilerCount=3"))
+            .count();
+    assertThat(spotbugsWorkers).isBetween(1L, 4L);
+  }
+
+  @Test
+  void extraArgsFallBackToSpotbugsOwnRunner() {
+    BuildResult result =
+        fixture("tasks.spotbugsMain { extraArgs.add(\"-nested:false\") }\n")
+            .file("src/main/java/app/Holder.java", HOLDER)
+            .build("stlBugs", "--info");
+
+    assertThat(outcome(result, SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(result.getOutput()).contains("FindBugs2");
+  }
+
+  @Test
+  void configuredMaxHeapSizeIsPassedToSpotbugsWorker() {
+    BuildResult result =
+        fixture("spotbugs { maxHeapSize = \"768m\" }\n")
+            .file("src/main/java/app/Holder.java", HOLDER)
+            .build("stlBugs", "--info");
+
+    assertThat(outcome(result, SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(result.getOutput()).contains("-Xmx768m");
+  }
+
+  @Test
+  void defaultHeapMatchesJvmErgonomicsAndXmxInJvmArgsWins() {
+    long expectedMb =
+        Math.max(
+            512L,
+            ((com.sun.management.OperatingSystemMXBean)
+                        java.lang.management.ManagementFactory.getOperatingSystemMXBean())
+                    .getTotalMemorySize()
+                / (4L * 1024L * 1024L));
+    BuildResult defaultRun =
+        fixture("").file("src/main/java/app/Holder.java", HOLDER).build("stlBugs", "--info");
+    assertThat(outcome(defaultRun, SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(defaultRun.getOutput()).contains("-Xmx" + expectedMb + "m");
+
+    BuildResult jvmArgHeap =
+        fixture(
+                "spotbugs { jvmArgs = listOf(\"-Djava.awt.headless=true\", \"-XX:CICompilerCount=3\", \"-Xmx768m\") }\n")
+            .file("src/main/java/app/Holder.java", HOLDER)
+            .build("stlBugs", "--info");
+    assertThat(outcome(jvmArgHeap, SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(jvmArgHeap.getOutput()).contains("-Xmx768m").doesNotContain("-Xmx512m");
+  }
+
+  @Test
+  void largeModuleAnalyzesCleanlyInWarmSpotbugsWorker() {
+    Fixture fixture = fixture("");
+    for (int i = 0; i < 250; i++) {
+      fixture.file(
+          "src/main/java/app/Mod" + i + ".java",
+          """
+          package app;
+
+          import java.util.ArrayList;
+          import java.util.List;
+
+          public class Mod%d {
+            private final int base;
+
+            public Mod%d(int base) {
+              this.base = base;
+            }
+
+            public List<String> compute(int count) {
+              List<String> out = new ArrayList<>();
+              for (int i = 0; i < count; i++) {
+                if ((i + base) %% 2 == 0) {
+                  out.add("even-" + (i + base));
+                } else {
+                  out.add("odd-" + (i + base));
+                }
+              }
+              return out;
+            }
+          }
+          """
+              .formatted(i, i));
+    }
+
+    BuildResult result = fixture.build("stlBugs");
+
+    assertThat(outcome(result, SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
   }
 
   @Test

@@ -137,6 +137,52 @@ The measurements used these builds and settings:
 - **The machine:** Apple M5 Pro (18 cores), macOS 27.2.1, JDK 25.0.5, and Gradle
   9.9.3, on 2026-12-12.
 
+### Multi-module build
+
+Single-module builds like PetClinic run `spotbugsMain` once alongside the
+tests, so reusing SpotBugs' worker JVM barely changes their total time. On a
+multi-module build it avoids starting a cold JVM for every module.
+
+The builds below were measured on
+[Micrometer](https://github.com/micrometer-metrics/micrometer) at commit
+`5b4a46a` (55 modules analyzed by `spotbugsMain` out of 65 Java subprojects,
+818 main Java files, 438 test Java files). Warm-worker 4-worker times are the
+median of three runs after one warmup run; default (18-worker) times with the
+4-worker cap are from a single run:
+
+| Build | Default SpotBugs runner | Warm SpotBugs worker (max 4) | Difference |
+|---|---:|---:|---:|
+| `spotbugsMain --rerun` (4 workers) | 29.3 s | 15.0 s | **-14.3 s (-49%)** |
+| Clean `stlLint stlBugs` (4 workers) | 40.5 s | 29.2 s | **-11.4 s (-28%)** |
+| `spotbugsMain --rerun` (18 workers) | 24.7 s | 15.2 s | **-9.5 s (-38%)** |
+| Clean `stlLint stlBugs` (18 workers) | 34.4 s | 38.6 s | +4.2 s (+12%) |
+
+Sterling caps concurrent SpotBugs workers at **4**. Each SpotBugs worker JVM
+runs with 3 JIT compiler threads (`-XX:CICompilerCount=3`) plus analysis and GC
+threads. Without a cap, an 18-core machine starts 18 persistent SpotBugs JVMs
+that oversubscribe the CPU and analyze only about 3 modules each — in an
+earlier uncapped sweep, `spotbugsMain --rerun` took 16.4 s at 2 workers, 14.4 s
+at 4 workers, 18.7 s at 8 workers, and 26.2 s at 18 workers (slower than the
+default runner's 24.7 s). Capping SpotBugs at 4 lets those workers amortize
+startup and JIT warm-up across all 55 modules while leaving the remaining cores
+free for compilation and tests.
+
+The measurements used these settings:
+
+- **Setup:** Micrometer's own `net.ltgt.errorprone`, `com.diffplug.spotless`,
+  `checkstyle`, `io.spring.javaformat`, and `io.spring.nohttp` plugins were
+  replaced with Sterling (`errorProne { errorsAsWarnings = true }`,
+  `format { enabled = false }`, `coverage { enabled = false }`, and
+  `ignoreFailures = true` on `SpotBugsTask`) so every module ran to completion.
+  Remote build scans and the build cache were off (`--no-build-cache
+  --no-configuration-cache`), and `org.gradle.jvmargs` was `-Xmx3g`.
+- **Exclusions:** `stlLint stlBugs` skipped `:docs:compileTestJava` and
+  `:micrometer-samples-spring-framework6:compileTestJava`, which failed to
+  compile in both copies. `spotbugsMain` ran all 55 modules with classes (10
+  were `NO-SOURCE`).
+- **The machine:** Apple M5 Pro (18 cores), macOS 27.3.1, JDK 25.0.5, and Gradle
+  9.9.4, on 2026-12-29.
+
 ## Not supported
 
 - **Android:** Sterling configures the `java` plugin's source sets. An Android

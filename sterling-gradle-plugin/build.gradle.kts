@@ -467,6 +467,7 @@ val taskGlue =
         "internal.SpotbugsNewCodeTask*",
         "internal.SpotbugsReport*",
         "internal.ToolchainCheckTask*",
+        "internal.WarmSpotbugs*",
     )
 
 // PIT's class globs as Ant patterns for JaCoCo; a trailing ".*" takes subpackages, as PIT's does.

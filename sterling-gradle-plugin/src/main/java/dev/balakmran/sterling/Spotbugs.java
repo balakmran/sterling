@@ -13,6 +13,7 @@ import dev.balakmran.sterling.internal.SpotbugsFilterTask;
 import dev.balakmran.sterling.internal.SpotbugsSummaryTask;
 import dev.balakmran.sterling.internal.SterlingInfoTask;
 import dev.balakmran.sterling.internal.Troubleshooting;
+import dev.balakmran.sterling.internal.WarmSpotbugs;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -93,6 +94,7 @@ final class Spotbugs {
 
     TaskContainer tasks = project.getTasks();
     SourceSet main = project.getExtensions().getByType(SourceSetContainer.class).getByName("main");
+    var workerLimit = WarmSpotbugs.workerLimit(project);
     var filter =
         tasks.register(
             FILTER_TASK,
@@ -125,6 +127,7 @@ final class Spotbugs {
               }
               // A fresh baseline from the same build is the one checked.
               task.mustRunAfter(SterlingPlugin.BUGS_BASELINE);
+              WarmSpotbugs.configure(task, workerLimit);
             });
 
     for (String format : List.of("xml", "sarif")) {
@@ -167,7 +170,7 @@ final class Spotbugs {
                 whenOn(project.getProviders(), sterling.getSpotbugs().getEnabled(), spotbugsMain)));
 
     NewCode.configureBugs(project, sterling, main, spotbugsMain);
-    configureBaseline(project, sterling, extension, main, filter);
+    configureBaseline(project, sterling, extension, main, filter, workerLimit);
     warnAboutIgnoredFilter(project, extension, settings, filter);
   }
 
@@ -270,7 +273,8 @@ final class Spotbugs {
       SterlingExtension sterling,
       SpotBugsExtension extension,
       SourceSet main,
-      TaskProvider<SpotbugsFilterTask> filter) {
+      TaskProvider<SpotbugsFilterTask> filter,
+      Provider<? extends org.gradle.api.services.BuildService<?>> workerLimit) {
     var tasks = project.getTasks();
     Provider<RegularFile> raw =
         project.getLayout().getBuildDirectory().file("sterling/spotbugs-baseline.xml");
@@ -296,6 +300,7 @@ final class Spotbugs {
                         report.getRequired().set(true);
                         report.getOutputLocation().set(raw);
                       });
+              WarmSpotbugs.configure(task, workerLimit);
               // Run directly, it still needs a baseline to have somewhere to write.
               task.doFirst(SpotbugsBaselineTask.requiresBaseline(extension.getBaselineFile()));
             });
