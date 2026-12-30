@@ -97,6 +97,13 @@ list in `ROADMAP.md`. Do not create it until Checkstyle is picked for a minor.
 uv run --locked zensical build --strict  # the docs site, as CI builds it; needs uv, not Gradle
 ```
 
+While you work, after each edit to the plugin's Java, run only the lint and the
+unit test classes that cover it, which takes seconds:
+
+```bash
+./gradlew :sterling-gradle-plugin:stlLint :sterling-gradle-plugin:test --tests '*<Class>Test' -q
+```
+
 Run `./gradlew build` before declaring any change done. When the change can
 alter what a TestKit build does, also run the functional test classes that
 cover it, in one cell (`./gradlew functionalTest --tests '*CoverageTest'`):

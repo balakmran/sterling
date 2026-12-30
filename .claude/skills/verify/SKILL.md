@@ -10,6 +10,10 @@ and 25 consumer toolchains. The pull request's CI runs all four, so locally run
 only the test classes that cover the change, in one cell. CLAUDE.md
 ("Commands") says which changes need them.
 
+This is the check at the end. While you edit, use the quick loop in CLAUDE.md
+("Commands"), so a compile error or a broken unit test shows in seconds and not
+here.
+
 ## Steps
 
 1. Decide from the diff against `main` (`git diff --name-only main...HEAD`
@@ -36,7 +40,10 @@ only the test classes that cover the change, in one cell. CLAUDE.md
    change depends on the Gradle or Java version, run the cell it matters in too
    (`-Psterling.test.gradle=9.0.0`, `-Psterling.test.java=25`). If it fails at
    `build` (compile, Javadoc, `validatePlugins`, `stlCheck`, formatting),
-   report that: fix first.
+   report that: fix first. If a unit test class takes more than about 10
+   seconds (`time` in `sterling-gradle-plugin/build/test-results/test/*.xml`),
+   report it even when it passes, and look for the cause in the code it tests
+   before calling the test slow.
 
 3. Run the checks `build` doesn't include, for the files in the diff. Neither
    uses Gradle, so they can run while step 2 does:
