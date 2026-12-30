@@ -111,6 +111,10 @@ tasks.spotbugsTest { enabled = false }
 tasks.matching { it.name.startsWith("spotbugsAot") }.configureEach { enabled = false }
 ```
 
+Sterling also reuses up to 4 SpotBugs processes across modules, where these
+scripts start one for each (see [Performance](performance.md)). Plain Gradle has
+no setting for that.
+
 Sterling uses `com.github.spotbugs-base` and registers `spotbugsMain` itself, so
 SpotBugs isn't attached to `check`. The full plugin does attach it, which is why
 you can't apply the two together. This is Sterling's default exclude filter:
