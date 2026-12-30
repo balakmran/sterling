@@ -24,8 +24,10 @@ figures. Every other finding is still reported as a warning, and is in the
 
 - **Merge the reformat first.** A reformatted line counts as changed, so do
   [one of these](#reformatting-and-first-findings) in a pull request of its own
-  before you set the property, or use a ratchet. Do the same with a large
-  `stlFix`.
+  before you set the property. Do the same with a large `stlFix`. With a
+  [ratchet](#ratchet) instead, the first edit to a file reformats all of it, so
+  every old finding on a reformatted line counts as new. `stlFmt stlCheck` can
+  still pass in that build and fail in the next one.
 - **On `main` nothing is new,** because `main` is compared with itself. The gate
   passes there, except for formatting and code that doesn't compile.
 - **A change can break a line it doesn't touch,** and that finding doesn't fail.
@@ -133,6 +135,9 @@ sterling {
 > ```bash
 > git fetch --unshallow origin main
 > ```
+
+A ratchet skips files in git submodules, even when a source directory is in one:
+Spotless compares only the main repository's files.
 
 You can combine AOSP style with a ratchet. To drop either one later, remove the
 setting and run `stlFmt` once, as in the first option.

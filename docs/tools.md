@@ -267,6 +267,10 @@ and drops those of deleted files. If compiler arguments changed, as they do with
 the profile, it replaces all of them. Once you fix or revert the change, the
 file shows what a successful compile reports.
 
+SpotBugs and coverage findings are from the last time `spotbugsMain` and the
+coverage tasks ran. After `stlLint` alone, they can name lines that have moved or
+files you've deleted. Run `stlCheck` to refresh them all.
+
 `stlFix` doesn't record any findings, because its compile patches code and hides
 warnings.
 

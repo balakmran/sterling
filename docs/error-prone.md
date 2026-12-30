@@ -86,10 +86,14 @@ its clone doesn't have that commit, all of its code counts as new.
 > A change can cause a finding on a line it didn't touch. If you make a method
 > `@Nullable`, for example, NullAway reports its old callers that don't check
 > for null, and those findings don't fail the build. Neither does one that's a
-> few lines below a null check you deleted.
+> few lines below a null check you deleted, or one on the first line of a call
+> when you changed only a later line of it.
 
 The compile tasks then report every error as a warning, so a module with old
-findings doesn't stop the modules that depend on it. `stlLintNewCode`, which
+findings doesn't stop the modules that depend on it. The exception is
+`UnicodeDirectionalityCharacters`, which Error Prone doesn't let a build turn
+down: a bidirectional control character fails the compile on old lines too, and
+in `LENIENT`. Write it as an escape, such as `\u202E`, instead. `stlLintNewCode`, which
 `stlLint` runs after them, prints the new findings and fails:
 
 ```text
