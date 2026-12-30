@@ -26,6 +26,7 @@ import org.gradle.api.GradleException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.DisabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
@@ -314,7 +315,9 @@ class ChangedLinesTest {
     }
   }
 
+  // It took minutes when every pair of files compared walked the working tree again.
   @Test
+  @Timeout(60)
   void movingHundredsOfFilesStillCountsOnlyTheLinesEditedInThem() throws Exception {
     moveAPackage(410);
 

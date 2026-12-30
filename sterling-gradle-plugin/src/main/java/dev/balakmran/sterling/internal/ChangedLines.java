@@ -114,6 +114,9 @@ final class ChangedLines {
   // Git's core.bigFileThreshold. Comparing a larger file could use up the daemon's memory.
   private static final long MAX_BYTES = 50L * 1024 * 1024;
 
+  // Room for a thousand sources of 50 KB, at most this much of the daemon's memory.
+  private static final long MAX_REMEMBERED_BYTES = 50L * 1024 * 1024;
+
   // JGit skips .gitattributes' eol, so a CRLF checkout would be all new; trailing blanks too.
   private static final RawTextComparator IGNORE_TRAILING = RawTextComparator.WS_IGNORE_TRAILING;
 
@@ -255,7 +258,9 @@ final class ChangedLines {
       List<DiffEntry> entries = formatter.scan(before, new IndexedTreeIterator(repository));
       ContentSource.Pair contents =
           new ContentSource.Pair(
-              ContentSource.create(reader), ContentSource.create(new FileTreeIterator(repository)));
+              ContentSource.create(reader),
+              new RememberedContents(
+                  ContentSource.create(new FileTreeIterator(repository)), MAX_REMEMBERED_BYTES));
       DiffAlgorithm algorithm =
           DiffAlgorithm.getAlgorithm(
               repository
