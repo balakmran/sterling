@@ -15,12 +15,23 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>A finding is new when its line changed or is beside a deletion, or when a line its message
  * names as {@code (line 5)} did: NullAway reports a new field that nothing initializes at the old
- * constructor, and names the line the field's declaration starts on. Any line of that declaration
- * counts, since the one that changed may be below an annotation.
+ * constructor, and names the line the field's declaration starts on.
+ *
+ * <p>For a field or a method that NullAway names by one line, any line of its declaration counts:
+ * the one that changed may be an annotation above the name, or the name below an annotation.
  */
 final class CompileNewCode {
   // Nine digits at most, so every match fits an int.
   private static final Pattern NAMED_LINE = Pattern.compile("\\(line (\\d{1,9})\\)");
+
+  // NullAway's messages about a declaration, not about an expression in one.
+  private static final Pattern ON_DECLARATION =
+      Pattern.compile(
+          "@NonNull (static )?field .* not initialized"
+              + "|assigning @Nullable expression to @NonNull field"
+              + "|[Mm]ethod returns .*, but (superclass|overridden) method "
+              + "|parameter .* is @NonNull, but parameter in "
+              + "|Parameter has type .*, but overridden method ");
 
   private final ChangedLines.Result changed;
   private final Path projectDir;
@@ -57,28 +68,35 @@ final class CompileNewCode {
     if (own != null && changed.touches(path, own, own)) {
       return true;
     }
+    boolean nullAway = finding.tool().equals("NullAway");
+    if (own != null
+        && nullAway
+        && ON_DECLARATION.matcher(finding.message()).lookingAt()
+        && declarationTouched(file, path, own)) {
+      return true;
+    }
     Matcher named = NAMED_LINE.matcher(finding.message());
     while (named.find()) {
       int line = Integer.parseInt(named.group(1));
-      if (changed.touches(path, line, line)) {
-        return true;
-      }
-      // Only a changed file is read, so a project's many old findings cost nothing.
-      if (finding.tool().equals("NullAway")
-          && changed.touches(path)
-          && changed.touches(path, line, lastLine(file, line))) {
+      if (changed.touches(path, line, line) || (nullAway && declarationTouched(file, path, line))) {
         return true;
       }
     }
     return false;
   }
 
-  private int lastLine(String file, int first) {
+  private boolean declarationTouched(String file, String path, int line) {
+    // Only a changed file is read, so a project's many old findings cost nothing.
+    if (!changed.touches(path)) {
+      return false;
+    }
     Path source = projectDir.resolve(file);
     try {
-      return FieldLines.last(SourceLines.of(file, Files.readAllBytes(source)), first);
+      DeclarationLines lines =
+          DeclarationLines.around(SourceLines.of(file, Files.readAllBytes(source)), line);
+      return changed.touches(path, lines.first(), lines.last());
     } catch (NoSuchFileException e) {
-      return first;
+      return false;
     } catch (IOException e) {
       throw FileErrors.of("Couldn't read " + source, e);
     }
