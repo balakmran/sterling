@@ -38,7 +38,8 @@ set. When a branch renames and edits files, only the edited lines count, now for
 up to 1,000 files instead of 400. Above that, every line of those files counts,
 unless you raise git's `diff.renameLimit`. Finding the changed lines is also
 faster, because Sterling no longer reads files that git's index shows are
-unchanged.
+unchanged, and reads each moved file once. Moving about 400 files could take
+minutes.
 
 **Sources that git takes for binary are no longer skipped** with
 `coverage.newCodeFrom` set. A NUL character, or a carriage return with no line
