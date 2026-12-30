@@ -67,7 +67,7 @@ record Job(
       @Nullable ProjectMutation afterCommit)
       implements Source {
 
-    // Read before anything is published or run, so a broken server.json is the command's error.
+    // Read before anything is published or run, so a broken mock repository is a usage error.
     private static Fixture of(
         Repo repo,
         String name,
@@ -80,7 +80,8 @@ record Job(
             directory, MockMavenServer.configOf(directory), beforeCommit, afterCommit);
       } catch (IOException e) {
         throw new UsageException(
-            Objects.requireNonNullElse(e.getMessage(), directory + " has an invalid server.json."));
+            Objects.requireNonNullElse(
+                e.getMessage(), directory + " has an invalid mock Maven repository."));
       }
     }
   }

@@ -264,6 +264,9 @@ A fixture's `.eval/` directory is for the harness; the agent's project never has
   on an ephemeral port for the length of both the agent's run and verification.
   Any `// @sterling-eval-maven-repo` marker in a fixture's `build.gradle.kts`
   or `build.gradle` is rewritten to point at it with insecure HTTP allowed.
+  Commit no jars: put a jar's Java sources in a directory named after it plus
+  `.src` (`lib-1.0.0.jar.src/com/example/Lib.java`), and the server compiles and
+  packs it when it starts.
 - `.eval/server.json`: optional per-artifact HTTP status overrides for the mock
   Maven server:
 

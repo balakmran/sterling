@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -23,6 +24,9 @@ import tools.jackson.databind.JsonNode;
  * Embedded HTTP Maven repository server for eval runs, serving files from {@code .eval/maven-repo/}
  * on an ephemeral loopback port with optional per-artifact status overrides from {@code
  * .eval/server.json}.
+ *
+ * <p>A jar is served from its file or, when the repository holds a {@code <jar>.src/} directory
+ * instead, built from the Java sources in it when the server starts.
  *
  * <p>A fixture uses this to simulate repository firewalls (such as returning {@code 200} on {@code
  * HEAD} and {@code 403} on {@code GET} for a quarantined release) or deterministic upgrades without
@@ -38,6 +42,7 @@ public final class MockMavenServer implements AutoCloseable {
   private final HttpServer server;
   private final ExecutorService executor;
   private final Path root;
+  private final Map<String, byte[]> jars;
   private final Config config;
   private final AtomicBoolean closed = new AtomicBoolean();
 
@@ -209,10 +214,16 @@ public final class MockMavenServer implements AutoCloseable {
     }
   }
 
-  private MockMavenServer(HttpServer server, ExecutorService executor, Path root, Config config) {
+  private MockMavenServer(
+      HttpServer server,
+      ExecutorService executor,
+      Path root,
+      Map<String, byte[]> jars,
+      Config config) {
     this.server = server;
     this.executor = executor;
     this.root = root;
+    this.jars = jars;
     this.config = config;
   }
 
@@ -229,18 +240,20 @@ public final class MockMavenServer implements AutoCloseable {
   }
 
   /**
-   * Reads a fixture's mock server rules, so a broken {@code server.json} is found before a run
-   * starts.
+   * Reads a fixture's mock server rules and checks that its jars build, so a broken {@code
+   * server.json} or jar source is found before a run starts.
    *
    * @param fixture the fixture directory
    * @return the rules, {@link Config#EMPTY} when the fixture has {@code .eval/maven-repo/} but no
    *     {@code .eval/server.json}, or null when it has neither
-   * @throws IOException if {@code server.json} can't be read or is invalid
+   * @throws IOException if {@code server.json} can't be read or is invalid, or a jar can't be built
+   *     from its sources
    */
   public static @Nullable Config configOf(Path fixture) throws IOException {
     if (!isConfigured(fixture)) {
       return null;
     }
+    SourceJars.build(fixture.resolve(".eval").resolve(REPO_DIR));
     Path configFile = fixture.resolve(".eval").resolve(CONFIG_FILE);
     return Files.isRegularFile(configFile) ? Config.read(configFile) : Config.EMPTY;
   }
@@ -251,7 +264,8 @@ public final class MockMavenServer implements AutoCloseable {
    * @param fixture the fixture directory
    * @return the running server, or null when the fixture has neither {@code .eval/maven-repo/} nor
    *     {@code .eval/server.json}
-   * @throws IOException if {@code server.json} is invalid or the server cannot bind
+   * @throws IOException if {@code server.json} is invalid, a jar can't be built from its sources or
+   *     the server cannot bind
    */
   public static @Nullable MockMavenServer startIfConfigured(Path fixture) throws IOException {
     @Nullable Config config = configOf(fixture);
@@ -265,7 +279,7 @@ public final class MockMavenServer implements AutoCloseable {
    * @param fixture the fixture directory
    * @param config the fixture's rules
    * @return the running server bound to {@code 127.0.0.1} on an ephemeral port
-   * @throws IOException if the server socket cannot bind
+   * @throws IOException if a jar can't be built from its sources or the server socket cannot bind
    */
   public static MockMavenServer startFor(Path fixture, Config config) throws IOException {
     return start(fixture.resolve(".eval").resolve(REPO_DIR), config);
@@ -277,16 +291,17 @@ public final class MockMavenServer implements AutoCloseable {
    * @param repositoryRoot directory containing Maven repository layout
    * @param config per-artifact response rules
    * @return the running server bound to {@code 127.0.0.1} on an ephemeral port
-   * @throws IOException if the server socket cannot bind
+   * @throws IOException if a jar can't be built from its sources or the server socket cannot bind
    */
   public static MockMavenServer start(Path repositoryRoot, Config config) throws IOException {
     Path root = repositoryRoot.toAbsolutePath().normalize();
+    Map<String, byte[]> jars = SourceJars.build(root);
     // Explicit IPv4 loopback prevents IPv6-only binding when URLs use 127.0.0.1.
     InetAddress loopback = InetAddress.getByAddress(new byte[] {127, 0, 0, 1});
     HttpServer http = HttpServer.create(new InetSocketAddress(loopback, 0), 0);
     ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
     http.setExecutor(executor);
-    MockMavenServer instance = new MockMavenServer(http, executor, root, config);
+    MockMavenServer instance = new MockMavenServer(http, executor, root, jars, config);
     http.createContext("/", instance::handle);
     http.start();
     return instance;
@@ -339,58 +354,37 @@ public final class MockMavenServer implements AutoCloseable {
         return;
       }
       @Nullable Rule matched = firstMatch(relative);
-      Path candidate = root.resolve(relative).normalize();
-      @Nullable Path file =
-          candidate.startsWith(root) && Files.isRegularFile(candidate) ? candidate : null;
+      byte @Nullable [] body = read(relative);
       @Nullable Integer override = matched == null ? null : (head ? matched.head() : matched.get());
-      if (override != null) {
-        sendOverride(exchange, head, override, file);
-      } else {
-        sendDefault(exchange, head, file);
-      }
+      int status = override != null ? override : body == null ? 404 : 200;
+      send(exchange, head, status, relative, status == 200 ? body : null);
     } finally {
       exchange.close();
     }
   }
 
-  private void sendOverride(HttpExchange exchange, boolean head, int status, @Nullable Path file)
+  private byte @Nullable [] read(String relative) throws IOException {
+    byte @Nullable [] built = jars.get(relative);
+    if (built != null) {
+      return built;
+    }
+    Path file = root.resolve(relative).normalize();
+    return file.startsWith(root) && Files.isRegularFile(file) ? Files.readAllBytes(file) : null;
+  }
+
+  private static void send(
+      HttpExchange exchange, boolean head, int status, String path, byte @Nullable [] body)
       throws IOException {
-    if (head) {
-      if (status == 200 && file != null) {
-        setFileHeaders(exchange, file);
+    if (body != null) {
+      exchange.getResponseHeaders().set("Content-Type", contentType(path));
+      if (head) {
+        exchange.getResponseHeaders().set("Content-Length", Integer.toString(body.length));
       }
-      exchange.sendResponseHeaders(status, -1);
-    } else if (status == 200 && file != null) {
-      sendFile(exchange, file);
-    } else {
-      exchange.sendResponseHeaders(status, -1);
     }
-  }
-
-  private void sendDefault(HttpExchange exchange, boolean head, @Nullable Path file)
-      throws IOException {
-    if (file == null) {
-      exchange.sendResponseHeaders(404, -1);
-    } else if (head) {
-      setFileHeaders(exchange, file);
-      exchange.sendResponseHeaders(200, -1);
+    if (head || body == null || body.length == 0) {
+      exchange.sendResponseHeaders(status, -1);
     } else {
-      sendFile(exchange, file);
-    }
-  }
-
-  private static void setFileHeaders(HttpExchange exchange, Path file) throws IOException {
-    exchange.getResponseHeaders().set("Content-Type", contentType(file));
-    exchange.getResponseHeaders().set("Content-Length", Long.toString(Files.size(file)));
-  }
-
-  private static void sendFile(HttpExchange exchange, Path file) throws IOException {
-    byte[] body = Files.readAllBytes(file);
-    exchange.getResponseHeaders().set("Content-Type", contentType(file));
-    if (body.length == 0) {
-      exchange.sendResponseHeaders(200, -1);
-    } else {
-      exchange.sendResponseHeaders(200, body.length);
+      exchange.sendResponseHeaders(status, body.length);
       exchange.getResponseBody().write(body);
     }
   }
@@ -416,8 +410,8 @@ public final class MockMavenServer implements AutoCloseable {
     return true;
   }
 
-  private static String contentType(Path file) {
-    String name = Trees.name(file).toLowerCase(Locale.ROOT);
+  private static String contentType(String path) {
+    String name = path.toLowerCase(Locale.ROOT);
     if (name.endsWith(".xml") || name.endsWith(".pom")) {
       return "application/xml";
     }
