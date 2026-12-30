@@ -58,13 +58,23 @@ versions and the changelog from the commit messages that land on `main`.
    ```
 
    ```bash
-   gh pr create --base main --fill
+   gh pr create --base main --title "<subject>" --body-file <file>
    ```
 
-   With more than one commit on the branch, pass `--title` with a
-   Conventional title instead of `--fill`'s branch-name title. The PR is
-   rebase-merged, so each commit's subject reaches `main` unchanged; make
-   every commit subject Conventional. The PR body gets no attribution line.
+   The title is the commit's subject, or a Conventional title for the whole
+   branch when it has more than one commit. The PR is rebase-merged, so each
+   commit's subject reaches `main` unchanged; make every commit subject
+   Conventional. Write the body to a file outside the repository. It says what
+   changed and why, then ends with a `## Verified` section, so a reviewer can
+   see what was checked without rerunning it:
+   - the commands that ran, with the functional test classes and their cell;
+   - for a `fix`, the test that failed before the change and passes after it,
+     having run it both ways. Say so if no test shows the bug;
+   - the dogfood builds, and how the change itself was exercised there;
+   - what was skipped or left for CI, and why.
+
+   List only what ran in this session on the files as committed, never what
+   should pass. The PR body gets no attribution line.
 
 8. Turn on Auto-fix for the PR, without asking. If that's blocked, say so and
    carry on.
