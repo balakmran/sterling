@@ -143,6 +143,25 @@ class RunnerTest {
   }
 
   @Test
+  void aJarSourceThatDoesNotCompileIsAUsageErrorBeforeTheReleaseIsPublished() throws Exception {
+    TestRepos.write(
+        repo.fixtures().resolve("broken/.eval/maven-repo/a/b/1/b-1.jar.src/Broken.java"),
+        "class Broken {");
+
+    int code =
+        execute(
+            registry(),
+            Cli.parse(
+                List.of("run", "codex", "fix-cves", "broken", "--repo", repo.root().toString())));
+
+    assertThat(code).isEqualTo(Runner.USAGE);
+    assertThat(err.toString(StandardCharsets.UTF_8))
+        .contains("b-1.jar.src")
+        .contains("Broken.java");
+    assertThat(output()).doesNotContain("publishing");
+  }
+
+  @Test
   void graderGetsTheProjectTheMetaAndTheRecordedTranscript() throws Exception {
     Json.write(work.resolve("normalized.json"), NormalizedTranscript.empty());
     TestRepos.write(work.resolve("osv.zip"), "zip");
