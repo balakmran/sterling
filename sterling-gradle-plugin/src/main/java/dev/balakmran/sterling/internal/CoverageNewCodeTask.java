@@ -155,7 +155,11 @@ public abstract class CoverageNewCodeTask extends DefaultTask {
     String ref = getNewCodeFrom().get();
     ChangedLines.Result changed =
         ChangedLines.since(
-            getProjectDirectory().get().getAsFile(), ref, "sterling.coverage.newCodeFrom");
+            getProjectDirectory().get().getAsFile(),
+            ref,
+            "sterling.coverage.newCodeFrom",
+            ChangedLines.JAVA,
+            getSourceDirectories().getFiles());
     String title =
         "New code since " + ref + " (merge base " + changed.mergeBase().substring(0, 7) + ")";
     Function<String, @Nullable String> repositoryPath =

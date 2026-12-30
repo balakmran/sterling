@@ -3,8 +3,8 @@ package dev.balakmran.sterling.internal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.io.File;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -75,7 +75,11 @@ class ChangedLinesTest {
   }
 
   private ChangedLines.Result since(String ref) {
-    return ChangedLines.since(dir.toFile(), ref, SETTING);
+    return since(dir.toFile(), ref, SETTING);
+  }
+
+  private static ChangedLines.Result since(File directory, String ref, String setting) {
+    return ChangedLines.since(directory, ref, setting, ChangedLines.JAVA, List.of(directory));
   }
 
   private static SortedSet<Integer> lines(Integer... numbers) {
@@ -188,14 +192,26 @@ class ChangedLinesTest {
   }
 
   @Test
-  void aNestedRepositoryThatCantBeOpenedFailsNamingIt() throws Exception {
+  void aNestedRepositoryThatCantBeOpenedFailsOnlyWhenItHasSources() throws Exception {
     fourLinesOnABranch();
+    write("A.java", "a\nB\nc\nd\n");
     write("moved/.git", "gitdir: ../gone\n");
+    write("moved/src/B.java", "a\n");
 
-    assertThatThrownBy(() -> since("main"))
-        .isInstanceOf(UncheckedIOException.class)
-        .hasMessageContaining("repository not found")
-        .hasMessageContaining("moved");
+    for (String source : List.of("moved/src", "moved/src/B.java", ".")) {
+      assertThatThrownBy(() -> sinceIn(source))
+          .isInstanceOf(GradleException.class)
+          .hasMessageContaining("this project has sources in " + dir.resolve("moved"))
+          .hasMessageContaining("git worktree repair");
+    }
+    for (String source : List.of("src", "moved-too", "A.java")) {
+      assertThat(sinceIn(source).lines()).containsExactly(Map.entry("A.java", lines(2)));
+    }
+  }
+
+  private ChangedLines.Result sinceIn(String source) {
+    return ChangedLines.since(
+        dir.toFile(), "main", SETTING, ChangedLines.JAVA, List.of(dir.resolve(source).toFile()));
   }
 
   @Test
@@ -611,7 +627,7 @@ class ChangedLinesTest {
     branch("feature");
     write("A.groovy", "a\r\r\nb\rb\r\r\nC\r\r\n");
 
-    var changed = ChangedLines.since(dir.toFile(), "main", SETTING, ChangedLines.JVM);
+    var changed = ChangedLines.since(dir.toFile(), "main", SETTING, ChangedLines.JVM, List.of());
     assertThat(changed.lines()).containsExactly(Map.entry("A.groovy", lines(3)));
   }
 
@@ -657,7 +673,7 @@ class ChangedLinesTest {
     Files.writeString(linked.resolve(".git"), "gitdir: " + admin.toAbsolutePath() + "\n");
     Files.writeString(linked.resolve("A.java"), "a\nb\nc\nd\ne\n");
 
-    var result = ChangedLines.since(linked.toFile(), "main", SETTING);
+    var result = since(linked.toFile(), "main", SETTING);
 
     assertThat(result.workTree().toPath().toRealPath()).isEqualTo(linked.toRealPath());
     assertThat(result.lines()).containsExactly(Map.entry("A.java", lines(5)));
@@ -722,7 +738,7 @@ class ChangedLinesTest {
     branch("feature");
     write("sub/A.java", "a\nb\n");
 
-    var result = ChangedLines.since(dir.resolve("sub").toFile(), "main", SETTING);
+    var result = since(dir.resolve("sub").toFile(), "main", SETTING);
 
     assertThat(result.workTree().toPath()).isEqualTo(dir);
     assertThat(result.lines()).containsExactly(Map.entry("sub/A.java", lines(2)));
@@ -745,15 +761,14 @@ class ChangedLinesTest {
   void aMalformedReferenceNamesTheSettingToo() throws Exception {
     fourLinesOnABranch();
 
-    assertThatThrownBy(
-            () -> ChangedLines.since(dir.toFile(), "main..HEAD", "sterling.spotbugs.newCodeFrom"))
+    assertThatThrownBy(() -> since(dir.toFile(), "main..HEAD", "sterling.spotbugs.newCodeFrom"))
         .isInstanceOf(GradleException.class)
         .hasMessageContaining("sterling.spotbugs.newCodeFrom is main..HEAD");
   }
 
   @Test
   void aDirectoryOutsideAnyWorkTreeSaysSo(@TempDir Path elsewhere) {
-    assertThatThrownBy(() -> ChangedLines.since(elsewhere.toFile(), "main", SETTING))
+    assertThatThrownBy(() -> since(elsewhere.toFile(), "main", SETTING))
         .isInstanceOf(GradleException.class)
         .hasMessageContaining("needs a git work tree")
         .satisfies(e ->
@@ -783,7 +798,7 @@ class ChangedLinesTest {
       assertThat(clone.getRepository().getObjectDatabase().getShallowCommits()).isNotEmpty();
     }
 
-    assertThatThrownBy(() -> ChangedLines.since(shallow.toFile(), "origin/main", SETTING))
+    assertThatThrownBy(() -> since(shallow.toFile(), "origin/main", SETTING))
         .isInstanceOf(GradleException.class)
         .hasMessageContaining("shallow clone")
         .hasMessageContaining("fetch-depth: 0")

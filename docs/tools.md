@@ -254,9 +254,8 @@ findings are about the classes it analyzed last.
 
 An internal task, `stlFindings`, writes the file. It runs after every source
 set's compile task, `spotbugsMain`, the coverage tasks, and `stlLint`,
-`stlBugs`, `stlCov`, and `stlCheck`, even when one of them fails. With
-`--continue`, it also runs in a module whose compile was skipped because another
-module failed.
+`stlBugs`, and `stlCov`, even when one of them fails. With `--continue`, it also
+runs in a module whose compile was skipped because another module failed.
 
 Sterling stores each compile's findings as a task output, so an up-to-date or
 cached compile keeps them. An incremental compile reports only the sources it
