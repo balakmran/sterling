@@ -399,6 +399,118 @@ class ChangedLinesTest {
   }
 
   @Test
+  void aSourceWithANulIsComparedLikeAnyOther() throws Exception {
+    fourLinesOnABranch();
+    write("A.java", "a\nb\n// \0\nc\nd\n");
+
+    assertThat(since("main").lines()).containsExactly(Map.entry("A.java", lines(3)));
+  }
+
+  @Test
+  void aCarriageReturnAloneEndsALineAsItDoesForTheCompiler() throws Exception {
+    write("A.java", "a\rb\nc\n");
+    commit("base");
+    branch("feature");
+    write("A.java", "a\rb\nc\nnew\r");
+
+    assertThat(since("main").lines()).containsExactly(Map.entry("A.java", lines(4)));
+  }
+
+  @Test
+  void linesAreNumberedAsTheCompilerDoesAfterDoubledCarriageReturns() throws Exception {
+    write("A.java", "a\r\r\nb\r\r\n");
+    commit("base");
+    branch("feature");
+    write("A.java", "a\r\r\nX\r\r\n");
+
+    // Each \r\r\n ends two lines: a is line 1, X line 3.
+    assertThat(since("main").lines()).containsExactly(Map.entry("A.java", lines(3)));
+  }
+
+  // JGit looks for a carriage return alone in the first 8,000 bytes only.
+  @Test
+  void aCarriageReturnFarIntoAFileStillNumbersLinesAsTheCompilerDoes() throws Exception {
+    String start = "x".repeat(20_000) + "\n// a\rb\n";
+    write("A.java", start);
+    commit("base");
+    branch("feature");
+    write("A.java", start + "new\n");
+
+    assertThat(since("main").lines()).containsExactly(Map.entry("A.java", lines(4)));
+  }
+
+  @Test
+  void repairingDoubledCarriageReturnsChangesNothing() throws Exception {
+    write("A.java", "a\r\r\nb\r\r\nc\r\r\n");
+    commit("base");
+    branch("feature");
+
+    for (String ending : List.of("\n", "\r\n")) {
+      write("A.java", "a\nb\nc\n".replace("\n", ending));
+      assertThat(since("main").touches("A.java")).isFalse();
+    }
+  }
+
+  @Test
+  void autocrlfDoesntHideCarriageReturnsTheCompilerCounts() throws Exception {
+    // Far enough in that git doesn't take the file for binary, and converts it.
+    String start = "x".repeat(20_000) + "\n// a\r\r\nb\r\r\n";
+    write("A.java", start);
+    commit("base");
+    branch("feature");
+    var config = git.getRepository().getConfig();
+    config.setString("core", null, "autocrlf", "true");
+    config.save();
+    write("A.java", start + "new\n");
+
+    var changed = since("main");
+    assertThat(changed.lines()).containsExactly(Map.entry("A.java", lines(6)));
+    assertThat(changed.besideDeletions()).isEmpty();
+  }
+
+  @Test
+  void aUtf16SourceKeepsItsLineNumbers() throws Exception {
+    for (var charset : List.of(StandardCharsets.UTF_16LE, StandardCharsets.UTF_16BE)) {
+      for (String mark : List.of("", "\uFEFF")) {
+        String path = charset.name() + mark.length() + ".java";
+        Files.writeString(dir.resolve(path), mark + "a\r\nb\r\nc\r\nd\r\n", charset);
+      }
+    }
+    commit("base");
+    branch("feature");
+    for (var charset : List.of(StandardCharsets.UTF_16LE, StandardCharsets.UTF_16BE)) {
+      for (String mark : List.of("", "\uFEFF")) {
+        String path = charset.name() + mark.length() + ".java";
+        Files.writeString(dir.resolve(path), mark + "a\r\nb\r\nC\r\nd\r\n", charset);
+      }
+    }
+
+    assertThat(since("main").lines())
+        .hasSize(4)
+        .allSatisfy((path, l) -> assertThat(l).isEqualTo(lines(3)));
+  }
+
+  @Test
+  void aSourceOver50MegabytesIsLeftOut() throws Exception {
+    fourLinesOnABranch();
+    write("A.java", "a\nB\nc\nd\n");
+    write("Huge.java", "x".repeat(50 * 1024 * 1024) + "\n");
+
+    assertThat(since("main").lines()).containsOnlyKeys("A.java");
+  }
+
+  @Test
+  void groovyEndsLinesAtLineFeedsOnly() throws Exception {
+    write("A.groovy", "a\r\r\nb\rb\r\r\nc\r\r\n");
+    commit("base");
+    branch("feature");
+    write("A.groovy", "a\r\r\nb\rb\r\r\nC\r\r\n");
+
+    var changed = ChangedLines.since(dir.toFile(), "main", SETTING, ChangedLines.JVM);
+    assertThat(changed.lines()).containsExactly(Map.entry("A.groovy", lines(3)));
+  }
+
+  @Test
   void trailingBlanksAndAMissingFinalNewlineAreNotChanges() throws Exception {
     sevenLinesOnABranch();
     write("A.java", "1\n2\n3  \n4\n5\n6\n7");

@@ -2,6 +2,8 @@ package dev.balakmran.sterling.internal;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.SortedSet;
@@ -9,13 +11,19 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import org.eclipse.jgit.api.errors.CanceledException;
 import org.eclipse.jgit.diff.ContentSource;
+import org.eclipse.jgit.diff.DiffAlgorithm;
+import org.eclipse.jgit.diff.DiffAlgorithm.SupportedAlgorithm;
 import org.eclipse.jgit.diff.DiffEntry;
 import org.eclipse.jgit.diff.DiffFormatter;
 import org.eclipse.jgit.diff.Edit;
+import org.eclipse.jgit.diff.EditList;
 import org.eclipse.jgit.diff.RawTextComparator;
 import org.eclipse.jgit.diff.RenameDetector;
 import org.eclipse.jgit.errors.AmbiguousObjectException;
 import org.eclipse.jgit.errors.RevisionSyntaxException;
+import org.eclipse.jgit.lib.ConfigConstants;
+import org.eclipse.jgit.lib.Constants;
+import org.eclipse.jgit.lib.FileMode;
 import org.eclipse.jgit.lib.NullProgressMonitor;
 import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.ObjectReader;
@@ -42,6 +50,9 @@ import org.jspecify.annotations.Nullable;
  * (even tracked ones) and anything the reference's branch gained after the merge base. A renamed
  * file counts only the lines edited in it, and a line that differs only in its line ending or
  * trailing blanks isn't changed.
+ *
+ * <p>Lines are numbered as the file's compiler numbers them, which {@link SourceLines} explains. A
+ * file that git would take for binary is compared like any other, but one over 50 MB is left out.
  *
  * <p>A deletion leaves no line of its own, so it isn't among the changed lines. The lines on either
  * side of it are kept apart, for findings: deleting a null check can cause one on the next line.
@@ -99,6 +110,12 @@ final class ChangedLines {
 
   // Git's own default; JGit's is 400. Its memory use grows with the square of the files moved.
   private static final int RENAME_LIMIT = 1000;
+
+  // Git's core.bigFileThreshold. Comparing a larger file could use up the daemon's memory.
+  private static final long MAX_BYTES = 50L * 1024 * 1024;
+
+  // JGit skips .gitattributes' eol, so a CRLF checkout would be all new; trailing blanks too.
+  private static final RawTextComparator IGNORE_TRAILING = RawTextComparator.WS_IGNORE_TRAILING;
 
   private static final String WHOLE_PROJECT =
       " To check the whole project instead, leave it unset.";
@@ -229,8 +246,6 @@ final class ChangedLines {
     try (ObjectReader reader = repository.newObjectReader();
         DiffFormatter formatter = new DiffFormatter(DisabledOutputStream.INSTANCE)) {
       formatter.setRepository(repository);
-      // JGit skips .gitattributes' eol, so a CRLF checkout would be all new; trailing blanks too.
-      formatter.setDiffComparator(RawTextComparator.WS_IGNORE_TRAILING);
       // The formatter's own detector reads blobs only, and an uncommitted file has none.
       formatter.setDetectRenames(false);
       List<TreeFilter> filters =
@@ -238,22 +253,43 @@ final class ChangedLines {
       formatter.setPathFilter(filters.size() == 1 ? filters.get(0) : OrTreeFilter.create(filters));
       var before = new CanonicalTreeParser(null, reader, base.getTree());
       List<DiffEntry> entries = formatter.scan(before, new IndexedTreeIterator(repository));
-      for (DiffEntry entry : detectRenames(repository, reader, entries)) {
+      ContentSource.Pair contents =
+          new ContentSource.Pair(
+              ContentSource.create(reader), ContentSource.create(new FileTreeIterator(repository)));
+      DiffAlgorithm algorithm =
+          DiffAlgorithm.getAlgorithm(
+              repository
+                  .getConfig()
+                  .getEnum(
+                      ConfigConstants.CONFIG_DIFF_SECTION,
+                      null,
+                      ConfigConstants.CONFIG_KEY_ALGORITHM,
+                      SupportedAlgorithm.HISTOGRAM));
+      for (DiffEntry entry : detectRenames(repository, contents, entries)) {
         if (entry.getChangeType() == DiffEntry.ChangeType.DELETE) {
           continue;
         }
+        if (size(contents, DiffEntry.Side.OLD, entry) > MAX_BYTES
+            || size(contents, DiffEntry.Side.NEW, entry) > MAX_BYTES) {
+          continue;
+        }
+        // Not the formatter's own comparison, which finds no lines in a file that looks binary.
+        SourceLines source = newSide(repository, contents, entry);
+        EditList edits =
+            algorithm.diff(
+                IGNORE_TRAILING, side(contents, DiffEntry.Side.OLD, entry).text(), source.text());
         SortedSet<Integer> lines = new TreeSet<>();
         SortedSet<Integer> beside = new TreeSet<>();
-        for (Edit edit : formatter.toFileHeader(entry).toEditList()) {
-          for (int line = edit.getBeginB() + 1; line <= edit.getEndB(); line++) {
-            lines.add(line);
+        for (Edit edit : edits) {
+          for (int index = edit.getBeginB(); index < edit.getEndB(); index++) {
+            lines.add(source.number(index));
           }
           if (edit.getType() == Edit.Type.DELETE) {
             // No line is before the first; one past the last matches nothing.
             if (edit.getBeginB() > 0) {
-              beside.add(edit.getBeginB());
+              beside.add(source.number(edit.getBeginB() - 1));
             }
-            beside.add(edit.getBeginB() + 1);
+            beside.add(source.number(edit.getBeginB()));
           }
         }
         if (!lines.isEmpty()) {
@@ -267,18 +303,46 @@ final class ChangedLines {
     return new Result(base.name(), repository.getWorkTree(), changed, besideDeletions);
   }
 
+  private static long size(ContentSource.Pair contents, DiffEntry.Side side, DiffEntry entry)
+      throws IOException {
+    return entry.getMode(side).getObjectType() == Constants.OBJ_BLOB
+        ? contents.open(side, entry).getSize()
+        : 0;
+  }
+
+  // The working tree's side. Git's autocrlf hides carriage returns that the compiler counts, so
+  // the numbers come from the file itself.
+  private static SourceLines newSide(
+      Repository repository, ContentSource.Pair contents, DiffEntry entry) throws IOException {
+    SourceLines lines = side(contents, DiffEntry.Side.NEW, entry);
+    FileMode mode = entry.getNewMode();
+    if (!FileMode.REGULAR_FILE.equals(mode) && !FileMode.EXECUTABLE_FILE.equals(mode)) {
+      return lines;
+    }
+    Path file = repository.getWorkTree().toPath().resolve(entry.getNewPath());
+    return lines.numberedAs(SourceLines.of(entry.getNewPath(), Files.readAllBytes(file)));
+  }
+
+  // No lines for a side that has no file: an added one's old side, or a submodule's.
+  private static SourceLines side(ContentSource.Pair contents, DiffEntry.Side side, DiffEntry entry)
+      throws IOException {
+    byte[] content =
+        entry.getMode(side).getObjectType() == Constants.OBJ_BLOB
+            ? contents.open(side, entry).getCachedBytes(Integer.MAX_VALUE)
+            : new byte[0];
+    return SourceLines.of(entry.getNewPath(), content);
+  }
+
   // Pairs the deleted and added files by content, reading the new side from the working tree.
   private static List<DiffEntry> detectRenames(
-      Repository repository, ObjectReader reader, List<DiffEntry> entries) throws IOException {
+      Repository repository, ContentSource.Pair contents, List<DiffEntry> entries)
+      throws IOException {
     RenameDetector renames = new RenameDetector(repository);
     renames.setRenameLimit(
         repository.getConfig().getInt("diff", null, "renameLimit", RENAME_LIMIT));
     renames.addAll(entries);
     try {
-      return renames.compute(
-          new ContentSource.Pair(
-              ContentSource.create(reader), ContentSource.create(new FileTreeIterator(repository))),
-          NullProgressMonitor.INSTANCE);
+      return renames.compute(contents, NullProgressMonitor.INSTANCE);
     } catch (CanceledException e) {
       // NullProgressMonitor never cancels.
       throw new IllegalStateException(e);

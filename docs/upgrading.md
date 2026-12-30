@@ -40,6 +40,11 @@ unless you raise git's `diff.renameLimit`. Finding the changed lines is also
 faster, because Sterling no longer reads files that git's index shows are
 unchanged.
 
+**Sources that git takes for binary are no longer skipped** with
+`coverage.newCodeFrom` set. A NUL character, or a carriage return with no line
+feed after it, was enough for none of a file's lines to count as new. `\r\r\n`
+line endings, which some conversions leave behind, are one example.
+
 **Copy the problem matcher again** if you use `errorProne.newCodeFrom` and have
 [`sterling-problem-matcher.json`](sterling-problem-matcher.json) in your
 repository. The old one doesn't match javac rules with a hyphen, such as
