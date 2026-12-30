@@ -27,10 +27,14 @@ record JavacDiagnostic(String path, int line, boolean error, @Nullable String ke
   private static final String ERROR = "error|Fehler|\u30a8\u30e9\u30fc|\u9519\u8bef";
   private static final String WARNING = "warning|Warnung|\u8b66\u544a";
 
-  // Anchored on the ".java:<line>: " part, so a Windows drive letter doesn't end the path.
+  // Anchored on the ".java:<line>: " part, so a Windows drive letter doesn't end the path. DOTALL,
+  // as a message may quote a character such as U+2028, which "." doesn't match without it. Nine
+  // digits always fit an int.
   private static final Pattern LINE =
-      Pattern.compile("^(.+?\\.java):(\\d+): (?:(" + ERROR + ")|" + WARNING + "): (.*)$");
-  private static final Pattern KEY = Pattern.compile("^\\[([A-Za-z][A-Za-z0-9_.-]*)\\] (.*)$");
+      Pattern.compile(
+          "(.+?\\.java):(\\d{1,9}): (?:(" + ERROR + ")|" + WARNING + "): (.*)", Pattern.DOTALL);
+  private static final Pattern KEY =
+      Pattern.compile("\\[([A-Za-z][A-Za-z0-9_.-]*)\\] (.*)", Pattern.DOTALL);
   private static final Pattern JAVAC_KEY = Pattern.compile("[a-z][a-z0-9-]*");
 
   /**
