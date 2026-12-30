@@ -13,6 +13,8 @@ import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Which compile findings are on new code, which would fail, and how they're printed. */
 class CompileNewCodeTest {
@@ -78,6 +80,36 @@ class CompileNewCodeTest {
                     new FileFinding(
                         "javac", null, "warning", "A.java", 6, message, ":compileJava")))
         .isFalse();
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "@NonNull field 'a' not initialized",
+        "@NonNull static field 'a' not initialized",
+        "assigning @Nullable expression to @NonNull field",
+        "method returns @Nullable, but superclass method p.B.a() returns @NonNull",
+        "parameter a is @NonNull, but parameter in superclass method p.B.a(Object) is @Nullable",
+      })
+  void aFindingAboutADeclarationIsNewWhenAnyLineOfItChanged(String message, @TempDir Path repo)
+      throws IOException {
+    Files.writeString(
+        repo.resolve("A.java"), "class A {\n  @Column\n  @Id\n  String a;\n  String b;\n}\n");
+    FileFinding finding = finding("A.java", 4, message);
+
+    assertThat(changedAt(repo, 2).isNew(finding)).isTrue();
+    assertThat(changedAt(repo, 5).isNew(finding)).isFalse();
+    assertThat(changedAt(repo, 2).isNew(finding("A.java", 4, "dereferenced expression a")))
+        .isFalse();
+  }
+
+  @Test
+  void aDeclarationInAFileThatIsGoneIsNotNew(@TempDir Path repo) throws IOException {
+    // Resolved: on macOS the directory is behind a link, which only an existing file's path shows.
+    Path real = repo.toRealPath();
+    String message = "@NonNull field 'a' not initialized";
+
+    assertThat(changedAt(real, 2).isNew(finding("A.java", 4, message))).isFalse();
   }
 
   private static CompileNewCode changedAt(Path repo, int line) {

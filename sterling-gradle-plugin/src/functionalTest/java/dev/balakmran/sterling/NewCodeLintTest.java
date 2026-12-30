@@ -300,6 +300,48 @@ class NewCodeLintTest {
   }
 
   @Test
+  void anAnnotationChangedAboveTheNameThatNullAwayReportsFails() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture = project(repo, FROM_MAIN.replace("main", "feature"));
+      String job =
+          """
+          package app;
+
+          import org.jspecify.annotations.Nullable;
+
+          public class Job implements Named {
+            @Nullable
+            @SuppressWarnings("unused")
+            @Deprecated
+            private String label;
+
+            @Override
+            @Deprecated
+            public String get() {
+              return "";
+            }
+          }
+          """;
+      String path = "src/main/java/app/Job.java";
+      repo.write(
+              "src/main/java/app/Named.java",
+              "package app;\n\ninterface Named {\n  String get();\n}\n")
+          .write(path, job)
+          .commitAll("job")
+          .branch("change");
+      fixture.build("stlLint");
+
+      fixture.file(path, job.replaceFirst("  @Nullable\n", ""));
+      assertThat(fixture.buildAndFail("stlLint").getOutput())
+          .contains(path + ":8 [NullAway:NullAway] @NonNull field 'label' not initialized");
+
+      fixture.file(path, job.replace("  @Override\n", "  @Nullable\n  @Override\n"));
+      assertThat(fixture.buildAndFail("stlLint").getOutput())
+          .contains(path + ":14 [NullAway:NullAway] method returns @Nullable, but superclass");
+    }
+  }
+
+  @Test
   void aNewFindingInASubmoduleFailsAndItsOldOnesPass() {
     try (GitRepo repo = new GitRepo(dir)) {
       Fixture fixture =
