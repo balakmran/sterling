@@ -672,15 +672,27 @@ class DocsTest {
             .count();
     Matcher build =
         Pattern.compile(
-                "(?m)^\\| Clean build, warm daemon \\| ([\\d.]+) s \\|.*\\| ([\\d.]+) s \\| [\\d.]+ s \\|$")
-            .matcher(guide("compatibility.md"));
-    assertThat(build.find()).describedAs("the warm clean build in compatibility.md").isTrue();
-    BigDecimal added = new BigDecimal(build.group(2)).subtract(new BigDecimal(build.group(1)));
+                "(?m)^\\| Clean build, warm daemon \\| ([\\d.]+) s \\| ([\\d.]+) s \\|.*\\| ([\\d.]+) s \\| [\\d.]+ s \\|$")
+            .matcher(guide("performance.md"));
+    assertThat(build.find()).describedAs("the warm clean build in performance.md").isTrue();
+    BigDecimal without = new BigDecimal(build.group(1));
+    BigDecimal buildLogic = new BigDecimal(build.group(2)).subtract(without);
+    BigDecimal added = new BigDecimal(build.group(3)).subtract(without);
 
     assertThat(guide("overrides/main.html"))
         .contains("<b>1 line</b> instead of " + lines / 10 * 10 + "+ lines of Gradle scripts")
         .contains("<b>" + TOOLS_IN_JSON.size() + " tools</b> with one version to upgrade")
-        .contains("<b>+" + added + " s</b> on a clean build of Spring PetClinic");
+        .contains(
+            "<b>+"
+                + added
+                + " s</b> on a clean build, against +"
+                + buildLogic
+                + " s with <code>build-logic</code>");
+    for (String page : List.of(readme, guide("index.md"), guide("performance.md"))) {
+      assertThat(page)
+          .contains("Sterling adds " + added + " seconds to a clean build of Spring PetClinic")
+          .contains(" add " + buildLogic + " seconds");
+    }
   }
 
   @Test

@@ -194,4 +194,4 @@ On Spring PetClinic, a clean build takes about 2 seconds less with Sterling than
 with a `build-logic` convention plugin that runs the same tools at their
 defaults. If Sterling lets you drop `build-logic` altogether, a fresh checkout
 without a build cache also saves about 7 seconds, because there's no
-`build-logic` to compile first (see [Build time](compatibility.md#build-time)).
+`build-logic` to compile first (see [Performance](performance.md#build-time)).

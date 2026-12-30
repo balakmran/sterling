@@ -77,7 +77,7 @@
         <ul class="sterling-hero__facts">
           <li><a href="{{ base_url }}/plain-gradle/"><b>1 line</b> instead of 70+ lines of Gradle scripts</a></li>
           <li><a href="{{ base_url }}/tools/#pinned-tool-versions"><b>5 tools</b> with one version to upgrade</a></li>
-          <li><a href="{{ base_url }}/compatibility/#build-time"><b>+0.9 s</b> on a clean build of Spring PetClinic</a></li>
+          <li><a href="{{ base_url }}/performance/"><b>+0.9 s</b> on a clean build, against +3.1 s with <code>build-logic</code></a></li>
         </ul>
         {# Lines from the tour; DocsTest checks each one is there. Radio buttons switch the examples without a script. #}
         <div class="sterling-hero__demo">
@@ -246,11 +246,17 @@
           "installation": "installation/",
           "first-run": "installation/#first-run",
           "requirements": "installation/#requirements",
-          "effect-on-build-time": "compatibility/#build-time"
+          "effect-on-build-time": "performance/"
         };
         var page = pages[location.hash.slice(1)];
         if (page) location.replace(page);
       })();
+    </script>
+  {% endif %}
+  {% if page and page.url == "compatibility/" %}
+    {# The build times used to be on this page. #}
+    <script>
+      if (location.hash === "#build-time") location.replace("../performance/#build-time");
     </script>
   {% endif %}
   {% if page and page.url == "troubleshooting/" %}

@@ -36,6 +36,16 @@ A single setting, the [**profile**](configuration.md#profile-defaults)
 (`LENIENT`, `STANDARD`, or `STRICT`), controls how strict they all are. You can
 also tune each tool or turn it off.
 
+## Fast by default
+
+Sterling adds 0.9 seconds to a clean build of Spring PetClinic. The same tools,
+set up by a `build-logic` convention plugin at their defaults, add 3.1 seconds:
+
+![Median build times of Spring PetClinic without the five tools, with the same tools set up by a build-logic convention plugin, and with Sterling in STANDARD. A fresh checkout takes 14.3 s, 24.1 s, and 17.0 s. A clean build with a warm daemon takes 10.0 s, 13.1 s, and 10.9 s. A build after one file changed takes 8.7 s, 11.1 s, and 9.5 s.](assets/build-time.svg)
+
+[Performance](performance.md) has every result, multi-module builds, and how
+they were measured.
+
 ## Why Sterling
 
 Sterling replaces the `build-logic` convention plugin you would otherwise write
@@ -46,9 +56,6 @@ configuration cache.
 Each release pins every tool version and is tested on Gradle 9.0 and the latest
 release, with Java 21 and 25. If a tool upgrade can fail your build, it ships in
 a minor release with a note that says so.
-
-Sterling adds less than a second to a clean build of Spring PetClinic with a
-warm daemon. [Build time](compatibility.md#build-time) has the full results.
 
 Developers, coding agents, and CI all use the same gate. `stlFmt` fixes
 formatting, and `stlCheck` tells you whether a change is ready, locally or in
@@ -94,22 +101,25 @@ Codex, and describes each skill.
 
 ## Where next
 
-- **[A tour of Sterling](tour.md):** run the gate on a small Java service with a
-  bug for each tool, then watch an agent fix it.
-- **[Adopting Sterling](adopting.md):** add Sterling to an existing codebase one
-  PR at a time, or set it up for multi-module builds, Spring Boot, and git
-  hooks.
-- **[Migrating to Sterling](migrating.md):** move from Spring's NullAway snippet
-  or a hand-written `build-logic` convention plugin.
+- **[Tour](tour.md):** see the gate find a bug with each tool in a small Java
+  service, then watch an agent fix them.
+- **[Trial](trial.md):** see what Sterling finds in your code without changing
+  your build.
+- **[Adopting](adopting.md):** add Sterling to an existing codebase one PR at a
+  time, or set it up for multi-module builds, Spring Boot, and git hooks.
+- **[Migrating](migrating.md):** replace Spring's NullAway snippet or a
+  hand-written `build-logic` convention plugin.
+- **[Continuous integration](ci.md):** copy a GitHub Actions workflow, and check
+  only what a pull request changes.
 - **[Configuration](configuration.md):** choose a profile and look up any
   setting in the `sterling { }` block.
-- **[Versions and reports](tools.md):** check the pinned tool versions, read the
-  console and JSON findings, and suppress a finding.
-- **[Tasks](tasks.md):** see what each `stl*` task runs and what `stlInfo`
-  prints.
+- **[Versions and reports](tools.md):** read the console and JSON findings,
+  suppress a finding, and check the pinned tool versions.
+- **[Troubleshooting](troubleshooting.md):** look up an error message and its
+  fix.
 
 There are also pages on [Sterling for platform teams](platform-teams.md),
-[upgrading](upgrading.md), [troubleshooting](troubleshooting.md),
+[upgrading](upgrading.md), [every `stl*` task](tasks.md),
 [compatibility](compatibility.md), and [Sterling in plain
 Gradle](plain-gradle.md). To see the gate on a real service,
 look at [the example Spring Boot 4
