@@ -62,6 +62,9 @@ repository. The old one doesn't match javac rules with a hyphen, such as
 - **`fix-findings` fixes the findings on new code** and leaves the old ones,
   unless you ask for them. It doesn't run `stlFix` while a `newCodeFrom` is set,
   because that would turn old lines into new ones.
+- **`conventions` and `fix-findings` say what makes a test worth having.** Each
+  test must fail when the code it covers is wrong, and mocks stand in only for
+  what a test can't run.
 - **`null-mark-packages` works with `errorProne.newCodeFrom` set.** It clears what
   marking a package adds, even though the gate would pass without that.
 - **`fix-cves` names every affected module** in its plan and report, such as

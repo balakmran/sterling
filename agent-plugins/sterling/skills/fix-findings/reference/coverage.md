@@ -35,7 +35,15 @@ the Spring Boot main class.
 - Write tests for the listed files, most missed first. Test behaviour:
   public methods, both sides of each branch, the error paths. A test that runs
   code without asserting anything is not a fix.
-- Put tests beside the existing ones, in the same style and framework.
+- Each test must fail if the code it covers is wrong: assert the exact result,
+  not `isNotNull()` or that nothing was thrown. Before moving on, name the bug
+  each new test would catch, such as a flipped condition or a wrong boundary.
+- Mock only what the test can't run, such as a remote service or the clock, never
+  the class under test. Don't reach into private methods for the percentage.
+- When a test shows that the code itself is wrong, don't assert the wrong result
+  to make it pass. Report it, as a behaviour change is the user's decision.
+- Put tests beside the existing ones, in the same style and framework, but don't
+  copy a weak one's lack of assertions.
 - Re-measure with `java scripts/Outcomes.java stlCov` after each batch; stop when it
   succeeds. Don't write more than needed.
 - Never lower `coverage.instruction`, `coverage.branch` or

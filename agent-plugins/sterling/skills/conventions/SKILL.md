@@ -173,6 +173,26 @@ test is the usual way to fall below. With `coverage.newCodeFrom` set in
 `stlInfo --json`, the thresholds apply to the lines you change, so every line
 with code in a change needs a test, both sides of each branch included.
 
+## Tests worth having
+
+Coverage shows that a test ran a line, not that it would notice a bug there.
+
+- Test what callers see: return values, thrown exceptions, stored state,
+  responses. Don't test private methods, or repeat the implementation's own
+  steps in the test.
+- Every test must be able to fail. Ask which bug it would catch: a flipped
+  condition, a wrong boundary, a missing call. If you can't name one, change the
+  assertion or drop the test.
+- Mock only what the test can't run, such as a remote service or the clock. Use
+  the real class for the project's own code, and never mock the class under
+  test. A mock must answer as the real one does, its errors included.
+- Follow the project's framework, naming and layout, but not its weak tests: one
+  that asserts nothing, or only `isNotNull()`, isn't a pattern to copy.
+- For a parser, a serializer or any code with an inverse, also test the rule over
+  many inputs, such as `parse(print(x))` equals `x`. Use a property testing
+  library if the project has one, else a parameterized test. Don't add a
+  dependency for it unasked.
+
 ## Suppressing a finding
 
 Only when a finding is wrong, and always with a comment giving the reason on
