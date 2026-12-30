@@ -46,6 +46,10 @@ minutes.
 feed after it, was enough for none of a file's lines to count as new. `\r\r\n`
 line endings, which some conversions leave behind, are one example.
 
+**Compile findings that quote a Unicode line separator are no longer missed.** A
+message with a character such as U+2028, from a string in your code, was left out
+of the findings file, and `errorProne.newCodeFrom` let it pass.
+
 **Copy the problem matcher again** if you use `errorProne.newCodeFrom` and have
 [`sterling-problem-matcher.json`](sterling-problem-matcher.json) in your
 repository. The old one doesn't match javac rules with a hyphen, such as

@@ -78,6 +78,24 @@ class CompileFindingsTest {
   }
 
   @Test
+  void aMessageWithAUnicodeLineSeparatorIsReadWhole() {
+    for (String separator : List.of("\u2028", "\u2029", "\u0085")) {
+      String message = "deref of f(\"" + separator + "\")";
+      var diagnostic = JavacDiagnostic.parse("/a/A.java:1: error: [NullAway] " + message);
+
+      assertThat(diagnostic.orElseThrow().key()).isEqualTo("NullAway");
+      assertThat(diagnostic.orElseThrow().message()).isEqualTo(message);
+    }
+  }
+
+  @Test
+  void aNumberTooLargeForALineIsntADiagnostic() {
+    assertThat(JavacDiagnostic.parse("/a/A.java:999999999: error: x").orElseThrow().line())
+        .isEqualTo(999_999_999);
+    assertThat(JavacDiagnostic.parse("/a/A.java:9999999999: error: x")).isEmpty();
+  }
+
+  @Test
   void aFindingSurvivesARowWithTabsAndNulls() {
     var finding =
         new FileFinding("javac", null, "error", "src/A.java", 3, "a\tb\\c\nd", ":compileJava");
