@@ -143,11 +143,21 @@ Single-module builds like PetClinic run `spotbugsMain` once alongside the
 tests, so reusing SpotBugs' worker JVM barely changes their total time. On a
 multi-module build it avoids starting a cold JVM for every module.
 
-The builds below have 40 modules, each a copy of PetClinic's 30 main Java files.
-Identical modules suit a reused JVM, so expect a smaller gain when yours differ
-a lot. Each time is the median of four runs after a warmup run:
+The builds were measured on
+[Micrometer](https://github.com/micrometer-metrics/micrometer) at commit
+`5b4a46a`, where SpotBugs analyzes 38 modules:
 
-| Build | SpotBugs' own runner | Reused workers (max 4) | Difference |
+![Median build times of Micrometer with a new SpotBugs process for each module, and with Sterling's reused workers. A clean stlLint stlBugs takes 35.4 s and 22.6 s. SpotBugs alone takes 24.1 s and 14.9 s.](assets/multi-module-build-time.svg)
+
+| Micrometer | SpotBugs' own runner | Reused workers (max 4) | Difference |
+|---|---:|---:|---:|
+| Clean `stlLint stlBugs` (18 workers) | 35.4 s | 22.6 s | **-12.8 s (-36%)** |
+| `spotbugsMain --rerun` (18 workers) | 24.1 s | 14.9 s | **-9.2 s (-38%)** |
+
+The gain is bigger when modules are alike. These builds have 40 modules, each a
+copy of PetClinic's 30 main Java files:
+
+| 40 copies of PetClinic | SpotBugs' own runner | Reused workers (max 4) | Difference |
 |---|---:|---:|---:|
 | Clean `stlLint stlBugs` (18 workers) | 19.3 s | 9.0 s | **-10.3 s (-53%)** |
 | `spotbugsMain --rerun` (18 workers) | 19.4 s | 6.2 s | **-13.2 s (-68%)** |
@@ -156,12 +166,17 @@ a lot. Each time is the median of four runs after a warmup run:
 Sterling caps these workers at **4**. Each one is a JVM with its own compiler,
 analysis and garbage collection threads, so one per core would oversubscribe
 the CPU, and each would analyze too few modules to make up for its startup. On
-[Micrometer](https://github.com/micrometer-metrics/micrometer) (55 modules),
-an early version took 16.4 s with 2 workers, 14.4 s with 4, 18.7 s with 8 and
+Micrometer, an early version took 16.4 s with 2 workers, 14.4 s with 4, 18.7 s with 8 and
 26.2 s with 18.
 
 The measurements used these settings:
 
+- **Micrometer:** its own Error Prone, Spotless, Checkstyle, Spring Java Format
+  and nohttp plugins were replaced with Sterling. `:docs:compileTestJava` and
+  `:micrometer-samples-spring-framework6:compileTestJava` were skipped, because
+  they didn't compile in this setup.
+- **The runs:** each time is the median after a warmup run, of six runs for
+  Micrometer's clean build, three for its `spotbugsMain`, and four for PetClinic.
 - **The build:** formatting and coverage off, `errorsAsWarnings = true` for
   Error Prone and `ignoreFailures = true` for SpotBugs, so every module ran to
   completion. The build cache and the configuration cache were off, parallel
