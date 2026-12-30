@@ -164,7 +164,7 @@ These are non-negotiable. Most Gradle plugin bugs come from breaking one of them
    `check`; and replace `spotbugsMain` / `stlBugsBaselineScan`'s execution
    action via `WarmSpotbugs` to reuse Gradle worker JVMs across modules
    (keeping the `SpotBugsTask` type and falling back to `SpotBugsTask.run()`
-   when custom plugins or `extraArgs` are set).
+   when custom plugins, `extraArgs` or a heap flag other than `-Xmx` are set).
 7. **Sterling owns `check`.** Tools must not attach themselves to `check`
    (Spotless `enforceCheck = false`, SpotBugs base plugin). Only `stlCheck` is
    wired to `check`, and only when `attachToCheck` (default from the profile)

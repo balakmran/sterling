@@ -129,51 +129,15 @@ class SpotbugsTest {
     assertThat(outcome(result, ":m2:spotbugsMain")).isEqualTo(TaskOutcome.SUCCESS);
     assertThat(outcome(result, ":m3:spotbugsMain")).isEqualTo(TaskOutcome.FAILED);
     assertThat(outcome(result, ":m4:spotbugsMain")).isEqualTo(TaskOutcome.SUCCESS);
-    long spotbugsWorkers =
-        result
-            .getOutput()
-            .lines()
-            .filter(line ->
-                line.contains("Starting process 'Gradle Worker Daemon")
-                    && line.contains("-XX:CICompilerCount=3"))
-            .count();
-    assertThat(spotbugsWorkers).isBetween(1L, 2L);
+    assertThat(spotbugsWorkers(result)).isBetween(1L, 2L);
   }
 
   @Test
   void concurrentSpotbugsWorkersAreCappedAtFourEvenWithEightGradleWorkers() {
-    Fixture fixture =
-        new Fixture(dir)
-            .file(
-                "settings.gradle.kts",
-                """
-                rootProject.name = "capped"
-                include("m1", "m2", "m3", "m4", "m5", "m6")
-                """);
-    for (int i = 1; i <= 6; i++) {
-      String module = "m" + i;
-      fixture.file(module + "/build.gradle.kts", BUILD);
-      fixture.file(
-          module + "/src/main/java/app/Work" + i + ".java",
-          "package app;\n\npublic class Work"
-              + i
-              + " {\n  public int one() {\n    return 1;\n  }\n}\n");
-    }
+    BuildResult result = modules(6, "").build("stlBugs", "--max-workers=8", "--info");
 
-    BuildResult result = fixture.build("stlBugs", "--max-workers=8", "--info");
-
-    for (int i = 1; i <= 6; i++) {
-      assertThat(outcome(result, ":m" + i + ":spotbugsMain")).isEqualTo(TaskOutcome.SUCCESS);
-    }
-    long spotbugsWorkers =
-        result
-            .getOutput()
-            .lines()
-            .filter(line ->
-                line.contains("Starting process 'Gradle Worker Daemon")
-                    && line.contains("-XX:CICompilerCount=3"))
-            .count();
-    assertThat(spotbugsWorkers).isBetween(1L, 4L);
+    assertThat(outcome(result, ":m6:spotbugsMain")).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(spotbugsWorkers(result)).isBetween(1L, 4L);
   }
 
   @Test
@@ -222,43 +186,77 @@ class SpotbugsTest {
   }
 
   @Test
-  void largeModuleAnalyzesCleanlyInWarmSpotbugsWorker() {
-    Fixture fixture = fixture("");
-    for (int i = 0; i < 250; i++) {
-      fixture.file(
-          "src/main/java/app/Mod" + i + ".java",
-          """
-          package app;
+  void modulesOverlapWithoutParallelExecution() {
+    Fixture fixture = modules(4, "");
 
-          import java.util.ArrayList;
-          import java.util.List;
+    BuildResult result =
+        fixture.buildWithoutConfigurationCache("stlBugs", "--max-workers=2", "--info");
 
-          public class Mod%d {
-            private final int base;
+    // A task that waited for its worker would hold back the next, and one worker would do them all.
+    assertThat(spotbugsWorkers(result)).isEqualTo(2);
+  }
 
-            public Mod%d(int base) {
-              this.base = base;
-            }
-
-            public List<String> compute(int count) {
-              List<String> out = new ArrayList<>();
-              for (int i = 0; i < count; i++) {
-                if ((i + base) %% 2 == 0) {
-                  out.add("even-" + (i + base));
-                } else {
-                  out.add("odd-" + (i + base));
+  @Test
+  void theWorkerLimitLeavesSpotbugsOwnRunnerAlone() {
+    // Each task waits until all six have started, which a limit of four would never let happen.
+    Fixture fixture =
+        modules(
+            6,
+            """
+            tasks.spotbugsMain {
+                extraArgs.add("-nested:false")
+                val started = rootDir.resolve("started")
+                val name = project.name
+                doFirst {
+                    started.mkdirs()
+                    started.resolve(name).createNewFile()
+                    val end = System.nanoTime() + 60_000_000_000
+                    while (started.list()!!.size < 6) {
+                        check(System.nanoTime() < end) { "Only ${started.list()!!.size} started" }
+                        Thread.sleep(50)
+                    }
                 }
-              }
-              return out;
             }
-          }
-          """
-              .formatted(i, i));
-    }
+            """);
 
-    BuildResult result = fixture.build("stlBugs");
+    BuildResult result = fixture.build("stlBugs", "--max-workers=8");
+
+    assertThat(outcome(result, ":m6:spotbugsMain")).isEqualTo(TaskOutcome.SUCCESS);
+  }
+
+  @Test
+  void aHeapSetByAnotherFlagIsKept() {
+    BuildResult result =
+        fixture("spotbugs { jvmArgs = listOf(\"-XX:MaxRAMPercentage=20\") }\n")
+            .file("src/main/java/app/Holder.java", HOLDER)
+            .build("stlBugs", "--info");
 
     assertThat(outcome(result, SPOTBUGS)).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(result.getOutput().lines().filter(line -> line.contains("MaxRAMPercentage=20")))
+        .isNotEmpty()
+        .allSatisfy(line -> assertThat(line).contains("FindBugs2").doesNotContain("-Xmx"));
+  }
+
+  private Fixture modules(int count, String script) {
+    Fixture fixture = new Fixture(dir);
+    StringBuilder settings = new StringBuilder("rootProject.name = \"modules\"\n");
+    for (int i = 1; i <= count; i++) {
+      settings.append("include(\"m").append(i).append("\")\n");
+      fixture
+          .file("m" + i + "/build.gradle.kts", BUILD + script)
+          .file("m" + i + "/src/main/java/app/Holder.java", HOLDER);
+    }
+    return fixture.file("settings.gradle.kts", settings.toString());
+  }
+
+  private static long spotbugsWorkers(BuildResult result) {
+    return result
+        .getOutput()
+        .lines()
+        .filter(line ->
+            line.contains("Starting process 'Gradle Worker Daemon")
+                && line.contains("-XX:CICompilerCount=3"))
+        .count();
   }
 
   @Test

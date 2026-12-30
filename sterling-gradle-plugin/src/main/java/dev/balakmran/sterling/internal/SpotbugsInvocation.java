@@ -10,8 +10,11 @@ import java.io.OutputStream;
 import java.lang.management.ManagementFactory;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -184,6 +187,28 @@ final class SpotbugsInvocation {
     }
     long quarterMb = Math.max(MIN_DEFAULT_HEAP_MB, totalMemoryBytes / BYTES_PER_QUARTER_MB);
     return quarterMb + "m";
+  }
+
+  /**
+   * Whether the heap is limited by a flag that the {@code -Xmx} Gradle gives each worker would
+   * override. {@code -Xmx} itself in {@code jvmArgs} doesn't count: {@link #maxHeapSize} keeps it.
+   *
+   * @param jvmArgs the task's {@code jvmArgs}
+   * @param environment the variables the {@code java} command reads options from, null when unset
+   * @return true when SpotBugs has to start without Gradle's {@code -Xmx}
+   */
+  static boolean setsHeapByFlag(List<String> jvmArgs, @Nullable String... environment) {
+    return jvmArgs.stream().anyMatch(SpotbugsInvocation::isOtherHeapFlag)
+        || Arrays.stream(environment)
+            .filter(Objects::nonNull)
+            .flatMap(options -> Arrays.stream(options.trim().split("\\s+", -1)))
+            .anyMatch(option -> isXmxFlag(option) || isOtherHeapFlag(option));
+  }
+
+  // MaxRAM also matches MaxRAMPercentage and MaxRAMFraction. The last three name a file of flags.
+  private static boolean isOtherHeapFlag(String arg) {
+    return Stream.of("-XX:MaxHeapSize=", "-XX:MaxRAM", "-XX:Flags=", "-XX:VMOptionsFile=", "@")
+        .anyMatch(arg::startsWith);
   }
 
   /**
