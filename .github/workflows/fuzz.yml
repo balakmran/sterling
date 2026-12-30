@@ -16,10 +16,15 @@ concurrency:
 
 jobs:
   jazzer:
-    name: Jazzer
+    name: Jazzer (${{ matrix.target }})
     if: github.repository == 'balakmran/sterling'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # One job each: Jazzer fuzzes a single test per run.
+        target: [ChangedLines, JavacDiagnostic]
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -35,11 +40,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Fuzz
-        run: ./gradlew :sterling-gradle-plugin:fuzzTest --warning-mode=fail -Psterling.fuzz=10m
+        env:
+          TARGET: ${{ matrix.target }}
+        run: >-
+          ./gradlew :sterling-gradle-plugin:fuzzTest --tests "*${TARGET}FuzzTest"
+          --warning-mode=fail -Psterling.fuzz=10m
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: failing-inputs
+          name: failing-inputs-${{ matrix.target }}
           path: sterling-gradle-plugin/build/fuzz/crash-*
           retention-days: 14

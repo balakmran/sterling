@@ -52,14 +52,14 @@ the code sets again.
 
 ## Fuzzing
 
-[Jazzer](https://github.com/CodeIntelligenceTesting/jazzer) looks for a file that
-`ChangedLines`, which decides what counts as new code, gets wrong. `build` only
-replays the inputs in `src/fuzzTest/resources`. The `Fuzzing` workflow looks for
+[Jazzer](https://github.com/CodeIntelligenceTesting/jazzer) looks for input that
+one of these gets wrong: `ChangedLines`, which decides what counts as new code,
+and `JavacDiagnostic`, which reads the compiler's output. `build` only replays the inputs in `src/fuzzTest/resources`. The `Fuzzing` workflow looks for
 new ones nightly and on demand (`gh workflow run fuzz.yml --ref <branch>`). To
-look for some locally:
+look for some locally, name one test class, because Jazzer fuzzes one per run:
 
 ```bash
-./gradlew :sterling-gradle-plugin:fuzzTest -Psterling.fuzz=5m
+./gradlew :sterling-gradle-plugin:fuzzTest --tests '*JavacDiagnosticFuzzTest' -Psterling.fuzz=5m
 ```
 
 An input that fails is written to `sterling-gradle-plugin/build/fuzz/crash-*`, and
