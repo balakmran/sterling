@@ -152,7 +152,10 @@ on `main`. When the changes you want are on `main`:
    a supported cell.
 4. Dogfood `../blade-svc-java-webmvc` as `CLAUDE.md` describes, and run the
    agent plugin's evals if the release changes a skill (`agent-plugins/evals/README.md`
-   says how, and `--trials 3` shows flaky checks). Then update what
+   says how, and `--trials 3` shows flaky checks). If the release changes the
+   plugin, also have Claude Code's `release-qa` agent
+   (`.claude/agents/release-qa.md`) try it on a project Sterling hasn't been
+   tried on, and settle each problem it reports. Then update what
    release-please can't. It bumps every version marked `x-release-please`, but a
    code block can't have the marker:
     - Set the version on the first line of the `stlInfo` samples in
