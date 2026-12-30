@@ -167,6 +167,30 @@ class SpotbugsInvocationTest {
   }
 
   @Test
+  void onlyAHeapFlagGradleWouldOverrideNeedsSpotbugsOwnRunner() {
+    assertThat(
+            SpotbugsInvocation.setsHeapByFlag(
+                List.of("-Xmx2g", "-XX:CICompilerCount=3"), null, null))
+        .isFalse();
+    assertThat(SpotbugsInvocation.setsHeapByFlag(List.of(), "", "-Dkey=value -Xss2m")).isFalse();
+
+    for (String flag :
+        List.of(
+            "-XX:MaxHeapSize=3g",
+            "-XX:MaxRAM=8g",
+            "-XX:MaxRAMPercentage=50",
+            "-XX:Flags=jvm.flags",
+            "-XX:VMOptionsFile=jvm.options",
+            "@jvm.args")) {
+      assertThat(SpotbugsInvocation.setsHeapByFlag(List.of(flag))).as(flag).isTrue();
+      assertThat(SpotbugsInvocation.setsHeapByFlag(List.of(), null, "-Da=b  " + flag))
+          .as(flag)
+          .isTrue();
+    }
+    assertThat(SpotbugsInvocation.setsHeapByFlag(List.of(), "-Xmx2g")).isTrue();
+  }
+
+  @Test
   void stripsOnlySizedXmxFlags() {
     assertThat(
             SpotbugsInvocation.jvmArgsWithoutXmx(

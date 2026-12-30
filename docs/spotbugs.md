@@ -64,8 +64,11 @@ sterling {
 >
 > Sterling reuses up to 4 SpotBugs worker JVMs across modules in a build so
 > high-core machines don't oversubscribe the CPU with too many SpotBugs JVMs
-> and leave cores free for compilation and tests. It falls back to SpotBugs'
-> default runner when custom plugins or `extraArgs` are set. Setting
+> and leave cores free for compilation and tests. SpotBugs starts a new process
+> for each module instead, without that limit, when you add SpotBugs plugins or
+> `extraArgs`, or set its heap with a flag other than `-Xmx`, such as
+> `-XX:MaxRAMPercentage`, in `jvmArgs`, `JAVA_TOOL_OPTIONS` or
+> `JDK_JAVA_OPTIONS`. Setting
 > `spotbugs { jvmArgs = ... }` replaces both arguments, so add them to your list
 > if you want to keep them.
 

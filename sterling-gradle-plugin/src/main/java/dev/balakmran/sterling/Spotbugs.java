@@ -20,6 +20,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.gradle.api.Project;
+import org.gradle.api.artifacts.Configuration;
 import org.gradle.api.file.RegularFile;
 import org.gradle.api.logging.Logger;
 import org.gradle.api.provider.Provider;
@@ -71,6 +72,9 @@ final class Spotbugs {
           "Sterling applies SpotBugs itself, with com.github.spotbugs-base, and registers spotbugsMain."
               + " Remove the com.github.spotbugs plugin; spotbugs { } settings keep working.");
 
+  /** The configuration SpotBugs' plugin takes extra detectors from. */
+  private static final String PLUGINS = "spotbugsPlugins";
+
   private Spotbugs() {}
 
   /**
@@ -94,7 +98,6 @@ final class Spotbugs {
 
     TaskContainer tasks = project.getTasks();
     SourceSet main = project.getExtensions().getByType(SourceSetContainer.class).getByName("main");
-    var workerLimit = WarmSpotbugs.workerLimit(project);
     var filter =
         tasks.register(
             FILTER_TASK,
@@ -127,7 +130,7 @@ final class Spotbugs {
               }
               // A fresh baseline from the same build is the one checked.
               task.mustRunAfter(SterlingPlugin.BUGS_BASELINE);
-              WarmSpotbugs.configure(task, workerLimit);
+              WarmSpotbugs.configure(task);
             });
 
     for (String format : List.of("xml", "sarif")) {
@@ -170,7 +173,8 @@ final class Spotbugs {
                 whenOn(project.getProviders(), sterling.getSpotbugs().getEnabled(), spotbugsMain)));
 
     NewCode.configureBugs(project, sterling, main, spotbugsMain);
-    configureBaseline(project, sterling, extension, main, filter, workerLimit);
+    configureBaseline(project, sterling, extension, main, filter);
+    limitWorkers(project);
     warnAboutIgnoredFilter(project, extension, settings, filter);
   }
 
@@ -225,6 +229,25 @@ final class Spotbugs {
         });
   }
 
+  // Once the settings are final: they decide whether a task uses a reusable worker.
+  private static void limitWorkers(Project project) {
+    var workerLimit = WarmSpotbugs.workerLimit(project);
+    var plugins = project.getConfigurations().named(PLUGINS).map(Configuration::getAllDependencies);
+    var tasks = project.getTasks();
+    for (String name : List.of(TASK, BASELINE_SCAN)) {
+      var task = tasks.named(name, SpotBugsTask.class);
+      String path = project.absoluteProjectPath(name);
+      project
+          .getGradle()
+          .getTaskGraph()
+          .whenReady(graph -> {
+            if (graph.hasTask(path)) {
+              WarmSpotbugs.limit(task.get(), !plugins.get().isEmpty(), workerLimit);
+            }
+          });
+    }
+  }
+
   // Gradle won't look into a value made from a task's output before the task ran, but it is set.
   private static boolean isSet(Provider<RegularFile> file) {
     try {
@@ -273,8 +296,7 @@ final class Spotbugs {
       SterlingExtension sterling,
       SpotBugsExtension extension,
       SourceSet main,
-      TaskProvider<SpotbugsFilterTask> filter,
-      Provider<? extends org.gradle.api.services.BuildService<?>> workerLimit) {
+      TaskProvider<SpotbugsFilterTask> filter) {
     var tasks = project.getTasks();
     Provider<RegularFile> raw =
         project.getLayout().getBuildDirectory().file("sterling/spotbugs-baseline.xml");
@@ -300,7 +322,7 @@ final class Spotbugs {
                         report.getRequired().set(true);
                         report.getOutputLocation().set(raw);
                       });
-              WarmSpotbugs.configure(task, workerLimit);
+              WarmSpotbugs.configure(task);
               // Run directly, it still needs a baseline to have somewhere to write.
               task.doFirst(SpotbugsBaselineTask.requiresBaseline(extension.getBaselineFile()));
             });

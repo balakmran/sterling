@@ -40,9 +40,9 @@ import org.slf4j.LoggerFactory;
  *
  * <p>Keeping SpotBugs' worker daemon alive lets Gradle reuse the SpotBugs class loader and
  * JIT-compiled bytecode across modules and between {@code stlBugsBaselineScan} and {@code
- * spotbugsMain}. Tasks with custom plugins, {@code extraArgs}, or an empty SpotBugs classpath fall
- * back to {@link SpotBugsTask#run()} so plugin state and command-line flags keep SpotBugs' default
- * behavior.
+ * spotbugsMain}. {@link SpotBugsTask#run()} still runs a task with custom plugins, {@code
+ * extraArgs} or an empty SpotBugs classpath, whose state or flags a shared process could mix up,
+ * and one whose heap is set by a flag other than {@code -Xmx}, which Gradle would override.
  */
 public final class WarmSpotbugs {
   static final int MAX_WORKERS = 4;
@@ -84,17 +84,38 @@ public final class WarmSpotbugs {
 
   /**
    * Replaces the task's default action with the reusable-worker action when no other action is
-   * registered yet, and attaches the shared worker-concurrency limit.
+   * registered yet.
    *
    * @param task the SpotBugs task to configure
-   * @param workerLimit the build service returned by {@link #workerLimit(Project)}
    */
-  public static void configure(SpotBugsTask task, Provider<? extends BuildService<?>> workerLimit) {
+  public static void configure(SpotBugsTask task) {
     if (task.getActions().size() == 1) {
       task.getActions().clear();
       task.doLast(new Run());
     }
-    task.usesService(workerLimit);
+  }
+
+  /**
+   * Counts the task towards the worker limit when it will use a reusable worker. SpotBugs' own
+   * runner gains nothing from the limit, so it only has Gradle's.
+   *
+   * @param task a SpotBugs task with its settings final
+   * @param plugins whether the project adds SpotBugs plugins
+   * @param workerLimit the build service returned by {@link #workerLimit(Project)}
+   */
+  public static void limit(
+      SpotBugsTask task, boolean plugins, Provider<? extends BuildService<?>> workerLimit) {
+    if (!plugins && reusable(task)) {
+      task.usesService(workerLimit);
+    }
+  }
+
+  private static boolean reusable(SpotBugsTask task) {
+    return task.getExtraArgs().getOrElse(List.of()).isEmpty()
+        && !SpotbugsInvocation.setsHeapByFlag(
+            task.getJvmArgs().getOrElse(List.of()),
+            System.getenv("JAVA_TOOL_OPTIONS"),
+            System.getenv("JDK_JAVA_OPTIONS"));
   }
 
   /**
@@ -202,9 +223,9 @@ public final class WarmSpotbugs {
     @Override
     public void execute(Task rawTask) {
       SpotBugsTask task = (SpotBugsTask) rawTask;
-      boolean hasPlugins = !task.getPluginJarFiles().isEmpty();
-      boolean hasExtraArgs = !task.getExtraArgs().getOrElse(List.of()).isEmpty();
-      if (hasPlugins || hasExtraArgs || task.getSpotbugsClasspath().isEmpty()) {
+      if (!task.getPluginJarFiles().isEmpty()
+          || task.getSpotbugsClasspath().isEmpty()
+          || !reusable(task)) {
         task.run();
         return;
       }
@@ -236,15 +257,7 @@ public final class WarmSpotbugs {
             params.getIgnoreFailures().set(task.getIgnoreFailures());
             params.getReportUris().set(reportUris);
           });
-      try {
-        queue.await();
-      } catch (RuntimeException e) {
-        if (task.getIgnoreFailures()) {
-          task.getLogger().error("SpotBugs failed.", e);
-          return;
-        }
-        throw e;
-      }
+      // Not awaited: the task ends when the worker does, and until then other tasks can run.
     }
   }
 

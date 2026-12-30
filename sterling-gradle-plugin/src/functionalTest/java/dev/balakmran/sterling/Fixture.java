@@ -174,6 +174,14 @@ final class Fixture {
     return result;
   }
 
+  /** A build without the configuration cache, so tasks of one build run in turn by default. */
+  BuildResult buildWithoutConfigurationCache(String... args) {
+    GradleRunner runner = runner(args);
+    List<String> arguments = new ArrayList<>(runner.getArguments());
+    arguments.removeIf(argument -> argument.startsWith("--configuration-cache"));
+    return checkDeprecations(LfResult.of(runner.withArguments(arguments).build()));
+  }
+
   private GradleRunner runner(String... args) {
     List<String> arguments = new ArrayList<>(List.of(args));
     arguments.addAll(
