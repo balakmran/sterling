@@ -73,7 +73,9 @@ class ChangedLinesFuzzTest {
     commit(before);
     Files.write(dir.resolve("A.java"), after);
 
-    var result = ChangedLines.since(dir.toFile(), "main", "sterling.newCodeFrom");
+    var result =
+        ChangedLines.since(
+            dir.toFile(), "main", "sterling.newCodeFrom", ChangedLines.JAVA, List.of(dir.toFile()));
 
     SortedMap<Integer, String> oldLines = lines(before);
     SortedMap<Integer, String> newLines = lines(after);

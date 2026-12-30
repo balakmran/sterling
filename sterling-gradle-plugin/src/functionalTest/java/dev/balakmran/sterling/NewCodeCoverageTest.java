@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.gradle.testkit.runner.BuildResult;
 import org.gradle.testkit.runner.BuildTask;
 import org.gradle.testkit.runner.TaskOutcome;
@@ -226,6 +227,21 @@ class NewCodeCoverageTest {
           .containsSubsequence(
               NEW_CODE, ":stlFindings", ":spotlessJavaApply", ":spotlessJavaCheck", ":stlCheck");
       assertThat(fixture.read(CALC_PATH)).isEqualTo(CALC_WITH_TWICE);
+    }
+  }
+
+  @Test
+  void aBrokenRepositoryWithoutSourcesFailsNoGate() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture = project("", repo);
+      // As a linked worktree is once its main repository has moved.
+      fixture.file("worktrees/other/.git", "gitdir: /nowhere/.git/worktrees/other\n");
+
+      BuildResult result = fixture.build("stlCheck", "-Psterling.newCodeFrom=main");
+
+      for (String gate : List.of(NEW_CODE, ":stlLintNewCode", ":stlBugsNewCode")) {
+        assertThat(outcome(result, gate)).isEqualTo(TaskOutcome.SUCCESS);
+      }
     }
   }
 

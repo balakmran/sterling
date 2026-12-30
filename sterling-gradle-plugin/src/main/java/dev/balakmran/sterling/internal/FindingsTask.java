@@ -137,8 +137,9 @@ public abstract class FindingsTask extends DefaultTask {
   /**
    * Each source set's compile task, by name, with its Java source directories.
    *
-   * <p>Internal: read only for a compile with no state under {@link #getCompileFindings()}, which
-   * the task's inputs already track, to tell whether it has sources at all.
+   * <p>Internal: read for a compile with no state under {@link #getCompileFindings()}, which the
+   * task's inputs already track, to tell whether it has sources at all, and to tell which git
+   * repositories have sources, when the task isn't up to date anyway.
    *
    * @return the source directories by compile task name
    */
@@ -335,9 +336,11 @@ public abstract class FindingsTask extends DefaultTask {
 
   // Null when git can't be read: the task that gates new code fails then, and says why.
   private ChangedLines.@Nullable Result changes(String ref) {
+    Set<File> sources = new HashSet<>(getSourceDirectories().getFiles());
+    getCompileSources().get().values().forEach(sources::addAll);
     try {
       return ChangedLines.since(
-          getProjectDirectory().get().getAsFile(), ref, "newCodeFrom", ChangedLines.JVM);
+          getProjectDirectory().get().getAsFile(), ref, "newCodeFrom", ChangedLines.JVM, sources);
     } catch (GradleException e) {
       getLogger().info("Which findings are new isn't known.", e);
       return null;

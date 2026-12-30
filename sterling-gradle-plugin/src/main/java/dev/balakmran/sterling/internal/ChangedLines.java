@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.SortedSet;
@@ -21,6 +22,7 @@ import org.eclipse.jgit.diff.EditList;
 import org.eclipse.jgit.diff.RawTextComparator;
 import org.eclipse.jgit.diff.RenameDetector;
 import org.eclipse.jgit.errors.AmbiguousObjectException;
+import org.eclipse.jgit.errors.RepositoryNotFoundException;
 import org.eclipse.jgit.errors.RevisionSyntaxException;
 import org.eclipse.jgit.lib.ConfigConstants;
 import org.eclipse.jgit.lib.Constants;
@@ -114,6 +116,21 @@ final class ChangedLines {
     }
   }
 
+  /**
+   * What to compare.
+   *
+   * @param setting the setting that names the reference
+   * @param suffixes the suffixes of the files to compare
+   * @param sources the files and directories the caller asks about, with links resolved
+   */
+  private record Scope(String setting, List<String> suffixes, List<Path> sources) {
+    boolean asksAbout(Path directory) {
+      Path real = RepositoryPaths.real(directory);
+      return sources.stream()
+          .anyMatch(source -> source.startsWith(real) || real.startsWith(source));
+    }
+  }
+
   // Git's own default; JGit's is 400. Its memory use grows with the square of the files moved.
   private static final int RENAME_LIMIT = 1000;
 
@@ -140,19 +157,6 @@ final class ChangedLines {
   private ChangedLines() {}
 
   /**
-   * Finds the lines of Java sources changed since a reference.
-   *
-   * @param projectDir a directory in the git work tree, usually the project's
-   * @param ref the reference
-   * @param setting the setting that names it, for the error messages
-   * @return the merge base, the work tree and the changed lines
-   * @throws GradleException as {@link #since(File, String, String, List)} does
-   */
-  static Result since(File projectDir, String ref, String setting) {
-    return since(projectDir, ref, setting, JAVA);
-  }
-
-  /**
    * Finds the lines changed since a reference.
    *
    * @param projectDir a directory in the git work tree, usually the project's
@@ -160,11 +164,18 @@ final class ChangedLines {
    * @param setting the setting that names it, for the error messages, such as {@code
    *     sterling.coverage.newCodeFrom}
    * @param suffixes the suffixes of the files to compare; others are never hashed or diffed
+   * @param sources the files and directories the caller asks about. A repository inside the work
+   *     tree is read only when it has some of them, so an unrelated clone can't fail or slow this
    * @return the merge base, the work tree and the changed lines
-   * @throws GradleException if the directory isn't in a git work tree, the reference isn't found,
-   *     or a shallow clone has no merge base with it
+   * @throws GradleException if the directory isn't in a git work tree, the reference isn't found, a
+   *     shallow clone has no merge base with it, or a repository with sources can't be opened
    */
-  static Result since(File projectDir, String ref, String setting, List<String> suffixes) {
+  static Result since(
+      File projectDir,
+      String ref,
+      String setting,
+      List<String> suffixes,
+      Collection<File> sources) {
     try (Repository repository = open(projectDir, setting);
         RevWalk walk = new RevWalk(repository)) {
       ObjectId reference = resolve(repository, ref);
@@ -186,7 +197,10 @@ final class ChangedLines {
       RevCommit base = mergeBase(repository, walk, reference, head, ref, setting);
       Map<String, SortedSet<Integer>> changed = new TreeMap<>();
       Map<String, SortedSet<Integer>> besideDeletions = new TreeMap<>();
-      diff(repository, base, suffixes, "", changed, besideDeletions);
+      List<Path> asked =
+          sources.stream().map(source -> RepositoryPaths.real(source.toPath())).toList();
+      Scope scope = new Scope(setting, suffixes, asked);
+      diff(repository, base, scope, "", changed, besideDeletions);
       return new Result(base.name(), repository.getWorkTree(), changed, besideDeletions);
     } catch (IOException e) {
       throw FileErrors.of("Couldn't read the git repository of " + projectDir, e);
@@ -255,7 +269,7 @@ final class ChangedLines {
   private static void diff(
       Repository repository,
       @Nullable RevCommit base,
-      List<String> suffixes,
+      Scope scope,
       String prefix,
       Map<String, SortedSet<Integer>> changed,
       Map<String, SortedSet<Integer>> besideDeletions)
@@ -268,7 +282,7 @@ final class ChangedLines {
       formatter.setDetectRenames(false);
       List<TreeFilter> filters = new ArrayList<>();
       filters.add(nested);
-      suffixes.forEach(suffix -> filters.add(PathSuffixFilter.create(suffix)));
+      scope.suffixes().forEach(suffix -> filters.add(PathSuffixFilter.create(suffix)));
       formatter.setPathFilter(OrTreeFilter.create(filters));
       AbstractTreeIterator before =
           base == null
@@ -326,16 +340,31 @@ final class ChangedLines {
     }
     for (var entry : nested.commits().entrySet()) {
       String path = entry.getKey();
-      try (Repository inner =
-              new FileRepositoryBuilder()
-                  .setWorkTree(new File(repository.getWorkTree(), path))
-                  .setMustExist(true)
-                  .build();
+      File directory = new File(repository.getWorkTree(), path);
+      if (!scope.asksAbout(directory.toPath())) {
+        continue;
+      }
+      try (Repository inner = openNested(directory, scope.setting());
           RevWalk walk = new RevWalk(inner)) {
         ObjectId commit = entry.getValue();
         RevCommit then = inner.getObjectDatabase().has(commit) ? walk.parseCommit(commit) : null;
-        diff(inner, then, suffixes, prefix + path + "/", changed, besideDeletions);
+        diff(inner, then, scope, prefix + path + "/", changed, besideDeletions);
       }
+    }
+  }
+
+  private static Repository openNested(File directory, String setting) throws IOException {
+    try {
+      return new FileRepositoryBuilder().setWorkTree(directory).setMustExist(true).build();
+    } catch (RepositoryNotFoundException e) {
+      throw new GradleException(
+          setting
+              + " is set, and this project has sources in "
+              + directory
+              + ", a git repository that can't be opened. Repair it (`git submodule update --init`"
+              + " for a submodule, `git worktree repair` for a linked worktree)."
+              + WHOLE_PROJECT,
+          e);
     }
   }
 

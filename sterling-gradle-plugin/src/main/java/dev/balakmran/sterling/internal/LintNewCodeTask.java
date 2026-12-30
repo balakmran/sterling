@@ -3,8 +3,10 @@ package dev.balakmran.sterling.internal;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.TreeSet;
 import javax.inject.Inject;
 import org.gradle.api.DefaultTask;
@@ -112,7 +114,8 @@ public abstract class LintNewCodeTask extends DefaultTask {
     }
     String ref = getNewCodeFrom().get();
     ChangedLines.Result changed =
-        ChangedLines.since(projectDir, ref, "sterling.errorProne.newCodeFrom");
+        ChangedLines.since(
+            projectDir, ref, "sterling.errorProne.newCodeFrom", ChangedLines.JAVA, files(failing));
     CompileNewCode newCode = new CompileNewCode(changed, projectDir);
 
     List<FileFinding> fresh = new ArrayList<>();
@@ -139,6 +142,18 @@ public abstract class LintNewCodeTask extends DefaultTask {
         getLogger(),
         fresh.stream().map(finding -> problem(finding, projectDir)).toList());
     throw new GradleException(NewCodeReport.failure(ref, fresh.size()));
+  }
+
+  private Set<File> files(List<FileFinding> findings) {
+    File projectDir = getProjectDirectory().get().getAsFile();
+    Set<File> files = new HashSet<>();
+    for (FileFinding finding : findings) {
+      String file = finding.file();
+      if (file != null) {
+        files.add(SourcePaths.file(projectDir, file));
+      }
+    }
+    return files;
   }
 
   // Whether a compilation has a -Werror or an error severity that errorsAsWarnings leaves alone.

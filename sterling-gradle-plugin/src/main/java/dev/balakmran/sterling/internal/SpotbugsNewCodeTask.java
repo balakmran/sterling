@@ -92,14 +92,15 @@ public abstract class SpotbugsNewCodeTask extends DefaultTask {
   @TaskAction
   public void verify() {
     String ref = getNewCodeFrom().get();
+    List<File> sources = List.copyOf(getSourceDirectories().getFiles());
     // Before the report, so a wrong reference fails in a module without classes too.
     ChangedLines.Result changed =
         ChangedLines.since(
             getProjectDirectory().get().getAsFile(),
             ref,
             "sterling.spotbugs.newCodeFrom",
-            ChangedLines.JVM);
-    List<File> sources = List.copyOf(getSourceDirectories().getFiles());
+            ChangedLines.JVM,
+            sources);
     List<Element> bugs = bugs();
     SpotbugsNewCode newCode = new SpotbugsNewCode(changed, sources);
     List<Element> fresh = bugs.stream().filter(newCode::isNew).toList();
