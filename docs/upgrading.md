@@ -27,6 +27,19 @@ tool's `newCodeFrom` is also in `stlInfo --json`. The schema versions stay at 1.
 `coverage.newCodeFrom` set. Formatting could move the changed lines before
 `stlCovNewCode` compared them, so it now runs after.
 
+**SpotBugs runs faster in multi-module builds.** Sterling now reuses up to 4
+SpotBugs processes across modules instead of starting one for each. You don't
+have to configure anything, and findings don't change. SpotBugs still starts a
+process per module if you add SpotBugs plugins or `extraArgs`, or set its heap
+with a flag other than `-Xmx` (see [SpotBugs](spotbugs.md)).
+
+**Moving many files no longer makes old lines new** with `coverage.newCodeFrom`
+set. When a branch renames and edits files, only the edited lines count, now for
+up to 1,000 files instead of 400. Above that, every line of those files counts,
+unless you raise git's `diff.renameLimit`. Finding the changed lines is also
+faster, because Sterling no longer reads files that git's index shows are
+unchanged.
+
 **Copy the problem matcher again** if you use `errorProne.newCodeFrom` and have
 [`sterling-problem-matcher.json`](sterling-problem-matcher.json) in your
 repository. The old one doesn't match javac rules with a hyphen, such as
@@ -41,6 +54,8 @@ repository. The old one doesn't match javac rules with a hyphen, such as
   because that would turn old lines into new ones.
 - **`null-mark-packages` works with `errorProne.newCodeFrom` set.** It clears what
   marking a package adds, even though the gate would pass without that.
+- **`fix-cves` names every affected module** in its plan and report, such as
+  `io.netty:netty-codec-http`, and the files that use it but no test runs.
 
 ## 0.12.0 to 0.13.0
 
