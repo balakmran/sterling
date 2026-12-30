@@ -149,9 +149,9 @@ a lot. Each time is the median of four runs after a warmup run:
 
 | Build | SpotBugs' own runner | Reused workers (max 4) | Difference |
 |---|---:|---:|---:|
-| Clean `stlLint stlBugs` (18 workers) | 19.3 s | 8.5 s | **-10.8 s (-56%)** |
-| `spotbugsMain --rerun` (18 workers) | 19.4 s | 8.2 s | **-11.2 s (-58%)** |
-| `spotbugsMain --rerun` (4 workers, `--no-parallel`) | 21.6 s | 8.7 s | **-12.9 s (-60%)** |
+| Clean `stlLint stlBugs` (18 workers) | 19.3 s | 9.0 s | **-10.3 s (-53%)** |
+| `spotbugsMain --rerun` (18 workers) | 19.4 s | 6.2 s | **-13.2 s (-68%)** |
+| `spotbugsMain --rerun` (4 workers, `--no-parallel`) | 21.6 s | 6.1 s | **-15.5 s (-72%)** |
 
 Sterling caps these workers at **4**. Each one is a JVM with its own compiler,
 analysis and garbage collection threads, so one per core would oversubscribe
