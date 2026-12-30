@@ -55,6 +55,7 @@ sterling/
 │       ├── errorProneLoader/        # javac plugin, packed as a jar inside the plugin's
 │       ├── sharedTest/java/...      # helpers the unit and functional tests share
 │       ├── test/java/...            # unit tests (ProjectBuilder)
+│       ├── fuzzTest/                # Jazzer fuzz tests and the inputs `build` replays
 │       └── functionalTest/java/...  # TestKit tests (the important ones)
 ├── README.md                        # landing page: tool table, install, first run; links into docs/
 ├── CONTRIBUTING.md                  # building and testing Sterling

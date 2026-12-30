@@ -1,3 +1,5 @@
 * text=auto eol=lf
 *.bat text eol=crlf
 *.jar binary
+# Fuzzing inputs, whose line endings are the point.
+sterling-gradle-plugin/src/fuzzTest/resources/** -text
