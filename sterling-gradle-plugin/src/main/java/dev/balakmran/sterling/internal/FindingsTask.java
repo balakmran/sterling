@@ -147,6 +147,27 @@ public abstract class FindingsTask extends DefaultTask {
   public abstract MapProperty<String, List<File>> getCompileSources();
 
   /**
+   * The sources that moved between a compile's source directories since it ran.
+   *
+   * <p>No other input changes then, and the file has their paths.
+   *
+   * @return each one's path now, by the recorded one
+   */
+  @Input
+  public Map<String, String> getMovedSources() {
+    Path projectDir = getProjectDirectory().get().getAsFile().toPath();
+    Map<String, String> moved = new TreeMap<>();
+    for (File directory : getCompileFindings().getFiles()) {
+      getCompileSources()
+          .get()
+          .forEach((name, sources) ->
+              moved.putAll(
+                  CompileFindings.moved(directory.toPath().resolve(name), projectDir, sources)));
+    }
+    return moved;
+  }
+
+  /**
    * Whether Error Prone runs: while it's off, the file holds none of its findings, nor NullAway's,
    * which runs inside it.
    *
@@ -285,7 +306,11 @@ public abstract class FindingsTask extends DefaultTask {
           String recorded = CompileFindings.recordedSettings(compile.toPath());
           CompileNewCode newCode =
               lintChanges == null ? null : new CompileNewCode(lintChanges, projectDir);
-          for (FileFinding found : CompileFindings.current(compile.toPath(), projectDir.toPath())) {
+          for (FileFinding found :
+              CompileFindings.current(
+                  compile.toPath(),
+                  projectDir.toPath(),
+                  getCompileSources().get().getOrDefault(compile.getName(), List.of()))) {
             FileFinding finding = newCodeOnly ? judged(found, severity, recorded, newCode) : found;
             findings.add(finding);
             if (stale(finding, recorded, now)) {

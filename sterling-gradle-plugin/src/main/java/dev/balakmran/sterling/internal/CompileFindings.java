@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.gradle.api.Action;
@@ -45,6 +46,8 @@ import org.jspecify.annotations.Nullable;
  *   <li>{@code classes.tsv}: each class file and the source it came from;
  *   <li>{@code classless.tsv}: the hash of each source that compiles to no class, such as a {@code
  *       package-info.java} without annotations;
+ *   <li>{@code sources.tsv}: each source and its path in its source directory, which finds it again
+ *       after a move that Gradle doesn't recompile it for;
  *   <li>{@code arguments.txt}: the hash of the compiler arguments and {@code warningsAsErrors};
  *   <li>{@code settings.txt}: the severity settings the findings were made under, which {@code
  *       stlFindings} compares with the current ones to mark them stale;
@@ -63,6 +66,7 @@ public final class CompileFindings {
   static final String FINDINGS = "findings.tsv";
   static final String CLASSES = "classes.tsv";
   static final String CLASSLESS = "classless.tsv";
+  static final String SOURCES = "sources.tsv";
 
   /** The directory of a running or failed compile's state. */
   public static final String RUN = "run";
@@ -302,9 +306,6 @@ public final class CompileFindings {
     boolean full =
         !Files.isRegularFile(state.resolve(FINDINGS))
             || !arguments.equals(readString(state.resolve(ARGUMENTS)));
-    Map<String, String> oldClasses = ClassFiles.readMap(state.resolve(CLASSES));
-    Map<String, String> oldClassless = ClassFiles.readMap(state.resolve(CLASSLESS));
-
     Map<String, List<String>> byPackagePath = new HashMap<>();
     Map<String, List<String>> byName = new HashMap<>();
     sources.forEach((source, packagePath) -> {
@@ -312,6 +313,14 @@ public final class CompileFindings {
       String name = source.substring(source.lastIndexOf('/') + 1);
       byName.computeIfAbsent(name, n -> new ArrayList<>()).add(source);
     });
+
+    Map<String, String> moved =
+        moved(state, packagePath -> byPackagePath.getOrDefault(packagePath, List.of()));
+    Map<String, String> oldClasses = ClassFiles.readMap(state.resolve(CLASSES));
+    oldClasses.replaceAll((classFile, source) -> moved.getOrDefault(source, source));
+    Map<String, String> oldClassless = new HashMap<>();
+    ClassFiles.readMap(state.resolve(CLASSLESS))
+        .forEach((source, hash) -> oldClassless.put(moved.getOrDefault(source, source), hash));
 
     Set<String> replaced = new HashSet<>();
     Map<String, String> newClasses = new TreeMap<>();
@@ -352,7 +361,7 @@ public final class CompileFindings {
 
     List<FileFinding> merged = new ArrayList<>(reported);
     if (!full) {
-      for (FileFinding finding : FileFinding.read(state.resolve(FINDINGS))) {
+      for (FileFinding finding : last(state, moved)) {
         if (sources.containsKey(finding.file()) && !replaced.contains(finding.file())) {
           merged.add(finding);
         }
@@ -361,6 +370,7 @@ public final class CompileFindings {
     FileFinding.write(state.resolve(FINDINGS), merged);
     ClassFiles.writeMap(state.resolve(CLASSES), newClasses);
     ClassFiles.writeMap(state.resolve(CLASSLESS), newClassless);
+    ClassFiles.writeMap(state.resolve(SOURCES), sources);
     try {
       Files.writeString(state.resolve(ARGUMENTS), arguments, StandardCharsets.UTF_8);
       Files.writeString(
@@ -382,10 +392,11 @@ public final class CompileFindings {
    *
    * @param state the compile task's directory under {@code build/sterling/compile/}
    * @param base the project directory, which findings' paths are relative to
+   * @param directories the compile's source directories, where a source that moved is looked for
    * @return the findings
    */
-  static List<FileFinding> current(Path state, Path base) {
-    List<FileFinding> last = FileFinding.read(state.resolve(FINDINGS));
+  static List<FileFinding> current(Path state, Path base, List<File> directories) {
+    List<FileFinding> last = last(state, moved(state, base, directories));
     Path run = state.resolve(RUN);
     Path diagnostics = run.resolve(DIAGNOSTICS);
     if (!Files.isRegularFile(diagnostics)) {
@@ -401,6 +412,52 @@ public final class CompileFindings {
         .filter(finding -> Files.exists(base.resolve(finding.file())))
         .forEach(current::add);
     return current;
+  }
+
+  /**
+   * The sources that moved to another source directory since they were last compiled.
+   *
+   * <p>Gradle knows a source by its path in its source directory. After such a move the compile is
+   * up to date, and one from the build cache may have run in another checkout, where a source
+   * outside the project has another path.
+   *
+   * @param state the compile task's directory under {@code build/sterling/compile/}
+   * @param base the project directory, which the paths are relative to
+   * @param directories the compile's source directories
+   * @return each one's path now, by the recorded one
+   */
+  static Map<String, String> moved(Path state, Path base, List<File> directories) {
+    return moved(
+        state,
+        packagePath ->
+            directories.stream()
+                .map(directory -> new File(directory, packagePath))
+                .filter(File::isFile)
+                .map(source -> SourcePaths.relative(base, source))
+                .toList());
+  }
+
+  private static Map<String, String> moved(Path state, Function<String, List<String>> find) {
+    Map<String, String> moved = new TreeMap<>();
+    ClassFiles.readMap(state.resolve(SOURCES))
+        .forEach((source, packagePath) -> {
+          List<String> found = find.apply(packagePath);
+          // With several, such as package-info.java, which one it became isn't known.
+          if (found.size() == 1 && !found.get(0).equals(source)) {
+            moved.put(source, found.get(0));
+          }
+        });
+    return moved;
+  }
+
+  // The last successful compile's findings, at the paths their sources have now.
+  private static List<FileFinding> last(Path state, Map<String, String> moved) {
+    return FileFinding.read(state.resolve(FINDINGS)).stream()
+        .map(finding -> {
+          String file = finding.file();
+          return file == null ? finding : finding.in(moved.getOrDefault(file, file));
+        })
+        .toList();
   }
 
   /**

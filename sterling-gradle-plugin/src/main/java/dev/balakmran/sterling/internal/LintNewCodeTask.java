@@ -82,6 +82,14 @@ public abstract class LintNewCodeTask extends DefaultTask {
   @Input
   public abstract MapProperty<String, List<String>> getSeverityFlags();
 
+  /**
+   * Each source set's compile task, by name, with its Java source directories.
+   *
+   * @return the source directories by compile task name
+   */
+  @Internal
+  public abstract MapProperty<String, List<File>> getCompileSources();
+
   /** {@return the project's directory, from which the git work tree is found} */
   @Internal
   public abstract DirectoryProperty getProjectDirectory();
@@ -182,7 +190,9 @@ public abstract class LintNewCodeTask extends DefaultTask {
       CompileSeverity severity = severity(compilation);
       Path state = state(compilation);
       boolean ownWerror = ownWerror(state);
-      CompileFindings.current(state, projectDir).stream()
+      CompileFindings.current(
+              state, projectDir, getCompileSources().get().getOrDefault(compilation, List.of()))
+          .stream()
           .filter(finding -> severity.fails(finding, ownWerror))
           .forEach(failing::add);
     }

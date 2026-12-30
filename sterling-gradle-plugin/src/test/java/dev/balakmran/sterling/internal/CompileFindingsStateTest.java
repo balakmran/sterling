@@ -557,7 +557,66 @@ class CompileFindingsStateTest {
         findings);
   }
 
+  // --- Sources that move between source directories ---
+
+  @Test
+  void aMovedSourcesFindingsFollowItWithoutACompile() throws IOException {
+    source("p/A.java", "class A {}");
+    source("p/B.java", "class B {}");
+    compile(
+        "args",
+        List.of("p/A", "p/B"),
+        List.of(),
+        List.of(finding("src/p/A.java", 1), finding("src/p/B.java", 2)));
+    move("p/A.java");
+
+    List<File> directories = List.of(dir.resolve("src").toFile(), dir.resolve("more").toFile());
+    assertThat(CompileFindings.moved(state, dir, directories))
+        .containsExactly(Map.entry("src/p/A.java", "more/p/A.java"));
+    assertThat(CompileFindings.current(state, dir, directories))
+        .containsExactlyInAnyOrder(finding("more/p/A.java", 1), finding("src/p/B.java", 2));
+  }
+
+  @Test
+  void theNextCompileKeepsAMovedSourcesFindingsUntilItRecompilesIt() throws IOException {
+    source("p/A.java", "class A {}");
+    source("p/B.java", "class B {}");
+    source("p/C.java", "// no classes");
+    compile(
+        "args",
+        List.of("p/A", "p/B"),
+        List.of(),
+        List.of(finding("src/p/A.java", 1), finding("src/p/C.java", 3)));
+    move("p/A.java");
+    move("p/C.java");
+
+    // Gradle recompiles only B, the source that changed.
+    assertThat(compile("args", List.of("p/B"), List.of(), List.of()))
+        .containsExactlyInAnyOrder(finding("more/p/A.java", 1), finding("more/p/C.java", 3));
+    assertThat(compile("args", List.of("p/A"), List.of(), List.of()))
+        .containsExactly(finding("more/p/C.java", 3));
+  }
+
+  @Test
+  void aSourceThatCouldBeOneOfSeveralKeepsItsPath() throws IOException {
+    source("p/package-info.java", "package p;");
+    compile("args", List.of(), List.of(), List.of(finding("src/p/package-info.java", 1)));
+    move("p/package-info.java");
+    source("p/package-info.java", "package p;");
+
+    List<File> directories = List.of(dir.resolve("src").toFile(), dir.resolve("more").toFile());
+    assertThat(CompileFindings.moved(state, dir, directories)).isEmpty();
+  }
+
   // --- Helpers ---
+
+  private void move(String packagePath) throws IOException {
+    Path to = dir.resolve("more").resolve(packagePath);
+    Files.createDirectories(to.getParent());
+    Files.move(dir.resolve("src").resolve(packagePath), to);
+    sources.remove("src/" + packagePath);
+    sources.put("more/" + packagePath, packagePath);
+  }
 
   private static FileFinding finding(String file, int line) {
     return new FileFinding(

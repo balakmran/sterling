@@ -331,6 +331,30 @@ class NewCodeLintTest {
   }
 
   @Test
+  void aNewFindingStillFailsAfterItsFileMovesToAnotherSourceDirectory() throws IOException {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture =
+          project(repo, FROM_MAIN + "sourceSets.main { java.srcDir(\"src/more/java\") }\n");
+      String set = classWith("New", "  void set(int y) {\n    y = y;\n  }\n");
+      fixture.file("src/main/java/app/New.java", set);
+      assertThat(fixture.buildAndFail("stlLint").getOutput())
+          .contains("src/main/java/app/New.java:5 [ErrorProne:SelfAssignment] ");
+
+      Path to = dir.resolve("src/more/java/app/New.java");
+      Files.createDirectories(to.getParent());
+      Files.move(dir.resolve("src/main/java/app/New.java"), to);
+      BuildResult moved = fixture.buildAndFail("stlLint");
+
+      // Gradle knows a source by its path in its source directory, so nothing changed for it.
+      assertThat(outcome(moved, COMPILE)).isEqualTo(TaskOutcome.UP_TO_DATE);
+      assertThat(moved.getOutput())
+          .contains("src/more/java/app/New.java:5 [ErrorProne:SelfAssignment] ");
+      assertThat(entry(fixture, "SelfAssignment", "src/more/java/app/New.java"))
+          .contains("\"newCode\":true");
+    }
+  }
+
+  @Test
   void whatFailsOnANewLineFollowsTheProfileAndTheChecksSeverities() {
     try (GitRepo repo = new GitRepo(dir)) {
       Fixture fixture = project(repo, FROM_MAIN);
