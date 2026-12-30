@@ -10,12 +10,16 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
+import java.util.SortedMap;
 import java.util.SortedSet;
+import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.eclipse.jgit.api.Git;
-import org.eclipse.jgit.diff.RawText;
 import org.eclipse.jgit.lib.CommitBuilder;
 import org.eclipse.jgit.lib.Constants;
 import org.eclipse.jgit.lib.FileMode;
@@ -35,6 +39,7 @@ import org.junit.jupiter.api.io.TempDir;
  * <p>An input is the committed version and the working tree's, with a {@code |} between them.
  */
 class ChangedLinesFuzzTest {
+  private static final Pattern LINE_ENDING = Pattern.compile("\\r+\\n|\\r|\\n");
   private static final PersonIdent AUTHOR = new PersonIdent("Sterling", "sterling@example.com");
 
   @TempDir Path dir;
@@ -62,8 +67,7 @@ class ChangedLinesFuzzTest {
     }
     byte[] before = Arrays.copyOf(input, split);
     byte[] after = Arrays.copyOfRange(input, Math.min(split + 1, input.length), input.length);
-    // JGit takes a file with a NUL or a lone carriage return for binary, and finds no lines in it.
-    if (isBinary(before) || isBinary(after)) {
+    if (mayBeUtf16(before) || mayBeUtf16(after)) {
       return;
     }
     commit(before);
@@ -71,28 +75,31 @@ class ChangedLinesFuzzTest {
 
     var result = ChangedLines.since(dir.toFile(), "main", "sterling.newCodeFrom");
 
-    List<String> oldLines = lines(before);
-    List<String> newLines = lines(after);
+    SortedMap<Integer, String> oldLines = lines(before);
+    SortedMap<Integer, String> newLines = lines(after);
     SortedSet<Integer> changed = result.lines().getOrDefault("A.java", new TreeSet<>());
     SortedSet<Integer> beside = result.besideDeletions().getOrDefault("A.java", new TreeSet<>());
-    assertThat(changed).allMatch(line -> line >= 1 && line <= newLines.size());
-    assertThat(beside).allMatch(line -> line >= 1 && line <= newLines.size() + 1);
+    int last = newLines.isEmpty() ? 0 : newLines.lastKey();
+    assertThat(newLines.keySet()).containsAll(changed);
+    assertThat(beside).allMatch(line -> newLines.containsKey(line) || line > last);
     List<String> unchanged = new ArrayList<>();
-    for (int line = 1; line <= newLines.size(); line++) {
+    newLines.forEach((line, text) -> {
       if (!changed.contains(line)) {
-        unchanged.add(newLines.get(line - 1));
+        unchanged.add(text);
       }
-    }
-    assertThat(isSubsequence(unchanged, oldLines))
+    });
+    assertThat(isSubsequence(unchanged, oldLines.values()))
         .as("unchanged lines %s are the old file's %s, in order", unchanged, oldLines)
         .isTrue();
     if (!result.touches("A.java")) {
-      assertThat(newLines).isEqualTo(oldLines);
+      assertThat(List.copyOf(newLines.values())).isEqualTo(List.copyOf(oldLines.values()));
     }
   }
 
-  private static boolean isBinary(byte[] content) {
-    return RawText.isBinary(content, content.length, true);
+  // Compared after decoding, which this test's lines don't model.
+  private static boolean mayBeUtf16(byte[] content) {
+    return content.length >= 2
+        && (content[0] == 0 || content[1] == 0 || (content[0] & content[1] & 0xfe) == 0xfe);
   }
 
   // Written straight to the object database: with no index, every file is read.
@@ -113,21 +120,30 @@ class ChangedLinesFuzzTest {
     }
   }
 
-  // Trailing blanks and the line ending don't make a line differ.
-  private static List<String> lines(byte[] content) {
-    List<String> lines = new ArrayList<>();
+  // Lines by javac's number, without trailing blanks. Each extra carriage return before a line feed
+  // ends an empty line, which only counts towards the numbers.
+  private static SortedMap<Integer, String> lines(byte[] content) {
+    SortedMap<Integer, String> lines = new TreeMap<>();
+    String text = new String(content, StandardCharsets.ISO_8859_1);
+    Matcher ending = LINE_ENDING.matcher(text);
+    int number = 1;
     int start = 0;
-    for (int end = 0; end < content.length; end++) {
-      if (content[end] == '\n' || end == content.length - 1) {
-        String line = new String(content, start, end + 1 - start, StandardCharsets.ISO_8859_1);
-        lines.add(line.replaceFirst("[ \t\r\n]+\\z", ""));
-        start = end + 1;
-      }
+    while (ending.find()) {
+      lines.put(number, stripTrailing(text.substring(start, ending.start())));
+      number += Math.max(1, ending.group().length() - 1);
+      start = ending.end();
+    }
+    if (start < text.length()) {
+      lines.put(number, stripTrailing(text.substring(start)));
     }
     return lines;
   }
 
-  private static boolean isSubsequence(List<String> part, List<String> whole) {
+  private static String stripTrailing(String line) {
+    return line.replaceFirst("[ \t]+\\z", "");
+  }
+
+  private static boolean isSubsequence(List<String> part, Collection<String> whole) {
     Iterator<String> rest = whole.iterator();
     for (String line : part) {
       boolean found = false;

@@ -160,6 +160,21 @@ class NewCodeBugsTest {
   }
 
   @Test
+  void aSourceWithDoubledCarriageReturnsIsntSkipped() {
+    // Git takes such a file for binary. The compiler ends two lines at each, so line 6 is 11.
+    String old = ONE_FINDING.replace("\n", "\r\r\n");
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture = project(repo, old, FROM_MAIN);
+      fixture.file(OLD, old.replace("return 1;", "return 2;"));
+      assertThat(outcome(fixture.build("stlBugs"), NEW_CODE)).isEqualTo(TaskOutcome.SUCCESS);
+
+      fixture.file(OLD, old.replace("return text.length();", "return 1 + text.length();"));
+      assertThat(fixture.buildAndFail("stlBugs").getOutput())
+          .contains(OLD + ":11 [SpotBugs:NP_ALWAYS_NULL] ");
+    }
+  }
+
+  @Test
   void anyOfAFindingsLinesCountsNotOnlyTheOnePrinted() {
     String old =
         """
