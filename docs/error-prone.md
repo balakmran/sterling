@@ -75,8 +75,8 @@ warnings. A finding is on new code when any of these is true:
 - its line changed since the merge base of the reference and `HEAD`, including
   uncommitted changes and new files
 - it's on the line just before or after one you deleted
-- its message names a changed line, as NullAway's does for a field that a
-  constructor doesn't initialize
+- its message names a changed line, or a field whose declaration you changed, as
+  NullAway's does for a field that a constructor doesn't initialize
 
 > [!WARNING]
 > A change can cause a finding on a line it didn't touch. If you make a method

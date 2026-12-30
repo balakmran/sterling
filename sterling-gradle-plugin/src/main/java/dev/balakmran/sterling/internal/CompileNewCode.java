@@ -1,6 +1,10 @@
 package dev.balakmran.sterling.internal;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -11,13 +15,15 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>A finding is new when its line changed or is beside a deletion, or when a line its message
  * names as {@code (line 5)} did: NullAway reports a new field that nothing initializes at the old
- * constructor, and names the field's line.
+ * constructor, and names the line the field's declaration starts on. Any line of that declaration
+ * counts, since the one that changed may be below an annotation.
  */
 final class CompileNewCode {
   // Nine digits at most, so every match fits an int.
   private static final Pattern NAMED_LINE = Pattern.compile("\\(line (\\d{1,9})\\)");
 
   private final ChangedLines.Result changed;
+  private final Path projectDir;
   private final Function<String, @Nullable String> repositoryPath;
 
   /**
@@ -28,6 +34,7 @@ final class CompileNewCode {
    */
   CompileNewCode(ChangedLines.Result changed, File projectDir) {
     this.changed = changed;
+    this.projectDir = projectDir.toPath();
     this.repositoryPath = RepositoryPaths.ofProject(changed.workTree(), projectDir);
   }
 
@@ -39,7 +46,10 @@ final class CompileNewCode {
    */
   boolean isNew(FileFinding finding) {
     String file = finding.file();
-    String path = file == null ? null : repositoryPath.apply(file);
+    if (file == null) {
+      return true;
+    }
+    String path = repositoryPath.apply(file);
     if (path == null) {
       return true;
     }
@@ -53,7 +63,24 @@ final class CompileNewCode {
       if (changed.touches(path, line, line)) {
         return true;
       }
+      // Only a changed file is read, so a project's many old findings cost nothing.
+      if (finding.tool().equals("NullAway")
+          && changed.touches(path)
+          && changed.touches(path, line, lastLine(file, line))) {
+        return true;
+      }
     }
     return false;
+  }
+
+  private int lastLine(String file, int first) {
+    Path source = projectDir.resolve(file);
+    try {
+      return FieldLines.last(SourceLines.of(file, Files.readAllBytes(source)), first);
+    } catch (NoSuchFileException e) {
+      return first;
+    } catch (IOException e) {
+      throw FileErrors.of("Couldn't read " + source, e);
+    }
   }
 }

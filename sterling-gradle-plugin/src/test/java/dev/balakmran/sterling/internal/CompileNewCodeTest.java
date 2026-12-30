@@ -3,12 +3,16 @@ package dev.balakmran.sterling.internal;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
 import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /** Which compile findings are on new code, which would fail, and how they're printed. */
 class CompileNewCodeTest {
@@ -53,6 +57,37 @@ class CompileNewCodeTest {
     assertThat(NEW_CODE.isNew(finding("A.java", 1, fields.formatted("5")))).isTrue();
     assertThat(NEW_CODE.isNew(finding("A.java", 1, fields.formatted("6")))).isFalse();
     assertThat(NEW_CODE.isNew(finding("A.java", 1, fields.formatted("99999999999")))).isFalse();
+  }
+
+  @Test
+  void aFieldNamedByItsAnnotationsLineIsNewWhenAnyLineOfItChanged(@TempDir Path repo)
+      throws IOException {
+    Files.writeString(
+        repo.resolve("A.java"),
+        "class A {\n  @Column(name = \"a\")\n  @Id\n  String a;\n  String b;\n  A() {}\n}\n");
+    String message = "initializer does not guarantee @NonNull field a (line 2) is initialized";
+
+    // The field is on lines 2 to 4.
+    assertThat(changedAt(repo, 4).isNew(finding("A.java", 6, message))).isTrue();
+    assertThat(changedAt(repo, 3).isNew(finding("A.java", 6, message))).isTrue();
+    assertThat(changedAt(repo, 5).isNew(finding("A.java", 6, message))).isFalse();
+    // Another tool's line isn't a field's.
+    assertThat(
+            changedAt(repo, 4)
+                .isNew(
+                    new FileFinding(
+                        "javac", null, "warning", "A.java", 6, message, ":compileJava")))
+        .isFalse();
+  }
+
+  private static CompileNewCode changedAt(Path repo, int line) {
+    return new CompileNewCode(
+        new ChangedLines.Result(
+            "1a2b3c4d5e6f",
+            repo.toFile(),
+            Map.of("A.java", new TreeSet<>(List.of(line))),
+            Map.of()),
+        repo.toFile());
   }
 
   @Test

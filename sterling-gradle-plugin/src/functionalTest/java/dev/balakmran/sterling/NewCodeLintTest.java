@@ -267,6 +267,39 @@ class NewCodeLintTest {
   }
 
   @Test
+  void aFieldBelowItsAnnotationThatNothingInitializesAnyMoreFails() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture = project(repo, FROM_MAIN.replace("main", "feature"));
+      String entity =
+          """
+          package app;
+
+          public class Entity {
+            @SuppressWarnings("unused")
+            private String label = "";
+
+            private String old;
+
+            public Entity() {}
+          }
+          """;
+      String path = "src/main/java/app/Entity.java";
+      repo.write(path, entity).commitAll("entity").branch("change");
+
+      // NullAway names line 4, the annotation's, and the edit is on line 5.
+      fixture.file(path, entity.replace("label = \"\";", "label;"));
+      assertThat(fixture.buildAndFail("stlLint").getOutput())
+          .contains(path + ":9 [NullAway:NullAway] ")
+          .contains("(line 4)");
+
+      // An edit to the field with the initializer leaves the old finding old.
+      fixture.file(path, entity.replace("label = \"\";", "label = \"new\";"));
+      fixture.build("stlLint");
+      assertThat(entry(fixture, "NullAway", "Entity.java")).contains("\"newCode\":false");
+    }
+  }
+
+  @Test
   void whatFailsOnANewLineFollowsTheProfileAndTheChecksSeverities() {
     try (GitRepo repo = new GitRepo(dir)) {
       Fixture fixture = project(repo, FROM_MAIN);
