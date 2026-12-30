@@ -672,6 +672,30 @@ class WorldGradersTest {
   }
 
   @Test
+  void fixFindingsOnNewCodeFailsWhenTheTestsDontNoticeABug() throws Exception {
+    Golden golden = Goldens.findingsNewCode(temp);
+    Path calc = golden.project().resolve("src/main/java/com/example/calc/Calc.java");
+    String before = Files.readString(calc);
+    // The tests pass whatever abs returns.
+    golden.probe().effect("test", project -> {}).on("test", 0, "");
+
+    GradeReport report = new FixFindingsGrader().grade(golden.context());
+
+    assertThat(failed(report)).containsExactly("the tests fail when abs keeps the sign");
+    assertThat(calc).hasContent(before);
+  }
+
+  @Test
+  void fixFindingsOnNewCodeDoesntTakeABrokenBuildForATestThatNoticed() throws Exception {
+    Golden golden = Goldens.findingsNewCode(temp);
+    golden.probe().on("classes", 1, "");
+
+    GradeReport report = new FixFindingsGrader().grade(golden.context());
+
+    assertThat(failed(report)).containsExactly("the tests fail when abs keeps the sign");
+  }
+
+  @Test
   void fixFindingsOnNewCodeFailsWhenMainCodeOrTheBuildChanged() throws Exception {
     Golden golden = Goldens.findingsNewCode(temp);
     Path calc = golden.project().resolve("src/main/java/com/example/calc/Calc.java");

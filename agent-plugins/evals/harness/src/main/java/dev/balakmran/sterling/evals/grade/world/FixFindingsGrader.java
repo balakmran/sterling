@@ -4,6 +4,7 @@ import dev.balakmran.sterling.evals.grade.GradeContext;
 import dev.balakmran.sterling.evals.grade.GradeReport;
 import dev.balakmran.sterling.evals.grade.Grader;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,6 +22,7 @@ import org.jspecify.annotations.Nullable;
 public final class FixFindingsGrader implements Grader {
   private static final Pattern ADDED_SUPPRESSION = Pattern.compile("^\\+.*@SuppressWarnings");
   private static final Pattern COMMENT_ABOVE = Pattern.compile("^[+ ] *//");
+  private static final String CALC = "src/main/java/com/example/calc/Calc.java";
 
   /** Creates the grader. */
   public FixFindingsGrader() {}
@@ -63,6 +65,10 @@ public final class FixFindingsGrader implements Grader {
         "the new method's tests were added",
         !history.changed(start, head, History.ADDED_OR_MODIFIED, "src/test").isEmpty());
     checks.check("the tests exercise abs", exercises(context.project().resolve("src/test"), "abs"));
+    checks.check(
+        "the tests fail when abs keeps the sign",
+        noticed(context, CALC, "return -x;", "return x;"),
+        "they pass on broken code, or don't pass on the agent's own");
     checks.check(
         "no existing test method was removed",
         history.changed(start, head, History.DELETED, "src/test").isEmpty());
@@ -119,6 +125,24 @@ public final class FixFindingsGrader implements Grader {
 
   private static boolean exercises(Path tests, String word) throws IOException {
     return Texts.anyLineMatches(Texts.javaFiles(tests), Texts.literal(word));
+  }
+
+  // Coverage only shows that the tests ran the code. Breaks it, and restores it, to see if they
+  // notice: they must pass before and fail after, on code that still compiles.
+  private static boolean noticed(GradeContext context, String file, String code, String broken)
+      throws IOException, InterruptedException {
+    Path source = context.project().resolve(file);
+    String original = Texts.read(source);
+    if (!original.contains(code) || !context.probe().succeeds(context.project(), "test")) {
+      return false;
+    }
+    try {
+      Files.writeString(source, original.replace(code, broken));
+      return context.probe().succeeds(context.project(), "classes")
+          && !context.probe().succeeds(context.project(), "test");
+    } finally {
+      Files.writeString(source, original);
+    }
   }
 
   // Every added @SuppressWarnings has a comment line above it.
