@@ -86,6 +86,38 @@ class DeclarationLinesTest {
     }
   }
 
+  // Each is on lines 1 to 5, and its value has braces.
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "F a = on\n  ? i -> {\n    return i;\n  }\n  : null;\nint b;",
+        "this.a =\n switch (c) {\n  case 1 -> \"n\";\n  default -> null;\n };\nint b;",
+        "return switch (c) {\n  case 1 -> { yield 1; }\n  case 2 -> 2;\n  default -> null;\n};\nb();",
+        "F a = new F() {\n  int c = 1;\n  void d() {}\n}\n.e();\nint b;",
+        "int[] a = {\n1,\n2\n}\n;\nint b;",
+      })
+  void aValuesBracesDontEndIt(String source) {
+    assertThat(around(source, 1)).isEqualTo(new DeclarationLines(1, 5));
+    assertThat(around(source, 6)).isEqualTo(new DeclarationLines(6, 6));
+  }
+
+  @Test
+  void aLineInsideAValuesBracesIsInItsOwnStatement() {
+    String source =
+        "F a = () -> {\n  int b =\n      1;\n\n  return b;\n};\nboolean c = a == b;\nvoid d() {\n}\n";
+
+    assertThat(around(source, 2)).isEqualTo(new DeclarationLines(2, 3));
+    assertThat(around(source, 5)).isEqualTo(new DeclarationLines(5, 5));
+    assertThat(around(source, 1)).isEqualTo(new DeclarationLines(1, 6));
+    assertThat(around(source, 6)).isEqualTo(new DeclarationLines(1, 6));
+    assertThat(around(source, 8)).isEqualTo(new DeclarationLines(8, 8));
+  }
+
+  @Test
+  void aNameThatStartsWithReturnIsNoReturn() {
+    assertThat(around("returns(a) {\n  b();\n}\nint c;", 1)).isEqualTo(new DeclarationLines(1, 1));
+  }
+
   @Test
   void declarationsThatShareTheLineAllCount() {
     assertThat(around("int n = 1; @Deprecated\nString a;\nint b;", 1))

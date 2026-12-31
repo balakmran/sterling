@@ -342,6 +342,65 @@ class NewCodeLintTest {
   }
 
   @Test
+  void aNullInTheLastBranchOfAnOldAssignmentOrReturnFails() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture = project(repo, FROM_MAIN.replace("main", "feature"));
+      String side =
+          """
+          package app;
+
+          public class Side {
+            private final String name;
+
+            public Side(int code) {
+              this.name =
+                  switch (code) {
+                    case 1 -> "north";
+                    default -> "unknown";
+                  };
+            }
+
+            public String of(int code) {
+              return switch (code) {
+                case 1 -> "north" + name;
+                default -> "none";
+              };
+            }
+          }
+          """;
+      String path = "src/main/java/app/Side.java";
+      repo.write(path, side).commitAll("side").branch("change");
+
+      fixture.file(path, side.replace("\"unknown\"", "null"));
+      assertThat(fixture.buildAndFail("stlLint").getOutput())
+          .contains(path + ":7 [NullAway:NullAway] assigning @Nullable expression");
+
+      fixture.file(path, side.replace("\"none\"", "null"));
+      assertThat(fixture.buildAndFail("stlLint").getOutput())
+          .contains(path + ":15 [NullAway:NullAway] returning @Nullable expression");
+    }
+  }
+
+  @Test
+  void deletingAWholeMemberAboveAnOldFindingsFieldLeavesItOld() {
+    try (GitRepo repo = new GitRepo(dir)) {
+      Fixture fixture = project(repo, FROM_MAIN.replace("main", "feature"));
+      String unused = "  private int unused = 1;\n\n";
+      String entity =
+          classWith(
+              "Entity",
+              unused + "  @Deprecated\n  @SuppressWarnings(\"unused\")\n  private String owner;\n");
+      String path = "src/main/java/app/Entity.java";
+      repo.write(path, entity).commitAll("entity").branch("change");
+
+      fixture.file(path, entity.replace(unused, ""));
+      fixture.build("stlLint");
+
+      assertThat(entry(fixture, "NullAway", "Entity.java")).contains("\"newCode\":false");
+    }
+  }
+
+  @Test
   void aNewFindingInASubmoduleFailsAndItsOldOnesPass() {
     try (GitRepo repo = new GitRepo(dir)) {
       Fixture fixture =

@@ -76,8 +76,9 @@ warnings. A finding is on new code when any of these is true:
   uncommitted changes and new files
 - it's on the line just before or after one you deleted
 - its message names a changed line
-- it's NullAway's, about a field or a method whose declaration you changed on any
-  line, such as an annotation above a field that nothing initializes
+- it's NullAway's, about a field, method, assignment, or `return` that you
+  changed on any line, such as an annotation above a field that nothing
+  initializes, or the last branch of a returned `switch`
 
 A submodule's files are compared with the commit it was at in the merge base. If
 its clone doesn't have that commit, all of its code counts as new.

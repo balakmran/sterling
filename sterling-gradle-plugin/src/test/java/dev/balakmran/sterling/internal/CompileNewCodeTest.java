@@ -30,7 +30,8 @@ class CompileNewCodeTest {
               "1a2b3c4d5e6f",
               REPO,
               Map.of("core/A.java", new TreeSet<>(List.of(5))),
-              Map.of("core/A.java", new TreeSet<>(List.of(8, 9)))),
+              Map.of("core/A.java", new TreeSet<>(List.of(8, 9))),
+              Map.of()),
           MODULE);
 
   private static FileFinding finding(@Nullable String file, @Nullable Integer line, String text) {
@@ -88,6 +89,7 @@ class CompileNewCodeTest {
         "@NonNull field 'a' not initialized",
         "@NonNull static field 'a' not initialized",
         "assigning @Nullable expression to @NonNull field",
+        "returning @Nullable expression from method with @NonNull return type",
         "method returns @Nullable, but superclass method p.B.a() returns @NonNull",
         "parameter a is @NonNull, but parameter in superclass method p.B.a(Object) is @Nullable",
       })
@@ -118,6 +120,7 @@ class CompileNewCodeTest {
             "1a2b3c4d5e6f",
             repo.toFile(),
             Map.of("A.java", new TreeSet<>(List.of(line))),
+            Map.of(),
             Map.of()),
         repo.toFile());
   }

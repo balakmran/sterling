@@ -4,23 +4,29 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 
 /**
- * The lines of a declaration: a field's whole one, or a method's up to its body.
+ * The lines of a declaration or a statement: a field's whole one, or a method's up to its body.
  *
- * <p>NullAway reports a field or a method by one line of its declaration: the name's, or the one it
- * starts on. The line that caused the finding, such as an annotation's, can be another of them.
+ * <p>NullAway reports a field, a method, an assignment or a return by one of its lines, such as the
+ * name's or the first. The line that caused the finding, such as an annotation's or the last branch
+ * of a {@code switch}, can be another of them.
  *
  * @param first the line it starts on, after any comments before it
  * @param last the line it ends on
  */
 record DeclarationLines(int first, int last) {
-  /** An open bracket, and where the declaration around it starts; -1 when it hasn't yet. */
-  private record Open(char bracket, int start) {}
+  /**
+   * An open bracket, and the declaration around it, which goes on after the bracket closes when
+   * {@code value} is true.
+   */
+  private record Open(char bracket, int start, boolean value) {}
 
   /**
    * The lines of the declaration, or the statement, that a line is in.
    *
-   * <p>One ends at a semicolon or a brace outside parentheses, comments and literals. When several
-   * share the line, the result covers them all.
+   * <p>One ends at a semicolon or a brace outside parentheses, comments and literals, but not at a
+   * brace in the value of an assignment or a {@code return}: a lambda's body, or a {@code switch}.
+   * When several share the line, the result covers them all, except one that only surrounds the
+   * others.
    *
    * @param source the Java source
    * @param line a line's number, as the compiler counts
@@ -32,42 +38,56 @@ record DeclarationLines(int first, int last) {
     Deque<Open> open = new ArrayDeque<>();
     int first = line;
     int last = line;
+    boolean found = false;
     int index = 0;
     int start = -1;
+    // Whether what comes now is a value: after a declaration's =, or a return.
+    boolean value = false;
     int i = 0;
-    while (i < code.length() && (start >= 0 || source.number(index) <= line)) {
+    while (i < code.length() && (start >= 0 || surrounds(open) || source.number(index) <= line)) {
       char c = code.charAt(i);
       boolean ends = false;
       int next = next(code, i);
+      if (start < 0 && c != '}' && !Character.isWhitespace(c) && !isComment(code, i)) {
+        start = index;
+        value = startsReturn(code, i);
+      }
       switch (c) {
-        case '(', '[', '{' -> {
-          start = start < 0 ? index : start;
-          ends = c == '{' && !inParentheses(open);
-          open.push(new Open(c, start));
+        case '(', '[' -> open.push(new Open(c, start, value));
+        case '{' -> {
+          ends = !inParentheses(open) && !value;
+          open.push(new Open(c, start, value));
         }
         case ')', ']' -> {
           if (!open.isEmpty()) {
             open.pop();
           }
         }
+        case '=' -> value = value || !inParentheses(open);
         case ';' -> ends = !inParentheses(open);
-        case '}' -> {}
-        default -> {
-          if (start < 0 && !Character.isWhitespace(c) && !isComment(code, i)) {
-            start = index;
-          }
-        }
+        default -> {}
       }
       if (ends && start >= 0 && source.number(start) <= line && source.number(index) >= line) {
-        first = Math.min(first, source.number(start));
-        last = Math.max(last, source.number(index));
+        // Already found, and starting earlier: it surrounds what was found inside its braces.
+        boolean around = found && source.number(start) < first;
+        if (!around || source.number(start) == line || source.number(index) == line) {
+          first = Math.min(first, source.number(start));
+          last = Math.max(last, source.number(index));
+          found = true;
+        }
       }
       if (c == '}') {
         Open closed = open.isEmpty() ? null : open.pop();
-        // An annotation's array, or a lambda's body: the declaration around it goes on.
-        start = closed != null && inParentheses(open) ? closed.start() : -1;
+        if (closed != null && (closed.value() || inParentheses(open))) {
+          start = closed.start();
+          value = closed.value();
+        } else {
+          start = -1;
+          value = false;
+        }
       } else if (ends || c == '{') {
         start = -1;
+        value = false;
       }
       for (int at = i; at < next; at++) {
         if (code.charAt(at) == '\n') {
@@ -77,6 +97,17 @@ record DeclarationLines(int first, int last) {
       i = next;
     }
     return new DeclarationLines(first, last);
+  }
+
+  // Whether a brace is open in a value or in parentheses, so its declaration goes on after it.
+  private static boolean surrounds(Deque<Open> open) {
+    return open.stream().anyMatch(each -> each.value() || each.bracket() != '{');
+  }
+
+  private static boolean startsReturn(String code, int at) {
+    return code.startsWith("return", at)
+        && at + 6 < code.length()
+        && !Character.isJavaIdentifierPart(code.charAt(at + 6));
   }
 
   private static boolean inParentheses(Deque<Open> open) {

@@ -154,7 +154,7 @@ class SpotbugsNewCodePropertyTest {
     Map<String, SortedSet<Integer>> byFile =
         changed.isEmpty() ? Map.of() : Map.of("src/a/B.java", changed);
     return new SpotbugsNewCode(
-            new ChangedLines.Result("1a2b3c4d", dir.toFile(), byFile, Map.of()),
+            new ChangedLines.Result("1a2b3c4d", dir.toFile(), byFile, Map.of(), Map.of()),
             List.of(dir.resolve("src").toFile()))
         .isNew(element(bug));
   }

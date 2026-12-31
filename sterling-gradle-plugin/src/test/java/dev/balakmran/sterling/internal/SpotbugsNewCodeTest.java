@@ -51,7 +51,7 @@ class SpotbugsNewCodeTest {
     var lines = changed;
     var newCode =
         new SpotbugsNewCode(
-            new ChangedLines.Result("1a2b3c4d", dir.toFile(), lines, Map.of()),
+            new ChangedLines.Result("1a2b3c4d", dir.toFile(), lines, Map.of(), Map.of()),
             List.of(dir.resolve("src").toFile()));
     return newCode.isNew(bug(content));
   }
@@ -108,7 +108,11 @@ class SpotbugsNewCodeTest {
     // A file with a deletion only changed too.
     var deletion =
         new ChangedLines.Result(
-            "1a2b3c4d", dir.toFile(), Map.of(), Map.of("src/a/B.java", new TreeSet<>(List.of(7))));
+            "1a2b3c4d",
+            dir.toFile(),
+            Map.of(),
+            Map.of("src/a/B.java", new TreeSet<>(List.of(7))),
+            Map.of());
     assertThat(
             new SpotbugsNewCode(deletion, List.of(dir.resolve("src").toFile())).isNew(bug(noLines)))
         .isTrue();
