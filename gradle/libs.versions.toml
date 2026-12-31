@@ -34,7 +34,7 @@ pitest = "1.31.1"
 pitest-gradle = "1.19.0"
 pitest-junit5 = "1.2.3"
 plugin-publish = "2.2.1"
-sterling = "0.13.0" # The released Sterling that gates this build; bumped after each release.
+sterling = "0.14.0" # The released Sterling that gates this build; bumped after each release.
 
 [libraries]
 # --- Consumer tools ---
