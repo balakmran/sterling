@@ -887,8 +887,11 @@ class ChangedLinesTest {
     var blob = String.valueOf(ObjectId.toString(git.getRepository().resolve("main:A.java")));
     write("A.java", "a\nB\nc\nd\n");
     // As in a partial clone, which has every commit but not each file's old content.
-    Files.delete(
-        dir.resolve(".git/objects").resolve(blob.substring(0, 2)).resolve(blob.substring(2)));
+    Path object =
+        dir.resolve(".git/objects").resolve(blob.substring(0, 2)).resolve(blob.substring(2));
+    // Git makes it read-only, and Windows doesn't delete such a file.
+    assertThat(object.toFile().setWritable(true)).isTrue();
+    Files.delete(object);
 
     assertThatThrownBy(() -> since("main"))
         .isInstanceOf(GradleException.class)
