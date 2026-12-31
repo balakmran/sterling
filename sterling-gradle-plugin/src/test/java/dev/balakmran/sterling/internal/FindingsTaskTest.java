@@ -75,11 +75,11 @@ class FindingsTaskTest {
     var severity = new CompileSeverity(false, List.of());
     var changed =
         new ChangedLines.Result(
-            "1a2b3c4d", new File("/repo"), Map.of("A.java", lines(1)), Map.of());
+            "1a2b3c4d", new File("/repo"), Map.of("A.java", lines(1)), Map.of(), Map.of());
     var newCode = new CompileNewCode(changed, new File("/repo"));
     var noChange =
         new CompileNewCode(
-            new ChangedLines.Result("1a2b3c4d", new File("/repo"), Map.of(), Map.of()),
+            new ChangedLines.Result("1a2b3c4d", new File("/repo"), Map.of(), Map.of(), Map.of()),
             new File("/repo"));
 
     assertThat(FindingsTask.judged(finding("NullAway", "warning"), severity, NEW_CODE, newCode))

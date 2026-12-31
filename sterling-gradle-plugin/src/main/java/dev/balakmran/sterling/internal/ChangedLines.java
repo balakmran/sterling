@@ -21,6 +21,7 @@ import org.eclipse.jgit.diff.DiffEntry;
 import org.eclipse.jgit.diff.DiffFormatter;
 import org.eclipse.jgit.diff.Edit;
 import org.eclipse.jgit.diff.EditList;
+import org.eclipse.jgit.diff.RawText;
 import org.eclipse.jgit.diff.RawTextComparator;
 import org.eclipse.jgit.diff.RenameDetector;
 import org.eclipse.jgit.errors.AmbiguousObjectException;
@@ -80,12 +81,15 @@ final class ChangedLines {
    *     out
    * @param besideDeletions the lines just before and after each deletion, by file as in {@code
    *     lines}
+   * @param cuts the line just after each deletion that may have cut into a declaration, by file as
+   *     in {@code lines}: one that didn't remove whole members, statements or comments
    */
   record Result(
       String mergeBase,
       File workTree,
       Map<String, SortedSet<Integer>> lines,
-      Map<String, SortedSet<Integer>> besideDeletions) {
+      Map<String, SortedSet<Integer>> besideDeletions,
+      Map<String, SortedSet<Integer>> cuts) {
 
     /**
      * Whether a range of lines has one that changed or is beside a deletion.
@@ -97,6 +101,19 @@ final class ChangedLines {
      */
     boolean touches(String path, int start, int end) {
       return within(lines, path, start, end) || within(besideDeletions, path, start, end);
+    }
+
+    /**
+     * Whether a declaration changed: one of its lines did, or one was deleted from it. A whole
+     * member deleted above or below it doesn't count.
+     *
+     * @param path the file's path relative to the work tree
+     * @param declaration the declaration's lines
+     * @return true when the change touched it
+     */
+    boolean touches(String path, DeclarationLines declaration) {
+      return within(lines, path, declaration.first(), declaration.last())
+          || within(cuts, path, declaration.first(), declaration.last());
     }
 
     /**
@@ -146,6 +163,9 @@ final class ChangedLines {
 
   // JGit skips .gitattributes' eol, so a CRLF checkout would be all new; trailing blanks too.
   private static final RawTextComparator IGNORE_TRAILING = RawTextComparator.WS_IGNORE_TRAILING;
+
+  // One with a quote after it may be inside a string, such as a URL.
+  private static final Pattern LINE_COMMENT = Pattern.compile("//[^\"]*$");
 
   // Resolved here: JGit takes HEAD when the branch tracks nothing or a local branch.
   private static final Pattern UPSTREAM =
@@ -206,11 +226,12 @@ final class ChangedLines {
       RevCommit base = mergeBase(repository, walk, reference, head, ref, setting);
       Map<String, SortedSet<Integer>> changed = new TreeMap<>();
       Map<String, SortedSet<Integer>> besideDeletions = new TreeMap<>();
+      Map<String, SortedSet<Integer>> cuts = new TreeMap<>();
       List<Path> asked =
           sources.stream().map(source -> RepositoryPaths.real(source.toPath())).toList();
       Scope scope = new Scope(setting, suffixes, asked);
-      diff(repository, base, scope, "", changed, besideDeletions);
-      return new Result(base.name(), repository.getWorkTree(), changed, besideDeletions);
+      diff(repository, base, scope, "", changed, besideDeletions, cuts);
+      return new Result(base.name(), repository.getWorkTree(), changed, besideDeletions, cuts);
     } catch (IOException e) {
       throw FileErrors.of("Couldn't read the git repository of " + projectDir, e);
     }
@@ -321,7 +342,8 @@ final class ChangedLines {
       Scope scope,
       String prefix,
       Map<String, SortedSet<Integer>> changed,
-      Map<String, SortedSet<Integer>> besideDeletions)
+      Map<String, SortedSet<Integer>> besideDeletions,
+      Map<String, SortedSet<Integer>> cuts)
       throws IOException {
     NestedRepositories nested = new NestedRepositories();
     try (ObjectReader reader = repository.newObjectReader();
@@ -362,11 +384,11 @@ final class ChangedLines {
         }
         // Not the formatter's own comparison, which finds no lines in a file that looks binary.
         SourceLines source = newSide(repository, contents, entry);
-        EditList edits =
-            algorithm.diff(
-                IGNORE_TRAILING, side(contents, DiffEntry.Side.OLD, entry).text(), source.text());
+        RawText old = side(contents, DiffEntry.Side.OLD, entry).text();
+        EditList edits = algorithm.diff(IGNORE_TRAILING, old, source.text());
         SortedSet<Integer> lines = new TreeSet<>();
         SortedSet<Integer> beside = new TreeSet<>();
+        SortedSet<Integer> cut = new TreeSet<>();
         for (Edit edit : edits) {
           for (int index = edit.getBeginB(); index < edit.getEndB(); index++) {
             lines.add(source.number(index));
@@ -377,6 +399,9 @@ final class ChangedLines {
               beside.add(source.number(edit.getBeginB() - 1));
             }
             beside.add(source.number(edit.getBeginB()));
+            if (!removesWhole(old, edit)) {
+              cut.add(source.number(edit.getBeginB()));
+            }
           }
         }
         if (!lines.isEmpty()) {
@@ -384,6 +409,9 @@ final class ChangedLines {
         }
         if (!beside.isEmpty()) {
           besideDeletions.put(prefix + entry.getNewPath(), beside);
+        }
+        if (!cut.isEmpty()) {
+          cuts.put(prefix + entry.getNewPath(), cut);
         }
       }
     }
@@ -397,9 +425,38 @@ final class ChangedLines {
           RevWalk walk = new RevWalk(inner)) {
         ObjectId commit = entry.getValue();
         RevCommit then = inner.getObjectDatabase().has(commit) ? walk.parseCommit(commit) : null;
-        diff(inner, then, scope, prefix + path + "/", changed, besideDeletions);
+        diff(inner, then, scope, prefix + path + "/", changed, besideDeletions, cuts);
       }
     }
+  }
+
+  // Whether a deletion took whole members, statements or comments. A diff can place one between
+  // equal lines, such as two fields' annotations, in several ways: one that does is enough.
+  private static boolean removesWhole(RawText old, Edit edit) {
+    int begin = edit.getBeginA();
+    int end = edit.getEndA();
+    while (begin > 0 && IGNORE_TRAILING.equals(old, begin - 1, old, end - 1)) {
+      begin--;
+      end--;
+    }
+    while (!endsWhole(old, begin, end)) {
+      if (end >= old.size() || !IGNORE_TRAILING.equals(old, begin, old, end)) {
+        return false;
+      }
+      begin++;
+      end++;
+    }
+    return true;
+  }
+
+  private static boolean endsWhole(RawText text, int begin, int end) {
+    for (int i = end - 1; i >= begin; i--) {
+      String line = LINE_COMMENT.matcher(text.getString(i)).replaceFirst("").strip();
+      if (!line.isEmpty()) {
+        return line.endsWith(";") || line.endsWith("}") || line.endsWith("*/");
+      }
+    }
+    return true;
   }
 
   private static Repository openNested(File directory, String setting) throws IOException {

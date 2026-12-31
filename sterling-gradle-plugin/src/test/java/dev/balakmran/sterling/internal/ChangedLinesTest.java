@@ -748,6 +748,33 @@ class ChangedLinesTest {
   }
 
   @Test
+  void aDeletionCutsIntoADeclarationUnlessItTookWholeMembers() throws Exception {
+    String member = "  @One\n  @Two\n  A a;\n\n";
+    String kept = "  @One\n  @Three\n  B b;\n}\n";
+    write("A.java", "class A {\n" + member + kept);
+    write("B.java", "class B {\n  // Why.\n" + kept);
+    write("C.java", "class C {\n  void c() {\n  } // d\n\n" + kept);
+    write("D.java", "class D {\n  @Four(\"http://a;\")\n" + kept);
+    write("E.java", "class E {\n" + kept);
+    commit("base");
+    branch("feature");
+    write("A.java", "class A {\n" + kept);
+    write("B.java", "class B {\n" + kept);
+    write("C.java", "class C {\n" + kept);
+    write("D.java", "class D {\n" + kept);
+    write("E.java", "class E {\n" + kept.replace("  @Three\n", ""));
+
+    var changed = since("main");
+
+    // Whichever of A.java's two equal annotations the diff keeps, one whole field is gone.
+    assertThat(changed.cuts())
+        .containsExactly(Map.entry("D.java", lines(2)), Map.entry("E.java", lines(3)));
+    assertThat(changed.touches("A.java", new DeclarationLines(2, 4))).isFalse();
+    assertThat(changed.touches("E.java", new DeclarationLines(2, 3))).isTrue();
+    assertThat(changed.besideDeletions()).hasSize(5);
+  }
+
+  @Test
   void aReferenceGitCantFindNamesTheSettingAndTheReference() throws Exception {
     fourLinesOnABranch();
 

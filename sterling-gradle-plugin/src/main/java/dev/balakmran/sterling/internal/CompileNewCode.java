@@ -17,18 +17,20 @@ import org.jspecify.annotations.Nullable;
  * names as {@code (line 5)} did: NullAway reports a new field that nothing initializes at the old
  * constructor, and names the line the field's declaration starts on.
  *
- * <p>For a field or a method that NullAway names by one line, any line of its declaration counts:
- * the one that changed may be an annotation above the name, or the name below an annotation.
+ * <p>For a field, a method, an assignment or a return that NullAway names by one line, any line of
+ * it counts: the one that changed may be an annotation above the name, or a {@code switch}'s last
+ * branch.
  */
 final class CompileNewCode {
   // Nine digits at most, so every match fits an int.
   private static final Pattern NAMED_LINE = Pattern.compile("\\(line (\\d{1,9})\\)");
 
-  // NullAway's messages about a declaration, not about an expression in one.
+  // NullAway's messages about a declaration or a whole statement, not an expression in one.
   private static final Pattern ON_DECLARATION =
       Pattern.compile(
           "@NonNull (static )?field .* not initialized"
               + "|assigning @Nullable expression to @NonNull field"
+              + "|returning @Nullable expression from "
               + "|[Mm]ethod returns .*, but (superclass|overridden) method "
               + "|parameter .* is @NonNull, but parameter in "
               + "|Parameter has type .*, but overridden method ");
@@ -78,7 +80,7 @@ final class CompileNewCode {
     Matcher named = NAMED_LINE.matcher(finding.message());
     while (named.find()) {
       int line = Integer.parseInt(named.group(1));
-      if (changed.touches(path, line, line) || (nullAway && declarationTouched(file, path, line))) {
+      if (nullAway ? declarationTouched(file, path, line) : changed.touches(path, line, line)) {
         return true;
       }
     }
@@ -92,11 +94,10 @@ final class CompileNewCode {
     }
     Path source = projectDir.resolve(file);
     try {
-      DeclarationLines lines =
-          DeclarationLines.around(SourceLines.of(file, Files.readAllBytes(source)), line);
-      return changed.touches(path, lines.first(), lines.last());
+      return changed.touches(
+          path, DeclarationLines.around(SourceLines.of(file, Files.readAllBytes(source)), line));
     } catch (NoSuchFileException e) {
-      return false;
+      return changed.touches(path, line, line);
     } catch (IOException e) {
       throw FileErrors.of("Couldn't read " + source, e);
     }
