@@ -379,6 +379,8 @@ ArchUnit rules pass on Sterling's own plugin.
 
 ### v0.14.0 — A gate for new code
 
+Released 2026-12-31.
+
 Scope and acceptance criteria: [`docs/plans/v0.14.0.md`](docs/plans/v0.14.0.md).
 
 - `errorProne.newCodeFrom` and `spotbugs.newCodeFrom`: only findings on lines
