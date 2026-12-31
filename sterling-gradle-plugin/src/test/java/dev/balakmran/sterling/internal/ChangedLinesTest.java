@@ -23,6 +23,7 @@ import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.dircache.DirCache;
 import org.eclipse.jgit.dircache.DirCacheBuilder;
 import org.eclipse.jgit.dircache.DirCacheEntry;
+import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.PersonIdent;
 import org.gradle.api.GradleException;
 import org.junit.jupiter.api.AfterEach;
@@ -32,6 +33,8 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.DisabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class ChangedLinesTest {
   private static final PersonIdent AUTHOR = new PersonIdent("Sterling", "sterling@example.com");
@@ -775,6 +778,50 @@ class ChangedLinesTest {
           .isInstanceOf(GradleException.class)
           .hasMessageContaining(SETTING + " is " + ref + ", which git can't find");
     }
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"@{upstream}", "@{u}", "HEAD@{upstream}", "@@{u}", "feature@{UPSTREAM}"})
+  void anUpstreamIsTheBranchesOwnOrIsReportedAsUnknown(String ref) throws Exception {
+    fourLinesOnABranch();
+    write("A.java", "a\nB\nc\nd\n");
+    commit("change");
+
+    assertThatThrownBy(() -> since(ref))
+        .isInstanceOf(GradleException.class)
+        .hasMessageContaining(SETTING + " is " + ref + ", which git can't find");
+
+    var config = git.getRepository().getConfig();
+    config.setString("branch", "feature", "remote", ".");
+    config.setString("branch", "feature", "merge", "refs/heads/main");
+    config.save();
+    assertThat(since(ref).lines()).containsExactly(Map.entry("A.java", lines(2)));
+
+    config.setString("remote", "origin", "url", "https://example.com/a.git");
+    config.setString("remote", "origin", "fetch", "+refs/heads/*:refs/remotes/origin/*");
+    config.setString("branch", "feature", "remote", "origin");
+    config.save();
+    assertThatThrownBy(() -> since(ref)).hasMessageContaining("which git can't find");
+    var update = git.getRepository().updateRef("refs/remotes/origin/main");
+    update.setNewObjectId(git.getRepository().resolve("main"));
+    update.update();
+    assertThat(since(ref).lines()).containsExactly(Map.entry("A.java", lines(2)));
+  }
+
+  @Test
+  void anUpstreamsSuffixCountsAndAnotherAtSignFormIsNeverHead() throws Exception {
+    fourLinesOnABranch();
+    write("A.java", "a\nB\nc\nd\n");
+    commit("change");
+    var config = git.getRepository().getConfig();
+    config.setString("branch", "main", "remote", ".");
+    config.setString("branch", "main", "merge", "refs/heads/feature");
+    config.save();
+
+    assertThat(since("main@{u}~1").lines()).containsExactly(Map.entry("A.java", lines(2)));
+    assertThatThrownBy(() -> since("@{push}")).hasMessageContaining("which git can't find");
+    git.checkout().setName(ObjectId.toString(git.getRepository().resolve("HEAD"))).call();
+    assertThatThrownBy(() -> since("@{u}")).hasMessageContaining("which git can't find");
   }
 
   @Test
