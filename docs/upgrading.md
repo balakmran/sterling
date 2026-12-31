@@ -13,8 +13,8 @@ version, run `./gradlew build`, and fix or disable what newly fails.
 
 **Can add findings:** no, unless you set `coverage.newCodeFrom`. `stlCov` can
 then newly fail, because it counts new code that it used to miss: in git
-submodules, in sources that git takes for binary, and when `stlFmt` runs in the
-same build.
+submodules, in sources that git takes for binary, when the reference is
+`@{upstream}`, and when `stlFmt` runs in the same build.
 
 **New: gate only new code.** `errorProne.newCodeFrom` and `spotbugs.newCodeFrom`
 make `stlLint` and `stlBugs` fail only on findings on code changed since a git
@@ -33,6 +33,11 @@ tool's `newCodeFrom` is also in `stlInfo --json`. The schema versions stay at 1.
 **`coverage.newCodeFrom` counts changes inside git submodules.** They were left
 out, so untested code there passed. If the submodule's clone doesn't have the
 commit it was at in the merge base, all of its code counts as new.
+
+**`coverage.newCodeFrom = "@{upstream}"` compares with the branch's upstream.**
+On a branch without one, or one that tracks a local branch, the branch was
+compared with itself, so nothing counted as new and `stlCov` passed. Without an
+upstream it now fails, as it does for any reference git can't find.
 
 **SpotBugs runs faster in multi-module builds.** Sterling now reuses up to 4
 SpotBugs processes across modules instead of starting one for each. You don't

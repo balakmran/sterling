@@ -1,6 +1,6 @@
 plugins {
     java
-    id("dev.balakmran.sterling") version "0.13.0" // x-release-please-version
+    id("dev.balakmran.sterling") version "0.14.0" // x-release-please-version
 }
 
 group = "com.example"

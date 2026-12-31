@@ -174,7 +174,7 @@ Schema. As with `stlInfo --json`, keys are only added within a
 ```json
 {
   "schemaVersion": 1,
-  "sterling": "0.13.0",
+  "sterling": "0.14.0",
   "project": ":core",
   "profile": "STANDARD",
   "notCompiled": [],

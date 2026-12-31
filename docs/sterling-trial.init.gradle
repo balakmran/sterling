@@ -9,7 +9,7 @@ import groovy.json.JsonSlurper
 import groovy.xml.XmlSlurper
 
 // x-release-please-start-version
-def sterlingVersion = '0.13.0'
+def sterlingVersion = '0.14.0'
 // x-release-please-end
 
 if (GradleVersion.current().baseVersion < GradleVersion.version('9.0')) {

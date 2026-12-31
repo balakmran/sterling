@@ -1,5 +1,43 @@
 # Changelog
 
+## [0.14.0](https://github.com/balakmran/sterling/compare/v0.13.0...v0.14.0) (2026-12-31)
+
+
+### ⚠ Can change findings
+
+* No new findings from the tools: their versions are unchanged. With `coverage.newCodeFrom` set, on any profile that runs `stlCov`, it can newly fail, because it now counts new code that it used to miss: in git submodules, in sources that git takes for binary, when the reference is `@{upstream}` on a branch that has no upstream or tracks a local branch, and when `stlFmt` runs in the same build. It can also pass where it failed, because a branch that moves more than 400 files no longer makes their old lines new. Error Prone, NullAway and SpotBugs gate only new code when you set the new `newCodeFrom`; nothing changes until you do. See [the upgrade notes](https://balakmran.github.io/sterling/upgrading/#0130-to-0140).
+
+### Features
+
+* gate Error Prone and NullAway on new code with errorProne.newCodeFrom ([5d028b6](https://github.com/balakmran/sterling/commit/5d028b6cd2f76c13356a6314a572e8d8908dedfb))
+* gate SpotBugs on new code with spotbugs.newCodeFrom ([e531f34](https://github.com/balakmran/sterling/commit/e531f34a020ceba6b9a5e0c1440a2083b60a72fe))
+* link each finding in findings.json to its rule's page ([99917f2](https://github.com/balakmran/sterling/commit/99917f2b5dbb6818e8fa6034933517d13f22a212))
+* reuse SpotBugs worker JVMs across modules ([a60f8cd](https://github.com/balakmran/sterling/commit/a60f8cdfc522e1a7a0b48fd100bdffc9ffa5d051))
+* set every newCodeFrom with the sterling.newCodeFrom property ([9d25806](https://github.com/balakmran/sterling/commit/9d25806547731d72cac18a113750b182f446a3cf))
+* **skills:** say what makes a test worth having ([ca692be](https://github.com/balakmran/sterling/commit/ca692be4a43f7525a1a3323757a085a59aab9d2d))
+* **skills:** work with the new-code gate in adopt, fix-findings and null-mark-packages ([3ae8ec2](https://github.com/balakmran/sterling/commit/3ae8ec27a4fa477915149cea257990c1634927b3))
+
+
+### Bug Fixes
+
+* compare sources that git takes for binary in the new-code gates ([7a1cf63](https://github.com/balakmran/sterling/commit/7a1cf63d6a2f27b889912522ab4bca3decec62ea))
+* count changes inside git submodules as new code ([e1dd726](https://github.com/balakmran/sterling/commit/e1dd726bf60981ac96a600ae8db396273027d065))
+* count only edited lines when a branch moves up to 1,000 files ([f557c58](https://github.com/balakmran/sterling/commit/f557c585adf3bc1043131c043884aee44cf74b41))
+* fail on a field that nothing initializes when its declaration changed ([4e880b2](https://github.com/balakmran/sterling/commit/4e880b29542fddad0b64a0259aefe76d1a160048))
+* follow a source that moves to another source directory ([91da256](https://github.com/balakmran/sterling/commit/91da256be785a786e1c68d181db08e1acb034661))
+* judge a NullAway finding by its field's or method's whole declaration ([5975ceb](https://github.com/balakmran/sterling/commit/5975cebf421e8f57ad864c603f8fe7b712588910))
+* judge NullAway findings by whole statements, not whole neighbours ([1891e72](https://github.com/balakmran/sterling/commit/1891e72ceee34aa9cb4ab30fa20fdf2b01cf239b))
+* let stlFmt run with stlCheck while newCodeFrom is set ([a75067b](https://github.com/balakmran/sterling/commit/a75067b02aabbcb22cd88a1ea9a169d657d7fc94))
+* read a nested git repository only when it has the project's sources ([3a0f9e6](https://github.com/balakmran/sterling/commit/3a0f9e6b85495aac2d7db2b4ad1501680789b796))
+* read compile findings that quote a Unicode line separator ([a72c523](https://github.com/balakmran/sterling/commit/a72c523d94cd0e4d28cc6e7db9730a2eb5dd912b))
+* read each moved file once when finding new code ([4bfb91e](https://github.com/balakmran/sterling/commit/4bfb91ea73327b030f7c62db25faed99801ead5a))
+* read only the files git's index can't vouch for when finding new code ([f1643e0](https://github.com/balakmran/sterling/commit/f1643e0cfc09c320615d6d51aa274e3fd6dd548e))
+* resolve @{upstream} in newCodeFrom as git does ([da7a2c1](https://github.com/balakmran/sterling/commit/da7a2c12b56ad3cf2ee1deac9cd50f2b4b71a411))
+* say what newCodeFrom can't read in partial and nested clones ([27459bc](https://github.com/balakmran/sterling/commit/27459bc49a661df9253da12f517f21242a016d28))
+* say why newCodeFrom can't use a tree or a SHA-256 repository ([b88b4e3](https://github.com/balakmran/sterling/commit/b88b4e3107f86176b31e03134254970c6dabb38e))
+* **skills:** gate new code before measuring coverage in adopt ([da0bc4e](https://github.com/balakmran/sterling/commit/da0bc4ec01555569f47c9d67edcaefaff1f78486))
+* **skills:** name every module and untested file in the fix-cves report ([39623d6](https://github.com/balakmran/sterling/commit/39623d6ce060aef71ad1298f0beffdd04da483ce))
+
 ## [0.13.0](https://github.com/balakmran/sterling/compare/v0.12.0...v0.13.0) (2026-12-27)
 
 

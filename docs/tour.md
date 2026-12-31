@@ -5,7 +5,7 @@ pass code review and a green test run, then show up in production. You'll see
 what each tool reports and why, tune it in the `sterling { }` block, and hand
 the findings to a coding agent.
 
-The output below is real, from Sterling 0.13.0 on Java 25, <!-- x-release-please-version -->
+The output below is real, from Sterling 0.14.0 on Java 25, <!-- x-release-please-version -->
 with paths shortened.
 
 ## The project
@@ -16,7 +16,7 @@ The build applies only `java` and Sterling:
 ```kotlin title="build.gradle.kts"
 plugins {
     java
-    id("dev.balakmran.sterling") version "0.13.0"
+    id("dev.balakmran.sterling") version "0.14.0"
 }
 
 repositories { mavenCentral() }
@@ -108,7 +108,7 @@ strict the profile makes it.
 
 ```console
 $ ./gradlew -q stlInfo
-Sterling 0.13.0
+Sterling 0.14.0
 Project:              billing
 Profile:              STANDARD
 Gate wired to check:  yes
@@ -384,18 +384,22 @@ SpotBugs:             off
 Coverage:             off
 
 $ ./gradlew stlCheck
+> Task :stlBugs UP-TO-DATE
 > Task :stlCov UP-TO-DATE
 > Task :stlFmtCheck UP-TO-DATE
-> Task :stlLint UP-TO-DATE
-> Task :stlBugs UP-TO-DATE
 > Task :stlToolchainCheck
 > Task :compileJava
 > Task :compileTestJava
+> Task :stlLint UP-TO-DATE
+> Task :stlFindings
 > Task :test
 > Task :stlCheck
-> Task :stlFindings
 BUILD SUCCESSFUL
 ```
+
+Sterling adds JSpecify only while NullAway is on. With it off, code that uses
+`@NullMarked` or `@Nullable` needs its own
+`compileOnly("org.jspecify:jspecify:1.0.1")`.
 
 ### One setting for strictness
 
