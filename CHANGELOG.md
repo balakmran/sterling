@@ -3,6 +3,10 @@
 ## [0.14.0](https://github.com/balakmran/sterling/compare/v0.13.0...v0.14.0) (2026-12-31)
 
 
+### ⚠ Can change findings
+
+* No new findings from the tools: their versions are unchanged. With `coverage.newCodeFrom` set, on any profile that runs `stlCov`, it can newly fail, because it now counts new code that it used to miss: in git submodules, in sources that git takes for binary, and when `stlFmt` runs in the same build. It can also pass where it failed, because a branch that moves more than 400 files no longer makes their old lines new. Error Prone, NullAway and SpotBugs gate only new code when you set the new `newCodeFrom`; nothing changes until you do. See [the upgrade notes](https://balakmran.github.io/sterling/upgrading/#0130-to-0140).
+
 ### Features
 
 * gate Error Prone and NullAway on new code with errorProne.newCodeFrom ([5d028b6](https://github.com/balakmran/sterling/commit/5d028b6cd2f76c13356a6314a572e8d8908dedfb))
