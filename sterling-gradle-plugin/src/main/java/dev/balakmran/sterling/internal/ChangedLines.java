@@ -26,6 +26,7 @@ import org.eclipse.jgit.diff.RawTextComparator;
 import org.eclipse.jgit.diff.RenameDetector;
 import org.eclipse.jgit.errors.AmbiguousObjectException;
 import org.eclipse.jgit.errors.IncorrectObjectTypeException;
+import org.eclipse.jgit.errors.MissingObjectException;
 import org.eclipse.jgit.errors.RepositoryNotFoundException;
 import org.eclipse.jgit.errors.RevisionSyntaxException;
 import org.eclipse.jgit.lib.BranchConfig;
@@ -232,6 +233,19 @@ final class ChangedLines {
       Scope scope = new Scope(setting, suffixes, asked);
       diff(repository, base, scope, "", changed, besideDeletions, cuts);
       return new Result(base.name(), repository.getWorkTree(), changed, besideDeletions, cuts);
+    } catch (MissingObjectException e) {
+      throw new GradleException(
+          setting
+              + " is "
+              + ref
+              + ", but the clone of "
+              + projectDir
+              + " lacks a file or commit to compare with, as a partial clone does. Run `git diff"
+              + " --merge-base "
+              + ref
+              + "` first, which fetches what it lacks, or clone without `--filter`."
+              + WHOLE_PROJECT,
+          e);
     } catch (IOException e) {
       throw FileErrors.of("Couldn't read the git repository of " + projectDir, e);
     }
@@ -285,14 +299,18 @@ final class ChangedLines {
       repository.close();
       throw notInRepository(projectDir, setting);
     }
-    // JGit opens one, then says that its commits are missing.
+    return requireSha1(repository, projectDir, setting);
+  }
+
+  // JGit opens one with SHA-256 names, then fails on its commits or its index.
+  private static Repository requireSha1(Repository repository, File directory, String setting) {
     if ("sha256"
         .equalsIgnoreCase(repository.getConfig().getString("extensions", null, "objectFormat"))) {
       repository.close();
       throw new GradleException(
           setting
               + " can't be used in "
-              + projectDir
+              + directory
               + ", whose git repository uses SHA-256 object names. Sterling reads only SHA-1 ones."
               + WHOLE_PROJECT);
     }
@@ -461,7 +479,10 @@ final class ChangedLines {
 
   private static Repository openNested(File directory, String setting) throws IOException {
     try {
-      return new FileRepositoryBuilder().setWorkTree(directory).setMustExist(true).build();
+      return requireSha1(
+          new FileRepositoryBuilder().setWorkTree(directory).setMustExist(true).build(),
+          directory,
+          setting);
     } catch (RepositoryNotFoundException e) {
       throw new GradleException(
           setting
