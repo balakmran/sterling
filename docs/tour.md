@@ -108,7 +108,7 @@ strict the profile makes it.
 
 ```console
 $ ./gradlew -q stlInfo
-Sterling 0.13.0
+Sterling 0.14.0
 Project:              billing
 Profile:              STANDARD
 Gate wired to check:  yes
@@ -384,18 +384,22 @@ SpotBugs:             off
 Coverage:             off
 
 $ ./gradlew stlCheck
+> Task :stlBugs UP-TO-DATE
 > Task :stlCov UP-TO-DATE
 > Task :stlFmtCheck UP-TO-DATE
-> Task :stlLint UP-TO-DATE
-> Task :stlBugs UP-TO-DATE
 > Task :stlToolchainCheck
 > Task :compileJava
 > Task :compileTestJava
+> Task :stlLint UP-TO-DATE
+> Task :stlFindings
 > Task :test
 > Task :stlCheck
-> Task :stlFindings
 BUILD SUCCESSFUL
 ```
+
+Sterling adds JSpecify only while NullAway is on. With it off, code that uses
+`@NullMarked` or `@Nullable` needs its own
+`compileOnly("org.jspecify:jspecify:1.0.1")`.
 
 ### One setting for strictness
 
