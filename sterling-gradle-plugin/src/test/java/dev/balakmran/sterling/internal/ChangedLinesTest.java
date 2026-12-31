@@ -865,6 +865,38 @@ class ChangedLinesTest {
   }
 
   @Test
+  void aNestedRepositoryWithSha256NamesSaysItCantBeRead() throws Exception {
+    fourLinesOnABranch();
+    try (Git nested = Git.init().setDirectory(dir.resolve("nested").toFile()).call()) {
+      write("nested/B.java", "a\n");
+      var config = nested.getRepository().getConfig();
+      config.setString("extensions", null, "objectFormat", "sha256");
+      config.save();
+    }
+
+    assertThatThrownBy(() -> sinceIn("nested"))
+        .isInstanceOf(GradleException.class)
+        .hasMessageContaining(SETTING + " can't be used in " + dir.resolve("nested"))
+        .hasMessageContaining("SHA-256");
+    assertThat(sinceIn("A.java").lines()).isEmpty();
+  }
+
+  @Test
+  void aCloneThatLacksAnOldFileSaysHowToFetchIt() throws Exception {
+    fourLinesOnABranch();
+    var blob = String.valueOf(ObjectId.toString(git.getRepository().resolve("main:A.java")));
+    write("A.java", "a\nB\nc\nd\n");
+    // As in a partial clone, which has every commit but not each file's old content.
+    Files.delete(
+        dir.resolve(".git/objects").resolve(blob.substring(0, 2)).resolve(blob.substring(2)));
+
+    assertThatThrownBy(() -> since("main"))
+        .isInstanceOf(GradleException.class)
+        .hasMessageContaining(SETTING + " is main, but the clone of " + dir + " lacks a file")
+        .hasMessageContaining("`git diff --merge-base main`");
+  }
+
+  @Test
   void aDirectoryOutsideAnyWorkTreeSaysSo(@TempDir Path elsewhere) {
     assertThatThrownBy(() -> since(elsewhere.toFile(), "main", SETTING))
         .isInstanceOf(GradleException.class)
