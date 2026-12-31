@@ -11,7 +11,10 @@ version, run `./gradlew build`, and fix or disable what newly fails.
 
 ## 0.13.0 to 0.14.0
 
-**Can add findings:** no.
+**Can add findings:** no, unless you set `coverage.newCodeFrom`. `stlCov` can
+then newly fail, because it counts new code that it used to miss: in git
+submodules, in sources that git takes for binary, and when `stlFmt` runs in the
+same build.
 
 **New: gate only new code.** `errorProne.newCodeFrom` and `spotbugs.newCodeFrom`
 make `stlLint` and `stlBugs` fail only on findings on code changed since a git
