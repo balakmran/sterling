@@ -161,12 +161,14 @@ configuration once you add Sterling, because Sterling's jar and the tools'
 plugins aren't in the file. Add them, then review the diff:
 
 ```bash
-./gradlew --write-verification-metadata pgp,sha256 --export-keys help
+./gradlew --write-verification-metadata pgp,sha256 --export-keys spotlessJava help
 ```
 
 This command makes Gradle resolve every configuration, so it also lists tools
 that Sterling adds only when a task needs them, such as Error Prone and
-SpotBugs. `--export-keys` updates the keyring stored next to the file, for
+SpotBugs. google-java-format isn't in a configuration that Gradle can list, so
+the command also runs `spotlessJava`, which downloads it. That task changes no
+sources. `--export-keys` updates the keyring stored next to the file, for
 builds that turn key servers off. Run the command again after each Sterling
 upgrade.
 
