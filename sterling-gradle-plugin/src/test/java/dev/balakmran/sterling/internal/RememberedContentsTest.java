@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 class RememberedContentsTest {
   private final List<String> reads = new ArrayList<>();
+  private boolean workingTree;
 
   // Each file's content is its path.
   private final ContentSource files =
@@ -28,6 +29,16 @@ class RememberedContentsTest {
           reads.add("open " + path);
           return new ObjectLoader.SmallObject(
               Constants.OBJ_BLOB, path.getBytes(StandardCharsets.UTF_8));
+        }
+
+        @Override
+        public boolean isWorkingTreeSource() {
+          return workingTree;
+        }
+
+        @Override
+        public void close() {
+          reads.add("close");
         }
       };
 
@@ -45,6 +56,18 @@ class RememberedContentsTest {
     }
 
     assertThat(reads).containsExactly("open A.java", "size A.java");
+  }
+
+  @Test
+  void itIsAWorkingTreeWhenItsSourceIsAndClosesItsSource() {
+    var remembered = new RememberedContents(files, 100);
+
+    assertThat(remembered.isWorkingTreeSource()).isFalse();
+    workingTree = true;
+    assertThat(remembered.isWorkingTreeSource()).isTrue();
+
+    remembered.close();
+    assertThat(reads).containsExactly("close");
   }
 
   @Test

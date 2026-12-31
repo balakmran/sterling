@@ -73,6 +73,8 @@ class DeclarationLinesTest {
         "int z;\n@Column /* one;\n( */\nString a;\nint b;",
         "int z; // one\n@Column(name = \"a;(\\\";\")\n@Id\nString a;\nint b;",
         "int z; /* one */\n@Sep(';') @Sep('\\'') @Sep('(')\n@Id\nString a;\nint b;",
+        "int z;\n@Column /*/ one; {\n*/\nString a;\nint b;",
+        "int z;\nString a = \"\"\"\n  a; {\n  \"\"\";\nint b;",
         "int z;\n@Doc(\"\"\"\n  a; \" \\\"\"\" ( \"\"\")\nString a;\nint b;",
         "int z;\n@Join({@On(\"a\"),\n@On(\"b\")})\nString a;\nint b;",
         "void z() {}\n@Column\n@Id\nString a;\nint b;",
@@ -84,6 +86,12 @@ class DeclarationLinesTest {
     for (int line = 2; line <= 4; line++) {
       assertThat(around(source, line)).isEqualTo(new DeclarationLines(2, 4));
     }
+  }
+
+  @Test
+  void aCommentAtTheStartOfALineIsNoPartOfTheNextDeclaration() {
+    assertThat(around("int z;\n// One; {\n@Id\nString a;\nint b;", 4))
+        .isEqualTo(new DeclarationLines(3, 4));
   }
 
   // Each is on lines 1 to 5, and its value has braces.
@@ -131,6 +139,7 @@ class DeclarationLinesTest {
         "@Column(\n\"a",
         "@Column /*\nString a;",
         "}\n)]};",
+        "return",
         "\"\\",
         "",
       })

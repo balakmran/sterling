@@ -774,6 +774,27 @@ class ChangedLinesTest {
     assertThat(changed.besideDeletions()).hasSize(5);
   }
 
+  // A diff can place each deletion several lines higher or lower, where it seems to cut a member.
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "  int b =\n      1;\n|  int a =\n      1;\n|",
+        "|  @One\n  @Two\n  @Three\n  A a;\n\n|  @One\n  @Two\n  B b;\n",
+        "  void b(\n      int i,\n      int j) {}\n|  void a(\n      int i,\n      int j) {}\n|",
+      })
+  void aWholeMemberThatEndsOrStartsLikeItsNeighbourIsNoCut(String members) throws Exception {
+    String[] parts = members.split("\\|", -1);
+    write("A.java", "class A {\n" + String.join("", parts) + "}\n");
+    commit("base");
+    branch("feature");
+    write("A.java", "class A {\n" + parts[0] + parts[2] + "}\n");
+
+    var changed = since("main");
+
+    assertThat(changed.besideDeletions()).containsOnlyKeys("A.java");
+    assertThat(changed.cuts()).isEmpty();
+  }
+
   @Test
   void aReferenceGitCantFindNamesTheSettingAndTheReference() throws Exception {
     fourLinesOnABranch();
