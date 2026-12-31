@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.SortedSet;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.eclipse.jgit.api.errors.CanceledException;
 import org.eclipse.jgit.diff.ContentSource;
 import org.eclipse.jgit.diff.DiffAlgorithm;
@@ -25,6 +27,7 @@ import org.eclipse.jgit.errors.AmbiguousObjectException;
 import org.eclipse.jgit.errors.IncorrectObjectTypeException;
 import org.eclipse.jgit.errors.RepositoryNotFoundException;
 import org.eclipse.jgit.errors.RevisionSyntaxException;
+import org.eclipse.jgit.lib.BranchConfig;
 import org.eclipse.jgit.lib.ConfigConstants;
 import org.eclipse.jgit.lib.Constants;
 import org.eclipse.jgit.lib.FileMode;
@@ -144,6 +147,10 @@ final class ChangedLines {
   // JGit skips .gitattributes' eol, so a CRLF checkout would be all new; trailing blanks too.
   private static final RawTextComparator IGNORE_TRAILING = RawTextComparator.WS_IGNORE_TRAILING;
 
+  // Resolved here: JGit takes HEAD when the branch tracks nothing or a local branch.
+  private static final Pattern UPSTREAM =
+      Pattern.compile("(.*)@\\{(?:u|upstream)}(.*)", Pattern.CASE_INSENSITIVE);
+
   private static final String WHOLE_PROJECT =
       " To check the whole project instead, leave it unset.";
 
@@ -211,11 +218,40 @@ final class ChangedLines {
 
   // Null when git doesn't know the reference, or it's ambiguous, malformed or names no commit.
   private static @Nullable ObjectId resolve(Repository repository, String ref) throws IOException {
+    Matcher upstream = UPSTREAM.matcher(ref);
+    String known = ref;
+    if (upstream.matches()) {
+      String tracked = upstream(repository, group(upstream, 1));
+      if (tracked == null) {
+        return null;
+      }
+      known = tracked + group(upstream, 2);
+    }
     try {
-      return repository.resolve(ref + "^{commit}");
+      return repository.resolve(known + "^{commit}");
     } catch (AmbiguousObjectException | IncorrectObjectTypeException | RevisionSyntaxException e) {
       return null;
     }
+  }
+
+  // The full name of the reference a branch tracks, or null when it tracks none.
+  private static @Nullable String upstream(Repository repository, String branch)
+      throws IOException {
+    String name = branch;
+    if (branch.isEmpty() || branch.equals("@") || branch.equals(Constants.HEAD)) {
+      String head = repository.getFullBranch();
+      if (head == null || !head.startsWith(Constants.R_HEADS)) {
+        return null;
+      }
+      name = head;
+    }
+    return new BranchConfig(repository.getConfig(), Repository.shortenRefName(name))
+        .getTrackingBranch();
+  }
+
+  private static String group(Matcher matcher, int group) {
+    String text = matcher.group(group);
+    return text == null ? "" : text;
   }
 
   private static Repository open(File projectDir, String setting) throws IOException {
