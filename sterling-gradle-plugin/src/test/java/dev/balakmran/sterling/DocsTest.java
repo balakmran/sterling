@@ -996,7 +996,10 @@ class DocsTest {
 
   @Test
   void llmsTxtListsEveryPageWithItsDescription() {
-    String llms = guide("llms.txt");
+    Matcher sections =
+        Pattern.compile("(?ms)^\\[project\\.plugins\\.llmstxt\\.sections\\]\\n(.*?)(?=^\\[|\\z)")
+            .matcher(zensical);
+    assertThat(sections.find()).describedAs("llms.txt's sections in zensical.toml").isTrue();
     Matcher table =
         Pattern.compile("(?ms)^\\[project\\.extra\\.descriptions\\]\\n(.*?)^\\[").matcher(zensical);
     assertThat(table.find()).describedAs("descriptions in zensical.toml").isTrue();
@@ -1005,13 +1008,17 @@ class DocsTest {
     while (entry.find()) {
       descriptions.put(entry.group(1), entry.group(2));
     }
-    for (String page : navigation()) {
-      String name = page.replaceFirst("\\.md$", "");
-      String url = "index".equals(name) ? SITE : SITE + name + "/";
-      assertThat(llms)
-          .describedAs(page)
-          .contains("(" + url + "): " + descriptions.getOrDefault(name, "<no description>"));
-    }
+    List<String> expected =
+        navigation().stream()
+            .map(page ->
+                "{ \""
+                    + page
+                    + "\" = \""
+                    + descriptions.getOrDefault(page.replaceFirst("\\.md$", ""), "<no description>")
+                    + "\" }")
+            .toList();
+    assertThat(values(sections.group(1), "(?m)^ *(\\{ \"[^\"]+\" = \"[^\"]*\" \\}),?$"))
+        .isEqualTo(expected);
   }
 
   // Python-Markdown needs 4 spaces to keep a block or nested list inside a list item; GitHub
