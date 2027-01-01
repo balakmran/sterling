@@ -13,7 +13,7 @@ extra_css = ["assets/brand.css", "assets/profile-picker.css"]
 # A profile picker on the Configuration page's two profile tables; the tables read the same without it.
 # Diagrams follow the site's light/dark toggle, not only the browser's own setting.
 extra_javascript = ["assets/profile-picker.js", "assets/diagram-theme.js"]
-copyright = '<a href="https://github.com/balakmran/sterling/blob/main/LICENSE">Apache License 2.0</a>'
+copyright = '© 2026 balakmran · <a href="https://github.com/balakmran/sterling/blob/main/LICENSE">Apache License 2.0</a>'
 # Plans, reviews and template overrides are not published; Zensical copies every other file under docs/.
 exclude_docs = """
 /overrides/

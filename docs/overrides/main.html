@@ -43,10 +43,11 @@
   {% endif %}
 {% endblock %}
 
-{# The footer's logo and name, at the left of the licence link. #}
+{# The footer's logo, name and links, at the left of the copyright and licence. #}
 {% block footer %}
   {% set brand = '<a class="sterling-footer__brand" href="' ~ (nav.homepage.url | url) ~ '"><img src="' ~ (config.theme.logo | url) ~ '" alt="">' ~ config.site_name ~ '</a>' %}
-  {{ super() | replace('<div class="md-copyright">', brand ~ '<div class="md-copyright">') | safe }}
+  {% set links = '<nav class="sterling-footer__links" aria-label="Project"><a href="' ~ config.repo_url ~ '/blob/main/CHANGELOG.md">Changelog</a><a href="' ~ config.repo_url ~ '/issues/new/choose">Report an issue</a></nav>' %}
+  {{ super() | replace('<div class="md-copyright">', brand ~ links ~ '<div class="md-copyright">') | safe }}
 {% endblock %}
 
 {# The homepage's hero. index.md keeps its own title and banner for GitHub; brand.css hides them here. #}
