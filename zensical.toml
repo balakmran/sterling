@@ -197,3 +197,7 @@ callouts = true
 
 [project.markdown_extensions.pymdownx.tasklist]
 custom_checkbox = true
+
+# Hovering a link to one of these pages shows the section it points to.
+[[project.markdown_extensions.zensical.extensions.preview.configurations]]
+targets.include = ["configuration.md", "tasks.md", "tools.md"]
