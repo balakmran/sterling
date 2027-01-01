@@ -136,12 +136,6 @@
   background-color: var(--md-default-bg-color);
 }
 
-@media screen and (min-width: 60em) {
-  .md-search__button {
-    width: clamp(9rem, 24vw, 18rem);
-  }
-}
-
 /* The header keeps the site's name; the theme swaps in the page's title on scroll. */
 .md-header__title--active .md-header__topic:first-child {
   z-index: 0;
@@ -210,6 +204,11 @@
 .md-tabs__item {
   padding-inline: 0;
   margin-inline: 0.6rem;
+}
+
+/* The first tab is Home, which the logo and name already link to; the mobile menu keeps it. */
+.md-tabs__item:first-child {
+  display: none;
 }
 
 .md-tabs__item--active {
