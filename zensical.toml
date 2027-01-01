@@ -131,6 +131,7 @@ custom_dir = "docs/overrides"
 # System fonts, so the site makes no request to Google Fonts.
 font = false
 features = [
+  "content.action.copy",
   "content.action.edit",
   "content.action.view",
   "content.code.copy",
@@ -201,3 +202,55 @@ custom_checkbox = true
 # Hovering a link to one of these pages shows the section it points to.
 [[project.markdown_extensions.zensical.extensions.preview.configurations]]
 targets.include = ["configuration.md", "tasks.md", "tools.md"]
+
+# Writes llms.txt and a Markdown copy of every page, which the "Copy as Markdown" button copies.
+[project.plugins.llmstxt]
+full_output = "llms-full.txt"
+markdown_description = """
+Every page below is Markdown. [llms-full.txt](https://balakmran.github.io/sterling/llms-full.txt) has all of them in one file.
+
+- [GitHub repository](https://github.com/balakmran/sterling): Source code, issue tracker, and releases.
+- [Example Spring Boot 4 service](https://github.com/balakmran/sterling-example-spring-boot): Sterling on a service with Lombok, MapStruct, OpenAPI-generated code, and an integration test suite, with a demo for each tool.
+- [Changelog](https://github.com/balakmran/sterling/blob/main/CHANGELOG.md): Release notes and breaking or finding-changing updates.
+- [Roadmap](https://github.com/balakmran/sterling/blob/main/ROADMAP.md): Milestones and design decisions.
+- [Security policy](https://github.com/balakmran/sterling/blob/main/SECURITY.md): Supported versions and how to report vulnerabilities.
+"""
+
+# The nav's pages with their descriptions from above; DocsTest checks that none is missing or differs.
+[project.plugins.llmstxt.sections]
+"Overview" = [
+  { "index.md" = "One code-quality gate for Java 21+ Gradle builds: formatting, compile-time bug and null checks, SpotBugs, and test coverage." },
+]
+"Get Started" = [
+  { "tour.md" = "See Sterling run on a small Java service: what each tool reports and why, how to tune it, and how an agent fixes the findings." },
+  { "trial.md" = "See what Sterling finds in an existing Gradle build without changing it: one script, one command, and a summary from every tool." },
+  { "installation.md" = "Add Sterling to a Gradle build: the Java and Gradle versions it needs, the plugin block, and the commands to run first." },
+  { "performance.md" = "What Sterling adds to a Gradle build's time, compared with the same tools in a build-logic plugin, for one module and for many." },
+  { "principles.md" = "Why Sterling works the way it does: one gate, one profile, tool versions tested together, and a gate that never changes your code." },
+]
+"Guides" = [
+  { "adopting.md" = "Add Sterling to an existing Java codebase one pull request at a time: the first reformat, multi-module builds, Spring Boot, and git hooks." },
+  { "migrating.md" = "Move to Sterling from Spring's NullAway snippet or a hand-written build-logic convention plugin, and see which build lines to remove." },
+  { "ci.md" = "Run Sterling in CI: a GitHub Actions workflow to copy, pull request annotations, checks on new code only, and a stricter profile." },
+  { "platform-teams.md" = "Roll Sterling out across many services with one company plugin: shared settings, locked settings, upgrades, and a way to leave." },
+  { "upgrading.md" = "What changes between Sterling releases, including settings, defaults, and tool updates that can add findings." },
+  { "troubleshooting.md" = "Sterling's error messages by their exact text, with causes and fixes, plus failures that other plugins cause once you add Sterling." },
+]
+"Tools" = [
+  { "formatting.md" = "How Sterling formats Java with google-java-format through Spotless, and which sources it skips." },
+  { "error-prone.md" = "How Sterling runs Error Prone on every Java compilation, skips generated code, and applies fixes with stlFix." },
+  { "nullaway.md" = "Adopt NullAway one @NullMarked package at a time with JSpecify, require new packages to be marked, and use it with Spring." },
+  { "spotbugs.md" = "What SpotBugs analyzes under Sterling, how to exclude code, and how to baseline known findings." },
+  { "coverage.md" = "How Sterling measures test coverage with JaCoCo, including thresholds, exclusions, Lombok, and coverage of new code only." },
+  { "tools.md" = "The tool versions Sterling pins, where each tool writes its report, how to read the console output, and how to suppress individual findings." },
+]
+"Coding Agents" = [
+  { "agents.md" = "Use Sterling with Claude Code, GitHub Copilot, or Codex. The agent plugin adopts Sterling, fixes its findings and vulnerable dependencies, and upgrades it." },
+  { "vulnerabilities.md" = "How an agent updates dependencies with known CVEs, keeping only the changes that pass the gate, and what a passing gate proves." },
+]
+"Reference" = [
+  { "configuration.md" = "Every Sterling setting, its default in the LENIENT, STANDARD, and STRICT profiles, and how to change it." },
+  { "tasks.md" = "What each stl* task does, from stlFmt and stlCheck to stlInfo." },
+  { "compatibility.md" = "The tool, Gradle, and Java versions each Sterling release was tested with, and what isn't supported." },
+  { "plain-gradle.md" = "The plain Gradle build scripts behind Sterling, which you can copy if you outgrow it or want to override one piece." },
+]

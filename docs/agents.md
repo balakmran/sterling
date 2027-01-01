@@ -73,3 +73,14 @@ it before you update the plugin:
 | Copilot CLI | `copilot plugin marketplace update balakmran`, then `copilot plugin update sterling` |
 | VS Code | **Plugins** > **Check for and Apply Updates**, or the *Chat: Update Plugins* command |
 | Codex CLI | `codex plugin marketplace upgrade balakmran` (it also reinstalls installed plugins from the marketplace) |
+
+## Giving an agent these docs
+
+Every page on the site has a Markdown copy. To paste one into a chat, use the
+**Copy as Markdown** button at the top of the page. For an agent that can fetch
+URLs, point it at one of these:
+
+- <https://balakmran.github.io/sterling/llms.txt> lists every page with what it
+  covers, and links to the copies.
+- <https://balakmran.github.io/sterling/llms-full.txt> has the whole guide in
+  one file.
