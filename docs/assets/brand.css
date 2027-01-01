@@ -469,9 +469,9 @@
 }
 
 .sterling-hero__demo:has([value="bugs"]:checked) [data-demo="bugs"],
+.sterling-hero__demo:has([value="fix"]:checked) [data-demo="fix"],
 .sterling-hero__demo:has([value="tests"]:checked) [data-demo="tests"],
 .sterling-hero__demo:has([value="format"]:checked) [data-demo="format"],
-.sterling-hero__demo:has([value="fix"]:checked) [data-demo="fix"],
 .sterling-hero__demo:has([value="tune"]:checked) [data-demo="tune"],
 .sterling-hero__demo:has([value="agent"]:checked) [data-demo="agent"] {
   display: grid;

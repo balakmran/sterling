@@ -85,9 +85,9 @@
           <fieldset class="sterling-hero__tabs">
             <legend class="md-visually-hidden">Example</legend>
             <label><input type="radio" name="sterling-demo" value="bugs" checked><span>Catch bugs</span></label>
+            <label><input type="radio" name="sterling-demo" value="fix"><span>Auto-fix</span></label>
             <label><input type="radio" name="sterling-demo" value="tests"><span>Bytecode and coverage</span></label>
             <label><input type="radio" name="sterling-demo" value="format"><span>Formatting</span></label>
-            <label><input type="radio" name="sterling-demo" value="fix"><span>Auto-fix</span></label>
             <label><input type="radio" name="sterling-demo" value="tune"><span>Tune</span></label>
             <label><input type="radio" name="sterling-demo" value="agent"><span>Use an agent</span></label>
           </fieldset>
@@ -111,6 +111,26 @@
                 <pre><code><span class="sterling-hero__line"><span class="sterling-hero__prompt">$</span> ./gradlew stlLint</span>
 <span class="sterling-hero__line sterling-hero__out">InvoiceService.java:26: error: <b>[ReturnValueIgnored]</b> Return value of 'add' must be used</span>
 <span class="sterling-hero__line sterling-hero__out">InvoiceService.java:33: error: <b>[NullAway]</b> dereferenced expression 'discountsByCode.get(promoCode)' is @Nullable</span></code></pre>
+              </figure>
+            </div>
+            <div class="sterling-hero__panes" data-demo="fix">
+              <figure>
+                <figcaption>build.gradle.kts</figcaption>
+                <pre><code><span class="sterling-hero__line">sterling {</span>
+<span class="sterling-hero__line">    errorProne {</span>
+<span class="sterling-hero__line">        patchChecks.add(<i>"DefaultCharset"</i>)   <small>// stlFix patches this too</small></span>
+<span class="sterling-hero__line">    }</span>
+<span class="sterling-hero__line">}</span></code></pre>
+              </figure>
+              <figure>
+                <figcaption>stlFix applies the suggested fixes, then formats</figcaption>
+                <pre><code><span class="sterling-hero__line"><span class="sterling-hero__prompt">$</span> ./gradlew stlFix</span>
+<span class="sterling-hero__line"><span class="sterling-hero__prompt">$</span> git diff</span>
+<span class="sterling-hero__line sterling-hero__out sterling-hero__ins">+import static java.nio.charset.StandardCharsets.UTF_8;</span>
+<span class="sterling-hero__line sterling-hero__out sterling-hero__del">-    return report.getBytes();</span>
+<span class="sterling-hero__line sterling-hero__out sterling-hero__ins">+    return report.getBytes(UTF_8);</span>
+<span class="sterling-hero__line sterling-hero__out sterling-hero__del">-    return new String(buffer, 0, Math.max(read, 0));</span>
+<span class="sterling-hero__line sterling-hero__out sterling-hero__ins">+    return new String(buffer, 0, Math.max(read, 0), UTF_8);</span></code></pre>
               </figure>
             </div>
             <div class="sterling-hero__panes" data-demo="tests">
@@ -149,26 +169,6 @@
 <span class="sterling-hero__line sterling-hero__out">      src/test/java/com/example/billing/InvoiceServiceTest.java</span>
 <span class="sterling-hero__line sterling-hero__out sterling-hero__del">-import·java.math.BigDecimal;</span>
 <span class="sterling-hero__line sterling-hero__out"> import·java.time.LocalDate;</span></code></pre>
-              </figure>
-            </div>
-            <div class="sterling-hero__panes" data-demo="fix">
-              <figure>
-                <figcaption>build.gradle.kts</figcaption>
-                <pre><code><span class="sterling-hero__line">sterling {</span>
-<span class="sterling-hero__line">    errorProne {</span>
-<span class="sterling-hero__line">        patchChecks.add(<i>"DefaultCharset"</i>)   <small>// stlFix patches this too</small></span>
-<span class="sterling-hero__line">    }</span>
-<span class="sterling-hero__line">}</span></code></pre>
-              </figure>
-              <figure>
-                <figcaption>stlFix applies the suggested fixes, then formats</figcaption>
-                <pre><code><span class="sterling-hero__line"><span class="sterling-hero__prompt">$</span> ./gradlew stlFix</span>
-<span class="sterling-hero__line"><span class="sterling-hero__prompt">$</span> git diff</span>
-<span class="sterling-hero__line sterling-hero__out sterling-hero__ins">+import static java.nio.charset.StandardCharsets.UTF_8;</span>
-<span class="sterling-hero__line sterling-hero__out sterling-hero__del">-    return report.getBytes();</span>
-<span class="sterling-hero__line sterling-hero__out sterling-hero__ins">+    return report.getBytes(UTF_8);</span>
-<span class="sterling-hero__line sterling-hero__out sterling-hero__del">-    return new String(buffer, 0, Math.max(read, 0));</span>
-<span class="sterling-hero__line sterling-hero__out sterling-hero__ins">+    return new String(buffer, 0, Math.max(read, 0), UTF_8);</span></code></pre>
               </figure>
             </div>
             <div class="sterling-hero__panes" data-demo="tune">
